@@ -422,3 +422,6 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .c1-lista[data-n="1"] .c1-mapa .mapa { height: clamp(160px, calc(100dvh - 400px), 300px); }
 .c1-lista[data-n="2"] .c1-mapa .mapa { height: clamp(110px, calc((100dvh - 250px) / 2 - 100px), 240px); }
 .i3-zona.sel, .i3-zona:hover { --hueco: var(--fucsia-claro); } .i3-zona:hover { --hueco: #fff; } .i3-zona.sel { --hueco: var(--fucsia-claro); }
+.c1-mapa .mapa { height: clamp(72px, calc((100dvh - 290px) / 3 - 100px), 200px); }
+.c1-mapa .maplibregl-ctrl-top-right, .c1-mapa .maplibregl-ctrl-top-left { display: none; }
+.c1 .c1-cita .nota { line-height: 1.3; }
