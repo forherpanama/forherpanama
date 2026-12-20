@@ -13,4 +13,5 @@ export default defineConfig({
     'import.meta.env.AMAZON_LOCATION_API_KEY': JSON.stringify(process.env.AMAZON_LOCATION_API_KEY ?? ''),
   },
   build: { target: 'es2022' },
+  worker: { format: 'es' },
 })

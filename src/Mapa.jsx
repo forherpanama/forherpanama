@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+// Vite empaqueta el worker de MapLibre como archivo propio y le damos su URL
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+
+maplibregl.setWorkerUrl(workerUrl)
 
 // Mapa con Amazon Location Service (Maps API v2, estilo Standard) dibujado con MapLibre GL JS.
 // La API key solo permite pedir mosaicos de mapa, desde los dominios de la app (ver README).
