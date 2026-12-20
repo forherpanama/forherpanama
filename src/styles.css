@@ -278,3 +278,25 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .lista-servicios .marca { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--borde); display: grid !important; place-items: center; color: #fff; }
 .lista-servicios button.sel .marca { background: var(--fucsia); border-color: var(--fucsia); }
 .lista-servicios button > span:nth-child(2) { flex: 1; }
+
+/* I4A / I4B · Resultados */
+.contenido > section.i4 { gap: 8px; }
+.i4-buscador { display: flex; align-items: center; gap: 8px; border: 2px solid var(--borde); border-radius: 999px; padding: 9px 12px; font-size: 13px; color: var(--gris); background: #fff; text-align: left; }
+.i4-chips { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--gris); }
+.chip-oscuro, .chip-claro { border-radius: 999px; padding: 4px 9px; font-size: 11px; white-space: nowrap; border: 2px solid var(--fucsia); background: var(--fucsia); color: #fff; }
+.chip-claro { background: #fff; color: var(--ciruela); border-color: var(--borde); }
+.i4-direccion { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+.i4-direccion .btn.link { min-height: 0; padding: 4px 8px; color: var(--fucsia); }
+.i4-mapa { margin: 0 -16px; }
+.i4-mapa .mapa { height: 200px; border-radius: 0; border: 0; border-top: 2px solid var(--borde); border-bottom: 2px solid var(--borde); }
+.i4-orden { display: flex; flex-direction: column; gap: 6px; }
+.i4-orden b { font-size: 12px; }
+.i4-orden div { display: flex; gap: 4px; flex-wrap: wrap; }
+.i4-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.i4-lista button { width: 100%; display: flex; gap: 10px; align-items: center; border: 2px solid var(--borde); border-radius: 14px; padding: 7px 8px; background: #fff; color: var(--ciruela); text-align: left; }
+.i4-lista button.sel, .i4-lista button:hover { border-color: var(--ciruela); }
+.i4-ico { width: 44px; height: 44px; border-radius: 10px; background: var(--fucsia-claro); color: var(--fucsia); flex: none; display: grid; place-items: center; }
+.i4-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.i4-txt b { font-size: 14px; }
+.i4-txt small { font-size: 12px; }
+.i4-txt span { font-size: 12px; }

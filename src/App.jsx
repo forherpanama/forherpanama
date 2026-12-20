@@ -177,7 +177,7 @@ export default function App() {
     contenido = <SalonPerfil {...ctx} salonId={salonId} servicioInicial={elegidos[0] ?? null} onVolver={() => setSalonId(null)}
       onReservado={() => { setSalonId(null); setElegidos([]); setVerRes(false); setVerZonas(false); setTab('inicio'); cargarCitasActivas() }} pedirLogin={() => { setPantalla('login') }} />
   } else if (tab === 'inicio' && verRes) {
-    contenido = <Resultados {...ctx} servicio={elegidos} onVolver={() => setVerRes(false)} onAbrir={(id) => setSalonId(id)} />
+    contenido = <Resultados {...ctx} servicio={elegidos} setElegidos={setElegidos} onVolver={() => setVerRes(false)} onAbrir={(id) => setSalonId(id)} />
   } else if (tab === 'inicio' && !verZonas && sesion && citasActivas.length) {
     contenido = <InicioConCitas {...ctx} citas={citasActivas} onElegir={elegirModalidad}
       onVerCitas={() => setTab('citas')} />
@@ -482,9 +482,10 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
 }
 
 /* ---------------------------------------------------------------- resultados */
-function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicacion, servicio, onVolver, onAbrir }) {
-  const [vista, setVista] = useState('mapa')
+// I4A / I4B · Salones o profesionales cerca de ti
+function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicacion, servicio, setElegidos, onVolver, onAbrir }) {
   const [sel, setSel] = useState(null)
+  const [orden, setOrden] = useState('disponibilidad')
   const radio = modalidad === 'domicilio' ? 12 : 8
 
   const items = useMemo(() => {
@@ -500,39 +501,61 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
       if (modalidad === 'domicilio' && d > Number(s.radio_km) + 3) continue
       const rs = datos.resenas.filter((r) => r.salon_id === s.id)
       const prom = promedio(rs)
-      // Orden: 0,5 cercanía + 0,3 calificación + 0,2 disponibilidad (todas abren hoy en la demo)
+      // Disponibilidad: 0,5 cercanía + 0,3 calificación + 0,2 horario (todas abren hoy en la demo)
       const puntaje = 0.5 * (1 - Math.min(d, 15) / 15) + 0.3 * ((prom ?? 4) / 5) + 0.2
-      out.push({ salon: s, distancia: d, precioDesde: precio.precio_centavos, duracion: precio.duracion_min, prom, nRes: rs.length, puntaje })
+      out.push({ salon: s, distancia: d, precioDesde: precio.precio_centavos, prom, nRes: rs.length, puntaje })
     }
-    return out.sort((a, b) => b.puntaje - a.puntaje)
-  }, [datos, modalidad, servicio, ubic])
+    const por = {
+      disponibilidad: (a, b) => b.puntaje - a.puntaje,
+      estrellas: (a, b) => (b.prom ?? 0) - (a.prom ?? 0) || a.distancia - b.distancia,
+      precio: (a, b) => a.precioDesde - b.precioDesde,
+      distancia: (a, b) => a.distancia - b.distancia,
+    }
+    return out.sort(por[orden])
+  }, [datos, modalidad, servicio, ubic, orden])
+
+  const titulo = servicio.length ? servicio.map((c) => servicioNombre(c, lang)).join(', ') : (modalidad === 'domicilio' ? t('profesionales') : t('salones'))
+  const quitar = (c) => setElegidos((xs) => xs.filter((x) => x !== c))
+  const hhmm = (h) => String(h || '').slice(0, 5)
 
   return (
-    <section className="resultados">
-      <Cabecera titulo={servicio.length === 1 ? servicioNombre(servicio[0], lang) : (modalidad === 'domicilio' ? t('profesionales') : t('salones'))} onVolver={onVolver}
-        derecha={<div className="segmentado mini"><button className={vista === 'mapa' ? 'sel' : ''} onClick={() => setVista('mapa')}>{t('mapa')}</button><button className={vista === 'lista' ? 'sel' : ''} onClick={() => setVista('lista')}>{t('lista')}</button></div>} />
-      <SelectorModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} />
-      {ubic.aprox && (
-        <button className="aviso-ubic" onClick={pedirUbicacion}><Icono n="ubicacion" size={18} />{t('ubicacion_aprox')} <b>{t('usar_ubicacion')}</b></button>
+    <section className="i4">
+      <header className="i3-cab"><Mariposa size={40} /><ToggleModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} /></header>
+      <button className="i4-buscador" onClick={onVolver}>
+        <Icono n="lupa" size={16} />{titulo} · {modalidad === 'domicilio' ? t('a_tu_domicilio') : t('cerca_de_ti')}
+      </button>
+      {servicio.length > 0 && (
+        <div className="i4-chips">
+          <span>{t('tus_servicios')}</span>
+          {servicio.map((c) => <button key={c} className="chip-oscuro" onClick={() => quitar(c)}>{servicioNombre(c, lang)} ✕</button>)}
+        </div>
       )}
-      {vista === 'mapa' && <Mapa lang={lang} centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={(id) => setSel(id)} />}
-      <p className="conteo">{items.length} {t('resultados')} · {t('cerca_de_ti')}</p>
+      {modalidad === 'domicilio' && (
+        <div className="i4-direccion">
+          <span>{t('van_a')} <b>{ubic.aprox ? t('ubicacion_aprox_corta') : t('tu_ubicacion')}</b></span>
+          <button className="btn link" onClick={pedirUbicacion}>{t('cambiar')}</button>
+        </div>
+      )}
+      <div className="i4-mapa"><Mapa lang={lang} centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={(id) => setSel(id)} /></div>
+      <div className="i4-orden">
+        <b>{t('ordenar_por')}</b>
+        <div>
+          {[['disponibilidad', t('disponibilidad')], ['estrellas', t('estrellas')], ['precio', t('precio')], ['distancia', '···']].map(([k, l]) => (
+            <button key={k} className={orden === k ? 'chip-oscuro' : 'chip-claro'} aria-pressed={orden === k} title={k === 'distancia' ? t('distancia') : undefined} onClick={() => setOrden(k)}>{l}</button>
+          ))}
+        </div>
+      </div>
       {!items.length && datos.cargado && <p className="nota">{t('sin_resultados')}</p>}
-      <ul className="tarjetas">
-        {items.map((it) => (
-          <li key={it.salon.id} className={sel === it.salon.id ? 'tarjeta sel' : 'tarjeta'}>
-            <button onClick={() => onAbrir(it.salon.id)}>
-              <div className="foto" style={{ background: `linear-gradient(135deg, ${it.salon.color}, #2B1B2E)` }}>
-                <Mariposa size={36} color="#fff" />
-              </div>
-              <div className="tarjeta-txt">
+      <ul className="i4-lista">
+        {items.map((it, i) => (
+          <li key={it.salon.id}>
+            <button className={sel === it.salon.id || (!sel && i === 0) ? 'sel' : ''} onClick={() => onAbrir(it.salon.id)}>
+              <span className="i4-ico">{modalidad === 'domicilio' ? <IconoDomicilio alto={24} /> : <IconoSalon ancho={24} alto={24} />}</span>
+              <span className="i4-txt">
                 <b>{it.salon.nombre}</b>
-                <small>{it.salon.zona_texto} · {it.distancia.toFixed(1)} {t('km')}</small>
-                <span className="fila">
-                  {it.prom ? <><Estrellas valor={it.prom} size={13} /> <small>{it.prom.toFixed(1)} ({it.nRes})</small></> : <span className="chip">{t('nuevo')}</span>}
-                </span>
-                <span className="fila"><b className="precio">{t('desde')} {dinero(it.precioDesde)}</b><small>{it.duracion} {t('min')}</small></span>
-              </div>
+                <small>{it.distancia.toFixed(1)} {t('km')} · {it.prom ? `${it.prom.toFixed(1)} ★` : t('nuevo')} · {t('desde')} {dinero(it.precioDesde)}</small>
+                <span>{t('abierto')} · {hhmm(it.salon.hora_apertura)}–{hhmm(it.salon.hora_cierre)}</span>
+              </span>
             </button>
           </li>
         ))}
