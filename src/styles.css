@@ -39,7 +39,10 @@ small { color: var(--gris); }
 .acciones { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
 .saludo { font-size: 18px; color: var(--gris); margin: 8px 0 0; }
 .nombre-grande { font-size: 40px !important; color: var(--fucsia); text-transform: capitalize; }
-.beneficios { text-align: left; padding-left: 20px; line-height: 1.9; margin: 8px 0 16px; }
+.hola-sub { color: var(--gris); font-size: 15px; line-height: 1.5; margin: 4px 0 0; max-width: 380px; }
+.beneficios { list-style: none; text-align: left; padding: 0; margin: 12px 0 20px; display: flex; flex-direction: column; gap: 12px; align-self: stretch; }
+.beneficios li { display: flex; align-items: center; gap: 12px; font-size: 15px; }
+.beneficios li svg { color: var(--fucsia); flex: none; }
 
 .lista-idiomas { display: flex; flex-direction: column; gap: 10px; margin: 8px 0; }
 .opcion { display: flex; align-items: center; gap: 14px; border: 2px solid var(--borde); background: #fff; border-radius: var(--radio); padding: 14px 16px; text-align: left; }

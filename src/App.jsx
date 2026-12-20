@@ -56,6 +56,7 @@ const ICONOS = {
   ocasion: 'M12 3l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z',
   atras: 'M15 6l-6 6 6 6',
   ubicacion: 'M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  mapa: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
   estrella: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z',
 }
 function Icono({ n, size = 24, fill = 'none' }) {
@@ -292,7 +293,12 @@ function Hola({ t, nombre, onEmpezar }) {
       <Mariposa size={130} />
       <p className="saludo">{t('bienvenida_a')}</p>
       <h2 className="nombre-grande">{nombre}!</h2>
-      <ul className="beneficios"><li>{t('b1')}</li><li>{t('b2')}</li><li>{t('b3')}</li></ul>
+      <p className="hola-sub">{t('hola_sub')}</p>
+      <ul className="beneficios">
+        <li><Icono n="mapa" size={22} />{t('b1')}</li>
+        <li><Icono n="citas" size={22} />{t('b2')}</li>
+        <li><Icono n="estrella" size={22} />{t('b3')}</li>
+      </ul>
       <button className="btn primario" onClick={onEmpezar}>{t('empezar')}</button>
     </section>
   )
