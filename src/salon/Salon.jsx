@@ -16,10 +16,11 @@ import Resenas from './Resenas.jsx'
 import Valor from './Valor.jsx'
 import Ajustes from './Ajustes.jsx'
 import Nps from './Nps.jsx'
+import Promociones from './Promociones.jsx'
 
 const SECCIONES = [
   ['agenda', 'Agenda'], ['solicitudes', 'Solicitudes'], ['equipo', 'Equipo'], ['servicios', 'Servicios'],
-  ['eventos', 'Eventos'], ['clientas', 'Clientas'], ['resenas', 'Reseñas'], ['valor', 'Reporte de valor'], ['ajustes', 'Ajustes'],
+  ['eventos', 'Eventos'], ['promociones', 'Promociones'], ['clientas', 'Clientas'], ['resenas', 'Reseñas'], ['valor', 'Reporte de valor'], ['ajustes', 'Ajustes'],
 ]
 const t = makeT('es')
 
@@ -74,7 +75,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
 
   const cargar = useCallback(async () => {
     const desde = new Date(`${inicioMes(-6)}-01T00:00:00-05:00`).toISOString()
-    const [cat, ss, eq, ci, re, ca, ev, bl, vi, np] = await Promise.all([
+    const [cat, ss, eq, ci, re, ca, ev, bl, vi, np, pr, cj] = await Promise.all([
       api.from('servicios').select('*').order('orden'),
       api.from('servicios_salon').select('*').eq('salon_id', salon.id),
       api.from('equipo').select('*').eq('salon_id', salon.id).order('id'),
@@ -85,10 +86,12 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
       api.from('bloqueos').select('*').eq('salon_id', salon.id).order('inicio'),
       api.from('visitas_perfil').select('tipo, created_at').eq('salon_id', salon.id).gte('created_at', desde),
       api.from('nps').select('periodo').eq('salon_id', salon.id),
+      api.from('promociones').select('*').eq('salon_id', salon.id).order('created_at', { ascending: false }),
+      api.from('canjes').select('*').eq('salon_id', salon.id),
     ])
     setD({
       catalogo: cat.data ?? [], servicios: ss.data ?? [], equipo: eq.data ?? [], citas: ci.data ?? [], resenas: re.data ?? [],
-      calificaciones: ca.data ?? [], eventos: ev.data ?? [], bloqueos: bl.data ?? [], visitas: vi.data ?? [], nps: np.data ?? [],
+      calificaciones: ca.data ?? [], eventos: ev.data ?? [], bloqueos: bl.data ?? [], visitas: vi.data ?? [], nps: np.data ?? [], promociones: pr.data ?? [], canjes: cj.data ?? [],
     })
   }, [api, salon.id])
   useEffect(() => { cargar(); const id = setInterval(cargar, 30000); return () => clearInterval(id) }, [cargar])
@@ -98,7 +101,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
   const insignias = { solicitudes: pendientes, resenas: sinResponder, eventos: d ? d.eventos.filter((e) => e.estado === 'nueva').length : 0 }
 
   const ctx = { api, sesion, salon, d, recargar: cargar, setAviso, ir }
-  const Vista = { agenda: Agenda, solicitudes: Solicitudes, equipo: Equipo, servicios: Servicios, eventos: Eventos, clientas: Clientas, resenas: Resenas, valor: Valor, ajustes: Ajustes }[seccion] ?? Agenda
+  const Vista = { agenda: Agenda, solicitudes: Solicitudes, equipo: Equipo, servicios: Servicios, eventos: Eventos, promociones: Promociones, clientas: Clientas, resenas: Resenas, valor: Valor, ajustes: Ajustes }[seccion] ?? Agenda
 
   return (
     <div className="shell">

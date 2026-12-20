@@ -71,6 +71,7 @@ export default function CitaDetalle({ api, d, cita, onCerrar, recargar, setAviso
           <tr><th>Lugar</th><td>{cita.modalidad === 'domicilio' ? `A domicilio · ${cita.direccion_servicio ?? ''}` : 'En salón'}</td></tr>
           <tr><th>Origen</th><td>{cita.origen === 'manual' ? 'Cita manual del salón' : 'Reservada por For Her'}</td></tr>
           {lineas.map(({ k, p }) => <tr key={k}><th>{nombreServ(k)}</th><td>{p ? `${p.duracion_min} min · ${dinero(p.precio_centavos)}` : '—'}</td></tr>)}
+          {cita.descuento_centavos > 0 && <tr><th>Promoción · {cita.codigo_promocion}</th><td>−{dinero(cita.descuento_centavos)}</td></tr>}
           <tr className="total"><th>Total</th><td>{dinero(cita.precio_centavos)}</td></tr>
           <tr><th>Pago</th><td>{cita.pagada ? `Pagada · ${{ yappy: 'Yappy', efectivo: 'Efectivo', tarjeta_local: 'Tarjeta' }[cita.metodo_pago] ?? cita.metodo_pago}` : 'Pendiente'}</td></tr>
           {cita.cargo_no_show_centavos != null && <tr><th>Cargo por no show</th><td>{dinero(cita.cargo_no_show_centavos)}</td></tr>}

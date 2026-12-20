@@ -254,3 +254,7 @@ input.corto { width: 90px; }
   .principal { padding: 0; }
   .tarjeta, .kpi { break-inside: avoid; }
 }
+.validar { align-items: center; }
+.validar input { flex: 1; min-width: 240px; text-transform: uppercase; letter-spacing: 1px; }
+.validar .ok { color: var(--verde); margin: 0; width: 100%; } .validar .error { width: 100%; }
+code { background: var(--fondo); border: 1px solid var(--borde); border-radius: 6px; padding: 2px 6px; font-size: 12px; }

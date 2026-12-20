@@ -155,7 +155,7 @@ export default function Agenda(ctx) {
 
 function CitaManual({ api, d, salon, fecha: f0, onCerrar, recargar, setAviso }) {
   const activos = d.servicios.filter((s) => s.activo)
-  const [f, setF] = useState({ nombre: '', telefono: '', servicios: [], fecha: f0 < hoyISO() ? hoyISO() : f0, hora: '', pro: '', modalidad: 'salon', direccion: '' })
+  const [f, setF] = useState({ nombre: '', telefono: '', servicios: [], fecha: f0 < hoyISO() ? hoyISO() : f0, hora: '', pro: '', modalidad: 'salon', direccion: '', codigo: '' })
   const [error, setError] = useState('')
   const apertura = aMin(salon.hora_apertura) ?? 540, cierre = aMin(salon.hora_cierre) ?? 1080
   const horas = []; for (let m = apertura; m < cierre; m += 30) horas.push(aHHMM(m))
@@ -166,9 +166,9 @@ function CitaManual({ api, d, salon, fecha: f0, onCerrar, recargar, setAviso }) 
     const { error: er } = await api.from('citas').insert({
       salon_id: salon.id, servicio_clave: f.servicios[0], servicios: f.servicios, inicio: instante(f.fecha, f.hora).toISOString(),
       modalidad: f.modalidad, direccion_servicio: f.modalidad === 'domicilio' ? f.direccion : null, clienta_nombre: f.nombre.trim(),
-      profesional_id: f.pro ? Number(f.pro) : null, nota: f.telefono ? `Tel: ${f.telefono}` : null,
+      profesional_id: f.pro ? Number(f.pro) : null, nota: f.telefono ? `Tel: ${f.telefono}` : null, codigo_promocion: f.codigo.trim() || null,
     })
-    if (er) { setError(/ocupado|duplicate|23505/i.test(er.message ?? er.code ?? '') ? 'Ese horario ya está ocupado.' : `No se pudo crear: ${er.message ?? er.code}`); return }
+    if (er) { setError(/ocupado|duplicate|23505/i.test(er.message ?? er.code ?? '') ? 'Ese horario ya está ocupado.' : /código/i.test(er.message ?? '') ? er.message : `No se pudo crear: ${er.message ?? er.code}`); return }
     setAviso('Cita manual creada'); await recargar(); onCerrar()
   }
   return (
@@ -192,7 +192,8 @@ function CitaManual({ api, d, salon, fecha: f0, onCerrar, recargar, setAviso }) 
           <div className="dos"><label>Lugar<select value={f.modalidad} onChange={(e) => setF({ ...f, modalidad: e.target.value })}><option value="salon">En salón</option><option value="domicilio">A domicilio</option></select></label>
             {f.modalidad === 'domicilio' && <label>Dirección<input value={f.direccion} onChange={(e) => setF({ ...f, direccion: e.target.value })} /></label>}</div>
         )}
-        <p className="total-linea">Total <b>{dinero(total)}</b></p>
+        <label>Código de promoción o tarjeta de regalo (opcional)<input value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value.toUpperCase() })} placeholder="El descuento se calcula al crear la cita" /></label>
+        <p className="total-linea">Subtotal <b>{dinero(total)}</b></p>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="acciones"><button className="boton primario">Crear cita</button><button type="button" className="boton" onClick={onCerrar}>Cancelar</button></div>
       </form>

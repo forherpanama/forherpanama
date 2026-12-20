@@ -435,3 +435,32 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .c1-lista[data-n="2"] .c1-mapa .mapa { height: clamp(82px, calc(((100dvh - 250px) / 2 - 100px) * .75), 180px); }
 .c1 .c2-detalle { gap: 4px; }
 .c1 .c2-detalle .fila-total { font-size: 15px; }
+
+/* Promociones (P1, P2), canje de código y billetera (U2) */
+.promos, .promo-detalle { display: flex; flex-direction: column; gap: 12px; }
+.canjear { display: flex; flex-direction: column; gap: 6px; border: 2px dashed var(--fucsia); background: var(--fucsia-claro); border-radius: 16px; padding: 12px; }
+.canjear label { display: flex; flex-direction: column; gap: 2px; }
+.canjear small { font-size: 12px; }
+.fila-codigo { display: flex; gap: 8px; }
+.fila-codigo input { flex: 1; min-width: 0; border: 2px solid var(--borde); border-radius: 12px; padding: 10px 12px; font: inherit; letter-spacing: 1px; text-transform: uppercase; }
+.canjear .ok { margin: 0; color: var(--verde); font-size: 13px; }
+.canjear .error, .codigo-reserva .error { margin: 0; font-size: 13px; }
+.chips-fila.desplazable { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+.lista-promos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lista-promos li > button, .lista-promos li.promo-regalo, .lista-promos li:not(:has(> button)) { width: 100%; display: flex; gap: 12px; align-items: center; border: 2px solid var(--borde); border-radius: 16px; padding: 10px; background: #fff; text-align: left; color: var(--ciruela); }
+.lista-promos li.apagada { opacity: .55; }
+.promo-foto { border-radius: 14px; background: linear-gradient(135deg, var(--fucsia), #2B1B2E); color: #fff; display: grid; place-items: center; font-weight: 700; height: 150px; font-size: 32px; }
+.promo-foto.mini { width: 64px; height: 64px; flex: none; font-size: 15px; text-align: center; }
+.promo-foto.t-oferta_relampago { background: linear-gradient(135deg, #FF7A00, var(--fucsia)); }
+.promo-foto.t-cupon { background: linear-gradient(135deg, var(--fucsia), #8E0252); }
+.promo-foto.t-tarjeta_regalo { background: linear-gradient(135deg, #2B1B2E, #7A2C5E); }
+.promo-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.promo-txt b { font-size: 15px; }
+.promo-txt small { font-size: 12px; }
+.promo-ver { font-weight: 700; color: var(--fucsia); font-size: 13px; }
+.tipo-promo { font-size: 12px; }
+.condiciones { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--ciruela); }
+.codigo-grande { display: flex; flex-direction: column; align-items: center; border: 2px dashed var(--fucsia); border-radius: 14px; padding: 10px; }
+.codigo-grande b { font-size: 22px; letter-spacing: 2px; color: var(--fucsia); }
+.lineas.descuento li { color: var(--verde); font-weight: 700; }
+.caja.codigo-reserva { gap: 6px; }

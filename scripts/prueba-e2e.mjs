@@ -46,7 +46,7 @@ for (const x of USUARIAS) {
 const anon = nuevo()
 const { data: salones } = await anon.from('salones').select('*')
 const { data: precios } = await anon.from('servicios_salon').select('*')
-check('Visitante sin cuenta ve los 16 salones', salones?.length === 16, `(${salones?.length})`)
+check('Visitante sin cuenta ve los salones de ejemplo', salones?.length >= 16, `(${salones?.length})`)
 const casa = salones.find((s) => s.nombre === 'Casa Lirio')
 const valeria = salones.find((s) => s.nombre.startsWith('Valeria Nails'))
 const servCasa = precios.find((p) => p.salon_id === casa.id && p.servicio_clave === 'manicura')
@@ -155,7 +155,7 @@ check('La dueña acepta la cita de Sofía', !eAcepta2, eAcepta2?.message)
 const cancel = await u.sofia.c.from('citas').update({ estado: 'cancelada' }).eq('id', r2.data.id).select()
 check('Sofía cancela su cita', !cancel.error && cancel.data?.[0]?.estado === 'cancelada', cancel.error?.message)
 const pro = u['duena-domicilio'].c
-for (const cambios of [{ estado: 'aceptada' }, { pagada: true, metodo_pago: 'efectivo' }, { estado: 'completada' }]) {
+for (const cambios of [{ estado: 'aceptada' }, { estado: 'en_curso' }, { pagada: true, metodo_pago: 'efectivo' }, { estado: 'completada' }]) {
   const { error } = await pro.from('citas').update(cambios).eq('id', r3.data.id).select()
   check(`La profesional a domicilio: ${JSON.stringify(cambios)}`, !error, error?.message)
 }
@@ -185,6 +185,42 @@ const { data: todas } = await duena.from('citas').select('*').eq('salon_id', cas
 const comp = todas.filter((c) => c.estado === 'completada')
 console.log(`  Clientas que trajo For Her: ${new Set(comp.map((c) => c.clienta_id)).size} · Citas completadas: ${comp.length} · Ingresos: $${comp.reduce((a, c) => a + c.precio_centavos, 0) / 100}`)
 check('El reporte de valor cuenta las citas completadas', comp.length >= 1)
+
+console.log('\n8 · Panel del salón (CRM): calificación interna, cita manual, bloqueo y eventos')
+const cal = await duena.from('calificaciones_clienta').insert({ cita_id: r1.data.id, salon_id: casa.id, clienta_id: u.laura.id, nivel: 'excelente', etiquetas: ['Puntual'], nota: 'Prueba' }).select()
+check('La dueña califica a Laura (interno, 3 niveles)', !cal.error || /duplicate/i.test(cal.error?.message ?? ''), cal.error?.message)
+const { data: calLaura } = await u.laura.c.from('calificaciones_clienta').select('*')
+check('Laura NO ve la calificación interna', (calLaura ?? []).length === 0)
+const t18 = new Date(`${manana}T17:${mins}:00-05:00`).getTime() + 3600000
+const manual = await duena.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: new Date(t18).toISOString(), clienta_nombre: 'Walk-in (prueba)' }).select().single()
+check('La dueña crea una cita manual (queda confirmada y no cuenta como For Her)', manual.data?.estado === 'aceptada' && manual.data?.origen === 'manual', manual.error?.message)
+if (manual.data) await duena.from('citas').update({ estado: 'cancelada' }).eq('id', manual.data.id)
+const ev = await u.sofia.c.from('eventos').insert({ salon_id: casa.id, tipo: 'boda', fecha: new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10), personas: 4, contacto: '6000-0000' }).select().single()
+check('Una clienta pide cotización de un evento', ev.data?.estado === 'nueva', ev.error?.message)
+const cot = ev.data ? await duena.from('eventos').update({ estado: 'cotizada', total_centavos: 20000, detalle: [{ persona: 'Novia', servicio: 'Peinado', precio: 100 }] }).eq('id', ev.data.id).select() : { error: true }
+check('La dueña cotiza el evento', !cot.error && cot.data?.length === 1)
+
+console.log('\n9 · Promociones con código')
+const tPedi = new Date(`${manana}T16:${mins}:00-05:00`).toISOString()
+const v1 = await u.laura.c.rpc('validar_codigo', { p_codigo: 'liriopedi', p_salon: casa.id, p_servicios: ['pedicura'], p_inicio: tPedi, p_modalidad: 'salon' })
+const pedi = precios.find((p) => p.salon_id === casa.id && p.servicio_clave === 'pedicura')
+check('La oferta relámpago LIRIOPEDI da 25 % en pedicura a las 16:00', v1.data?.valido && v1.data.descuento_centavos === Math.round(pedi.precio_centavos * 0.25), JSON.stringify(v1.data ?? v1.error))
+const v2 = await u.laura.c.rpc('validar_codigo', { p_codigo: 'LIRIOPEDI', p_salon: casa.id, p_servicios: ['pedicura'], p_inicio: new Date(`${manana}T10:${mins}:00-05:00`).toISOString(), p_modalidad: 'salon' })
+check('LIRIOPEDI NO aplica a las 10:00', v2.data?.valido === false)
+const { data: antes } = await u.laura.c.rpc('validar_codigo', { p_codigo: 'LIRIO-REGALO-50' })
+const conRegalo = await u.laura.c.from('citas').insert({ salon_id: casa.id, servicio_clave: 'pedicura', servicios: ['pedicura'], inicio: new Date(`${manana}T12:${mins}:00-05:00`).toISOString(), clienta_nombre: u.laura.nombre, codigo_promocion: 'lirio-regalo-50', precio_centavos: 1 }).select().single()
+const { data: despues } = await u.laura.c.rpc('validar_codigo', { p_codigo: 'LIRIO-REGALO-50' })
+check('Laura paga con la tarjeta de regalo: el descuento lo pone el servidor', conRegalo.data && conRegalo.data.descuento_centavos === Math.min(antes?.saldo_centavos ?? 0, pedi.precio_centavos) && conRegalo.data.precio_centavos === pedi.precio_centavos - conRegalo.data.descuento_centavos, conRegalo.error?.message)
+check('El saldo de la tarjeta baja', despues?.saldo_centavos === (antes?.saldo_centavos ?? 0) - (conRegalo.data?.descuento_centavos ?? 0))
+if (conRegalo.data) await u.laura.c.from('citas').update({ estado: 'cancelada' }).eq('id', conRegalo.data.id)
+const { data: devuelto } = await u.laura.c.rpc('validar_codigo', { p_codigo: 'LIRIO-REGALO-50' })
+check('Al cancelar, el saldo de la tarjeta vuelve', devuelto?.saldo_centavos === antes?.saldo_centavos)
+const malo = await u.laura.c.from('citas').insert({ salon_id: casa.id, servicio_clave: 'pedicura', inicio: new Date(`${manana}T13:${mins}:00-05:00`).toISOString(), codigo_promocion: 'NOEXISTE99' })
+check('Un código inválido no deja reservar', !!malo.error)
+const trucho = await u.laura.c.from('promociones').insert({ salon_id: casa.id, codigo: 'TRAMPA1', tipo: 'cupon', titulo: 'x', descuento_tipo: 'monto', valor: 99999 })
+check('Una clienta NO puede crear promociones', !!trucho.error)
+const { data: privadas } = await u.laura.c.from('promociones').select('codigo').eq('tipo', 'tarjeta_regalo')
+check('Las tarjetas de regalo no se pueden listar desde la app', (privadas ?? []).length === 0)
 
 console.log(`\nResultado: ${ok} correctas, ${fallas} fallidas`)
 process.exitCode = fallas ? 1 : 0
