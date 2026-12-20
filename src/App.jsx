@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
-import { IconoSalon, IconoDomicilio, IconoOcasiones } from './IconosInicio.jsx'
+import { IconoSalon, IconoDomicilio, IconoOcasiones, IconoZona } from './IconosInicio.jsx'
 import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { backend, backendDisponible, errorSesion } from './backend.js'
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio } from './util.js'
@@ -451,7 +451,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
       <div className="i3-zonas">
         {ZONAS.map((z) => (
           <button key={z} className={`i3-zona ${zonaActiva(z) ? 'sel' : ''}`} onClick={() => setZona(z)}>
-            <Icono n={z} size={41} />
+            <IconoZona zona={z} size={44} />
             <span><b>{t(z)}</b><small>{t(`${z}_sub`)}</small></span>
           </button>
         ))}
@@ -465,7 +465,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
           <div className="hoja" role="dialog" aria-label={t(zona)} onClick={(e) => e.stopPropagation()}>
             <div className="hoja-asa" />
             <div className="hoja-cab">
-              <Icono n={zona} size={26} />
+              <IconoZona zona={zona} size={30} />
               <h3>{t(zona)}</h3>
               <button className="cerrar-x" aria-label={t('cerrar')} onClick={() => setZona(null)}>×</button>
             </div>
