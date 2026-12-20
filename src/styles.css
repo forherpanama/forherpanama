@@ -300,3 +300,4 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .i4-txt b { font-size: 14px; }
 .i4-txt small { font-size: 12px; }
 .i4-txt span { font-size: 12px; }
+.toggle-mod button.sel { --hueco: var(--fucsia); }
