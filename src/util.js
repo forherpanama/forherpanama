@@ -27,7 +27,8 @@ export function partesDia(fechaISO, lang) {
   return [sem, d.getUTCDate()]
 }
 export function mesDe(fechaISO, lang) {
-  return new Date(`${fechaISO}T12:00:00-05:00`).toLocaleDateString(LOCALES[lang] || 'es-PA', { timeZone: 'America/Panama', month: 'long', year: 'numeric' })
+  const t = new Date(`${fechaISO}T12:00:00-05:00`).toLocaleDateString(LOCALES[lang] || 'es-PA', { timeZone: 'America/Panama', month: 'long', year: 'numeric' })
+  return t.charAt(0).toUpperCase() + t.slice(1)
 }
 
 // Panamá es UTC−5 todo el año (sin horario de verano)

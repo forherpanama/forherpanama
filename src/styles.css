@@ -165,7 +165,7 @@ small { color: var(--gris); }
 .bloque-hora { border-top: 2px solid var(--borde); padding-top: 18px; }
 .fila-titulo { display: flex; justify-content: space-between; align-items: center; }
 .navegar-semana { display: flex; align-items: center; gap: 8px; }
-.navegar-semana .mes { font-size: 13px; color: var(--gris); text-transform: capitalize; min-width: 110px; text-align: center; }
+.navegar-semana .mes { font-size: 13px; color: var(--gris); min-width: 110px; text-align: center; }
 .navegar-semana button { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--borde); background: #fff; font-size: 18px; line-height: 1; }
 .navegar-semana button:disabled { opacity: .35; cursor: default; }
 .dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
