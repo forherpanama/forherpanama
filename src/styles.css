@@ -521,3 +521,5 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .confirmar { border: 2px solid var(--fucsia); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
 .confirmar p { margin: 0; line-height: 1.45; }
 .pantalla-perfil .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-perfil .dos > label, .pantalla-perfil .dos > * { min-width: 0; }
+.form-perfil input:not([type=checkbox]), .form-perfil select, .form-perfil textarea { width: 100%; box-sizing: border-box; }
