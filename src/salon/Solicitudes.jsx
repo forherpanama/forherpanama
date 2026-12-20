@@ -1,0 +1,80 @@
+// Bandeja de solicitudes: citas nuevas, cambios y cancelaciones, eventos y lo que hay que revisar
+import { useState } from 'react'
+import { Ico, Estado, nombresCita, horaDe, diaDe, fechaCorta, hoyISO, sumarDias, TIPOS_EVENTO } from './comun.jsx'
+import CitaDetalle, { historialClienta } from './Cita.jsx'
+
+export default function Solicitudes(ctx) {
+  const { d, ir } = ctx
+  const [tab, setTab] = useState('todas')
+  const [cuando, setCuando] = useState('todo')
+  const [pro, setPro] = useState('')
+  const [q, setQ] = useState('')
+  const [sel, setSel] = useState(null)
+
+  const ahora = Date.now()
+  const nuevas = d.citas.filter((c) => c.estado === 'solicitada')
+  const cambios = d.citas.filter((c) => c.estado === 'cancelada' && c.origen !== 'manual' && new Date(c.inicio).getTime() > ahora - 86400000)
+  const eventos = d.eventos.filter((e) => e.estado === 'nueva')
+  const porRevisar = d.citas.filter((c) => c.estado === 'aceptada' && (
+    (!c.profesional_id) || historialClienta(d, c).noShows >= 2 || (new Date(c.inicio).getTime() - ahora < 2 * 3600000 && new Date(c.inicio).getTime() > ahora - 3600000)))
+  const motivo = (c) => (!c.profesional_id ? 'Confirmada sin colaboradora asignada' : historialClienta(d, c).noShows >= 2 ? 'Clienta con varios no shows · riesgo' : 'Empieza pronto · confirma que la clienta viene')
+
+  let items = [
+    ...nuevas.map((c) => ({ tipo: 'nueva', c })), ...cambios.map((c) => ({ tipo: 'cambio', c })),
+    ...eventos.map((e) => ({ tipo: 'evento', e })), ...porRevisar.map((c) => ({ tipo: 'revisar', c })),
+  ]
+  if (tab !== 'todas') items = items.filter((i) => i.tipo === tab)
+  const fechaDe = (i) => (i.c ? diaDe(i.c.inicio) : i.e.fecha)
+  if (cuando === 'hoy') items = items.filter((i) => fechaDe(i) === hoyISO())
+  if (cuando === 'semana') items = items.filter((i) => fechaDe(i) >= hoyISO() && fechaDe(i) <= sumarDias(hoyISO(), 7))
+  if (pro) items = items.filter((i) => i.c && String(i.c.profesional_id ?? '') === pro)
+  if (q.trim()) { const t = q.trim().toLowerCase(); items = items.filter((i) => (i.c ? `${nombresCita(i.c)} ${i.c.clienta_nombre}` : `${i.e.titulo} ${i.e.contacto_nombre}`).toLowerCase().includes(t)) }
+  items.sort((a, b) => fechaDe(a).localeCompare(fechaDe(b)))
+  const actual = sel && (sel.c ? { ...sel, c: d.citas.find((c) => c.id === sel.c.id) ?? sel.c } : sel)
+
+  const etiqueta = { nueva: 'Cita nueva', cambio: 'Cancelación', evento: 'Evento', revisar: 'Por revisar' }
+  const tabs = [['todas', `Todas · ${nuevas.length + cambios.length + eventos.length + porRevisar.length}`], ['nueva', `Citas nuevas · ${nuevas.length}`], ['cambio', `Cambios y cancelaciones · ${cambios.length}`], ['evento', `Eventos y cotizaciones · ${eventos.length}`], ['revisar', `Por revisar · ${porRevisar.length}`]]
+
+  return (
+    <section className="vista">
+      <header className="vista-cab">
+        <div><h1>Solicitudes</h1><p className="nota">Responde rápido: si una cita nueva no tiene respuesta, la clienta puede irse a otro salón.</p></div>
+        <div className="herramientas">
+          <label className="buscador"><Ico n="buscar" /><input placeholder="Buscar clienta o servicio" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+          <div className="segmento">{[['todo', 'Todas las fechas'], ['hoy', 'Hoy'], ['semana', 'Esta semana']].map(([k, t]) => <button key={k} className={cuando === k ? 'sel' : ''} onClick={() => setCuando(k)}>{t}</button>)}</div>
+          <select value={pro} onChange={(e) => setPro(e.target.value)} aria-label="Colaboradora"><option value="">Todas las colaboradoras</option>{d.equipo.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select>
+        </div>
+      </header>
+      <div className="chips">{tabs.map(([k, t]) => <button key={k} className={`chip ${tab === k ? 'sel' : ''}`} onClick={() => setTab(k)}>{t}</button>)}</div>
+
+      <div className="bandeja">
+        <ul className="lista-bandeja">
+          {!items.length && <li className="nota vacio">No hay solicitudes en esta vista.</li>}
+          {items.map((i) => {
+            const k = i.c ? `c${i.c.id}-${i.tipo}` : `e${i.e.id}`
+            const activo = actual && ((actual.c && i.c && actual.c.id === i.c.id && actual.tipo === i.tipo) || (actual.e && i.e && actual.e.id === i.e.id))
+            return (
+              <li key={k}>
+                <button className={activo ? 'sel' : ''} onClick={() => (i.e ? ir('eventos') : setSel(i))}>
+                  <div className="fila-entre"><b>{i.c ? `${nombresCita(i.c)} · ${fechaCorta(i.c.inicio)} ${horaDe(i.c.inicio)}` : `${TIPOS_EVENTO[i.e.tipo]} · ${i.e.fecha}`}</b><span className={`etiqueta t-${i.tipo}`}>{etiqueta[i.tipo]}</span></div>
+                  <small>{i.c ? (i.tipo === 'revisar' ? motivo(i.c) : `${historialClienta(d, i.c).nueva ? 'Clienta nueva' : 'Clienta recurrente'} · ${i.c.modalidad === 'domicilio' ? 'a domicilio' : 'en salón'}${i.tipo === 'nueva' ? ' · responde antes de 15 min' : ''}`) : `${i.e.personas} personas · pide cotización`}</small>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        <div className="detalle-bandeja">
+          {actual?.c ? (
+            <>
+              {actual.tipo === 'cambio' && <p className="nota">La clienta canceló esta cita. El horario quedó libre en la app.</p>}
+              <CitaDetalle {...ctx} cita={actual.c} inline onCerrar={() => setSel(null)} />
+            </>
+          ) : <div className="tarjeta vacio"><p className="nota">Elige una solicitud para ver el detalle, asignarla a una colaboradora y responder.</p></div>}
+        </div>
+      </div>
+      <p className="nota">Las cotizaciones de eventos se continúan en <button className="enlace" onClick={() => ir('eventos')}>Eventos</button>.</p>
+    </section>
+  )
+}
+
+export { Estado }

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Mariposa } from './Marca.jsx'
 import { IconoSalon, IconoDomicilio, IconoOcasiones, IconoZona } from './IconosInicio.jsx'
 import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { backend, backendDisponible, errorSesion } from './backend.js'
@@ -9,39 +10,7 @@ const ZONAS = ['cabello', 'rostro', 'manos_pies', 'cuerpo']
 const ETIQUETAS = ['etq_puntual', 'etq_trato', 'etq_limpieza', 'etq_resultado', 'etq_precio', 'etq_ambiente']
 
 /* ---------------------------------------------------------------- iconos */
-// Mariposa de For Her. Donde las alas se cruzan, el color es más oscuro para que se lea la superposición.
-const ALA_SUP = 'M67.9,27.9 C114.3,25.0 154.2,44.2 181.0,74.3 C207.5,104.8 221.9,154.2 206.0,193.8 C145.4,185.9 116.4,161.2 93.3,130.5 C70.4,97.2 65.2,64.7 67.9,27.9 Z'
-const ALA_INF = 'M101.8,262.0 C100.6,220.9 114.4,192.5 134.9,170.7 C155.8,149.7 186.6,134.5 210.6,136.5 C214.2,155.8 213.2,175.8 206.0,193.8 C202.3,203.1 193.2,218.7 186.6,225.9 C166.8,247.6 142.1,260.3 101.8,262.0 Z'
-const ESPEJO = 'translate(431.5 0) scale(-1 1)'
-const ALAS = [[ALA_SUP, ''], [ALA_INF, ''], [ALA_SUP, ESPEJO], [ALA_INF, ESPEJO]]
-// Como el logo de Claude Design: alas al 80 % de opacidad. En la mariposa fucsia,
-// el cruce de las alas va además en un fucsia más intenso.
-const CRUCE = { '#D9047F': '#BC036E' }
-export function Mariposa({ size = 40, color = '#D9047F' }) {
-  const id = useId().replace(/:/g, '')
-  const cruce = CRUCE[color]
-  return (
-    <svg viewBox="65 24 301 240" width={size} height={size * 0.8} aria-hidden="true">
-      {cruce && (
-        <defs>
-          {ALAS.map(([d, tr], k) => (
-            <clipPath key={k} id={`${id}-a${k}`}><path d={d} transform={tr || undefined} /></clipPath>
-          ))}
-        </defs>
-      )}
-      <g fill={color} fillOpacity="0.8">
-        {ALAS.map(([d, tr], k) => <path key={k} d={d} transform={tr || undefined} />)}
-      </g>
-      {cruce && (
-        <g fill={cruce}>
-          {ALAS.flatMap(([d, tr], k) => ALAS.map((_, m) => m > k && (
-            <g key={`${k}-${m}`} clipPath={`url(#${id}-a${m})`}><path d={d} transform={tr || undefined} /></g>
-          )))}
-        </g>
-      )}
-    </svg>
-  )
-}
+export { Mariposa }
 
 const ICONOS = {
   cabello: 'M12 3c-4.4 0-7 3.2-7 7.5V20h3v-8.5c0-2.2 1.8-4 4-4s4 1.8 4 4V20h3v-9.5C19 6.2 16.4 3 12 3zM9 11.5c1.2-.3 2.4-1.2 3-2.5',
@@ -131,7 +100,7 @@ export default function App() {
     const [s, sv, p, e, r] = await Promise.all([
       api.from('salones').select('*'),
       api.from('servicios').select('*').order('orden'),
-      api.from('servicios_salon').select('*'),
+      api.from('servicios_salon').select('*').eq('activo', true),
       api.from('equipo').select('*').eq('activo', true),
       api.from('resenas').select('id, salon_id, estrellas, etiquetas, comentario, autora_nombre, respuesta_salon, created_at, cita_id'),
     ])
@@ -199,7 +168,7 @@ export default function App() {
   } else if (tab === 'promos') {
     contenido = <section className="vacio"><Cabecera titulo={t('promociones')} /><p className="nota">{t('promos_pronto')}</p></section>
   } else if (tab === 'perfil') {
-    contenido = <Perfil {...ctx} nombre={nombreUsuaria} setLang={setLang} onPanel={() => setTab('panel')}
+    contenido = <Perfil {...ctx} nombre={nombreUsuaria} setLang={setLang} onPanel={() => window.location.assign('/salon/')}
       onSalir={async () => { await api?.auth.signOut(); setSesion(null); setPantalla('bienvenida'); setTab('inicio') }}
       onEntrar={() => setPantalla('login')} />
   } else if (tab === 'panel') {
@@ -620,6 +589,9 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [ocupados, setOcupados] = useState([])
+  // Embudo del reporte de valor: vista del perfil e inicio de reserva (sin datos personales)
+  useEffect(() => { if (api && salonId) api.from('visitas_perfil').insert({ salon_id: salonId, tipo: 'perfil' }).then(() => {}) }, [api, salonId])
+  useEffect(() => { if (api && salonId && paso === 'agenda') api.from('visitas_perfil').insert({ salon_id: salonId, tipo: 'reserva' }).then(() => {}) }, [api, salonId, paso])
   const cargarOcupados = useCallback(async () => {
     if (!api || !salonId) return
     const { data } = await api.rpc('horarios_ocupados', { p_salon: salonId, p_dia: fecha })
@@ -884,27 +856,24 @@ function MisCitas({ t, lang, api, datos, sesion, onAgendar, onRepetir, onReprogr
           const abiertaEsta = abierta === c.id
           return (
             <li key={c.id} className={`c1-cita ${proxima && i === 0 ? 'destacada' : ''}`}>
-              <button className="c1-cab" onClick={() => setAbierta(abiertaEsta ? null : c.id)} aria-expanded={abiertaEsta}>
-                <b>{nombresServicios(c, lang)}</b>
+              <div className="c1-fecha">
+                <b>{etiquetaCita(c, lang, t)}</b>
                 <span className={`chip-estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span>
-              </button>
-              <p className="nota">{etiquetaCita(c, lang, t)} · {s?.nombre}{pro ? ` · ${pro.nombre}` : ''}</p>
+              </div>
+              <p className="c1-lugar">{s?.nombre}{c.modalidad === 'domicilio' ? ` · ${t('a_domicilio')}${c.direccion_servicio ? `: ${c.direccion_servicio}` : ''}` : ` · ${t('en_salon')}`}{pro ? ` · ${pro.nombre}` : ''}</p>
               {proxima && s && (
                 <div className="c1-mapa"><Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo /></div>
               )}
-              {abiertaEsta && (
-                <div className="c2-detalle">
-                  {!proxima && s && <Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo />}
-                  <ul className="lineas">
-                    {serviciosDe(c).map((k) => {
-                      const p = datos.precios.find((x) => x.salon_id === c.salon_id && x.servicio_clave === k)
-                      return <li key={k}><span>{servicioNombre(k, lang)}</span><span>{p ? dinero(p.precio_centavos) : ''}</span></li>
-                    })}
-                  </ul>
-                  <div className="fila-total"><span>{t('total')}</span><span>{dinero(c.precio_centavos)}</span></div>
-                  <small>{c.modalidad === 'domicilio' ? `${t('a_domicilio')} · ${c.direccion_servicio ?? ''}` : t('en_salon')} · {c.pagada ? t('pagada') : t('pendiente_pago')}</small>
-                </div>
-              )}
+              <div className="c2-detalle">
+                <ul className="lineas">
+                  {serviciosDe(c).map((k) => {
+                    const p = datos.precios.find((x) => x.salon_id === c.salon_id && x.servicio_clave === k)
+                    return <li key={k}><span>{servicioNombre(k, lang)}</span><span>{p ? dinero(p.precio_centavos) : ''}</span></li>
+                  })}
+                </ul>
+                <div className="fila-total"><span>{t('total')}</span><span>{dinero(c.precio_centavos)}</span></div>
+                <small>{c.pagada ? t('pagada') : t('pendiente_pago')}</small>
+              </div>
               <div className="c1-acciones">
                 {['solicitada', 'aceptada'].includes(c.estado) && <>
                   <button className="btn mini secundario" onClick={() => onReprogramar(c)}>{t('reprogramar')}</button>
@@ -913,7 +882,6 @@ function MisCitas({ t, lang, api, datos, sesion, onAgendar, onRepetir, onReprogr
                 {c.estado === 'completada' && !calificadas.has(c.id) && <button className="btn mini primario" onClick={() => setCalificando(c)}>{t('calificar')}</button>}
                 {c.estado === 'completada' && calificadas.has(c.id) && <span className="chip">{t('ya_calificada')}</span>}
                 {!activas.includes(c.estado) && <button className="btn mini secundario" onClick={() => onRepetir(c)}>{t('repetir')}</button>}
-                <button className="btn link mini" onClick={() => setAbierta(abiertaEsta ? null : c.id)}>{abiertaEsta ? t('ver_menos') : t('ver_mas')}</button>
               </div>
             </li>
           )

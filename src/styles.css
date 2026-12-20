@@ -425,3 +425,13 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .c1-mapa .mapa { height: clamp(72px, calc((100dvh - 290px) / 3 - 100px), 200px); }
 .c1-mapa .maplibregl-ctrl-top-right, .c1-mapa .maplibregl-ctrl-top-left { display: none; }
 .c1 .c1-cita .nota { line-height: 1.3; }
+
+/* C1: fecha y lugar primero; mapa 25 % más bajo; detalle siempre visible */
+.c1-fecha { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.c1-fecha b { font-size: 17px; font-weight: 700; color: var(--ciruela); }
+.c1-lugar { margin: 0; font-size: 14px; font-weight: 500; color: var(--ciruela); }
+.c1-mapa .mapa { height: clamp(54px, calc(((100dvh - 290px) / 3 - 100px) * .75), 150px); }
+.c1-lista[data-n="1"] .c1-mapa .mapa { height: clamp(120px, calc((100dvh - 400px) * .75), 225px); }
+.c1-lista[data-n="2"] .c1-mapa .mapa { height: clamp(82px, calc(((100dvh - 250px) / 2 - 100px) * .75), 180px); }
+.c1 .c2-detalle { gap: 4px; }
+.c1 .c2-detalle .fila-total { font-size: 15px; }
