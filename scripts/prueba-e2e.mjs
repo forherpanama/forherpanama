@@ -110,6 +110,13 @@ const r5 = await u.mariana.c.from('citas').insert({ salon_id: casa.id, servicio_
 check('No se puede reservar un servicio que el salón no ofrece', !!r5.error)
 const trampa3 = await u.mariana.c.from('citas').update({ servicios: [tres[0].servicio_clave] }).eq('id', r4.data?.id).select()
 check('Mariana NO puede cambiar los servicios después de reservar', !!trampa3.error || !trampa3.data?.length)
+const t1730 = new Date(new Date(t17).getTime() + 30 * 60000).toISOString()
+const cruce = await u.sofia.c.from('citas').insert({ salon_id: casa.id, servicio_clave: tres[0].servicio_clave, inicio: t1730, clienta_nombre: u.sofia.nombre })
+check('Sofía NO puede reservar una hora que se cruza con la cita de Mariana', !!cruce.error, cruce.error?.code)
+const { data: ocup, error: eOcup } = await anon.rpc('horarios_ocupados', { p_salon: casa.id, p_dia: manana })
+const bloque = (ocup ?? []).find((o) => new Date(o.inicio).getTime() === new Date(t17).getTime())
+check('Un visitante ve el horario de Mariana como ocupado', !eOcup && !!bloque, eOcup?.message)
+check('Lo ocupado no revela quién reservó ni qué servicio', !!bloque && Object.keys(bloque).sort().join() === 'fin,inicio,propia')
 const canc = await u.mariana.c.from('citas').update({ estado: 'cancelada' }).eq('id', r4.data?.id).select().single()
 check('Mariana cancela (o reprograma) su cita', canc.data?.estado === 'cancelada', canc.error?.message)
 

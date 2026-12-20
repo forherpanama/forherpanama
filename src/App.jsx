@@ -619,6 +619,14 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const [metodo, setMetodo] = useState('yappy')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [ocupados, setOcupados] = useState([])
+  const cargarOcupados = useCallback(async () => {
+    if (!api || !salonId) return
+    const { data } = await api.rpc('horarios_ocupados', { p_salon: salonId, p_dia: fecha })
+    setOcupados(data ?? [])
+  }, [api, salonId, fecha])
+  useEffect(() => { if (paso === 'agenda') cargarOcupados() }, [paso, cargarOcupados])
+  useEffect(() => { if (paso !== 'agenda') return; const id = setInterval(cargarOcupados, 30000); return () => clearInterval(id) }, [paso, cargarOcupados])
   if (!salon) return null
 
   const modo = salon.tipo === 'independiente' ? 'domicilio' : (modalidad === 'domicilio' && salon.ofrece_domicilio ? 'domicilio' : 'salon')
@@ -627,7 +635,12 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const minutos = lineas.reduce((n, p) => n + p.duracion_min, 0)
   const alternar = (c) => { setElegidos((xs) => (xs.includes(c) ? xs.filter((x) => x !== c) : [...xs, c])); setHora('') }
   const dias = [0, 1, 2, 3, 4, 5, 6].map((i) => hoyPanamaISO(semana * 7 + i))
-  const slots = minutos ? horarios(salon.hora_apertura.slice(0, 5), salon.hora_cierre.slice(0, 5), minutos, fecha) : []
+  // Oculta los horarios que se cruzan con citas activas de otras clientas (y, al reprogramar, no con la propia)
+  const libre = (h) => {
+    const ini = instantePanama(fecha, h).getTime(), fin = ini + minutos * 60000
+    return !ocupados.some((o) => !(reprogramar && o.propia) && new Date(o.inicio).getTime() < fin && ini < new Date(o.fin ?? o.inicio).getTime() + (o.fin ? 0 : 1800000))
+  }
+  const slots = minutos ? horarios(salon.hora_apertura.slice(0, 5), salon.hora_cierre.slice(0, 5), minutos, fecha).filter(libre) : []
   const estilista = equipo.find((e) => String(e.id) === pro)
   const distancia = distanciaKm(ubic, salon)
 
@@ -642,7 +655,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       direccion_servicio: modo === 'domicilio' ? direccion.trim() : null,
       clienta_nombre: sesion.user?.name || '',
     })
-    if (e) { setEnviando(false); setError(e.code === 'WRITE_CONFLICT' ? t('horario_ocupado') : t('err_general')); return }
+    if (e) { setEnviando(false); const ocupado = e.code === 'WRITE_CONFLICT' || /ocupado/i.test(e.message ?? ''); setError(ocupado ? t('horario_ocupado') : t('err_general')); if (ocupado) { setHora(''); cargarOcupados() } return }
     if (reprogramar) {
       const { error: e2 } = await api.from('citas').update({ estado: 'cancelada' }).eq('id', reprogramar.id)
       if (e2) setAviso(t('no_reprogramada'))
@@ -863,7 +876,7 @@ function MisCitas({ t, lang, api, datos, sesion, onAgendar, onRepetir, onReprogr
       </div>
       {citas === null && <p className="nota">{t('cargando')}</p>}
       {citas && !lista.length && <p className="nota">{t('sin_citas')}</p>}
-      <ul className="c1-lista">
+      <ul className="c1-lista" data-n={pestana === 'proximas' ? Math.min(lista.length, 3) : 0}>
         {lista.map((c, i) => {
           const s = datos.salones.find((x) => x.id === c.salon_id)
           const pro = datos.equipo.find((e) => e.id === c.profesional_id)
@@ -876,9 +889,12 @@ function MisCitas({ t, lang, api, datos, sesion, onAgendar, onRepetir, onReprogr
                 <span className={`chip-estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span>
               </button>
               <p className="nota">{etiquetaCita(c, lang, t)} · {s?.nombre}{pro ? ` · ${pro.nombre}` : ''}</p>
+              {proxima && s && (
+                <div className="c1-mapa"><Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo /></div>
+              )}
               {abiertaEsta && (
                 <div className="c2-detalle">
-                  {s && <Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo />}
+                  {!proxima && s && <Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo />}
                   <ul className="lineas">
                     {serviciosDe(c).map((k) => {
                       const p = datos.precios.find((x) => x.salon_id === c.salon_id && x.servicio_clave === k)

@@ -414,3 +414,10 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .exito svg { color: var(--fucsia); flex: none; }
 .exito span { display: flex; flex-direction: column; gap: 2px; }
 .exito small { font-size: 12px; }
+
+/* C1 · Mapa abierto en cada cita activa: hasta 3 caben en pantalla */
+.c1 .c1-cita { padding: 10px 12px; gap: 4px; }
+.c1 .c1-acciones .btn.mini { min-height: 32px; padding: 4px 10px; }
+.c1-mapa .mapa { border-radius: 10px; height: clamp(90px, calc((100dvh - 250px) / 3 - 100px), 200px); }
+.c1-lista[data-n="1"] .c1-mapa .mapa { height: clamp(160px, calc(100dvh - 400px), 300px); }
+.c1-lista[data-n="2"] .c1-mapa .mapa { height: clamp(110px, calc((100dvh - 250px) / 2 - 100px), 240px); }
