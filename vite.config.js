@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { resolve } from 'node:path'
 
 // Amplify Gen 3 define AMPLIFY_BACKEND_URL y AMPLIFY_BACKEND_PUBLISHABLE_KEY
 // durante el build de cada despliegue. Se insertan en el código del navegador:
@@ -12,6 +13,10 @@ export default defineConfig({
     // API key de Amazon Location Service (solo mosaicos de mapa, restringida a los dominios de la app)
     'import.meta.env.AMAZON_LOCATION_API_KEY': JSON.stringify(process.env.AMAZON_LOCATION_API_KEY ?? ''),
   },
-  build: { target: 'es2022' },
+  // Dos frontends, un backend: la app de la clienta (/) y la plataforma del salón (/salon/)
+  build: {
+    target: 'es2022',
+    rollupOptions: { input: { app: resolve(import.meta.dirname, 'index.html'), salon: resolve(import.meta.dirname, 'salon/index.html') } },
+  },
   worker: { format: 'es' },
 })

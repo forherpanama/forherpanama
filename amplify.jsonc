@@ -7,6 +7,11 @@
     "build": "npm run build",
     "output_directory": "dist"
   },
+  // La plataforma del salón vive en /salon (Vite la genera en dist/salon/index.html)
+  "routes": {
+    "/salon": { "to": "/salon/index.html" },
+    "/salon/": { "to": "/salon/index.html" }
+  },
   "backend": {
     "auth": {
       "appName": "For Her Panama",
