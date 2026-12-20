@@ -395,7 +395,7 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
       {ubic.aprox && (
         <button className="aviso-ubic" onClick={pedirUbicacion}><Icono n="ubicacion" size={18} />{t('ubicacion_aprox')} <b>{t('usar_ubicacion')}</b></button>
       )}
-      {vista === 'mapa' && <Mapa centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={(id) => setSel(id)} />}
+      {vista === 'mapa' && <Mapa lang={lang} centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={(id) => setSel(id)} />}
       <p className="conteo">{items.length} {t('resultados')} · {t('cerca_de_ti')}</p>
       {!items.length && datos.cargado && <p className="nota">{t('sin_resultados')}</p>}
       <ul className="tarjetas">

@@ -1,52 +1,89 @@
 import { useEffect, useRef } from 'react'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
+import * as maplibregl from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
 
-// Mapa con la ubicación de la clienta, el radio de búsqueda y un pin por resultado:
-// cuadrado para salón, círculo para profesional a domicilio.
-export default function Mapa({ centro, radioKm, items, onSelect, seleccionado }) {
+// Mapa con Amazon Location Service (Maps API v2, estilo Standard) dibujado con MapLibre GL JS.
+// La API key solo permite pedir mosaicos de mapa, desde los dominios de la app (ver README).
+const REGION = 'us-east-2'
+const API_KEY = import.meta.env.AMAZON_LOCATION_API_KEY
+const estilo = (lang) =>
+  `https://maps.geo.${REGION}.amazonaws.com/v2/styles/Standard/descriptor?key=${API_KEY}&color-scheme=Light`
+    + (lang ? `&language=${lang}` : '')
+
+// Círculo del radio de búsqueda como polígono GeoJSON
+function circulo(centro, radioKm, pasos = 64) {
+  const coords = []
+  const dLat = radioKm / 110.574
+  const dLng = radioKm / (111.32 * Math.cos((centro.lat * Math.PI) / 180))
+  for (let i = 0; i <= pasos; i++) {
+    const a = (i / pasos) * 2 * Math.PI
+    coords.push([centro.lng + dLng * Math.cos(a), centro.lat + dLat * Math.sin(a)])
+  }
+  return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [coords] } }
+}
+
+export const mapaDisponible = () => Boolean(API_KEY)
+
+// Un pin por resultado: cuadrado para salón, círculo para profesional a domicilio.
+export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, lang = 'es' }) {
   const div = useRef(null)
   const mapa = useRef(null)
-  const capa = useRef(null)
+  const marcadores = useRef([])
+  const listo = useRef(false)
 
   useEffect(() => {
-    if (mapa.current) return
-    const m = L.map(div.current, { zoomControl: false, attributionControl: true }).setView([centro.lat, centro.lng], 13)
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap',
-    }).addTo(m)
-    L.control.zoom({ position: 'bottomright' }).addTo(m)
-    capa.current = L.layerGroup().addTo(m)
+    if (mapa.current || !API_KEY) return
+    const m = new maplibregl.Map({
+      container: div.current,
+      style: estilo(lang),
+      center: [centro.lng, centro.lat],
+      zoom: 12,
+      attributionControl: { compact: true },
+    })
+    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
+    m.on('load', () => {
+      m.addSource('radio', { type: 'geojson', data: circulo(centro, radioKm) })
+      m.addLayer({ id: 'radio-relleno', type: 'fill', source: 'radio', paint: { 'fill-color': '#D9047F', 'fill-opacity': 0.06 } })
+      m.addLayer({ id: 'radio-borde', type: 'line', source: 'radio', paint: { 'line-color': '#D9047F', 'line-width': 1 } })
+      listo.current = true
+      m.fire('fh:dibujar')
+    })
     mapa.current = m
-    return () => { m.remove(); mapa.current = null }
+    return () => { m.remove(); mapa.current = null; listo.current = false }
   }, [])
 
   useEffect(() => {
     const m = mapa.current
     if (!m) return
-    capa.current.clearLayers()
-    L.circle([centro.lat, centro.lng], { radius: radioKm * 1000, color: '#D9047F', weight: 1, fillOpacity: 0.06 }).addTo(capa.current)
-    L.circleMarker([centro.lat, centro.lng], { radius: 7, color: '#fff', weight: 3, fillColor: '#2B1B2E', fillOpacity: 1 })
-      .addTo(capa.current)
-    const puntos = [[centro.lat, centro.lng]]
-    for (const it of items) {
-      const esPro = it.salon.tipo === 'independiente'
-      const activo = seleccionado === it.salon.id
-      const icon = L.divIcon({
-        className: '',
-        html: `<div class="pin ${esPro ? 'pin-pro' : 'pin-salon'} ${activo ? 'pin-activo' : ''}">${it.precioDesde ? '$' + Math.round(it.precioDesde / 100) : ''}</div>`,
-        iconSize: [44, 28],
-        iconAnchor: [22, 14],
-      })
-      L.marker([it.salon.lat, it.salon.lng], { icon, keyboard: true, title: it.salon.nombre })
-        .on('click', () => onSelect?.(it.salon.id))
-        .addTo(capa.current)
-      puntos.push([it.salon.lat, it.salon.lng])
+    const dibujar = () => {
+      m.getSource('radio')?.setData(circulo(centro, radioKm))
+      marcadores.current.forEach((mk) => mk.remove())
+      marcadores.current = []
+
+      const yo = document.createElement('div')
+      yo.className = 'pin-yo'
+      yo.setAttribute('aria-label', 'Tu ubicación')
+      marcadores.current.push(new maplibregl.Marker({ element: yo }).setLngLat([centro.lng, centro.lat]).addTo(m))
+
+      const limites = new maplibregl.LngLatBounds([centro.lng, centro.lat], [centro.lng, centro.lat])
+      for (const it of items) {
+        const esPro = it.salon.tipo === 'independiente'
+        const el = document.createElement('button')
+        el.type = 'button'
+        el.className = `pin ${esPro ? 'pin-pro' : 'pin-salon'} ${seleccionado === it.salon.id ? 'pin-activo' : ''}`
+        el.textContent = it.precioDesde ? `$${Math.round(it.precioDesde / 100)}` : ''
+        el.setAttribute('aria-label', `${it.salon.nombre}, desde $${Math.round(it.precioDesde / 100)}`)
+        el.addEventListener('click', (e) => { e.stopPropagation(); onSelect?.(it.salon.id) })
+        marcadores.current.push(new maplibregl.Marker({ element: el }).setLngLat([it.salon.lng, it.salon.lat]).addTo(m))
+        limites.extend([it.salon.lng, it.salon.lat])
+      }
+      if (items.length) m.fitBounds(limites, { padding: 48, maxZoom: 14, duration: 0 })
+      else m.jumpTo({ center: [centro.lng, centro.lat], zoom: 12 })
     }
-    if (puntos.length > 1) m.fitBounds(puntos, { padding: [40, 40], maxZoom: 14 })
-    else m.setView([centro.lat, centro.lng], 13)
+    if (listo.current) dibujar()
+    else m.once('fh:dibujar', dibujar)
   }, [centro.lat, centro.lng, radioKm, items, seleccionado])
 
-  return <div ref={div} className="mapa" role="region" aria-label="Mapa de resultados" />
+  if (!API_KEY) return null
+  return <div ref={div} className="mapa" role="region" aria-label="Mapa de resultados (Amazon Location Service)" />
 }

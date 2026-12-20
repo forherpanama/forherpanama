@@ -23,7 +23,7 @@
 | Sign-in | Amplify Auth (email and password; Google and Apple are next) |
 | API | Amplify Data API (PostgREST-compatible) from the browser |
 | Business rules | PostgreSQL triggers: price, end time, state machine, one booking per slot |
-| Map | Leaflet + OpenStreetMap tiles (Amazon Location Service is the next step) |
+| Map | Amazon Location Service (Maps API v2, Standard style) drawn with MapLibre GL JS |
 
 Security model: the browser only has the publishable key. Every table has grants, RLS and policies in `migrations/`. A client sees only her own appointments; a salon owner sees only her salon's appointments; reviews require a completed appointment.
 
@@ -35,6 +35,8 @@ Requirements: Node.js 22.12+, the latest AWS CLI v2 (`aws amplifygen3`), an AWS 
 npm ci
 aws amplifygen3 deploy            # creates the app, the backend, applies migrations/ and deploys to "preview"
 ```
+
+Map: create an Amazon Location API key that only allows `geo-maps:GetTile` and `geo-maps:GetStaticMap` from your app's domains, then `aws amplifygen3 var set AMAZON_LOCATION_API_KEY <key> -e preview` and deploy again.
 
 The deploy prints the `Visit:` URL. Local development with Docker: `aws amplifygen3 local run`.
 

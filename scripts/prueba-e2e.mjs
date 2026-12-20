@@ -1,0 +1,164 @@
+// Prueba de punta a punta de For Her contra el backend de PREVIEW (nunca producción).
+// Crea 5 usuarias de prueba (correos @example.com, nombres con "(prueba)") y recorre:
+// registro, inicio de sesión, reservas en salón y a domicilio, horario ocupado,
+// reglas de seguridad (RLS), panel del salón, pago, cancelación, reseñas de 5 estrellas
+// y reporte de valor.
+//
+// Uso (en la carpeta del proyecto):
+//   export AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=...
+//   PRUEBA_PASSWORD="$(openssl rand -base64 18)" node scripts/prueba-e2e.mjs
+import { createClient } from '@aws-amplifygen3/backend-client-js'
+
+const URL = process.env.AMPLIFY_BACKEND_URL
+const KEY = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
+const PASS = process.env.PRUEBA_PASSWORD
+if (!URL || !KEY || !PASS) throw new Error('Faltan AMPLIFY_BACKEND_URL, AMPLIFY_BACKEND_PUBLISHABLE_KEY o PRUEBA_PASSWORD')
+if (/production|prod--/i.test(URL)) throw new Error('Este script es solo para preview')
+
+let ok = 0, fallas = 0
+const check = (nombre, cond, extra = '') => {
+  if (cond) { ok++; console.log(`  ✓ ${nombre}`) } else { fallas++; console.log(`  ✗ ${nombre} ${extra}`) }
+}
+const nuevo = () => createClient(URL, KEY)
+
+const USUARIAS = [
+  { clave: 'laura', nombre: 'Laura (prueba)', rol: 'clienta' },
+  { clave: 'sofia', nombre: 'Sofía (prueba)', rol: 'clienta' },
+  { clave: 'mariana', nombre: 'Mariana (prueba)', rol: 'clienta' },
+  { clave: 'duena-salon', nombre: 'Carmen (prueba) · dueña de salón', rol: 'salon' },
+  { clave: 'duena-domicilio', nombre: 'Valeria (prueba) · profesional', rol: 'salon' },
+]
+
+console.log('\n1 · Registro e inicio de sesión de 5 usuarias')
+const u = {}
+for (const x of USUARIAS) {
+  const email = `prueba-${x.clave}@example.com`
+  const c = nuevo()
+  let r = await c.auth.signUp.email({ email, password: PASS, name: x.nombre })
+  if (r.error?.code?.startsWith('USER_ALREADY_EXISTS')) r = await c.auth.signIn.email({ email, password: PASS })
+  check(`${x.nombre}: cuenta lista (${email})`, !r.error, r.error?.message)
+  const s = await c.auth.signIn.email({ email, password: PASS })
+  check(`${x.nombre}: inicia sesión`, !s.error, s.error?.message)
+  const { data } = await c.auth.getSession()
+  u[x.clave] = { c, id: data?.session?.user?.id, nombre: x.nombre, email }
+}
+
+const anon = nuevo()
+const { data: salones } = await anon.from('salones').select('*')
+const { data: precios } = await anon.from('servicios_salon').select('*')
+check('Visitante sin cuenta ve los 16 salones', salones?.length === 16, `(${salones?.length})`)
+const casa = salones.find((s) => s.nombre === 'Casa Lirio')
+const valeria = salones.find((s) => s.nombre.startsWith('Valeria Nails'))
+const servCasa = precios.find((p) => p.salon_id === casa.id && p.servicio_clave === 'manicura')
+  ?? precios.find((p) => p.salon_id === casa.id)
+const servVal = precios.find((p) => p.salon_id === valeria.id && p.servicio_clave === 'manicura')
+  ?? precios.find((p) => p.salon_id === valeria.id)
+
+console.log('\n2 · El salón y la profesional toman su panel')
+for (const [k, s] of [['duena-salon', casa], ['duena-domicilio', valeria]]) {
+  const { data: actual } = await u[k].c.from('salones').select('id, owner_id').eq('id', s.id).single()
+  if (actual?.owner_id && actual.owner_id !== u[k].id) {
+    check(`${s.nombre} ya tenía otra dueña (se usa igual para leer)`, false)
+  } else if (!actual?.owner_id) {
+    const { error } = await u[k].c.from('salones').update({ owner_id: u[k].id }).eq('id', s.id).is('owner_id', null).select()
+    check(`${u[k].nombre} administra "${s.nombre}"`, !error, error?.message)
+  } else check(`${u[k].nombre} ya administraba "${s.nombre}"`, true)
+}
+const { error: robo } = await u.laura.c.from('salones').update({ owner_id: u.laura.id }).eq('id', casa.id).select()
+const { data: casaDespues } = await anon.from('salones').select('owner_id').eq('id', casa.id).single()
+check('Una clienta NO puede quitarle el salón a su dueña', !robo && casaDespues.owner_id === u['duena-salon'].id)
+
+console.log('\n3 · Reservas')
+// Mañana 10:00 y 11:00 hora de Panamá, con un minuto aleatorio fijo por corrida para no chocar con corridas anteriores
+const manana = new Date(Date.now() + 86400000 - 5 * 3600000).toISOString().slice(0, 10)
+const mins = String(Math.floor(Math.random() * 6) * 5).padStart(2, '0')
+const t10 = new Date(`${manana}T10:${mins}:00-05:00`).toISOString()
+const t11 = new Date(`${manana}T11:${mins}:00-05:00`).toISOString()
+const t15 = new Date(`${manana}T15:${mins}:00-05:00`).toISOString()
+
+const r1 = await u.laura.c.from('citas').insert({
+  salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: t10, modalidad: 'salon',
+  clienta_nombre: u.laura.nombre, precio_centavos: 1, estado: 'completada',
+}).select().single()
+check('Laura reserva en salón', !r1.error, r1.error?.message)
+check('El servidor pone el precio real (ignora el que manda el navegador)', r1.data?.precio_centavos === servCasa.precio_centavos, `${r1.data?.precio_centavos}`)
+check('La cita nace como "solicitada"', r1.data?.estado === 'solicitada')
+
+const dup = await u.sofia.c.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: t10, clienta_nombre: u.sofia.nombre })
+check('Sofía NO puede tomar el mismo horario (WRITE_CONFLICT)', dup.error?.code === 'WRITE_CONFLICT', dup.error?.code)
+const r2 = await u.sofia.c.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: t11, clienta_nombre: u.sofia.nombre }).select().single()
+check('Sofía reserva otro horario', !r2.error, r2.error?.message)
+const r3 = await u.mariana.c.from('citas').insert({
+  salon_id: valeria.id, servicio_clave: servVal.servicio_clave, inicio: t15, modalidad: 'domicilio',
+  direccion_servicio: 'Costa del Este, PH de prueba, apto 1A', clienta_nombre: u.mariana.nombre,
+}).select().single()
+check('Mariana reserva a domicilio con dirección', !r3.error, r3.error?.message)
+
+console.log('\n4 · Privacidad (RLS)')
+const { data: deSofia } = await u.sofia.c.from('citas').select('id')
+check('Sofía solo ve sus propias citas', deSofia?.every((c) => c.id !== r1.data.id))
+const { data: deAnon, error: eAnon } = await anon.from('citas').select('id')
+check('Un visitante sin cuenta no ve ninguna cita', (deAnon ?? []).length === 0 || !!eAnon)
+const { data: deDuena2 } = await u['duena-domicilio'].c.from('citas').select('id, salon_id')
+check('Cada salón solo ve las citas de su salón', deDuena2?.every((c) => c.salon_id === valeria.id))
+const trampa = await u.laura.c.from('citas').update({ estado: 'completada' }).eq('id', r1.data.id).select()
+check('Laura NO puede marcar su cita como completada', !!trampa.error || !trampa.data?.length)
+const trampa2 = await u.laura.c.from('citas').update({ precio_centavos: 100 }).eq('id', r1.data.id).select()
+check('Laura NO puede cambiar el precio', !!trampa2.error || !trampa2.data?.length)
+
+console.log('\n5 · Panel del salón: aceptar, asignar, pagar, completar')
+const duena = u['duena-salon'].c
+const { data: solicitudes } = await duena.from('citas').select('*').eq('salon_id', casa.id).eq('estado', 'solicitada')
+check('La dueña ve las solicitudes nuevas', solicitudes?.some((c) => c.id === r1.data.id) && solicitudes?.some((c) => c.id === r2.data.id))
+const { data: equipo } = await anon.from('equipo').select('*').eq('salon_id', casa.id)
+const pasos = [
+  ['acepta la cita de Laura', { estado: 'aceptada' }],
+  ['asigna a una profesional', { profesional_id: equipo[0].id }],
+  ['marca pagada por Yappy', { pagada: true, metodo_pago: 'yappy' }],
+  ['inicia el servicio', { estado: 'en_curso' }],
+  ['completa la cita', { estado: 'completada' }],
+]
+for (const [n, cambios] of pasos) {
+  const { error } = await duena.from('citas').update(cambios).eq('id', r1.data.id).select()
+  check(`La dueña ${n}`, !error, error?.message)
+}
+const salto = await duena.from('citas').update({ estado: 'solicitada' }).eq('id', r1.data.id).select()
+check('No se puede devolver una cita completada a "solicitada"', !!salto.error)
+const { error: eAcepta2 } = await duena.from('citas').update({ estado: 'aceptada' }).eq('id', r2.data.id).select()
+check('La dueña acepta la cita de Sofía', !eAcepta2, eAcepta2?.message)
+const cancel = await u.sofia.c.from('citas').update({ estado: 'cancelada' }).eq('id', r2.data.id).select()
+check('Sofía cancela su cita', !cancel.error && cancel.data?.[0]?.estado === 'cancelada', cancel.error?.message)
+const pro = u['duena-domicilio'].c
+for (const cambios of [{ estado: 'aceptada' }, { pagada: true, metodo_pago: 'efectivo' }, { estado: 'completada' }]) {
+  const { error } = await pro.from('citas').update(cambios).eq('id', r3.data.id).select()
+  check(`La profesional a domicilio: ${JSON.stringify(cambios)}`, !error, error?.message)
+}
+
+console.log('\n6 · Reseñas de 5 estrellas')
+const res1 = await u.laura.c.from('resenas').insert({
+  cita_id: r1.data.id, salon_id: casa.id, estrellas: 5, etiquetas: ['etq_puntual', 'etq_trato', 'etq_resultado'],
+  comentario: 'Reseña de prueba: excelente atención y puntualidad.', autora_nombre: 'Laura (prueba)',
+}).select().single()
+check('Laura califica su cita completada con 5 estrellas', !res1.error, res1.error?.message)
+const res1b = await u.laura.c.from('resenas').insert({ cita_id: r1.data.id, salon_id: casa.id, estrellas: 4 })
+check('Laura NO puede calificar dos veces la misma cita', !!res1b.error)
+const res2 = await u.sofia.c.from('resenas').insert({ cita_id: r2.data.id, salon_id: casa.id, estrellas: 1 })
+check('Sofía NO puede reseñar una cita cancelada', !!res2.error)
+const res3 = await u.mariana.c.from('resenas').insert({
+  cita_id: r3.data.id, salon_id: valeria.id, estrellas: 5, etiquetas: ['etq_limpieza', 'etq_precio'],
+  comentario: 'Reseña de prueba: llegó a tiempo a mi casa.', autora_nombre: 'Mariana (prueba)',
+}).select().single()
+check('Mariana califica a la profesional a domicilio con 5 estrellas', !res3.error, res3.error?.message)
+const resp = await duena.from('resenas').update({ respuesta_salon: '¡Gracias, Laura! (respuesta de prueba)' }).eq('id', res1.data.id).select()
+check('La dueña responde la reseña', !resp.error && resp.data?.length === 1, resp.error?.message)
+const { data: publicas } = await anon.from('resenas').select('estrellas, salon_id')
+check('Las reseñas se ven en el perfil público', publicas?.some((r) => r.salon_id === casa.id && r.estrellas === 5))
+
+console.log('\n7 · Reporte de valor del salón')
+const { data: todas } = await duena.from('citas').select('*').eq('salon_id', casa.id)
+const comp = todas.filter((c) => c.estado === 'completada')
+console.log(`  Clientas que trajo For Her: ${new Set(comp.map((c) => c.clienta_id)).size} · Citas completadas: ${comp.length} · Ingresos: $${comp.reduce((a, c) => a + c.precio_centavos, 0) / 100}`)
+check('El reporte de valor cuenta las citas completadas', comp.length >= 1)
+
+console.log(`\nResultado: ${ok} correctas, ${fallas} fallidas`)
+process.exitCode = fallas ? 1 : 0

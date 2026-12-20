@@ -9,6 +9,8 @@ export default defineConfig({
   define: {
     'import.meta.env.AMPLIFY_BACKEND_URL': JSON.stringify(process.env.AMPLIFY_BACKEND_URL ?? ''),
     'import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY': JSON.stringify(process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? ''),
+    // API key de Amazon Location Service (solo mosaicos de mapa, restringida a los dominios de la app)
+    'import.meta.env.AMAZON_LOCATION_API_KEY': JSON.stringify(process.env.AMAZON_LOCATION_API_KEY ?? ''),
   },
   build: { target: 'es2022' },
 })
