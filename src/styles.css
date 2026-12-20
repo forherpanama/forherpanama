@@ -410,3 +410,7 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .hoja-servicios button.sel b { font-weight: 700; }
 .hoja-servicios button.sel .marca { background: var(--fucsia); border-color: var(--fucsia); }
 .cruce { border: 2px dashed var(--fucsia); background: var(--fucsia-claro); color: var(--fucsia-osc); border-radius: 12px; padding: 10px; font-size: 13px; text-align: left; }
+.exito { display: flex; gap: 10px; align-items: flex-start; background: var(--fucsia-claro); border-radius: 14px; padding: 12px; color: var(--ciruela); }
+.exito svg { color: var(--fucsia); flex: none; }
+.exito span { display: flex; flex-direction: column; gap: 2px; }
+.exito small { font-size: 12px; }

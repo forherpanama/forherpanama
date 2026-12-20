@@ -524,7 +524,9 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
       if (modalidad === 'domicilio' && !s.ofrece_domicilio) continue
       const ofrecidos = datos.precios.filter((p) => p.salon_id === s.id && (!servicio.length || servicio.includes(p.servicio_clave)))
       if (!ofrecidos.length || (servicio.length && !servicio.every((c) => ofrecidos.some((p) => p.servicio_clave === c)))) continue
-      const precio = ofrecidos.reduce((m, p) => (p.precio_centavos < m.precio_centavos ? p : m))
+      const precio = servicio.length > 1
+        ? { precio_centavos: ofrecidos.reduce((n, p) => n + p.precio_centavos, 0) }
+        : ofrecidos.reduce((m, p) => (p.precio_centavos < m.precio_centavos ? p : m))
       const d = distanciaKm(ubic, s)
       if (modalidad === 'domicilio' && d > Number(s.radio_km) + 3) continue
       const rs = datos.resenas.filter((r) => r.salon_id === s.id)
@@ -581,7 +583,7 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
               <span className="i4-ico">{modalidad === 'domicilio' ? <IconoDomicilio alto={24} /> : <IconoSalon ancho={24} alto={24} />}</span>
               <span className="i4-txt">
                 <b>{it.salon.nombre}</b>
-                <small>{it.distancia.toFixed(1)} {t('km')} · {it.prom ? `${it.prom.toFixed(1)} ★` : t('nuevo')} · {t('desde')} {dinero(it.precioDesde)}</small>
+                <small>{it.distancia.toFixed(1)} {t('km')} · {it.prom ? `${it.prom.toFixed(1)} ★` : t('nuevo')} · {servicio.length > 1 ? `${t('total')} ${dinero(it.precioDesde)}` : `${t('desde')} ${dinero(it.precioDesde)}`}</small>
                 <span>{t('abierto')} · {hhmm(it.salon.hora_apertura)}–{hhmm(it.salon.hora_cierre)}</span>
               </span>
             </button>
@@ -643,8 +645,9 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     if (e) { setEnviando(false); setError(e.code === 'WRITE_CONFLICT' ? t('horario_ocupado') : t('err_general')); return }
     if (reprogramar) {
       const { error: e2 } = await api.from('citas').update({ estado: 'cancelada' }).eq('id', reprogramar.id)
-      setAviso(e2 ? t('no_reprogramada') : t('reprogramada'))
+      if (e2) setAviso(t('no_reprogramada'))
     }
+    window.scrollTo(0, 0)
     setEnviando(false)
     setPaso('pago')
   }
@@ -653,6 +656,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   if (paso === 'pago') return (
     <section className="paso">
       <Cabecera titulo={t('pago')} />
+      <div className="exito" role="status"><Icono n="check" size={20} /><span><b>{reprogramar ? t('reprogramada') : t('cita_solicitada')}</b><small>{lineas.map((p) => servicioNombre(p.servicio_clave, lang)).join(' + ')} · {fechaHora(instantePanama(fecha, hora).toISOString(), lang)} · {salon.nombre}</small><small>{t('salon_confirmara')}</small></span></div>
       <p className="nota">{t('pagas_directo')}</p>
       <fieldset className="metodos">
         <legend>{t('metodo')}</legend>
@@ -751,7 +755,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
 
       {pestana === 'servicios' && (
         <ul className="filas-servicio">
-          {precios.map((p) => {
+          {[...precios].sort((a, b) => Number(serviciosIniciales.includes(b.servicio_clave)) - Number(serviciosIniciales.includes(a.servicio_clave))).map((p) => {
             const on = elegidos.includes(p.servicio_clave)
             return (
               <li key={p.servicio_clave}>
@@ -871,7 +875,7 @@ function MisCitas({ t, lang, api, datos, sesion, onAgendar, onRepetir, onReprogr
                 <b>{nombresServicios(c, lang)}</b>
                 <span className={`chip-estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span>
               </button>
-              <p className="nota">{proxima ? etiquetaCita(c, lang, t) : fechaHora(c.inicio, lang)} · {s?.nombre}{pro ? ` · ${pro.nombre}` : ''}</p>
+              <p className="nota">{etiquetaCita(c, lang, t)} · {s?.nombre}{pro ? ` · ${pro.nombre}` : ''}</p>
               {abiertaEsta && (
                 <div className="c2-detalle">
                   {s && <Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo />}
