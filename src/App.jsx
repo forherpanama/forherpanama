@@ -13,7 +13,7 @@ const ALA_SUP = 'M67.9,27.9 C114.3,25.0 154.2,44.2 181.0,74.3 C207.5,104.8 221.9
 const ALA_INF = 'M101.8,262.0 C100.6,220.9 114.4,192.5 134.9,170.7 C155.8,149.7 186.6,134.5 210.6,136.5 C214.2,155.8 213.2,175.8 206.0,193.8 C202.3,203.1 193.2,218.7 186.6,225.9 C166.8,247.6 142.1,260.3 101.8,262.0 Z'
 const ESPEJO = 'translate(431.5 0) scale(-1 1)'
 const ALAS = [[ALA_SUP, ''], [ALA_INF, ''], [ALA_SUP, ESPEJO], [ALA_INF, ESPEJO]]
-const CRUCE = { '#D9047F': '#A8035F', '#fff': '#E3E3E3', '#FFFFFF': '#E3E3E3' }
+const CRUCE = { '#D9047F': '#A8035F', '#fff': '#EEEEEE', '#FFFFFF': '#EEEEEE' }
 
 export function Mariposa({ size = 40, color = '#D9047F', cruce }) {
   const id = useId().replace(/:/g, '')
