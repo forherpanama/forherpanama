@@ -29,7 +29,7 @@ function circulo(centro, radioKm, pasos = 64) {
 export const mapaDisponible = () => Boolean(API_KEY)
 
 // Un pin por resultado: cuadrado para salón, círculo para profesional a domicilio.
-export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, lang = 'es' }) {
+export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, lang = 'es', sinYo = false }) {
   const div = useRef(null)
   const mapa = useRef(null)
   const marcadores = useRef([])
@@ -67,7 +67,7 @@ export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, l
       const yo = document.createElement('div')
       yo.className = 'pin-yo'
       yo.setAttribute('aria-label', 'Tu ubicación')
-      marcadores.current.push(new maplibregl.Marker({ element: yo }).setLngLat([centro.lng, centro.lat]).addTo(m))
+      if (!sinYo) marcadores.current.push(new maplibregl.Marker({ element: yo }).setLngLat([centro.lng, centro.lat]).addTo(m))
 
       const limites = new maplibregl.LngLatBounds([centro.lng, centro.lat], [centro.lng, centro.lat])
       for (const it of items) {

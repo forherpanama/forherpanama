@@ -94,6 +94,25 @@ const r3 = await u.mariana.c.from('citas').insert({
 }).select().single()
 check('Mariana reserva a domicilio con dirección', !r3.error, r3.error?.message)
 
+// Varios servicios en una misma cita: el servidor suma precios y duraciones
+const tres = precios.filter((p) => p.salon_id === casa.id).slice(0, 3)
+const t17 = new Date(`${manana}T17:${mins}:00-05:00`).toISOString()
+const r4 = await u.mariana.c.from('citas').insert({
+  salon_id: casa.id, servicio_clave: tres[0].servicio_clave, servicios: [...tres.map((p) => p.servicio_clave), tres[0].servicio_clave],
+  inicio: t17, modalidad: 'salon', clienta_nombre: u.mariana.nombre, precio_centavos: 1,
+}).select().single()
+const suma = tres.reduce((n, p) => n + p.precio_centavos, 0)
+const dura = tres.reduce((n, p) => n + p.duracion_min, 0)
+check('Mariana reserva 3 servicios en una sola cita', !r4.error && r4.data?.servicios?.length === 3, r4.error?.message ?? JSON.stringify(r4.data?.servicios))
+check('El total es la suma de los 3 servicios', r4.data?.precio_centavos === suma, `${r4.data?.precio_centavos} vs ${suma}`)
+check('La duración es la suma de los 3 servicios', r4.data && (new Date(r4.data.fin) - new Date(r4.data.inicio)) / 60000 === dura)
+const r5 = await u.mariana.c.from('citas').insert({ salon_id: casa.id, servicio_clave: 'x', servicios: ['no_existe'], inicio: t17, clienta_nombre: u.mariana.nombre })
+check('No se puede reservar un servicio que el salón no ofrece', !!r5.error)
+const trampa3 = await u.mariana.c.from('citas').update({ servicios: [tres[0].servicio_clave] }).eq('id', r4.data?.id).select()
+check('Mariana NO puede cambiar los servicios después de reservar', !!trampa3.error || !trampa3.data?.length)
+const canc = await u.mariana.c.from('citas').update({ estado: 'cancelada' }).eq('id', r4.data?.id).select().single()
+check('Mariana cancela (o reprograma) su cita', canc.data?.estado === 'cancelada', canc.error?.message)
+
 console.log('\n4 · Privacidad (RLS)')
 const { data: deSofia } = await u.sofia.c.from('citas').select('id')
 check('Sofía solo ve sus propias citas', deSofia?.every((c) => c.id !== r1.data.id))

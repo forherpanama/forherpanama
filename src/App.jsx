@@ -60,6 +60,10 @@ const ICONOS = {
   atras: 'M15 6l-6 6 6 6',
   ubicacion: 'M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   flecha: 'M9 6l6 6-6 6',
+  candado: 'M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3',
+  globo: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3',
+  campana: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+  ayuda: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01',
   mapa: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
   estrella: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z',
 }
@@ -80,10 +84,10 @@ function Estrellas({ valor, size = 16 }) {
   )
 }
 
-function Cabecera({ titulo, onVolver, derecha }) {
+function Cabecera({ titulo, onVolver, derecha, sinLogo }) {
   return (
     <header className="cabecera">
-      {onVolver ? <button className="icon-btn" onClick={onVolver} aria-label="Volver"><Icono n="atras" /></button> : <Mariposa size={34} />}
+      {onVolver ? <button className="icon-btn" onClick={onVolver} aria-label="Volver"><Icono n="atras" /></button> : (!sinLogo && null)}
       <h1>{titulo}</h1>
       <div className="cabecera-der">{derecha}</div>
     </header>
@@ -101,6 +105,7 @@ export default function App() {
   const [modalidad, setModalidad] = useState(() => localStorage.getItem('fh_modalidad') || '')
   const [elegidos, setElegidos] = useState([]) // servicios elegidos en las hojas de zona
   const [verRes, setVerRes] = useState(false)
+  const [rebook, setRebook] = useState(null) // { pro, reprogramar }
   const [salonId, setSalonId] = useState(null)
   const [ubic, setUbic] = useState({ ...PANAMA_CENTRO, aprox: true })
   const [datos, setDatos] = useState({ salones: [], servicios: [], precios: [], equipo: [], resenas: [], cargado: false })
@@ -174,8 +179,9 @@ export default function App() {
   const ctx = { t, lang, api, datos, sesion, modalidad: modalidad || 'salon', setModalidad, ubic, pedirUbicacion, setAviso, cargarDatos }
   let contenido
   if (salonId) {
-    contenido = <SalonPerfil {...ctx} salonId={salonId} servicioInicial={elegidos[0] ?? null} onVolver={() => setSalonId(null)}
-      onReservado={() => { setSalonId(null); setElegidos([]); setVerRes(false); setVerZonas(false); setTab('inicio'); cargarCitasActivas() }} pedirLogin={() => { setPantalla('login') }} />
+    contenido = <SalonPerfil key={`${salonId}-${rebook?.reprogramar?.id ?? ''}`} {...ctx} salonId={salonId} serviciosIniciales={elegidos} proInicial={rebook?.pro ?? ''} reprogramar={rebook?.reprogramar ?? null}
+      onVolver={() => { setSalonId(null); if (rebook) { setRebook(null); setTab('citas') } }}
+      onReservado={() => { setSalonId(null); setRebook(null); setElegidos([]); setVerRes(false); setVerZonas(false); setTab('inicio'); cargarCitasActivas() }} pedirLogin={() => { setPantalla('login') }} />
   } else if (tab === 'inicio' && verRes) {
     contenido = <Resultados {...ctx} servicio={elegidos} setElegidos={setElegidos} onVolver={() => setVerRes(false)} onAbrir={(id) => setSalonId(id)} />
   } else if (tab === 'inicio' && !verZonas && sesion && citasActivas.length) {
@@ -187,12 +193,13 @@ export default function App() {
   } else if (tab === 'inicio') {
     contenido = <Inicio {...ctx} elegidos={elegidos} setElegidos={setElegidos} onVer={() => setVerRes(true)} />
   } else if (tab === 'citas') {
-    contenido = <MisCitas {...ctx} onAgendar={() => { setTab('inicio'); setVerRes(false); setVerZonas(false) }} onRepetir={(c) => { setElegidos([c.servicio_clave]); setSalonId(c.salon_id) }}
+    contenido = <MisCitas {...ctx} onAgendar={() => { setTab('inicio'); setVerRes(false); setVerZonas(false) }} onRepetir={(c) => { setElegidos(serviciosDe(c)); setRebook({ pro: c.profesional_id ?? '' }); setSalonId(c.salon_id) }}
+      onReprogramar={(c) => { setElegidos(serviciosDe(c)); setRebook({ pro: c.profesional_id ?? '', reprogramar: c }); setSalonId(c.salon_id) }}
       pedirLogin={() => setPantalla('login')} />
   } else if (tab === 'promos') {
     contenido = <section className="vacio"><Cabecera titulo={t('promociones')} /><p className="nota">{t('promos_pronto')}</p></section>
   } else if (tab === 'perfil') {
-    contenido = <Perfil {...ctx} setLang={setLang} onPanel={() => setTab('panel')}
+    contenido = <Perfil {...ctx} nombre={nombreUsuaria} setLang={setLang} onPanel={() => setTab('panel')}
       onSalir={async () => { await api?.auth.signOut(); setSesion(null); setPantalla('bienvenida'); setTab('inicio') }}
       onEntrar={() => setPantalla('login')} />
   } else if (tab === 'panel') {
@@ -207,7 +214,7 @@ export default function App() {
       <nav className="menu" aria-label="Menú">
         {[['inicio', 'inicio', 'inicio'], ['citas', 'citas', 'mis_citas'], ['promos', 'promos', 'promociones'], ['perfil', 'perfil', 'perfil']].map(([k, ic, lbl]) => (
           <button key={k} className={tab === k || (k === 'perfil' && tab === 'panel') ? 'activo' : ''}
-            onClick={() => { if (k === 'inicio' && tab === 'inicio' && !salonId) { if (verRes) setVerRes(false); else setVerZonas(false) } if (k !== 'inicio') setVerRes(false); setTab(k); setSalonId(null) }}>
+            onClick={() => { setRebook(null); if (k === 'inicio' && tab === 'inicio' && !salonId) { if (verRes) setVerRes(false); else setVerZonas(false) } if (k !== 'inicio') setVerRes(false); setTab(k); setSalonId(null) }}>
             <Icono n={ic} /><span>{t(lbl)}</span>
           </button>
         ))}
@@ -381,7 +388,7 @@ function InicioConCitas({ t, lang, datos, citas, onElegir, onVerCitas }) {
               <span className="i2b-avatar">{(quien || '·').charAt(0)}</span>
               <span className="i2b-texto">
                 <b>{enCurso ? `${quien} · ${t('est_en_curso').toLowerCase()}` : `${etiquetaCita(c, lang, t)} · ${quien ?? ''}`}</b>
-                <small>{servicioNombre(c.servicio_clave, lang)}{c.modalidad === 'domicilio' ? ` ${t('a_domicilio_corto')}` : ''} · {t(`est_${c.estado}`).toLowerCase()}</small>
+                <small>{nombresServicios(c, lang)}{c.modalidad === 'domicilio' ? ` ${t('a_domicilio_corto')}` : ''} · {t(`est_${c.estado}`).toLowerCase()}</small>
               </span>
               <Icono n="flecha" size={18} />
             </button>
@@ -457,23 +464,44 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
         <div className="hoja-fondo" onClick={() => setZona(null)}>
           <div className="hoja" role="dialog" aria-label={t(zona)} onClick={(e) => e.stopPropagation()}>
             <div className="hoja-asa" />
-            <h3>{t(zona)}</h3>
-            <ul className="lista-servicios">
+            <div className="hoja-cab">
+              <Icono n={zona} size={26} />
+              <h3>{t(zona)}</h3>
+              <button className="cerrar-x" aria-label={t('cerrar')} onClick={() => setZona(null)}>×</button>
+            </div>
+            <div className="chips-fila">
+              <button className={modalidad === 'salon' ? 'chip-oscuro' : 'chip-claro'} aria-pressed={modalidad === 'salon'} onClick={() => setModalidad('salon')}>{t('en_salon_corto')}</button>
+              <button className={modalidad === 'domicilio' ? 'chip-oscuro' : 'chip-claro'} aria-pressed={modalidad === 'domicilio'} onClick={() => setModalidad('domicilio')}>{t('a_domicilio_corto2')}</button>
+            </div>
+            <ul className="hoja-servicios">
               {serviciosZona.map((s) => {
                 const desde = preciosDesde(datos, s.clave)
                 const on = elegidos.includes(s.clave)
                 return (
                   <li key={s.clave}>
                     <button className={on ? 'sel' : ''} aria-pressed={on} onClick={() => alternar(s.clave)}>
+                      <span><b>{servicioNombre(s.clave, lang)}</b><small>{s.duracion_min} {t('min')}</small></span>
+                      <span className="desde">{desde != null && `${t('desde')} ${dinero(desde)}`}</span>
                       <span className="marca">{on && <Icono n="check" size={16} />}</span>
-                      <span>{servicioNombre(s.clave, lang)}<small>{s.duracion_min} {t('min')}</small></span>
-                      {desde != null && <span className="desde">{t('desde')} {dinero(desde)}</span>}
                     </button>
                   </li>
                 )
               })}
             </ul>
-            <button className="btn primario" onClick={() => setZona(null)}>{t('listo')}</button>
+            {(() => {
+              const cruce = { manicura: 'pedicura', pedicura: 'manicura' }
+              const sug = Object.entries(cruce).find(([de, a]) => elegidos.includes(de) && !elegidos.includes(a) && serviciosZona.some((x) => x.clave === a))
+              if (!sug) return null
+              const extra = datos.servicios.find((x) => x.clave === sug[1])
+              return (
+                <button className="cruce" onClick={() => alternar(sug[1])}>
+                  + {t('cruce_mp').replace('{x}', servicioNombre(sug[1], lang).toLowerCase()).replace('{n}', extra?.duracion_min ?? '')}
+                </button>
+              )
+            })()}
+            <button className="btn primario" onClick={() => { setZona(null); onVer() }}>
+              {modalidad === 'domicilio' ? t('ver_profesionales') : t('ver_salones')}{elegidos.length ? ` · ${cuantos(elegidos.length, t)}` : ''}
+            </button>
           </div>
         </div>
       )}
@@ -565,166 +593,231 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
 }
 
 /* ---------------------------------------------------------------- salón y reserva */
-function SalonPerfil({ t, lang, api, datos, sesion, modalidad, servicioInicial, salonId, onVolver, onReservado, setAviso, pedirLogin }) {
+// Servicios de una cita (una cita puede tener varios)
+function serviciosDe(c) { return c.servicios?.length ? c.servicios : [c.servicio_clave] }
+function nombresServicios(c, lang) { return serviciosDe(c).map((k) => servicioNombre(k, lang)).join(' + ') }
+const cuantos = (n, t) => `${n} ${n === 1 ? t('servicio_1') : t('servicios_n')}`
+function duracionTexto(min) { const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min` }
+
+// I5 · Perfil del salón → I6 · Agenda y confirmación → I7 · Pago
+function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIniciales = [], proInicial = '', reprogramar = null, salonId, onVolver, onReservado, setAviso, pedirLogin }) {
   const salon = datos.salones.find((s) => s.id === salonId)
   const precios = datos.precios.filter((p) => p.salon_id === salonId)
   const equipo = datos.equipo.filter((e) => e.salon_id === salonId)
   const resenas = datos.resenas.filter((r) => r.salon_id === salonId).sort((a, b) => b.created_at.localeCompare(a.created_at))
   const prom = promedio(resenas)
-  const [servicio, setServicio] = useState(servicioInicial && precios.some((p) => p.servicio_clave === servicioInicial) ? servicioInicial : null)
+  const [elegidos, setElegidos] = useState(() => serviciosIniciales.filter((c) => precios.some((p) => p.servicio_clave === c)))
+  const [paso, setPaso] = useState(reprogramar ? 'agenda' : 'perfil')
+  const [pestana, setPestana] = useState('servicios')
   const [semana, setSemana] = useState(0)
   const [fecha, setFecha] = useState(hoyPanamaISO())
   const [hora, setHora] = useState('')
-  const [pro, setPro] = useState('')
+  const [pro, setPro] = useState(proInicial ? String(proInicial) : '')
   const [direccion, setDireccion] = useState('')
+  const [metodo, setMetodo] = useState('yappy')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   if (!salon) return null
 
   const modo = salon.tipo === 'independiente' ? 'domicilio' : (modalidad === 'domicilio' && salon.ofrece_domicilio ? 'domicilio' : 'salon')
-  const precioSel = precios.find((p) => p.servicio_clave === servicio)
+  const lineas = elegidos.map((c) => precios.find((p) => p.servicio_clave === c)).filter(Boolean)
+  const total = lineas.reduce((n, p) => n + p.precio_centavos, 0)
+  const minutos = lineas.reduce((n, p) => n + p.duracion_min, 0)
+  const alternar = (c) => { setElegidos((xs) => (xs.includes(c) ? xs.filter((x) => x !== c) : [...xs, c])); setHora('') }
   const dias = [0, 1, 2, 3, 4, 5, 6].map((i) => hoyPanamaISO(semana * 7 + i))
-  const slots = precioSel ? horarios(salon.hora_apertura.slice(0, 5), salon.hora_cierre.slice(0, 5), precioSel.duracion_min, fecha) : []
+  const slots = minutos ? horarios(salon.hora_apertura.slice(0, 5), salon.hora_cierre.slice(0, 5), minutos, fecha) : []
+  const estilista = equipo.find((e) => String(e.id) === pro)
+  const distancia = distanciaKm(ubic, salon)
 
-  async function reservar() {
+  async function confirmar() {
     setError('')
     if (!sesion) { setAviso(t('inicia_para_reservar')); pedirLogin(); return }
     if (modo === 'domicilio' && !direccion.trim()) { setError(t('direccion_servicio')); return }
     setEnviando(true)
     const { error: e } = await api.from('citas').insert({
-      salon_id: salon.id, servicio_clave: servicio, inicio: instantePanama(fecha, hora).toISOString(),
+      salon_id: salon.id, servicio_clave: elegidos[0], servicios: elegidos, inicio: instantePanama(fecha, hora).toISOString(),
       profesional_id: pro ? Number(pro) : null, modalidad: modo,
       direccion_servicio: modo === 'domicilio' ? direccion.trim() : null,
       clienta_nombre: sesion.user?.name || '',
     })
+    if (e) { setEnviando(false); setError(e.code === 'WRITE_CONFLICT' ? t('horario_ocupado') : t('err_general')); return }
+    if (reprogramar) {
+      const { error: e2 } = await api.from('citas').update({ estado: 'cancelada' }).eq('id', reprogramar.id)
+      setAviso(e2 ? t('no_reprogramada') : t('reprogramada'))
+    }
     setEnviando(false)
-    if (e) { setError(e.code === 'WRITE_CONFLICT' ? t('horario_ocupado') : t('err_general')); return }
-    setAviso(t('reserva_enviada'))
-    onReservado()
+    setPaso('pago')
   }
 
+  // I7 · Pago
+  if (paso === 'pago') return (
+    <section className="paso">
+      <Cabecera titulo={t('pago')} />
+      <p className="nota">{t('pagas_directo')}</p>
+      <fieldset className="metodos">
+        <legend>{t('metodo')}</legend>
+        {salon.yappy && <label className={metodo === 'yappy' ? 'sel' : ''}><input type="radio" name="metodo" checked={metodo === 'yappy'} onChange={() => setMetodo('yappy')} />{t('yappy_salon')}</label>}
+        <label className={metodo === 'persona' || !salon.yappy ? 'sel' : ''}><input type="radio" name="metodo" checked={metodo === 'persona' || !salon.yappy} onChange={() => setMetodo('persona')} />{t('en_persona')}</label>
+      </fieldset>
+      {salon.yappy && (
+        <div className="caja">
+          <b>{t('anticipo')}</b>
+          <p className="nota">{t('anticipo_txt')}</p>
+          <button className="yappy-copiar" onClick={() => { navigator.clipboard?.writeText(salon.yappy); setAviso(t('copiado')) }}>
+            {t('yappy')}: <b>{salon.yappy}</b> · {t('copiar')}
+          </button>
+        </div>
+      )}
+      <div className="fila-total"><span>{t('total')}</span><span>{dinero(total)}</span></div>
+      <div className="pie-paso"><button className="btn primario" onClick={onReservado}>{t('listo_reserve')}</button></div>
+    </section>
+  )
+
+  // I6 · Agenda y confirmación
+  if (paso === 'agenda') return (
+    <section className="paso">
+      <Cabecera titulo={t('elige_fecha_hora')} onVolver={() => (reprogramar ? onVolver() : setPaso('perfil'))} />
+      <div className="fila-titulo">
+        <b>{t('fecha')}</b>
+        <span className="navegar-semana">
+          <button type="button" aria-label={t('semana_ant')} disabled={semana === 0} onClick={() => { setSemana(semana - 1); setFecha(hoyPanamaISO((semana - 1) * 7)); setHora('') }}>‹</button>
+          <span className="mes">{mesDe(dias[0], lang)}</span>
+          <button type="button" aria-label={t('semana_sig')} disabled={semana >= 3} onClick={() => { setSemana(semana + 1); setFecha(hoyPanamaISO((semana + 1) * 7)); setHora('') }}>›</button>
+        </span>
+      </div>
+      <div className="dias" role="listbox" aria-label={t('fecha')}>
+        {dias.map((d) => {
+          const [sem, num] = partesDia(d, lang)
+          return (
+            <button key={d} role="option" aria-selected={fecha === d} className={fecha === d ? 'sel' : ''} onClick={() => { setFecha(d); setHora('') }}>
+              <span>{sem}</span><b>{num}</b>
+            </button>
+          )
+        })}
+      </div>
+      <div className="titulo-linea">{t('horarios_disp')}</div>
+      {!slots.length && <p className="nota">{t('sin_horarios')}</p>}
+      {[['manana', slots.filter((h) => h < '12:00')], ['tarde', slots.filter((h) => h >= '12:00')]].map(([k, lista]) => lista.length > 0 && (
+        <div key={k} className="grupo-horas">
+          <small>{t(k)}</small>
+          <div className="horas" role="listbox" aria-label={`${t('hora')} · ${t(k)}`}>
+            {lista.map((h) => <button key={h} role="option" aria-selected={hora === h} className={hora === h ? 'sel' : ''} onClick={() => setHora(h)}>{h}</button>)}
+          </div>
+        </div>
+      ))}
+      <b className="subtitulo">{t('donde')}</b>
+      {modo === 'domicilio' ? (
+        <input className="caja-input" value={direccion} onChange={(e) => setDireccion(e.target.value)} placeholder={t('direccion_ph')} aria-label={t('direccion_servicio')} autoComplete="street-address" />
+      ) : (
+        <div className="caja fila-donde">
+          <Icono n="ubicacion" size={18} /><span>{salon.direccion || salon.zona_texto}</span>
+          <a href={`https://www.google.com/maps/dir/?api=1&destination=${salon.lat},${salon.lng}`} target="_blank" rel="noreferrer">{t('como_llegar')}</a>
+        </div>
+      )}
+      <div className="caja resumen">
+        <b>{t('resumen')}</b>
+        <ul className="lineas">
+          {lineas.map((p) => <li key={p.servicio_clave}><span>{servicioNombre(p.servicio_clave, lang)} <small>{p.duracion_min} {t('min')}</small></span><span>{dinero(p.precio_centavos)}</span></li>)}
+        </ul>
+        <small>{hora ? fechaHora(instantePanama(fecha, hora).toISOString(), lang) : '—'} · {estilista ? estilista.nombre : t('sin_preferencia')} · {t('duracion')}: {duracionTexto(minutos)}</small>
+        <div className="fila-total"><span>{t('total')}</span><span>{dinero(total)}</span></div>
+      </div>
+      <div className="caja politica"><b>{t('politica_titulo')}</b> {t('politica_txt')}</div>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="pie-paso">
+        <button className="btn primario" disabled={!hora || enviando} onClick={confirmar}>{enviando ? t('cargando') : t('confirmar_cita')}</button>
+      </div>
+    </section>
+  )
+
+  // I5 · Perfil del salón
   return (
     <section className="perfil-salon">
-      <Cabecera titulo={salon.nombre} onVolver={onVolver} />
-      <div className="portada" style={{ background: `linear-gradient(135deg, ${salon.color}, #2B1B2E)` }}><Mariposa size={70} color="#fff" /></div>
-      <div className="perfil-cab">
-        <h2>{salon.nombre}</h2>
-        <p className="sub">{salon.tipo_salon} · {salon.zona_texto}</p>
-        <p className="fila">
-          {prom ? <><Estrellas valor={prom} /> <b>{prom.toFixed(1)}</b> <small>({resenas.length} {t('resenas')})</small></> : <span className="chip">{t('nuevo')}</span>}
-          {salon.verificado && <span className="chip verde">✓ {t('verificado')}</span>}
-        </p>
-        <p className="nota">{salon.descripcion}</p>
-        <p className="nota">{t('horario')}: {salon.hora_apertura.slice(0, 5)}–{salon.hora_cierre.slice(0, 5)}
-          {salon.ofrece_domicilio && <> · {t('llega_a')} {Number(salon.radio_km)} {t('km')}</>}</p>
+      <div className="portada" style={{ background: `linear-gradient(135deg, ${salon.color}, #2B1B2E)` }}>
+        <button className="icon-btn volver-portada" onClick={onVolver} aria-label={t('volver')}><Icono n="atras" /></button>
+        <Mariposa size={70} color="#fff" />
+      </div>
+      <h2 className="perfil-nombre">{salon.nombre}</h2>
+      <div className="chips-perfil">
+        <button className="chip-claro" onClick={() => setPestana('resenas')}>{prom ? `${prom.toFixed(1)} ★ · ${resenas.length} ${t('resenas')}` : t('nuevo')}</button>
+        <span className="chip-claro">{distancia.toFixed(1)} {t('km')}</span>
+        {salon.verificado && <span className="chip-claro">✓ {t('verificado')}</span>}
+      </div>
+      <div className="pestanas" role="tablist">
+        {['servicios', 'equipo', 'resenas', 'info'].map((k) => (
+          <button key={k} role="tab" aria-selected={pestana === k} className={pestana === k ? 'sel' : ''} onClick={() => setPestana(k)}>{t(k)}</button>
+        ))}
       </div>
 
-      <h3 className="titulo-seccion">{t('servicios')}</h3>
-      <ul className="lista-servicios">
-        {precios.map((p) => (
-          <li key={p.servicio_clave}>
-            <button className={servicio === p.servicio_clave ? 'sel' : ''} aria-pressed={servicio === p.servicio_clave} onClick={() => { setServicio(p.servicio_clave); setHora('') }}>
-              <span>{servicioNombre(p.servicio_clave, lang)}<small>{p.duracion_min} {t('min')}</small></span>
-              <span className="desde">{dinero(p.precio_centavos)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      {servicio && (
-        <div className="reserva">
-          <h3 className="titulo-seccion">{t('elegir_fecha')}</h3>
-
-          <div className="bloque-fecha">
-            <div className="fila-titulo">
-              <b>{t('fecha')}</b>
-              <span className="navegar-semana">
-                <button type="button" aria-label={t('semana_ant')} disabled={semana === 0} onClick={() => { setSemana(semana - 1); setFecha(hoyPanamaISO((semana - 1) * 7)); setHora('') }}>‹</button>
-                <span className="mes">{mesDe(dias[0], lang)}</span>
-                <button type="button" aria-label={t('semana_sig')} disabled={semana >= 3} onClick={() => { setSemana(semana + 1); setFecha(hoyPanamaISO((semana + 1) * 7)); setHora('') }}>›</button>
-              </span>
-            </div>
-            <div className="dias" role="listbox" aria-label={t('fecha')}>
-              {dias.map((d) => {
-                const [sem, num] = partesDia(d, lang)
-                return (
-                  <button key={d} role="option" aria-selected={fecha === d} className={fecha === d ? 'sel' : ''} onClick={() => { setFecha(d); setHora('') }}>
-                    <span>{sem}</span><b>{num}</b>
+      {pestana === 'servicios' && (
+        <ul className="filas-servicio">
+          {precios.map((p) => {
+            const on = elegidos.includes(p.servicio_clave)
+            return (
+              <li key={p.servicio_clave}>
+                <span><b>{servicioNombre(p.servicio_clave, lang)}</b><small>{p.duracion_min} {t('min')}</small></span>
+                <span className="precio-mas">
+                  <b>{dinero(p.precio_centavos)}</b>
+                  <button className={`mas ${on ? 'sel' : ''}`} aria-pressed={on} aria-label={`${on ? t('quitar') : t('agregar')} ${servicioNombre(p.servicio_clave, lang)}`} onClick={() => alternar(p.servicio_clave)}>
+                    {on ? <Icono n="check" size={16} /> : '+'}
                   </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="bloque-hora">
-            <b>{t('hora')}</b>
-            {!slots.length && <p className="nota">{t('sin_horarios')}</p>}
-            {[['manana', slots.filter((h) => h < '12:00')], ['tarde', slots.filter((h) => h >= '12:00')]].map(([k, lista]) => lista.length > 0 && (
-              <div key={k} className="grupo-horas">
-                <small>{t(k)}</small>
-                <div className="horas" role="listbox" aria-label={`${t('hora')} · ${t(k)}`}>
-                  {lista.map((h) => (
-                    <button key={h} role="option" aria-selected={hora === h} className={hora === h ? 'sel' : ''} onClick={() => setHora(h)}>{h}</button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {equipo.length > 1 && (
-            <label className="campo">{t('con_quien')}
-              <select value={pro} onChange={(e) => setPro(e.target.value)}>
-                <option value="">{t('sin_preferencia')}</option>
-                {equipo.map((e) => <option key={e.id} value={e.id}>{e.nombre} · {e.especialidad}</option>)}
-              </select>
-            </label>
-          )}
-          {modo === 'domicilio' && (
-            <label className="campo">{t('direccion_servicio')}
-              <input value={direccion} onChange={(e) => setDireccion(e.target.value)} placeholder={t('direccion_ph')} autoComplete="street-address" />
-            </label>
-          )}
-          {hora && (
-            <div className="resumen">
-              <b>{t('resumen')}</b>
-              <p>{servicioNombre(servicio, lang)} · {fechaHora(instantePanama(fecha, hora).toISOString(), lang)}</p>
-              <p className="total">{t('total')}: <b>{dinero(precioSel.precio_centavos)}</b></p>
-              <p className="nota">{t('pago_info')}{salon.yappy ? ` Yappy: ${salon.yappy}.` : ''}</p>
-              <p className="nota">{t('politica')}</p>
-            </div>
-          )}
-          {error && <p className="error" role="alert">{error}</p>}
-          <button className="btn primario confirmar" disabled={!hora || enviando} onClick={reservar}>{enviando ? t('cargando') : t('reservar')}</button>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {pestana === 'equipo' && (
+        <ul className="filas-equipo">
+          {[{ id: '', nombre: t('sin_preferencia'), especialidad: '' }, ...equipo].map((e) => (
+            <li key={e.id || 'x'}>
+              <button className={pro === String(e.id) ? 'sel' : ''} aria-pressed={pro === String(e.id)} onClick={() => setPro(String(e.id))}>
+                <span className="avatar">{e.id ? e.nombre[0] : '·'}</span>
+                <span><b>{e.nombre}</b>{e.especialidad && <small>{e.especialidad}</small>}</span>
+                <span className="radio" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {pestana === 'resenas' && (
+        <ul className="resenas">
+          {!resenas.length && <li className="nota">{t('sin_resenas')}</li>}
+          {resenas.map((r) => (
+            <li key={r.id}>
+              <p className="fila"><Estrellas valor={r.estrellas} size={14} /> <b>{r.autora_nombre || '—'}</b></p>
+              {r.etiquetas?.length > 0 && <p className="fila">{r.etiquetas.map((e) => <span key={e} className="chip">{t(e)}</span>)}</p>}
+              {r.comentario && <p>{r.comentario}</p>}
+              {r.respuesta_salon && <p className="respuesta"><b>{salon.nombre}:</b> {r.respuesta_salon}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {pestana === 'info' && (
+        <div className="info-salon">
+          <p className="nota">{salon.descripcion}</p>
+          <p><b>{t('horario')}:</b> {salon.hora_apertura.slice(0, 5)}–{salon.hora_cierre.slice(0, 5)}</p>
+          <p><b>{t('donde')}</b> {salon.direccion || salon.zona_texto}</p>
+          {salon.ofrece_domicilio && <p><b>{t('llega_a')}</b> {Number(salon.radio_km)} {t('km')}</p>}
+          {salon.telefono && <p><b>{t('telefono')}:</b> {salon.telefono}</p>}
+          {salon.yappy && <p><b>{t('yappy')}:</b> {salon.yappy}</p>}
         </div>
       )}
 
-      {equipo.length > 0 && (
-        <>
-          <h3 className="titulo-seccion">{t('equipo')}</h3>
-          <ul className="equipo">{equipo.map((e) => <li key={e.id}><span className="avatar">{e.nombre[0]}</span><span>{e.nombre}<small>{e.especialidad}</small></span></li>)}</ul>
-        </>
-      )}
-
-      <h3 className="titulo-seccion">{t('resenas')}</h3>
-      {!resenas.length && <p className="nota">{t('nuevo')}</p>}
-      <ul className="resenas">
-        {resenas.map((r) => (
-          <li key={r.id}>
-            <p className="fila"><Estrellas valor={r.estrellas} size={14} /> <b>{r.autora_nombre || '—'}</b></p>
-            {r.etiquetas?.length > 0 && <p className="fila">{r.etiquetas.map((e) => <span key={e} className="chip">{t(e)}</span>)}</p>}
-            {r.comentario && <p>{r.comentario}</p>}
-            {r.respuesta_salon && <p className="respuesta"><b>{salon.nombre}:</b> {r.respuesta_salon}</p>}
-          </li>
-        ))}
-      </ul>
+      <div className="barra-total">
+        <div><small>{cuantos(elegidos.length, t)}</small><b>{dinero(total)}</b></div>
+        <button className="btn primario" disabled={!elegidos.length} onClick={() => setPaso('agenda')}>{t('elegir_fecha_hora')}</button>
+      </div>
+      {!elegidos.length && <p className="nota centro">{t('elige_servicio')}</p>}
     </section>
   )
 }
 
-/* ---------------------------------------------------------------- mis citas */
-function MisCitas({ t, lang, api, datos, sesion, onAgendar, onRepetir, pedirLogin, setAviso, cargarDatos }) {
+// C1 · Mis citas / C2 · Detalle de la cita
+function MisCitas({ t, lang, api, datos, sesion, onAgendar, onRepetir, onReprogramar, pedirLogin, setAviso, cargarDatos }) {
   const [citas, setCitas] = useState(null)
   const [pestana, setPestana] = useState('proximas')
+  const [abierta, setAbierta] = useState(null)
   const [calificando, setCalificando] = useState(null)
 
   const cargar = useCallback(async () => {
@@ -735,7 +828,7 @@ function MisCitas({ t, lang, api, datos, sesion, onAgendar, onRepetir, pedirLogi
   useEffect(() => { cargar(); const id = setInterval(cargar, 25000); return () => clearInterval(id) }, [cargar])
 
   if (!sesion) return (
-    <section><Cabecera titulo={t('mis_citas')} /><p className="nota">{t('inicia_para_reservar')}</p>
+    <section><Cabecera titulo={t('mis_citas')} sinLogo /><p className="nota">{t('inicia_para_reservar')}</p>
       <button className="btn primario" onClick={pedirLogin}>{t('inicia_sesion')}</button></section>
   )
 
@@ -751,35 +844,56 @@ function MisCitas({ t, lang, api, datos, sesion, onAgendar, onRepetir, pedirLogi
   }
 
   return (
-    <section>
-      <Cabecera titulo={t('mis_citas')} />
-      <button className="btn primario" onClick={onAgendar}>+ {t('agendar')}</button>
-      <div className="segmentado">
-        <button className={pestana === 'proximas' ? 'sel' : ''} onClick={() => setPestana('proximas')}>{t('proximas')}</button>
-        <button className={pestana === 'pasadas' ? 'sel' : ''} onClick={() => setPestana('pasadas')}>{t('pasadas')}</button>
+    <section className="c1">
+      <Cabecera titulo={t('mis_citas')} sinLogo />
+      <button className="agendar-oscuro" onClick={onAgendar}>
+        <Icono n="citas" size={26} />
+        <span><b>{t('agendar_nueva')}</b><small>{t('agendar_sub')}</small></span>
+        <Icono n="flecha" size={20} />
+      </button>
+      <div className="chips-fila">
+        {['proximas', 'pasadas', 'eventos'].map((k) => (
+          <button key={k} className={pestana === k ? 'chip-oscuro' : 'chip-claro'} aria-pressed={pestana === k}
+            onClick={() => (k === 'eventos' ? setAviso(t('eventos_pronto')) : setPestana(k))}>{t(k)}</button>
+        ))}
       </div>
       {citas === null && <p className="nota">{t('cargando')}</p>}
       {citas && !lista.length && <p className="nota">{t('sin_citas')}</p>}
-      <ul className="citas">
-        {lista.map((c) => {
+      <ul className="c1-lista">
+        {lista.map((c, i) => {
           const s = datos.salones.find((x) => x.id === c.salon_id)
           const pro = datos.equipo.find((e) => e.id === c.profesional_id)
+          const proxima = pestana === 'proximas'
+          const abiertaEsta = abierta === c.id
           return (
-            <li key={c.id} className="cita">
-              <div className="cita-cab">
-                <b>{servicioNombre(c.servicio_clave, lang)}</b>
-                <span className={`estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span>
-              </div>
-              <p>{s?.nombre} · {fechaHora(c.inicio, lang)}</p>
-              <p className="nota">{c.modalidad === 'domicilio' ? t('a_domicilio') : t('en_salon')}{pro ? ` · ${pro.nombre}` : ''} · {dinero(c.precio_centavos)} · {c.pagada ? t('pagada') : t('pendiente_pago')}</p>
-              <div className="cita-acciones">
-                {activas.includes(c.estado) && s && c.modalidad === 'salon' && (
-                  <a className="btn mini" href={`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`} target="_blank" rel="noreferrer">{t('como_llegar')}</a>
-                )}
-                {['solicitada', 'aceptada'].includes(c.estado) && <button className="btn mini secundario" onClick={() => cancelar(c)}>{t('cancelar_cita')}</button>}
+            <li key={c.id} className={`c1-cita ${proxima && i === 0 ? 'destacada' : ''}`}>
+              <button className="c1-cab" onClick={() => setAbierta(abiertaEsta ? null : c.id)} aria-expanded={abiertaEsta}>
+                <b>{nombresServicios(c, lang)}</b>
+                <span className={`chip-estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span>
+              </button>
+              <p className="nota">{proxima ? etiquetaCita(c, lang, t) : fechaHora(c.inicio, lang)} · {s?.nombre}{pro ? ` · ${pro.nombre}` : ''}</p>
+              {abiertaEsta && (
+                <div className="c2-detalle">
+                  {s && <Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo />}
+                  <ul className="lineas">
+                    {serviciosDe(c).map((k) => {
+                      const p = datos.precios.find((x) => x.salon_id === c.salon_id && x.servicio_clave === k)
+                      return <li key={k}><span>{servicioNombre(k, lang)}</span><span>{p ? dinero(p.precio_centavos) : ''}</span></li>
+                    })}
+                  </ul>
+                  <div className="fila-total"><span>{t('total')}</span><span>{dinero(c.precio_centavos)}</span></div>
+                  <small>{c.modalidad === 'domicilio' ? `${t('a_domicilio')} · ${c.direccion_servicio ?? ''}` : t('en_salon')} · {c.pagada ? t('pagada') : t('pendiente_pago')}</small>
+                </div>
+              )}
+              <div className="c1-acciones">
+                {['solicitada', 'aceptada'].includes(c.estado) && <>
+                  <button className="btn mini secundario" onClick={() => onReprogramar(c)}>{t('reprogramar')}</button>
+                  <button className="btn mini secundario" onClick={() => cancelar(c)}>{t('cancelar_cita')}</button>
+                </>}
                 {c.estado === 'completada' && !calificadas.has(c.id) && <button className="btn mini primario" onClick={() => setCalificando(c)}>{t('calificar')}</button>}
                 {c.estado === 'completada' && calificadas.has(c.id) && <span className="chip">{t('ya_calificada')}</span>}
-                {!activas.includes(c.estado) && <button className="btn mini" onClick={() => onRepetir(c)}>{t('repetir')}</button>}
+                {!activas.includes(c.estado) && <button className="btn mini secundario" onClick={() => onRepetir(c)}>{t('repetir')}</button>}
+                <button className="btn link mini" onClick={() => setAbierta(abiertaEsta ? null : c.id)}>{abiertaEsta ? t('ver_menos') : t('ver_mas')}</button>
               </div>
             </li>
           )
@@ -790,7 +904,6 @@ function MisCitas({ t, lang, api, datos, sesion, onAgendar, onRepetir, pedirLogi
     </section>
   )
 }
-
 function Calificar({ t, api, sesion, cita, onCerrar, onListo }) {
   const [estrellas, setEstrellas] = useState(0)
   const [etq, setEtq] = useState([])
@@ -836,34 +949,53 @@ function Calificar({ t, api, sesion, cita, onCerrar, onListo }) {
 }
 
 /* ---------------------------------------------------------------- perfil */
-function Perfil({ t, lang, sesion, setLang, onPanel, onSalir, onEntrar }) {
+// U1 · Perfil
+function Perfil({ t, lang, sesion, nombre, setLang, onPanel, onSalir, onEntrar, setAviso }) {
+  const [idiomas, setIdiomas] = useState(false)
+  const pronto = () => setAviso(t('muy_pronto'))
+  const filas = [
+    ['perfil', 'mis_datos', pronto], ['casa', 'mis_direcciones', pronto], ['estrella', 'favoritos', pronto],
+    ['estrella', 'mis_resenas', pronto], ['promos', 'cupones', pronto], ['candado', 'privacidad', pronto],
+    ['globo', 'idioma', () => setIdiomas(!idiomas), IDIOMAS.find((i) => i.code === lang)?.nombre],
+    ['campana', 'avisos', pronto], ['ayuda', 'ayuda', pronto],
+  ]
   return (
-    <section>
-      <Cabecera titulo={t('perfil')} />
-      <div className="tarjeta-perfil">
-        <span className="avatar grande">{(sesion?.user?.name || sesion?.user?.email || '?')[0].toUpperCase()}</span>
-        <div>{sesion ? <><b>{sesion.user.name}</b><small>{t('sesion_de')} {sesion.user.email}</small></> : <small>{t('invitada')}</small>}</div>
+    <section className="u1">
+      <Cabecera titulo={t('perfil')} sinLogo />
+      <div className="u1-quien">
+        <span className="avatar grande">{(nombre || sesion?.user?.email || '?')[0].toUpperCase()}</span>
+        <div>{sesion ? <><b>{nombre}</b><small>{sesion.user.email}</small></> : <small>{t('invitada')}</small>}</div>
       </div>
-      <h3 className="titulo-seccion">{t('idioma')}</h3>
-      <div className="lista-idiomas">
-        {IDIOMAS.map((i) => (
-          <button key={i.code} className={`opcion ${lang === i.code ? 'sel' : ''}`} aria-pressed={lang === i.code} onClick={() => setLang(i.code)}>
-            <span className="bandera" aria-hidden="true">{i.flag}</span><span className="opcion-txt"><b>{i.nombre}</b></span><span className="radio" aria-hidden="true" />
-          </button>
+      <ul className="u1-lista">
+        {filas.map(([ic, k, fn, sub]) => (
+          <li key={k}>
+            <button onClick={fn} aria-expanded={k === 'idioma' ? idiomas : undefined}>
+              <Icono n={ic} size={22} />
+              <span><b>{t(k)}</b><small>{sub ?? t(`${k}_sub`)}</small></span>
+              <Icono n="flecha" size={18} />
+            </button>
+            {k === 'idioma' && idiomas && (
+              <div className="lista-idiomas">
+                {IDIOMAS.map((i) => (
+                  <button key={i.code} className={`opcion ${lang === i.code ? 'sel' : ''}`} aria-pressed={lang === i.code} onClick={() => setLang(i.code)}>
+                    <span className="bandera" aria-hidden="true">{i.flag}</span><span className="opcion-txt"><b>{i.nombre}</b></span><span className="radio" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </li>
         ))}
-      </div>
-      {sesion ? (
-        <>
-          <button className="btn secundario" onClick={onPanel}>{t('soy_salon')}</button>
-          <button className="btn link" onClick={onSalir}>{t('cerrar_sesion')}</button>
-        </>
-      ) : <button className="btn primario" onClick={onEntrar}>{t('inicia_sesion')}</button>}
+        {sesion && (
+          <li><button onClick={onPanel}><Icono n="salon" size={22} /><span><b>{t('panel_salon')}</b><small>{t('panel_salon_sub')}</small></span><Icono n="flecha" size={18} /></button></li>
+        )}
+      </ul>
+      {sesion ? <button className="btn link izq" onClick={onSalir}>{t('cerrar_sesion')}</button>
+        : <button className="btn primario" onClick={onEntrar}>{t('inicia_sesion')}</button>}
       <p className="nota demo">{t('demo_aviso')}</p>
     </section>
   )
 }
 
-/* ---------------------------------------------------------------- panel del salón */
 function Panel({ t, lang, api, datos, sesion, onVolver, setAviso, cargarDatos }) {
   const miSalon = datos.salones.find((s) => s.owner_id && s.owner_id === sesion?.user?.id)
   const [citas, setCitas] = useState([])
@@ -922,7 +1054,7 @@ function Panel({ t, lang, api, datos, sesion, onVolver, setAviso, cargarDatos })
 
   const Fila = ({ c, children }) => (
     <li className="cita">
-      <div className="cita-cab"><b>{servicioNombre(c.servicio_clave, lang)}</b><span className={`estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span></div>
+      <div className="cita-cab"><b>{nombresServicios(c, lang)}</b><span className={`estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span></div>
       <p>{c.clienta_nombre || '—'} · {fechaHora(c.inicio, lang)} · {dinero(c.precio_centavos)}</p>
       <p className="nota">{c.modalidad === 'domicilio' ? `${t('a_domicilio')}: ${c.direccion_servicio}` : t('en_salon')}</p>
       <div className="cita-acciones">{children}</div>
