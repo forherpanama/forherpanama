@@ -62,7 +62,7 @@ export function sugerencias(d, salon) {
   const vacia = Object.entries(conteo).sort((a, b) => a[1] - b[1])[0]
   if (vacia) {
     const [w, parte] = vacia[0].split('-')
-    out.push({ titulo: `${DIAS[w]} ${parte === 'm' ? `de ${String(Math.floor(ap / 60)).padStart(2, '0')}:00 a 12:00` : 'por la tarde'} casi vacío`, texto: `${vacia[1]} citas en las próximas dos semanas. Una oferta relámpago para clientas cercanas puede llenarlo (Promociones, muy pronto).` })
+    out.push({ titulo: `${DIAS[w]} ${parte === 'm' ? `de ${String(Math.floor(ap / 60)).padStart(2, '0')}:00 a 12:00` : 'por la tarde'} casi vacío`, texto: `${vacia[1]} citas en las próximas dos semanas. Una oferta relámpago para clientas cercanas puede llenarlo (créala en Promociones).` })
   }
   // 2) Reseñas que mencionan espera
   const espera = d.resenas.filter((r) => /esper|tarde|demor/i.test(r.comentario ?? '')).length

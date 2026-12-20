@@ -464,3 +464,12 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .codigo-grande b { font-size: 22px; letter-spacing: 2px; color: var(--fucsia); }
 .lineas.descuento li { color: var(--verde); font-weight: 700; }
 .caja.codigo-reserva { gap: 6px; }
+/* Mis citas v26: mapa más bajo y textos más legibles */
+.c1-fecha b { font-size: 20px; }
+.c1-lugar { font-size: 16px; font-weight: 600; }
+.c1-mapa .mapa { height: clamp(48px, calc(((100dvh - 290px) / 3 - 100px) * .55), 110px); }
+.c1-lista[data-n="1"] .c1-mapa .mapa { height: clamp(100px, calc((100dvh - 400px) * .55), 160px); }
+.c1-lista[data-n="2"] .c1-mapa .mapa { height: clamp(70px, calc(((100dvh - 250px) / 2 - 100px) * .55), 130px); }
+.c1 .lineas li { font-size: 15.5px; }
+.c1 .c2-detalle .fila-total { font-size: 18px; }
+.c1 .c2-detalle .fila-total + .nota, .c1 .c2-detalle .pago { font-size: 14px; }

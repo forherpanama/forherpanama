@@ -2,8 +2,7 @@
 // Mismo backend y mismas cuentas que la app de la clienta; las reglas RLS
 // hacen que cada dueña vea y opere solo su salón.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { backend, backendDisponible, errorSesion } from '../backend.js'
-import { makeT } from '../i18n.js'
+import { backend, backendDisponible } from '../backend.js'
 import { Mariposa } from '../Marca.jsx'
 import { Ico, ACTIVAS, inicioMes } from './comun.jsx'
 import Agenda from './Agenda.jsx'
@@ -17,12 +16,12 @@ import Valor from './Valor.jsx'
 import Ajustes from './Ajustes.jsx'
 import Nps from './Nps.jsx'
 import Promociones from './Promociones.jsx'
+import { Splash, Entrar, DosPasos, ConfigurarDosPasos, VERIFICACION_OBLIGATORIA } from './Acceso.jsx'
 
 const SECCIONES = [
   ['agenda', 'Agenda'], ['solicitudes', 'Solicitudes'], ['equipo', 'Equipo'], ['servicios', 'Servicios'],
   ['eventos', 'Eventos'], ['promociones', 'Promociones'], ['clientas', 'Clientas'], ['resenas', 'Reseñas'], ['valor', 'Reporte de valor'], ['ajustes', 'Ajustes'],
 ]
-const t = makeT('es')
 
 function useHash() {
   const leer = () => (window.location.hash.replace('#', '') || 'agenda')
@@ -38,11 +37,18 @@ export default function Salon() {
   const [salonId, setSalonId] = useState(() => Number(localStorage.getItem('fh-salon')) || null)
   const [seccion, ir] = useHash()
   const [aviso, setAviso] = useState('')
+  const [splash, setSplash] = useState(true)
+  const [dosPasos, setDosPasos] = useState(null) // métodos pendientes al iniciar sesión
+  const [configurar, setConfigurar] = useState(null) // { pass } cuando toca activar la verificación
+  useEffect(() => { const id = setTimeout(() => setSplash(false), 1400); return () => clearTimeout(id) }, [])
 
-  const leerSesion = useCallback(async () => {
+  const leerSesion = useCallback(async (info) => {
     if (!api) { setSesion(null); return }
     const { data } = await api.auth.getSession()
-    setSesion(data?.session ?? null)
+    const s = data?.session ?? null
+    // Primera entrada sin verificación en 2 pasos: proponer activarla (una vez por sesión del navegador)
+    if (s && !s.user?.twoFactorEnabled && !sessionStorage.getItem('fh-2fa-luego')) setConfigurar({ pass: info?.pass ?? '' })
+    setDosPasos(null); setSesion(s)
   }, [api])
   useEffect(() => { leerSesion() }, [leerSesion])
 
@@ -56,8 +62,12 @@ export default function Salon() {
   useEffect(() => { if (aviso) { const id = setTimeout(() => setAviso(''), 4000); return () => clearTimeout(id) } }, [aviso])
 
   if (!backendDisponible()) return <Centro><p>El backend no está configurado en este despliegue.</p></Centro>
-  if (sesion === undefined) return <Centro><p className="nota">Cargando…</p></Centro>
-  if (!sesion) return <Entrar api={api} onListo={leerSesion} />
+  if (splash || sesion === undefined) return <Splash />
+  if (dosPasos) return <DosPasos api={api} metodos={dosPasos} onListo={leerSesion} onVolver={() => setDosPasos(null)} />
+  if (!sesion) return <Entrar api={api} onListo={leerSesion} onDosPasos={setDosPasos} />
+  if (configurar) return <ConfigurarDosPasos api={api} passInicial={configurar.pass}
+    onListo={() => { setConfigurar(null); leerSesion() }}
+    onOmitir={async () => { if (VERIFICACION_OBLIGATORIA) { await api.auth.signOut(); setSesion(null) } else sessionStorage.setItem('fh-2fa-luego', '1'); setConfigurar(null) }} />
   if (salones === null) return <Centro><p className="nota">Cargando tu salón…</p></Centro>
   if (!salones.length) return <Reclamar api={api} sesion={sesion} onListo={cargarSalones} onSalir={async () => { await api.auth.signOut(); setSesion(null) }} />
 
@@ -100,7 +110,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
   const sinResponder = d ? d.resenas.filter((r) => !r.respuesta_salon).length : 0
   const insignias = { solicitudes: pendientes, resenas: sinResponder, eventos: d ? d.eventos.filter((e) => e.estado === 'nueva').length : 0 }
 
-  const ctx = { api, sesion, salon, d, recargar: cargar, setAviso, ir }
+  const ctx = { api, sesion, salon, d, recargar: cargar, setAviso, ir, sesion }
   const Vista = { agenda: Agenda, solicitudes: Solicitudes, equipo: Equipo, servicios: Servicios, eventos: Eventos, promociones: Promociones, clientas: Clientas, resenas: Resenas, valor: Valor, ajustes: Ajustes }[seccion] ?? Agenda
 
   return (
@@ -141,44 +151,6 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
 
 function Centro({ children }) {
   return <div className="centro"><div className="tarjeta-centro"><Mariposa size={56} />{children}</div></div>
-}
-
-function Entrar({ api, onListo }) {
-  const [modo, setModo] = useState('login')
-  const [f, setF] = useState({ correo: '', pass: '', nombre: '' })
-  const [error, setError] = useState('')
-  const [enviando, setEnviando] = useState(false)
-  async function enviar(e) {
-    e.preventDefault(); setError(''); setEnviando(true)
-    try {
-      if (modo === 'registro') {
-        const r = await api.auth.signUp.email({ email: f.correo.trim(), password: f.pass, name: f.nombre.trim() || f.correo.split('@')[0] })
-        if (r.error) { setError(errorSesion(r.error, t)); return }
-        if (!r.data?.session) await api.auth.signIn.email({ email: f.correo.trim(), password: f.pass })
-      } else {
-        const r = await api.auth.signIn.email({ email: f.correo.trim(), password: f.pass })
-        if (r.error) { setError(errorSesion(r.error, t)); return }
-      }
-      await onListo()
-    } finally { setEnviando(false) }
-  }
-  return (
-    <div className="centro">
-      <form className="tarjeta-centro" onSubmit={enviar}>
-        <Mariposa size={56} />
-        <h1>For Her para salones</h1>
-        <p className="nota">Agenda, solicitudes, equipo, servicios, eventos, clientas, reseñas y el reporte de lo que For Her te trajo.</p>
-        {modo === 'registro' && <label>Nombre<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} autoComplete="name" /></label>}
-        <label>Correo<input type="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} autoComplete="email" /></label>
-        <label>Contraseña<input type="password" required minLength={8} value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} autoComplete={modo === 'registro' ? 'new-password' : 'current-password'} /></label>
-        {error && <p className="error" role="alert">{error}</p>}
-        <button className="boton primario" disabled={enviando}>{enviando ? 'Un momento…' : modo === 'registro' ? 'Crear cuenta' : 'Entrar'}</button>
-        <button type="button" className="boton texto" onClick={() => setModo(modo === 'login' ? 'registro' : 'login')}>
-          {modo === 'login' ? '¿Primera vez? Crea tu cuenta' : 'Ya tengo cuenta'}
-        </button>
-      </form>
-    </div>
-  )
 }
 
 // Sin salón propio: en la demo, la dueña toma uno de los salones de ejemplo.

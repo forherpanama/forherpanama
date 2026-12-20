@@ -18,6 +18,9 @@
       "emailAndPassword": {
         "enabled": true,
         "minPasswordLength": 8
+      },
+      "plugins": {
+        "twoFactor": { "enabled": true }
       }
     }
   }

@@ -1,7 +1,9 @@
 // Ajustes: perfil del salón que ven las clientas en la app
 import { useState } from 'react'
+import { ConfigurarDosPasos } from './Acceso.jsx'
+import { Modal } from './comun.jsx'
 
-export default function Ajustes({ api, salon, setAviso, onSalonCambiado }) {
+export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion }) {
   const [f, setF] = useState({
     nombre: salon.nombre, descripcion: salon.descripcion ?? '', direccion: salon.direccion ?? '', zona_texto: salon.zona_texto ?? '',
     telefono: salon.telefono ?? '', yappy: salon.yappy ?? '', hora_apertura: (salon.hora_apertura ?? '09:00').slice(0, 5), hora_cierre: (salon.hora_cierre ?? '18:00').slice(0, 5),
@@ -34,6 +36,52 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado }) {
         <p className="nota">La verificación del salón la hace el equipo de For Her; no se edita aquí.</p>
         <div className="acciones"><button className="boton primario">Guardar cambios</button></div>
       </form>
+      <Seguridad api={api} sesion={sesion} setAviso={setAviso} />
     </section>
+  )
+}
+
+function Seguridad({ api, sesion, setAviso }) {
+  const [activa, setActiva] = useState(!!sesion?.user?.twoFactorEnabled)
+  const [modal, setModal] = useState(null)
+  const [pass, setPass] = useState('')
+  const [codigos, setCodigos] = useState(null)
+  const [error, setError] = useState('')
+  async function desactivar(e) {
+    e.preventDefault(); setError('')
+    const r = await api.auth.twoFactor.disable({ password: pass })
+    if (r.error) { setError('La contraseña no es correcta.'); return }
+    setActiva(false); setModal(null); setPass(''); setAviso('Verificación en 2 pasos desactivada')
+  }
+  async function nuevos(e) {
+    e.preventDefault(); setError('')
+    const r = await api.auth.twoFactor.generateBackupCodes({ password: pass })
+    if (r.error) { setError('La contraseña no es correcta.'); return }
+    setCodigos(r.data?.backupCodes ?? []); setPass('')
+  }
+  const cerrar = () => { setModal(null); setPass(''); setError(''); setCodigos(null) }
+  return (
+    <div className="tarjeta seguridad">
+      <h2>Seguridad de la cuenta</h2>
+      <div className="fila-seguridad">
+        <div><b>Verificación en 2 pasos</b><p className="nota">Al entrar desde un equipo nuevo te pedimos, además de tu contraseña, un código de tu app autenticadora.</p></div>
+        <span className={`estado ${activa ? 'es-aceptada' : 'es-solicitada'}`}>{activa ? 'Activada' : 'Desactivada'}</span>
+        {activa ? <><button className="boton" onClick={() => setModal('codigos')}>Nuevos códigos de respaldo</button><button className="boton texto" onClick={() => setModal('desactivar')}>Desactivar</button></>
+          : <button className="boton primario" onClick={() => setModal('activar')}>Activar</button>}
+      </div>
+      <div className="fila-seguridad"><div><b>Cuenta</b><p className="nota">{sesion?.user?.email}</p></div></div>
+      {modal === 'activar' && <Modal titulo="Verificación en 2 pasos" onCerrar={cerrar} ancho={720}>
+        <ConfigurarDosPasos api={api} enPanel onListo={() => { setActiva(true); cerrar(); setAviso('Verificación en 2 pasos activada') }} /></Modal>}
+      {(modal === 'desactivar' || modal === 'codigos') && <Modal titulo={modal === 'desactivar' ? 'Desactivar la verificación en 2 pasos' : 'Nuevos códigos de respaldo'} onCerrar={cerrar}>
+        {codigos ? <div className="formulario"><p className="nota">Los códigos anteriores ya no sirven. Guarda estos:</p><ul className="codigos-respaldo">{codigos.map((c) => <li key={c}><code>{c}</code></li>)}</ul>
+          <div className="acciones"><button className="boton" onClick={() => navigator.clipboard?.writeText(codigos.join('\n')).then(() => setAviso('Códigos copiados'))}>Copiar</button><button className="boton primario" onClick={cerrar}>Listo</button></div></div>
+          : <form className="formulario" onSubmit={modal === 'desactivar' ? desactivar : nuevos}>
+            {modal === 'desactivar' && <p className="nota">Tu cuenta quedará protegida solo con la contraseña. No lo recomendamos.</p>}
+            <label>Contraseña<input type="password" required value={pass} onChange={(e) => setPass(e.target.value)} autoFocus /></label>
+            {error && <p className="error">{error}</p>}
+            <div className="acciones"><button className={`boton ${modal === 'desactivar' ? '' : 'primario'}`}>{modal === 'desactivar' ? 'Desactivar' : 'Generar códigos'}</button><button type="button" className="boton texto" onClick={cerrar}>Cancelar</button></div>
+          </form>}
+      </Modal>}
+    </div>
   )
 }
