@@ -1,0 +1,51 @@
+// Centro de la Ciudad de Panamá cuando la clienta no comparte su ubicación
+export const PANAMA_CENTRO = { lat: 8.9936, lng: -79.5197 }
+
+export function distanciaKm(a, b) {
+  const R = 6371
+  const rad = (x) => (x * Math.PI) / 180
+  const dLat = rad(b.lat - a.lat)
+  const dLng = rad(b.lng - a.lng)
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2
+  return 2 * R * Math.asin(Math.sqrt(h))
+}
+
+export function dinero(centavos) {
+  return `$${(centavos / 100).toFixed(centavos % 100 === 0 ? 0 : 2)}`
+}
+
+const LOCALES = { es: 'es-PA', en: 'en-US', pt: 'pt-BR' }
+export function fechaHora(iso, lang) {
+  return new Date(iso).toLocaleString(LOCALES[lang] || 'es-PA', {
+    timeZone: 'America/Panama', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+  })
+}
+export function diaCorto(date, lang) {
+  return date.toLocaleDateString(LOCALES[lang] || 'es-PA', { timeZone: 'America/Panama', weekday: 'short', day: 'numeric' })
+}
+
+// Panamá es UTC−5 todo el año (sin horario de verano)
+export function instantePanama(fechaISO, hhmm) {
+  return new Date(`${fechaISO}T${hhmm}:00-05:00`)
+}
+export function hoyPanamaISO(offsetDias = 0) {
+  const d = new Date(Date.now() - 5 * 3600 * 1000 + offsetDias * 86400 * 1000)
+  return d.toISOString().slice(0, 10)
+}
+
+// Horarios cada 30 min entre apertura y cierre, sin pasar el cierre con la duración
+export function horarios(apertura, cierre, duracionMin, fechaISO) {
+  const [ha, ma] = apertura.split(':').map(Number)
+  const [hc, mc] = cierre.split(':').map(Number)
+  const out = []
+  for (let m = ha * 60 + ma; m + duracionMin <= hc * 60 + mc; m += 30) {
+    const hhmm = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+    if (instantePanama(fechaISO, hhmm).getTime() > Date.now() + 30 * 60 * 1000) out.push(hhmm)
+  }
+  return out
+}
+
+export function promedio(resenas) {
+  if (!resenas?.length) return null
+  return resenas.reduce((a, r) => a + r.estrellas, 0) / resenas.length
+}

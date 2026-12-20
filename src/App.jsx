@@ -1,0 +1,838 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
+import { backend, backendDisponible, errorSesion } from './backend.js'
+import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, diaCorto, instantePanama, hoyPanamaISO, horarios, promedio } from './util.js'
+import Mapa from './Mapa.jsx'
+
+const ZONAS = ['cabello', 'rostro', 'manos_pies', 'cuerpo']
+const ETIQUETAS = ['etq_puntual', 'etq_trato', 'etq_limpieza', 'etq_resultado', 'etq_precio', 'etq_ambiente']
+
+/* ---------------------------------------------------------------- iconos */
+export function Mariposa({ size = 40, color = '#D9047F' }) {
+  const ala = 'M67.9,27.9 C114.3,25.0 154.2,44.2 181.0,74.3 C207.5,104.8 221.9,154.2 206.0,193.8 C145.4,185.9 116.4,161.2 93.3,130.5 C70.4,97.2 65.2,64.7 67.9,27.9 Z'
+  const alaB = 'M101.8,262.0 C100.6,220.9 114.4,192.5 134.9,170.7 C155.8,149.7 186.6,134.5 210.6,136.5 C214.2,155.8 213.2,175.8 206.0,193.8 C202.3,203.1 193.2,218.7 186.6,225.9 C166.8,247.6 142.1,260.3 101.8,262.0 Z'
+  return (
+    <svg viewBox="65 24 301 240" width={size} height={size * 0.8} aria-hidden="true">
+      <g fill={color} fillOpacity="0.9">
+        <path d={ala} /><path d={alaB} />
+        <g transform="translate(431.5 0) scale(-1 1)"><path d={ala} /><path d={alaB} /></g>
+      </g>
+    </svg>
+  )
+}
+
+const ICONOS = {
+  cabello: 'M7 3c-2 3-2 8 0 12s2 6 1 6M12 3c-2 3-2 8 0 12s2 6 1 6M17 3c-2 3-2 8 0 12s2 6 1 6',
+  rostro: 'M12 3a7 8 0 1 0 0.01 0M9 10h.01M15 10h.01M9.5 15c1.5 1.2 3.5 1.2 5 0',
+  manos_pies: 'M8 21v-7l-2-3V6a1 1 0 0 1 2 0v4M8 10V4a1 1 0 0 1 2 0v6M10 10V3a1 1 0 0 1 2 0v7M12 10V4a1 1 0 0 1 2 0v8l2-2a1.5 1.5 0 0 1 2 2l-4 5v6',
+  cuerpo: 'M12 2a2 2 0 1 0 .01 0M8 8h8l-1 6h-2l1 8M11 22l1-8h-2l-1-6',
+  inicio: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+  citas: 'M4 5h16v16H4zM4 9h16M8 3v4M16 3v4',
+  promos: 'M20 12l-8 8-9-9V3h8zM7 7h.01',
+  perfil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  salon: 'M4 21V9l8-5 8 5v12M9 21v-6h6v6',
+  casa: 'M3 11l9-8 9 8M6 9v11h12V9M10 20v-5h4v5',
+  ocasion: 'M12 3l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z',
+  atras: 'M15 6l-6 6 6 6',
+  ubicacion: 'M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  estrella: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z',
+}
+function Icono({ n, size = 24, fill = 'none' }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill={fill} stroke="currentColor" strokeWidth="1.8"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONOS[n]} /></svg>
+  )
+}
+
+function Estrellas({ valor, size = 16 }) {
+  return (
+    <span className="estrellas" aria-label={`${valor?.toFixed?.(1) ?? valor} / 5`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <span key={i} className={i <= Math.round(valor) ? 'on' : ''}><Icono n="estrella" size={size} fill="currentColor" /></span>
+      ))}
+    </span>
+  )
+}
+
+function Cabecera({ titulo, onVolver, derecha }) {
+  return (
+    <header className="cabecera">
+      {onVolver ? <button className="icon-btn" onClick={onVolver} aria-label="Volver"><Icono n="atras" /></button> : <Mariposa size={34} />}
+      <h1>{titulo}</h1>
+      <div className="cabecera-der">{derecha}</div>
+    </header>
+  )
+}
+
+/* ---------------------------------------------------------------- app */
+export default function App() {
+  const [lang, setLang] = useState(() => localStorage.getItem('fh_lang') || '')
+  const t = useMemo(() => makeT(lang || 'es'), [lang])
+  const [splash, setSplash] = useState(true)
+  const [sesion, setSesion] = useState(undefined) // undefined: comprobando
+  const [pantalla, setPantalla] = useState('bienvenida')
+  const [tab, setTab] = useState('inicio')
+  const [modalidad, setModalidad] = useState(() => localStorage.getItem('fh_modalidad') || '')
+  const [servicio, setServicio] = useState(null)
+  const [salonId, setSalonId] = useState(null)
+  const [ubic, setUbic] = useState({ ...PANAMA_CENTRO, aprox: true })
+  const [datos, setDatos] = useState({ salones: [], servicios: [], precios: [], equipo: [], resenas: [], cargado: false })
+  const [aviso, setAviso] = useState('')
+
+  const api = backend(lang || 'es')
+
+  useEffect(() => { const id = setTimeout(() => setSplash(false), 1200); return () => clearTimeout(id) }, [])
+  useEffect(() => { if (lang) { localStorage.setItem('fh_lang', lang); document.documentElement.lang = lang } }, [lang])
+  useEffect(() => { if (modalidad) localStorage.setItem('fh_modalidad', modalidad) }, [modalidad])
+
+  const cargarSesion = useCallback(async () => {
+    if (!api) { setSesion(null); return }
+    const { data } = await api.auth.getSession()
+    setSesion(data?.session ?? null)
+  }, [api])
+  useEffect(() => { cargarSesion() }, [cargarSesion])
+
+  const cargarDatos = useCallback(async () => {
+    if (!api) { setDatos((d) => ({ ...d, cargado: true })); return }
+    const [s, sv, p, e, r] = await Promise.all([
+      api.from('salones').select('*'),
+      api.from('servicios').select('*').order('orden'),
+      api.from('servicios_salon').select('*'),
+      api.from('equipo').select('*').eq('activo', true),
+      api.from('resenas').select('id, salon_id, estrellas, etiquetas, comentario, autora_nombre, respuesta_salon, created_at, cita_id'),
+    ])
+    setDatos({
+      salones: s.data ?? [], servicios: sv.data ?? [], precios: p.data ?? [], equipo: e.data ?? [], resenas: r.data ?? [],
+      cargado: true, error: s.error || sv.error,
+    })
+  }, [api])
+  useEffect(() => { cargarDatos() }, [cargarDatos])
+
+  useEffect(() => { if (aviso) { const id = setTimeout(() => setAviso(''), 4500); return () => clearTimeout(id) } }, [aviso])
+
+  const pedirUbicacion = () => {
+    if (!navigator.geolocation) return
+    navigator.geolocation.getCurrentPosition(
+      (p) => setUbic({ lat: p.coords.latitude, lng: p.coords.longitude, aprox: false }),
+      () => {}, { enableHighAccuracy: false, timeout: 8000 })
+  }
+
+  const nombreUsuaria = sesion?.user?.name || sesion?.user?.email?.split('@')[0] || ''
+
+  if (splash) return <div className="splash"><Mariposa size={120} color="#fff" /><span className="wordmark">for her</span></div>
+  if (!lang) return <Idioma t={t} onElegir={(c) => setLang(c)} />
+
+  // Antes de entrar: bienvenida, registro o inicio de sesión
+  if (sesion === undefined) return <div className="cargando">{t('cargando')}</div>
+  if (!sesion && pantalla !== 'app') {
+    if (pantalla === 'registro' || pantalla === 'login')
+      return <Auth t={t} api={api} modo={pantalla} setModo={setPantalla} onVolver={() => setPantalla('bienvenida')}
+        onListo={async () => { await cargarSesion(); setPantalla('hola') }} />
+    return <Bienvenida t={t} onCrear={() => setPantalla('registro')} onEntrar={() => setPantalla('login')} onExplorar={() => setPantalla('app')} />
+  }
+  if (pantalla === 'hola') return <Hola t={t} nombre={nombreUsuaria} onEmpezar={() => setPantalla('app')} />
+  if (!modalidad) return <Modalidad t={t} onElegir={(m) => { setModalidad(m); pedirUbicacion() }} onOcasion={() => setAviso(t('ocasiones_pronto'))} aviso={aviso} />
+
+  const ctx = { t, lang, api, datos, sesion, modalidad, setModalidad, ubic, pedirUbicacion, setAviso, cargarDatos }
+  let contenido
+  if (salonId) {
+    contenido = <SalonPerfil {...ctx} salonId={salonId} servicioInicial={servicio} onVolver={() => setSalonId(null)}
+      onReservado={() => { setSalonId(null); setServicio(null); setTab('citas') }} pedirLogin={() => { setPantalla('login') }} />
+  } else if (tab === 'inicio' && servicio) {
+    contenido = <Resultados {...ctx} servicio={servicio} onVolver={() => setServicio(null)} onAbrir={(id) => setSalonId(id)} />
+  } else if (tab === 'inicio') {
+    contenido = <Inicio {...ctx} nombre={nombreUsuaria} onServicio={(c) => setServicio(c)} />
+  } else if (tab === 'citas') {
+    contenido = <MisCitas {...ctx} onAgendar={() => { setTab('inicio'); setServicio(null) }} onRepetir={(c) => { setServicio(c.servicio_clave); setSalonId(c.salon_id) }}
+      pedirLogin={() => setPantalla('login')} />
+  } else if (tab === 'promos') {
+    contenido = <section className="vacio"><Cabecera titulo={t('promociones')} /><p className="nota">{t('promos_pronto')}</p></section>
+  } else if (tab === 'perfil') {
+    contenido = <Perfil {...ctx} setLang={setLang} onPanel={() => setTab('panel')}
+      onSalir={async () => { await api?.auth.signOut(); setSesion(null); setPantalla('bienvenida'); setTab('inicio') }}
+      onEntrar={() => setPantalla('login')} />
+  } else if (tab === 'panel') {
+    contenido = <Panel {...ctx} onVolver={() => setTab('perfil')} />
+  }
+
+  return (
+    <div className="app">
+      {!backendDisponible() && <div className="banner">{t('sin_backend')}</div>}
+      <main className="contenido">{contenido}</main>
+      {aviso && <div className="toast" role="status">{aviso}</div>}
+      <nav className="menu" aria-label="Menú">
+        {[['inicio', 'inicio', 'inicio'], ['citas', 'citas', 'mis_citas'], ['promos', 'promos', 'promociones'], ['perfil', 'perfil', 'perfil']].map(([k, ic, lbl]) => (
+          <button key={k} className={tab === k || (k === 'perfil' && tab === 'panel') ? 'activo' : ''}
+            onClick={() => { setTab(k); setSalonId(null); if (k !== 'inicio') setServicio(null) }}>
+            <Icono n={ic} /><span>{t(lbl)}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- primer uso */
+function Idioma({ t, onElegir }) {
+  const [sel, setSel] = useState(() => {
+    const n = (navigator.language || 'es').slice(0, 2)
+    return ['es', 'en', 'pt'].includes(n) ? n : 'es'
+  })
+  return (
+    <section className="pantalla centrada">
+      <h2>{makeT(sel)('elige_idioma')}</h2>
+      <p className="sub">Elige tu idioma · Choose your language · Escolha seu idioma</p>
+      <div className="lista-idiomas" role="radiogroup">
+        {IDIOMAS.map((i) => (
+          <button key={i.code} role="radio" aria-checked={sel === i.code} className={`opcion ${sel === i.code ? 'sel' : ''}`} onClick={() => setSel(i.code)}>
+            <span className="bandera" aria-hidden="true">{i.flag}</span>
+            <span className="opcion-txt"><b>{i.nombre}</b><small>{i.sub}</small></span>
+            <span className="radio" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+      <button className="btn primario" onClick={() => onElegir(sel)}>{makeT(sel)('continuar')}</button>
+      <p className="nota">{makeT(sel)('cambiar_luego')}</p>
+    </section>
+  )
+}
+
+function Bienvenida({ t, onCrear, onEntrar, onExplorar }) {
+  return (
+    <section className="pantalla bienvenida">
+      <div className="logo-grande"><Mariposa size={110} /><span className="wordmark rosa">for her</span><span className="panama">PANAMÁ</span></div>
+      <h2>{t('lema')}</h2>
+      <p className="sub">{t('bienvenida_sub')}</p>
+      <div className="acciones">
+        <button className="btn primario" onClick={onCrear}>{t('crear_cuenta')}</button>
+        <button className="btn secundario" onClick={onEntrar}>{t('ya_tengo')}</button>
+        <button className="btn link" onClick={onExplorar}>{t('explorar')}</button>
+      </div>
+      <p className="nota demo">{t('demo_aviso')}</p>
+    </section>
+  )
+}
+
+function Auth({ t, api, modo, setModo, onVolver, onListo }) {
+  const registro = modo === 'registro'
+  const [f, setF] = useState({ nombre: '', correo: '', pass: '', acepto: false })
+  const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  async function enviar(e) {
+    e.preventDefault()
+    setError(''); setInfo('')
+    if (!api) { setError(t('sin_backend')); return }
+    if (registro && !f.acepto) { setError(t('err_terminos')); return }
+    setEnviando(true)
+    try {
+      if (registro) {
+        const r = await api.auth.signUp.email({ email: f.correo.trim(), password: f.pass, name: f.nombre.trim() || f.correo.split('@')[0] })
+        if (r.error) { setError(errorSesion(r.error, t)); return }
+        if (!r.data?.session) {
+          const s = await api.auth.signIn.email({ email: f.correo.trim(), password: f.pass })
+          if (s.error) { setInfo(t('revisa_correo')); setModo('login'); return }
+        }
+      } else {
+        const r = await api.auth.signIn.email({ email: f.correo.trim(), password: f.pass })
+        if (r.error) { setError(errorSesion(r.error, t)); return }
+      }
+      await onListo()
+    } finally { setEnviando(false) }
+  }
+
+  return (
+    <section className="pantalla">
+      <Cabecera titulo={registro ? t('crea_tu_cuenta') : t('inicia_sesion')} onVolver={onVolver} />
+      <form className="form" onSubmit={enviar}>
+        <button type="button" className="btn social" disabled title={t('pronto')}><span className="g">G</span>{t('google')}<small>{t('pronto')}</small></button>
+        <button type="button" className="btn social" disabled title={t('pronto')}><span className="g" aria-hidden="true">●</span>{t('apple')}<small>{t('pronto')}</small></button>
+        <div className="separador"><span>{t('o_con_correo')}</span></div>
+        <label>{t('correo')}<input type="email" autoComplete="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} placeholder="nombre@correo.com" /></label>
+        {registro && <label>{t('nombre')}<input autoComplete="given-name" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></label>}
+        <label>{t('contrasena')}<input type="password" autoComplete={registro ? 'new-password' : 'current-password'} required minLength={8}
+          value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} /><small>{t('contrasena_ayuda')}</small></label>
+        {registro && <label className="check"><input type="checkbox" checked={f.acepto} onChange={(e) => setF({ ...f, acepto: e.target.checked })} />{t('acepto')}</label>}
+        {error && <p className="error" role="alert">{error}</p>}
+        {info && <p className="info" role="status">{info}</p>}
+        <button className="btn primario" disabled={enviando}>{enviando ? t('cargando') : registro ? t('registrarme') : t('entrar')}</button>
+        <button type="button" className="btn link" onClick={() => { setError(''); setModo(registro ? 'login' : 'registro') }}>
+          {registro ? t('ya_tienes') : t('no_tienes')} <b>{registro ? t('entrar') : t('crear_cuenta')}</b>
+        </button>
+      </form>
+    </section>
+  )
+}
+
+function Hola({ t, nombre, onEmpezar }) {
+  return (
+    <section className="pantalla centrada">
+      <Mariposa size={130} />
+      <p className="saludo">{t('bienvenida_a')}</p>
+      <h2 className="nombre-grande">{nombre}!</h2>
+      <ul className="beneficios"><li>{t('b1')}</li><li>{t('b2')}</li><li>{t('b3')}</li></ul>
+      <button className="btn primario" onClick={onEmpezar}>{t('empezar')}</button>
+    </section>
+  )
+}
+
+function Modalidad({ t, onElegir, onOcasion, aviso }) {
+  return (
+    <section className="modalidad">
+      <button className="mod-opcion" onClick={() => onElegir('salon')}>
+        <Icono n="salon" size={44} /><b>{t('en_salon')}</b><small>{t('en_salon_sub')}</small>
+      </button>
+      <button className="mod-opcion" onClick={() => onElegir('domicilio')}>
+        <Icono n="casa" size={44} /><b>{t('a_domicilio')}</b><small>{t('a_domicilio_sub')}</small>
+      </button>
+      <button className="mod-ocasion" onClick={onOcasion}>
+        <Icono n="ocasion" /><span><b>{t('ocasiones')}</b><small>{t('ocasiones_sub')}</small></span>
+      </button>
+      {aviso && <div className="toast" role="status">{aviso}</div>}
+    </section>
+  )
+}
+
+/* ---------------------------------------------------------------- inicio */
+function SelectorModalidad({ t, modalidad, setModalidad }) {
+  return (
+    <div className="segmentado" role="tablist">
+      <button role="tab" aria-selected={modalidad === 'salon'} className={modalidad === 'salon' ? 'sel' : ''} onClick={() => setModalidad('salon')}>{t('en_salon')}</button>
+      <button role="tab" aria-selected={modalidad === 'domicilio'} className={modalidad === 'domicilio' ? 'sel' : ''} onClick={() => setModalidad('domicilio')}>{t('a_domicilio')}</button>
+    </div>
+  )
+}
+
+function preciosDesde(datos, clave) {
+  const ps = datos.precios.filter((p) => p.servicio_clave === clave).map((p) => p.precio_centavos)
+  return ps.length ? Math.min(...ps) : null
+}
+
+function Inicio({ t, lang, datos, nombre, modalidad, setModalidad, onServicio, setAviso }) {
+  const [q, setQ] = useState('')
+  const [zona, setZona] = useState(null)
+  const sugerencias = useMemo(() => buscarServicios(q, lang), [q, lang])
+  const serviciosZona = datos.servicios.filter((s) => s.zona === zona)
+
+  return (
+    <section>
+      <Cabecera titulo={nombre ? `${t('hola')}, ${nombre}` : t('inicio')} />
+      <SelectorModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} />
+      <h2 className="titulo-seccion">{t('que_hacemos')}</h2>
+      <div className="buscador">
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('buscar')} aria-label={t('buscar')} />
+        {q && (
+          <ul className="sugerencias">
+            {sugerencias.map((c) => <li key={c}><button onClick={() => onServicio(c)}>{servicioNombre(c, lang)}</button></li>)}
+            {!sugerencias.length && <li className="nota">{t('sin_resultados')}</li>}
+          </ul>
+        )}
+      </div>
+      <div className="zonas">
+        {ZONAS.map((z) => (
+          <button key={z} className="zona" onClick={() => setZona(z)}><Icono n={z} size={36} /><span>{t(z)}</span></button>
+        ))}
+      </div>
+      <button className="ocasion-inicio" onClick={() => setAviso(t('ocasiones_pronto'))}><Icono n="ocasion" />{t('ocasiones')}</button>
+
+      {zona && (
+        <div className="hoja-fondo" onClick={() => setZona(null)}>
+          <div className="hoja" role="dialog" aria-label={t(zona)} onClick={(e) => e.stopPropagation()}>
+            <div className="hoja-asa" />
+            <h3>{t(zona)}</h3>
+            <ul className="lista-servicios">
+              {serviciosZona.map((s) => {
+                const desde = preciosDesde(datos, s.clave)
+                return (
+                  <li key={s.clave}>
+                    <button onClick={() => { setZona(null); onServicio(s.clave) }}>
+                      <span>{servicioNombre(s.clave, lang)}<small>{s.duracion_min} {t('min')}</small></span>
+                      {desde != null && <span className="desde">{t('desde')} {dinero(desde)}</span>}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+            <button className="btn secundario" onClick={() => setZona(null)}>{t('cerrar')}</button>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+/* ---------------------------------------------------------------- resultados */
+function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicacion, servicio, onVolver, onAbrir }) {
+  const [vista, setVista] = useState('mapa')
+  const [sel, setSel] = useState(null)
+  const radio = modalidad === 'domicilio' ? 12 : 8
+
+  const items = useMemo(() => {
+    const out = []
+    for (const s of datos.salones) {
+      if (!s.activo || !s.verificado) continue
+      if (modalidad === 'salon' && !s.ofrece_salon) continue
+      if (modalidad === 'domicilio' && !s.ofrece_domicilio) continue
+      const precio = datos.precios.find((p) => p.salon_id === s.id && p.servicio_clave === servicio)
+      if (!precio) continue
+      const d = distanciaKm(ubic, s)
+      if (modalidad === 'domicilio' && d > Number(s.radio_km) + 3) continue
+      const rs = datos.resenas.filter((r) => r.salon_id === s.id)
+      const prom = promedio(rs)
+      // Orden: 0,5 cercanía + 0,3 calificación + 0,2 disponibilidad (todas abren hoy en la demo)
+      const puntaje = 0.5 * (1 - Math.min(d, 15) / 15) + 0.3 * ((prom ?? 4) / 5) + 0.2
+      out.push({ salon: s, distancia: d, precioDesde: precio.precio_centavos, duracion: precio.duracion_min, prom, nRes: rs.length, puntaje })
+    }
+    return out.sort((a, b) => b.puntaje - a.puntaje)
+  }, [datos, modalidad, servicio, ubic])
+
+  return (
+    <section className="resultados">
+      <Cabecera titulo={servicioNombre(servicio, lang)} onVolver={onVolver}
+        derecha={<div className="segmentado mini"><button className={vista === 'mapa' ? 'sel' : ''} onClick={() => setVista('mapa')}>{t('mapa')}</button><button className={vista === 'lista' ? 'sel' : ''} onClick={() => setVista('lista')}>{t('lista')}</button></div>} />
+      <SelectorModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} />
+      {ubic.aprox && (
+        <button className="aviso-ubic" onClick={pedirUbicacion}><Icono n="ubicacion" size={18} />{t('ubicacion_aprox')} <b>{t('usar_ubicacion')}</b></button>
+      )}
+      {vista === 'mapa' && <Mapa centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={(id) => setSel(id)} />}
+      <p className="conteo">{items.length} {t('resultados')} · {t('cerca_de_ti')}</p>
+      {!items.length && datos.cargado && <p className="nota">{t('sin_resultados')}</p>}
+      <ul className="tarjetas">
+        {items.map((it) => (
+          <li key={it.salon.id} className={sel === it.salon.id ? 'tarjeta sel' : 'tarjeta'}>
+            <button onClick={() => onAbrir(it.salon.id)}>
+              <div className="foto" style={{ background: `linear-gradient(135deg, ${it.salon.color}, #2B1B2E)` }}>
+                <Mariposa size={36} color="#fff" />
+              </div>
+              <div className="tarjeta-txt">
+                <b>{it.salon.nombre}</b>
+                <small>{it.salon.zona_texto} · {it.distancia.toFixed(1)} {t('km')}</small>
+                <span className="fila">
+                  {it.prom ? <><Estrellas valor={it.prom} size={13} /> <small>{it.prom.toFixed(1)} ({it.nRes})</small></> : <span className="chip">{t('nuevo')}</span>}
+                </span>
+                <span className="fila"><b className="precio">{t('desde')} {dinero(it.precioDesde)}</b><small>{it.duracion} {t('min')}</small></span>
+              </div>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/* ---------------------------------------------------------------- salón y reserva */
+function SalonPerfil({ t, lang, api, datos, sesion, modalidad, servicioInicial, salonId, onVolver, onReservado, setAviso, pedirLogin }) {
+  const salon = datos.salones.find((s) => s.id === salonId)
+  const precios = datos.precios.filter((p) => p.salon_id === salonId)
+  const equipo = datos.equipo.filter((e) => e.salon_id === salonId)
+  const resenas = datos.resenas.filter((r) => r.salon_id === salonId).sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const prom = promedio(resenas)
+  const [servicio, setServicio] = useState(servicioInicial && precios.some((p) => p.servicio_clave === servicioInicial) ? servicioInicial : null)
+  const [fecha, setFecha] = useState(hoyPanamaISO())
+  const [hora, setHora] = useState('')
+  const [pro, setPro] = useState('')
+  const [direccion, setDireccion] = useState('')
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  if (!salon) return null
+
+  const modo = salon.tipo === 'independiente' ? 'domicilio' : (modalidad === 'domicilio' && salon.ofrece_domicilio ? 'domicilio' : 'salon')
+  const precioSel = precios.find((p) => p.servicio_clave === servicio)
+  const dias = [0, 1, 2, 3, 4, 5, 6].map((i) => hoyPanamaISO(i))
+  const slots = precioSel ? horarios(salon.hora_apertura.slice(0, 5), salon.hora_cierre.slice(0, 5), precioSel.duracion_min, fecha) : []
+
+  async function reservar() {
+    setError('')
+    if (!sesion) { setAviso(t('inicia_para_reservar')); pedirLogin(); return }
+    if (modo === 'domicilio' && !direccion.trim()) { setError(t('direccion_servicio')); return }
+    setEnviando(true)
+    const { error: e } = await api.from('citas').insert({
+      salon_id: salon.id, servicio_clave: servicio, inicio: instantePanama(fecha, hora).toISOString(),
+      profesional_id: pro ? Number(pro) : null, modalidad: modo,
+      direccion_servicio: modo === 'domicilio' ? direccion.trim() : null,
+      clienta_nombre: sesion.user?.name || '',
+    })
+    setEnviando(false)
+    if (e) { setError(e.code === 'WRITE_CONFLICT' ? t('horario_ocupado') : t('err_general')); return }
+    setAviso(t('reserva_enviada'))
+    onReservado()
+  }
+
+  return (
+    <section className="perfil-salon">
+      <Cabecera titulo={salon.nombre} onVolver={onVolver} />
+      <div className="portada" style={{ background: `linear-gradient(135deg, ${salon.color}, #2B1B2E)` }}><Mariposa size={70} color="#fff" /></div>
+      <div className="perfil-cab">
+        <h2>{salon.nombre}</h2>
+        <p className="sub">{salon.tipo_salon} · {salon.zona_texto}</p>
+        <p className="fila">
+          {prom ? <><Estrellas valor={prom} /> <b>{prom.toFixed(1)}</b> <small>({resenas.length} {t('resenas')})</small></> : <span className="chip">{t('nuevo')}</span>}
+          {salon.verificado && <span className="chip verde">✓ {t('verificado')}</span>}
+        </p>
+        <p className="nota">{salon.descripcion}</p>
+        <p className="nota">{t('horario')}: {salon.hora_apertura.slice(0, 5)}–{salon.hora_cierre.slice(0, 5)}
+          {salon.ofrece_domicilio && <> · {t('llega_a')} {Number(salon.radio_km)} {t('km')}</>}</p>
+      </div>
+
+      <h3 className="titulo-seccion">{t('servicios')}</h3>
+      <ul className="lista-servicios">
+        {precios.map((p) => (
+          <li key={p.servicio_clave}>
+            <button className={servicio === p.servicio_clave ? 'sel' : ''} aria-pressed={servicio === p.servicio_clave} onClick={() => { setServicio(p.servicio_clave); setHora('') }}>
+              <span>{servicioNombre(p.servicio_clave, lang)}<small>{p.duracion_min} {t('min')}</small></span>
+              <span className="desde">{dinero(p.precio_centavos)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {servicio && (
+        <div className="reserva">
+          <h3 className="titulo-seccion">{t('elegir_fecha')}</h3>
+          <div className="dias" role="listbox" aria-label={t('fecha')}>
+            {dias.map((d) => (
+              <button key={d} role="option" aria-selected={fecha === d} className={fecha === d ? 'sel' : ''} onClick={() => { setFecha(d); setHora('') }}>
+                {diaCorto(new Date(`${d}T12:00:00-05:00`), lang)}
+              </button>
+            ))}
+          </div>
+          <div className="horas" role="listbox" aria-label={t('hora')}>
+            {slots.map((h) => (
+              <button key={h} role="option" aria-selected={hora === h} className={hora === h ? 'sel' : ''} onClick={() => setHora(h)}>{h}</button>
+            ))}
+          </div>
+          {equipo.length > 1 && (
+            <label className="campo">{t('con_quien')}
+              <select value={pro} onChange={(e) => setPro(e.target.value)}>
+                <option value="">{t('sin_preferencia')}</option>
+                {equipo.map((e) => <option key={e.id} value={e.id}>{e.nombre} · {e.especialidad}</option>)}
+              </select>
+            </label>
+          )}
+          {modo === 'domicilio' && (
+            <label className="campo">{t('direccion_servicio')}
+              <input value={direccion} onChange={(e) => setDireccion(e.target.value)} placeholder={t('direccion_ph')} autoComplete="street-address" />
+            </label>
+          )}
+          {hora && (
+            <div className="resumen">
+              <b>{t('resumen')}</b>
+              <p>{servicioNombre(servicio, lang)} · {fechaHora(instantePanama(fecha, hora).toISOString(), lang)}</p>
+              <p className="total">{t('total')}: <b>{dinero(precioSel.precio_centavos)}</b></p>
+              <p className="nota">{t('pago_info')}{salon.yappy ? ` Yappy: ${salon.yappy}.` : ''}</p>
+              <p className="nota">{t('politica')}</p>
+            </div>
+          )}
+          {error && <p className="error" role="alert">{error}</p>}
+          <button className="btn primario fijo" disabled={!hora || enviando} onClick={reservar}>{enviando ? t('cargando') : t('reservar')}</button>
+        </div>
+      )}
+
+      {equipo.length > 0 && (
+        <>
+          <h3 className="titulo-seccion">{t('equipo')}</h3>
+          <ul className="equipo">{equipo.map((e) => <li key={e.id}><span className="avatar">{e.nombre[0]}</span><span>{e.nombre}<small>{e.especialidad}</small></span></li>)}</ul>
+        </>
+      )}
+
+      <h3 className="titulo-seccion">{t('resenas')}</h3>
+      {!resenas.length && <p className="nota">{t('nuevo')}</p>}
+      <ul className="resenas">
+        {resenas.map((r) => (
+          <li key={r.id}>
+            <p className="fila"><Estrellas valor={r.estrellas} size={14} /> <b>{r.autora_nombre || '—'}</b></p>
+            {r.etiquetas?.length > 0 && <p className="fila">{r.etiquetas.map((e) => <span key={e} className="chip">{t(e)}</span>)}</p>}
+            {r.comentario && <p>{r.comentario}</p>}
+            {r.respuesta_salon && <p className="respuesta"><b>{salon.nombre}:</b> {r.respuesta_salon}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/* ---------------------------------------------------------------- mis citas */
+function MisCitas({ t, lang, api, datos, sesion, onAgendar, onRepetir, pedirLogin, setAviso, cargarDatos }) {
+  const [citas, setCitas] = useState(null)
+  const [pestana, setPestana] = useState('proximas')
+  const [calificando, setCalificando] = useState(null)
+
+  const cargar = useCallback(async () => {
+    if (!api || !sesion) { setCitas([]); return }
+    const { data } = await api.from('citas').select('*').eq('clienta_id', sesion.user.id).order('inicio', { ascending: false })
+    setCitas(data ?? [])
+  }, [api, sesion])
+  useEffect(() => { cargar(); const id = setInterval(cargar, 25000); return () => clearInterval(id) }, [cargar])
+
+  if (!sesion) return (
+    <section><Cabecera titulo={t('mis_citas')} /><p className="nota">{t('inicia_para_reservar')}</p>
+      <button className="btn primario" onClick={pedirLogin}>{t('inicia_sesion')}</button></section>
+  )
+
+  const activas = ['solicitada', 'aceptada', 'en_curso']
+  const lista = (citas ?? []).filter((c) => (pestana === 'proximas' ? activas.includes(c.estado) : !activas.includes(c.estado)))
+  if (pestana === 'proximas') lista.sort((a, b) => a.inicio.localeCompare(b.inicio))
+  const calificadas = new Set(datos.resenas.map((r) => r.cita_id))
+
+  async function cancelar(c) {
+    const { error } = await api.from('citas').update({ estado: 'cancelada' }).eq('id', c.id)
+    if (error) setAviso(t('err_general'))
+    cargar()
+  }
+
+  return (
+    <section>
+      <Cabecera titulo={t('mis_citas')} />
+      <button className="btn primario" onClick={onAgendar}>+ {t('agendar')}</button>
+      <div className="segmentado">
+        <button className={pestana === 'proximas' ? 'sel' : ''} onClick={() => setPestana('proximas')}>{t('proximas')}</button>
+        <button className={pestana === 'pasadas' ? 'sel' : ''} onClick={() => setPestana('pasadas')}>{t('pasadas')}</button>
+      </div>
+      {citas === null && <p className="nota">{t('cargando')}</p>}
+      {citas && !lista.length && <p className="nota">{t('sin_citas')}</p>}
+      <ul className="citas">
+        {lista.map((c) => {
+          const s = datos.salones.find((x) => x.id === c.salon_id)
+          const pro = datos.equipo.find((e) => e.id === c.profesional_id)
+          return (
+            <li key={c.id} className="cita">
+              <div className="cita-cab">
+                <b>{servicioNombre(c.servicio_clave, lang)}</b>
+                <span className={`estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span>
+              </div>
+              <p>{s?.nombre} · {fechaHora(c.inicio, lang)}</p>
+              <p className="nota">{c.modalidad === 'domicilio' ? t('a_domicilio') : t('en_salon')}{pro ? ` · ${pro.nombre}` : ''} · {dinero(c.precio_centavos)} · {c.pagada ? t('pagada') : t('pendiente_pago')}</p>
+              <div className="cita-acciones">
+                {activas.includes(c.estado) && s && c.modalidad === 'salon' && (
+                  <a className="btn mini" href={`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`} target="_blank" rel="noreferrer">{t('como_llegar')}</a>
+                )}
+                {['solicitada', 'aceptada'].includes(c.estado) && <button className="btn mini secundario" onClick={() => cancelar(c)}>{t('cancelar_cita')}</button>}
+                {c.estado === 'completada' && !calificadas.has(c.id) && <button className="btn mini primario" onClick={() => setCalificando(c)}>{t('calificar')}</button>}
+                {c.estado === 'completada' && calificadas.has(c.id) && <span className="chip">{t('ya_calificada')}</span>}
+                {!activas.includes(c.estado) && <button className="btn mini" onClick={() => onRepetir(c)}>{t('repetir')}</button>}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      {calificando && <Calificar t={t} api={api} sesion={sesion} cita={calificando} onCerrar={() => setCalificando(null)}
+        onListo={async () => { setCalificando(null); setAviso(t('gracias_resena')); await cargarDatos(); cargar() }} />}
+    </section>
+  )
+}
+
+function Calificar({ t, api, sesion, cita, onCerrar, onListo }) {
+  const [estrellas, setEstrellas] = useState(0)
+  const [etq, setEtq] = useState([])
+  const [comentario, setComentario] = useState('')
+  const [error, setError] = useState('')
+
+  async function enviar() {
+    const { error: e } = await api.from('resenas').insert({
+      cita_id: cita.id, salon_id: cita.salon_id, estrellas, etiquetas: etq, comentario: comentario.trim(),
+      autora_nombre: (sesion.user?.name || '').split(' ')[0],
+    })
+    if (e) { setError(e.code === 'WRITE_CONFLICT' ? t('ya_calificada') : t('err_general')); return }
+    onListo()
+  }
+
+  return (
+    <div className="hoja-fondo" onClick={onCerrar}>
+      <div className="hoja" role="dialog" aria-label={t('como_te_fue')} onClick={(e) => e.stopPropagation()}>
+        <div className="hoja-asa" />
+        <h3>{t('como_te_fue')}</h3>
+        <div className="estrellas grandes" role="radiogroup" aria-label={t('calificar')}>
+          {[1, 2, 3, 4, 5].map((i) => (
+            <button key={i} role="radio" aria-checked={estrellas === i} aria-label={`${i}`} className={i <= estrellas ? 'on' : ''} onClick={() => setEstrellas(i)}>
+              <Icono n="estrella" size={38} fill="currentColor" />
+            </button>
+          ))}
+        </div>
+        <p className="palabra">{estrellas ? t(`s${estrellas}`) : ' '}</p>
+        {estrellas > 0 && (
+          <div className="fila envolver">
+            {ETIQUETAS.map((e) => (
+              <button key={e} className={`chip btn-chip ${etq.includes(e) ? 'sel' : ''}`} aria-pressed={etq.includes(e)}
+                onClick={() => setEtq(etq.includes(e) ? etq.filter((x) => x !== e) : [...etq, e])}>{t(e)}</button>
+            ))}
+          </div>
+        )}
+        <textarea value={comentario} onChange={(e) => setComentario(e.target.value)} placeholder={t('comentario_ph')} rows={3} maxLength={500} />
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="btn primario" disabled={!estrellas} onClick={enviar}>{t('enviar')}</button>
+      </div>
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- perfil */
+function Perfil({ t, lang, sesion, setLang, onPanel, onSalir, onEntrar }) {
+  return (
+    <section>
+      <Cabecera titulo={t('perfil')} />
+      <div className="tarjeta-perfil">
+        <span className="avatar grande">{(sesion?.user?.name || sesion?.user?.email || '?')[0].toUpperCase()}</span>
+        <div>{sesion ? <><b>{sesion.user.name}</b><small>{t('sesion_de')} {sesion.user.email}</small></> : <small>{t('invitada')}</small>}</div>
+      </div>
+      <h3 className="titulo-seccion">{t('idioma')}</h3>
+      <div className="lista-idiomas">
+        {IDIOMAS.map((i) => (
+          <button key={i.code} className={`opcion ${lang === i.code ? 'sel' : ''}`} aria-pressed={lang === i.code} onClick={() => setLang(i.code)}>
+            <span className="bandera" aria-hidden="true">{i.flag}</span><span className="opcion-txt"><b>{i.nombre}</b></span><span className="radio" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+      {sesion ? (
+        <>
+          <button className="btn secundario" onClick={onPanel}>{t('soy_salon')}</button>
+          <button className="btn link" onClick={onSalir}>{t('cerrar_sesion')}</button>
+        </>
+      ) : <button className="btn primario" onClick={onEntrar}>{t('inicia_sesion')}</button>}
+      <p className="nota demo">{t('demo_aviso')}</p>
+    </section>
+  )
+}
+
+/* ---------------------------------------------------------------- panel del salón */
+function Panel({ t, lang, api, datos, sesion, onVolver, setAviso, cargarDatos }) {
+  const miSalon = datos.salones.find((s) => s.owner_id && s.owner_id === sesion?.user?.id)
+  const [citas, setCitas] = useState([])
+  const [vista, setVista] = useState('solicitudes')
+  const [respuesta, setRespuesta] = useState({})
+
+  const cargar = useCallback(async () => {
+    if (!api || !miSalon) return
+    const { data } = await api.from('citas').select('*').eq('salon_id', miSalon.id).order('inicio')
+    setCitas(data ?? [])
+  }, [api, miSalon?.id])
+  useEffect(() => { cargar(); const id = setInterval(cargar, 20000); return () => clearInterval(id) }, [cargar])
+
+  if (!sesion) return null
+
+  if (!miSalon) {
+    const libres = datos.salones.filter((s) => s.es_demo && !s.owner_id)
+    async function reclamar(s) {
+      const { error } = await api.from('salones').update({ owner_id: sesion.user.id }).eq('id', s.id).is('owner_id', null).select()
+      if (error) { setAviso(t('err_general')); return }
+      await cargarDatos()
+    }
+    return (
+      <section>
+        <Cabecera titulo={t('panel')} onVolver={onVolver} />
+        <p className="sub">{t('panel_sub')}</p>
+        <p className="nota">{t('reclamar')}</p>
+        <ul className="lista-servicios">
+          {libres.map((s) => (
+            <li key={s.id}><button onClick={() => reclamar(s)}><span>{s.nombre}<small>{s.zona_texto} · {s.tipo_salon}</small></span><span className="desde">{t('administrar')}</span></button></li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  const equipo = datos.equipo.filter((e) => e.salon_id === miSalon.id)
+  const resenas = datos.resenas.filter((r) => r.salon_id === miSalon.id)
+  const solicitudes = citas.filter((c) => c.estado === 'solicitada')
+  const agenda = citas.filter((c) => ['aceptada', 'en_curso'].includes(c.estado))
+  const completadas = citas.filter((c) => c.estado === 'completada')
+  const clientasNuevas = new Set(completadas.map((c) => c.clienta_id)).size
+  const ingresos = completadas.reduce((a, c) => a + (c.precio_centavos || 0), 0)
+  const prom = promedio(resenas)
+
+  async function cambiar(c, cambios) {
+    const { error } = await api.from('citas').update(cambios).eq('id', c.id)
+    if (error) setAviso(t('err_general'))
+    cargar()
+  }
+  async function responder(r) {
+    const { error } = await api.from('resenas').update({ respuesta_salon: respuesta[r.id] }).eq('id', r.id)
+    if (error) { setAviso(t('err_general')); return }
+    await cargarDatos()
+  }
+
+  const Fila = ({ c, children }) => (
+    <li className="cita">
+      <div className="cita-cab"><b>{servicioNombre(c.servicio_clave, lang)}</b><span className={`estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span></div>
+      <p>{c.clienta_nombre || '—'} · {fechaHora(c.inicio, lang)} · {dinero(c.precio_centavos)}</p>
+      <p className="nota">{c.modalidad === 'domicilio' ? `${t('a_domicilio')}: ${c.direccion_servicio}` : t('en_salon')}</p>
+      <div className="cita-acciones">{children}</div>
+    </li>
+  )
+
+  return (
+    <section className="panel">
+      <Cabecera titulo={miSalon.nombre} onVolver={onVolver} />
+      <p className="sub">{t('panel_sub')}</p>
+      <div className="segmentado">
+        {['solicitudes', 'agenda', 'reporte'].map((v) => (
+          <button key={v} className={vista === v ? 'sel' : ''} onClick={() => setVista(v)}>
+            {t(v)}{v === 'solicitudes' && solicitudes.length ? ` (${solicitudes.length})` : ''}
+          </button>
+        ))}
+      </div>
+
+      {vista === 'solicitudes' && (
+        <ul className="citas">
+          {!solicitudes.length && <p className="nota">{t('sin_solicitudes')}</p>}
+          {solicitudes.map((c) => (
+            <Fila key={c.id} c={c}>
+              <button className="btn mini primario" onClick={() => cambiar(c, { estado: 'aceptada' })}>{t('aceptar')}</button>
+              <button className="btn mini secundario" onClick={() => cambiar(c, { estado: 'rechazada' })}>{t('rechazar')}</button>
+            </Fila>
+          ))}
+        </ul>
+      )}
+
+      {vista === 'agenda' && (
+        <ul className="citas">
+          {!agenda.length && <p className="nota">{t('sin_citas')}</p>}
+          {agenda.map((c) => (
+            <Fila key={c.id} c={c}>
+              <select aria-label={t('asignar')} value={c.profesional_id ?? ''} onChange={(e) => cambiar(c, { profesional_id: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">{t('asignar')}</option>
+                {equipo.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+              </select>
+              {!c.pagada && (
+                <select aria-label={t('marcar_pagada')} value="" onChange={(e) => e.target.value && cambiar(c, { pagada: true, metodo_pago: e.target.value })}>
+                  <option value="">{t('marcar_pagada')}</option>
+                  <option value="yappy">{t('yappy')}</option><option value="efectivo">{t('efectivo')}</option><option value="tarjeta_local">{t('tarjeta_local')}</option>
+                </select>
+              )}
+              {c.pagada && <span className="chip verde">{t('pagada')} · {t(c.metodo_pago)}</span>}
+              {c.estado === 'aceptada' && <button className="btn mini" onClick={() => cambiar(c, { estado: 'en_curso' })}>{t('iniciar')}</button>}
+              <button className="btn mini primario" onClick={() => cambiar(c, { estado: 'completada' })}>{t('completar')}</button>
+              {c.estado === 'aceptada' && <button className="btn mini secundario" onClick={() => cambiar(c, { estado: 'no_show' })}>{t('no_asistio')}</button>}
+            </Fila>
+          ))}
+        </ul>
+      )}
+
+      {vista === 'reporte' && (
+        <>
+          <div className="kpis">
+            <div><b>{clientasNuevas}</b><small>{t('clientas_nuevas')}</small></div>
+            <div><b>{completadas.length}</b><small>{t('citas_completadas')}</small></div>
+            <div><b>{dinero(ingresos)}</b><small>{t('ingresos')}</small></div>
+            <div><b>{prom ? prom.toFixed(1) : '—'}</b><small>{t('promedio')}</small></div>
+          </div>
+          <h3 className="titulo-seccion">{t('resenas')}</h3>
+          <ul className="resenas">
+            {resenas.map((r) => (
+              <li key={r.id}>
+                <p className="fila"><Estrellas valor={r.estrellas} size={14} /> <b>{r.autora_nombre || '—'}</b></p>
+                {r.comentario && <p>{r.comentario}</p>}
+                {r.respuesta_salon ? <p className="respuesta">{r.respuesta_salon}</p> : (
+                  <div className="fila">
+                    <input value={respuesta[r.id] || ''} onChange={(e) => setRespuesta({ ...respuesta, [r.id]: e.target.value })} placeholder={t('respuesta_ph')} />
+                    <button className="btn mini" disabled={!respuesta[r.id]} onClick={() => responder(r)}>{t('responder')}</button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}

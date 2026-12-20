@@ -1,0 +1,14 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+// Amplify Gen 3 define AMPLIFY_BACKEND_URL y AMPLIFY_BACKEND_PUBLISHABLE_KEY
+// durante el build de cada despliegue. Se insertan en el código del navegador:
+// la clave publicable es segura en el cliente (las reglas RLS protegen los datos).
+export default defineConfig({
+  plugins: [react()],
+  define: {
+    'import.meta.env.AMPLIFY_BACKEND_URL': JSON.stringify(process.env.AMPLIFY_BACKEND_URL ?? ''),
+    'import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY': JSON.stringify(process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? ''),
+  },
+  build: { target: 'es2022' },
+})

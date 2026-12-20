@@ -1,0 +1,19 @@
+// For Her Panamá · AWS Amplify Gen 3
+// Web app (React + Vite) + backend administrado: PostgreSQL, sign-in y Data API.
+{
+  "name": "forherpanama",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  },
+  "backend": {
+    "auth": {
+      "appName": "For Her Panama",
+      "emailAndPassword": {
+        "enabled": true,
+        "minPasswordLength": 8
+      }
+    }
+  }
+}
