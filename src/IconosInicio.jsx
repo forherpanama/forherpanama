@@ -28,11 +28,25 @@ export function IconoOcasiones({ size = 28 }) {
 const ZONA_SVG = {
   cabello: (<><path fill="currentColor" fillRule="evenodd" d="M24 2C15 2 10 8 10 16c0 5-2 8-4 12 2 1 3 1 4 0-1 4-4 7-6 10 3 1 5 0 7-1-1 4-3 7-4 9 5-1 9-5 10-10 0-3 1-6 2-8q5 5 10 0c1 2 2 5 2 8 1 5 5 9 10 10-1-2-3-5-4-9 2 1 4 2 7 1-2-3-5-6-6-10 1 1 2 1 4 0-2-4-4-7-4-12C38 8 33 2 24 2zM17 17c0-6 3-8 7-8s7 2 7 8c0 6-3 11-7 12-4-1-7-6-7-12z"/>
 <g fill="none" stroke="var(--hueco, #fff)" strokeWidth="1.2" strokeLinecap="round"><path d="M13.5 13q-1 9-5 16"/><path d="M34.5 13q1 9 5 16"/><path d="M14 31q1 6-4 12"/><path d="M34 31q-1 6 4 12"/><path d="M22 4q-5 2-7 7"/></g></>),
-  rostro: (<><g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M33 3q5 9 4 19-1 12-7 23"/><path strokeWidth="2.6" d="M16 11q7-4 15 0"/><path d="M18 18q6-5 12 0-6 4-12 0z"/><path d="M29 16l2.5-1.8M30 17.5l2.6-.6"/><path d="M14 23q-2 4 1 6"/><path d="M10 33q3-1.5 6 0"/><path d="M11 35.5q2.5 1.5 5 0"/><path d="M19 37q-2 3 0 7"/></g><circle cx="24" cy="17.6" r="2" fill="currentColor"/></>),
+  rostro: (<><g fill="currentColor">
+<path d="M31.5 2q9.8 11 6.6 24-2.2 11-10.4 20 4.4-10 5.2-20Q34 14 31.5 2z"/>
+<path d="M12.6 12.4Q21.6 5 32 9l-.8 2.6Q21.8 8.8 13.6 14.6z"/>
+<path d="M14.8 18.6Q23.6 11.2 32.4 17.2 23.6 24 14.8 18.6z"/>
+<path d="M31.2 16.4l5-3.8-3.2 5.2z"/>
+<path d="M12.4 21.4q-3.6 5.6 2.2 8.6-3-3.4-.4-8.2z"/>
+<path d="M6.6 32.2q3-3 6.2-1.6 2-1 4.2.8-5.2 2.2-10.4.8z"/>
+<path d="M7.2 33.2q4.8 1.4 9.6-.4-2.8 5.6-9.6.4z"/>
+<path d="M18.6 35.4q-3.6 4.8.2 9.6-.8-5 1.8-9.4z"/></g>
+<circle cx="23.6" cy="17.9" r="3" fill="var(--hueco, #fff)"/><circle cx="23.6" cy="17.9" r="1.8" fill="currentColor"/><circle cx="24.4" cy="17.1" r=".6" fill="var(--hueco, #fff)"/></>),
   manos_pies: (<><g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 46c-1-14 0-25 2-31"/><path d="M34 46c1-14 0-25-2-31"/><path d="M15 24q9 7 18 0"/></g>
 <rect x="16" y="3" width="16" height="22" rx="6" fill="currentColor"/><path d="M28.5 6q2 8 0 16" stroke="var(--hueco, #fff)" strokeWidth="1.8" fill="none" strokeLinecap="round"/>
 <path fill="var(--hueco, #fff)" d="M21 6.5l.7 2.6 2.6.7-2.6.7-.7 2.6-.7-2.6-2.6-.7 2.6-.7z"/></>),
-  cuerpo: (<><g fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M17 7q1-4 5-4 4 1 3.5 5.5-.5 3.5-3.5 4.5-3.5 0-5-3"/><path d="M24.5 4.5q3 3 1.5 8 0 3 1.5 4.5"/><path d="M18.5 13.5q-3.5 5-3.5 12 0 7-4 13"/><path d="M20 15q5 2 10 6"/><path d="M30 21q-1.5-5-5.5-8"/><path d="M15 32q9-7 17-10 4-1 4 3"/><path d="M36 25q1 9 4 16 1 2 5 2"/><path d="M17 37q8-2 14-7"/><path d="M11 39q1 4 7 4h19"/></g></>),
+  cuerpo: (<><g fill="currentColor">
+<circle cx="19" cy="8.6" r="4.6"/>
+<path d="M16.5 4.6q8-3.4 8.4 4.4.1 4.6 3.2 8.2-5.6-1.8-7-7.4z"/>
+<path d="M16.4 14.6q-4.6 7.6-3.4 16-.4 5.6-4 9.8 1.2 2.8 7.2 2.8h19q-3.6-2.4-4.6-7l5.4-8.6q1.8-4.4-2.6-5.8-5.2-1.4-9.8-2.6.2-3.2-2.6-4.4z"/>
+<path d="M32.8 20.4q5.2-.8 5 4.2.8 8.6 3.8 15 3.6.8 4.4 3.6h-6.6q-3.6-9.4-6.6-17.6z"/></g>
+<g fill="none" stroke="var(--hueco, #fff)" strokeWidth="1.3" strokeLinecap="round"><path d="M18.6 17.2q3.4 5.4 14 6.6"/><path d="M14.2 32.6q8.4-3.8 17.6-2.4"/><path d="M17.4 13.4q1.8.6 3.6 0"/></g></>),
 }
 export function IconoZona({ zona, size = 41 }) {
   return <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">{ZONA_SVG[zona]}</svg>
