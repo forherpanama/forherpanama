@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { IconoSalon, IconoDomicilio, IconoOcasiones } from './IconosInicio.jsx'
 import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { backend, backendDisponible, errorSesion } from './backend.js'
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio } from './util.js'
@@ -43,10 +44,12 @@ export function Mariposa({ size = 40, color = '#D9047F' }) {
 }
 
 const ICONOS = {
-  cabello: 'M7 3c-2 3-2 8 0 12s2 6 1 6M12 3c-2 3-2 8 0 12s2 6 1 6M17 3c-2 3-2 8 0 12s2 6 1 6',
-  rostro: 'M12 3a7 8 0 1 0 0.01 0M9 10h.01M15 10h.01M9.5 15c1.5 1.2 3.5 1.2 5 0',
-  manos_pies: 'M8 21v-7l-2-3V6a1 1 0 0 1 2 0v4M8 10V4a1 1 0 0 1 2 0v6M10 10V3a1 1 0 0 1 2 0v7M12 10V4a1 1 0 0 1 2 0v8l2-2a1.5 1.5 0 0 1 2 2l-4 5v6',
-  cuerpo: 'M12 2a2 2 0 1 0 .01 0M8 8h8l-1 6h-2l1 8M11 22l1-8h-2l-1-6',
+  cabello: 'M12 3c-4.4 0-7 3.2-7 7.5V20h3v-8.5c0-2.2 1.8-4 4-4s4 1.8 4 4V20h3v-9.5C19 6.2 16.4 3 12 3zM9 11.5c1.2-.3 2.4-1.2 3-2.5',
+  rostro: 'M5.5 11a6.5 8 0 1 0 13 0a6.5 8 0 1 0-13 0M9.5 9.5h.01M14.5 9.5h.01M9.5 14c1.5 1.2 3.5 1.2 5 0',
+  manos_pies: 'M8 13V6.5a1.5 1.5 0 0 1 3 0V11M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6.5a1.5 1.5 0 0 1 3 0V15a5 5 0 0 1-5 5h-1c-2 0-3.4-1-4.6-2.6L4.6 13.6a1.5 1.5 0 0 1 2.2-2L8 13',
+  cuerpo: 'M9.8 4.5a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0M9.5 9h5l2.5 7h-3.5v5M10 21v-5H6.5L9 9',
+  lupa: 'M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M20 20l-3.5-3.5',
+  check: 'M5 12l5 5 9-10',
   inicio: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
   citas: 'M4 5h16v16H4zM4 9h16M8 3v4M16 3v4',
   promos: 'M20 12l-8 8-9-9V3h8zM7 7h.01',
@@ -56,6 +59,7 @@ const ICONOS = {
   ocasion: 'M12 3l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z',
   atras: 'M15 6l-6 6 6 6',
   ubicacion: 'M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  flecha: 'M9 6l6 6-6 6',
   mapa: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
   estrella: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z',
 }
@@ -95,11 +99,14 @@ export default function App() {
   const [pantalla, setPantalla] = useState('bienvenida')
   const [tab, setTab] = useState('inicio')
   const [modalidad, setModalidad] = useState(() => localStorage.getItem('fh_modalidad') || '')
-  const [servicio, setServicio] = useState(null)
+  const [elegidos, setElegidos] = useState([]) // servicios elegidos en las hojas de zona
+  const [verRes, setVerRes] = useState(false)
   const [salonId, setSalonId] = useState(null)
   const [ubic, setUbic] = useState({ ...PANAMA_CENTRO, aprox: true })
   const [datos, setDatos] = useState({ salones: [], servicios: [], precios: [], equipo: [], resenas: [], cargado: false })
   const [aviso, setAviso] = useState('')
+  const [verZonas, setVerZonas] = useState(false) // true: inicio por zonas (I3A/I3B)
+  const [citasActivas, setCitasActivas] = useState([])
 
   const api = backend(lang || 'es')
 
@@ -130,6 +137,15 @@ export default function App() {
   }, [api])
   useEffect(() => { cargarDatos() }, [cargarDatos])
 
+  const cargarCitasActivas = useCallback(async () => {
+    if (!api || !sesion) { setCitasActivas([]); return }
+    const { data } = await api.from('citas').select('*').eq('clienta_id', sesion.user.id)
+      .in('estado', ['solicitada', 'aceptada', 'en_curso']).order('inicio', { ascending: true })
+    setCitasActivas(data ?? [])
+  }, [api, sesion])
+  useEffect(() => { cargarCitasActivas() }, [cargarCitasActivas])
+  useEffect(() => { if (tab === 'inicio') cargarCitasActivas() }, [tab, cargarCitasActivas])
+
   useEffect(() => { if (aviso) { const id = setTimeout(() => setAviso(''), 4500); return () => clearTimeout(id) } }, [aviso])
 
   const pedirUbicacion = () => {
@@ -153,19 +169,25 @@ export default function App() {
     return <Bienvenida t={t} onCrear={() => setPantalla('registro')} onEntrar={() => setPantalla('login')} onExplorar={() => setPantalla('app')} />
   }
   if (pantalla === 'hola') return <Hola t={t} nombre={nombreUsuaria} onEmpezar={() => setPantalla('app')} />
-  if (!modalidad) return <Modalidad t={t} onElegir={(m) => { setModalidad(m); pedirUbicacion() }} onOcasion={() => setAviso(t('ocasiones_pronto'))} aviso={aviso} />
 
-  const ctx = { t, lang, api, datos, sesion, modalidad, setModalidad, ubic, pedirUbicacion, setAviso, cargarDatos }
+  const elegirModalidad = (m) => { setModalidad(m); setVerZonas(true); pedirUbicacion() }
+  const ctx = { t, lang, api, datos, sesion, modalidad: modalidad || 'salon', setModalidad, ubic, pedirUbicacion, setAviso, cargarDatos }
   let contenido
   if (salonId) {
-    contenido = <SalonPerfil {...ctx} salonId={salonId} servicioInicial={servicio} onVolver={() => setSalonId(null)}
-      onReservado={() => { setSalonId(null); setServicio(null); setTab('citas') }} pedirLogin={() => { setPantalla('login') }} />
-  } else if (tab === 'inicio' && servicio) {
-    contenido = <Resultados {...ctx} servicio={servicio} onVolver={() => setServicio(null)} onAbrir={(id) => setSalonId(id)} />
+    contenido = <SalonPerfil {...ctx} salonId={salonId} servicioInicial={elegidos[0] ?? null} onVolver={() => setSalonId(null)}
+      onReservado={() => { setSalonId(null); setElegidos([]); setVerRes(false); setVerZonas(false); setTab('inicio'); cargarCitasActivas() }} pedirLogin={() => { setPantalla('login') }} />
+  } else if (tab === 'inicio' && verRes) {
+    contenido = <Resultados {...ctx} servicio={elegidos} onVolver={() => setVerRes(false)} onAbrir={(id) => setSalonId(id)} />
+  } else if (tab === 'inicio' && !verZonas && sesion && citasActivas.length) {
+    contenido = <InicioConCitas {...ctx} citas={citasActivas} onElegir={elegirModalidad}
+      onVerCitas={() => setTab('citas')} />
+  } else if (tab === 'inicio' && !verZonas) {
+    return <InicioSinCita t={t} nombre={nombreUsuaria} modalidad={modalidad} onElegir={elegirModalidad}
+      onOcasion={() => setAviso(t('ocasiones_pronto'))} aviso={aviso} />
   } else if (tab === 'inicio') {
-    contenido = <Inicio {...ctx} nombre={nombreUsuaria} onServicio={(c) => setServicio(c)} />
+    contenido = <Inicio {...ctx} elegidos={elegidos} setElegidos={setElegidos} onVer={() => setVerRes(true)} />
   } else if (tab === 'citas') {
-    contenido = <MisCitas {...ctx} onAgendar={() => { setTab('inicio'); setServicio(null) }} onRepetir={(c) => { setServicio(c.servicio_clave); setSalonId(c.salon_id) }}
+    contenido = <MisCitas {...ctx} onAgendar={() => { setTab('inicio'); setVerRes(false); setVerZonas(false) }} onRepetir={(c) => { setElegidos([c.servicio_clave]); setSalonId(c.salon_id) }}
       pedirLogin={() => setPantalla('login')} />
   } else if (tab === 'promos') {
     contenido = <section className="vacio"><Cabecera titulo={t('promociones')} /><p className="nota">{t('promos_pronto')}</p></section>
@@ -185,7 +207,7 @@ export default function App() {
       <nav className="menu" aria-label="Menú">
         {[['inicio', 'inicio', 'inicio'], ['citas', 'citas', 'mis_citas'], ['promos', 'promos', 'promociones'], ['perfil', 'perfil', 'perfil']].map(([k, ic, lbl]) => (
           <button key={k} className={tab === k || (k === 'perfil' && tab === 'panel') ? 'activo' : ''}
-            onClick={() => { setTab(k); setSalonId(null); if (k !== 'inicio') setServicio(null) }}>
+            onClick={() => { if (k === 'inicio' && tab === 'inicio' && !salonId) { if (verRes) setVerRes(false); else setVerZonas(false) } if (k !== 'inicio') setVerRes(false); setTab(k); setSalonId(null) }}>
             <Icono n={ic} /><span>{t(lbl)}</span>
           </button>
         ))}
@@ -304,19 +326,77 @@ function Hola({ t, nombre, onEmpezar }) {
   )
 }
 
-function Modalidad({ t, onElegir, onOcasion, aviso }) {
+// I2A · Inicio sin cita activa
+function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion, aviso }) {
   return (
-    <section className="modalidad">
-      <button className="mod-opcion" onClick={() => onElegir('salon')}>
-        <Icono n="salon" size={44} /><b>{t('en_salon')}</b><small>{t('en_salon_sub')}</small>
+    <section className="i2a">
+      <header className="i2a-cab">
+        <Mariposa size={40} />
+        <h2><b>{nombre ? `${t('hola')}, ${nombre},` : `${t('hola')},`}</b><span>{t('como_servicio')}</span></h2>
+      </header>
+      <div className="i2a-opciones">
+        <button className={`i2a-opcion ${modalidad !== 'domicilio' ? 'sel' : ''}`} onClick={() => onElegir('salon')}>
+          <IconoSalon /><b>{t('en_salon')}</b><small>{t('en_salon_sub')}</small>
+        </button>
+        <div className="i2a-o"><span />{t('o')}<span /></div>
+        <button className={`i2a-opcion ${modalidad === 'domicilio' ? 'sel' : ''}`} onClick={() => onElegir('domicilio')}>
+          <IconoDomicilio /><b>{t('a_domicilio')}</b><small>{t('a_domicilio_sub')}</small>
+        </button>
+      </div>
+      <div className="i2a-linea" />
+      <button className="i2a-ocasion" onClick={onOcasion}>
+        <IconoOcasiones /><span><b>{t('ocasiones')}</b><small>{t('ocasiones_sub')}</small></span>
       </button>
-      <button className="mod-opcion" onClick={() => onElegir('domicilio')}>
-        <Icono n="casa" size={44} /><b>{t('a_domicilio')}</b><small>{t('a_domicilio_sub')}</small>
-      </button>
-      <button className="mod-ocasion" onClick={onOcasion}>
-        <Icono n="ocasion" /><span><b>{t('ocasiones')}</b><small>{t('ocasiones_sub')}</small></span>
-      </button>
+      <p className="i2a-pie">{t('cambiar_despues')}</p>
       {aviso && <div className="toast" role="status">{aviso}</div>}
+    </section>
+  )
+}
+
+function etiquetaCita(c, lang, t) {
+  const tz = { timeZone: 'America/Panama' }
+  const dia = new Date(c.inicio).toLocaleDateString('en-CA', tz)
+  const hora = new Date(c.inicio).toLocaleTimeString('es-PA', { ...tz, hour: '2-digit', minute: '2-digit', hour12: false })
+  if (dia === hoyPanamaISO(0)) return `${t('hoy')} ${hora}`
+  if (dia === hoyPanamaISO(1)) return `${t('manana_dia')} ${hora}`
+  const [sem, num] = partesDia(dia, lang)
+  return `${sem.charAt(0).toUpperCase() + sem.slice(1)} ${num} · ${hora}`
+}
+
+// I2B · Inicio con cita(s) activa(s)
+function InicioConCitas({ t, lang, datos, citas, onElegir, onVerCitas }) {
+  const visibles = citas.slice(0, 3)
+  return (
+    <section className="i2b">
+      <header className="i2b-cab"><Mariposa size={40} /></header>
+      <div className="i2b-titulo">{t('citas_activas')}</div>
+      <div className="i2b-barras">
+        {visibles.map((c) => {
+          const s = datos.salones.find((x) => x.id === c.salon_id)
+          const pro = datos.equipo.find((e) => e.id === c.profesional_id)
+          const quien = c.modalidad === 'domicilio' ? (pro?.nombre || s?.nombre) : s?.nombre
+          const enCurso = c.estado === 'en_curso'
+          return (
+            <button key={c.id} className={`i2b-barra ${enCurso ? 'curso' : ''}`} onClick={onVerCitas}>
+              <span className="i2b-avatar">{(quien || '·').charAt(0)}</span>
+              <span className="i2b-texto">
+                <b>{enCurso ? `${quien} · ${t('est_en_curso').toLowerCase()}` : `${etiquetaCita(c, lang, t)} · ${quien ?? ''}`}</b>
+                <small>{servicioNombre(c.servicio_clave, lang)}{c.modalidad === 'domicilio' ? ` ${t('a_domicilio_corto')}` : ''} · {t(`est_${c.estado}`).toLowerCase()}</small>
+              </span>
+              <Icono n="flecha" size={18} />
+            </button>
+          )
+        })}
+        {citas.length > 3 && <button className="btn link" onClick={onVerCitas}>{t('ver_todas')}</button>}
+      </div>
+      <div className="i2b-agendar">
+        <div className="i2b-titulo">{t('agendar_nueva')}</div>
+        <div className="i2b-caja">
+          <button onClick={() => onElegir('salon')}><IconoSalon ancho={64} alto={58} /><b>{t('en_salon_corto')}</b></button>
+          <span className="i2b-sep" />
+          <button onClick={() => onElegir('domicilio')}><IconoDomicilio alto={58} /><b>{t('a_domicilio_corto2')}</b></button>
+        </div>
+      </div>
     </section>
   )
 }
@@ -336,32 +416,42 @@ function preciosDesde(datos, clave) {
   return ps.length ? Math.min(...ps) : null
 }
 
-function Inicio({ t, lang, datos, nombre, modalidad, setModalidad, onServicio, setAviso }) {
-  const [q, setQ] = useState('')
+// Selector circular con íconos (salón / domicilio), como en I3A e I3B
+function ToggleModalidad({ t, modalidad, setModalidad }) {
+  return (
+    <div className="toggle-mod" role="group" aria-label={t('modalidad')}>
+      <button aria-label={t('en_salon')} aria-pressed={modalidad === 'salon'} className={modalidad === 'salon' ? 'sel' : ''} onClick={() => setModalidad('salon')}>
+        <IconoSalon ancho={20} alto={18} />
+      </button>
+      <button aria-label={t('a_domicilio')} aria-pressed={modalidad === 'domicilio'} className={modalidad === 'domicilio' ? 'sel' : ''} onClick={() => setModalidad('domicilio')}>
+        <IconoDomicilio alto={22} />
+      </button>
+    </div>
+  )
+}
+
+// I3A / I3B · Inicio por zonas
+function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos, onVer }) {
   const [zona, setZona] = useState(null)
-  const sugerencias = useMemo(() => buscarServicios(q, lang), [q, lang])
   const serviciosZona = datos.servicios.filter((s) => s.zona === zona)
+  const alternar = (c) => setElegidos((xs) => (xs.includes(c) ? xs.filter((x) => x !== c) : [...xs, c]))
+  const zonaActiva = (z) => datos.servicios.some((s) => s.zona === z && elegidos.includes(s.clave))
 
   return (
-    <section>
-      <Cabecera titulo={nombre ? `${t('hola')}, ${nombre}` : t('inicio')} />
-      <SelectorModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} />
-      <h2 className="titulo-seccion">{t('que_hacemos')}</h2>
-      <div className="buscador">
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('buscar')} aria-label={t('buscar')} />
-        {q && (
-          <ul className="sugerencias">
-            {sugerencias.map((c) => <li key={c}><button onClick={() => onServicio(c)}>{servicioNombre(c, lang)}</button></li>)}
-            {!sugerencias.length && <li className="nota">{t('sin_resultados')}</li>}
-          </ul>
-        )}
-      </div>
-      <div className="zonas">
+    <section className="i3">
+      <header className="i3-cab"><Mariposa size={40} /><ToggleModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} /></header>
+      <h2 className="i3-pregunta">{t('zona_q')}</h2>
+      <div className="i3-zonas">
         {ZONAS.map((z) => (
-          <button key={z} className="zona" onClick={() => setZona(z)}><Icono n={z} size={36} /><span>{t(z)}</span></button>
+          <button key={z} className={`i3-zona ${zonaActiva(z) ? 'sel' : ''}`} onClick={() => setZona(z)}>
+            <Icono n={z} size={41} />
+            <span><b>{t(z)}</b><small>{t(`${z}_sub`)}</small></span>
+          </button>
         ))}
       </div>
-      <button className="ocasion-inicio" onClick={() => setAviso(t('ocasiones_pronto'))}><Icono n="ocasion" />{t('ocasiones')}</button>
+      <button className="btn primario i3-ver" onClick={onVer}>
+        <Icono n="lupa" size={18} />{modalidad === 'domicilio' ? t('ver_profesionales') : t('ver_salones')}
+      </button>
 
       {zona && (
         <div className="hoja-fondo" onClick={() => setZona(null)}>
@@ -371,9 +461,11 @@ function Inicio({ t, lang, datos, nombre, modalidad, setModalidad, onServicio, s
             <ul className="lista-servicios">
               {serviciosZona.map((s) => {
                 const desde = preciosDesde(datos, s.clave)
+                const on = elegidos.includes(s.clave)
                 return (
                   <li key={s.clave}>
-                    <button onClick={() => { setZona(null); onServicio(s.clave) }}>
+                    <button className={on ? 'sel' : ''} aria-pressed={on} onClick={() => alternar(s.clave)}>
+                      <span className="marca">{on && <Icono n="check" size={16} />}</span>
                       <span>{servicioNombre(s.clave, lang)}<small>{s.duracion_min} {t('min')}</small></span>
                       {desde != null && <span className="desde">{t('desde')} {dinero(desde)}</span>}
                     </button>
@@ -381,7 +473,7 @@ function Inicio({ t, lang, datos, nombre, modalidad, setModalidad, onServicio, s
                 )
               })}
             </ul>
-            <button className="btn secundario" onClick={() => setZona(null)}>{t('cerrar')}</button>
+            <button className="btn primario" onClick={() => setZona(null)}>{t('listo')}</button>
           </div>
         </div>
       )}
@@ -401,8 +493,9 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
       if (!s.activo || !s.verificado) continue
       if (modalidad === 'salon' && !s.ofrece_salon) continue
       if (modalidad === 'domicilio' && !s.ofrece_domicilio) continue
-      const precio = datos.precios.find((p) => p.salon_id === s.id && p.servicio_clave === servicio)
-      if (!precio) continue
+      const ofrecidos = datos.precios.filter((p) => p.salon_id === s.id && (!servicio.length || servicio.includes(p.servicio_clave)))
+      if (!ofrecidos.length || (servicio.length && !servicio.every((c) => ofrecidos.some((p) => p.servicio_clave === c)))) continue
+      const precio = ofrecidos.reduce((m, p) => (p.precio_centavos < m.precio_centavos ? p : m))
       const d = distanciaKm(ubic, s)
       if (modalidad === 'domicilio' && d > Number(s.radio_km) + 3) continue
       const rs = datos.resenas.filter((r) => r.salon_id === s.id)
@@ -416,7 +509,7 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
 
   return (
     <section className="resultados">
-      <Cabecera titulo={servicioNombre(servicio, lang)} onVolver={onVolver}
+      <Cabecera titulo={servicio.length === 1 ? servicioNombre(servicio[0], lang) : (modalidad === 'domicilio' ? t('profesionales') : t('salones'))} onVolver={onVolver}
         derecha={<div className="segmentado mini"><button className={vista === 'mapa' ? 'sel' : ''} onClick={() => setVista('mapa')}>{t('mapa')}</button><button className={vista === 'lista' ? 'sel' : ''} onClick={() => setVista('lista')}>{t('lista')}</button></div>} />
       <SelectorModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} />
       {ubic.aprox && (
