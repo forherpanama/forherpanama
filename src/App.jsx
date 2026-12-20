@@ -6,6 +6,7 @@ import { backend, backendDisponible, errorSesion } from './backend.js'
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio } from './util.js'
 import Mapa from './Mapa.jsx'
 import Promociones, { MisCupones } from './Promos.jsx'
+import { MisDatos, MisDirecciones, Favoritos, MisResenas, Avisos, Privacidad, Ayuda, BotonFavorito } from './PerfilSecciones.jsx'
 
 const ZONAS = ['cabello', 'rostro', 'manos_pies', 'cuerpo']
 const ETIQUETAS = ['etq_puntual', 'etq_trato', 'etq_limpieza', 'etq_resultado', 'etq_precio', 'etq_ambiente']
@@ -77,7 +78,9 @@ export default function App() {
   const [verRes, setVerRes] = useState(false)
   const [rebook, setRebook] = useState(null) // { pro, reprogramar }
   const [codigo, setCodigo] = useState('') // código de promoción pendiente de aplicar al reservar
-  const [verCupones, setVerCupones] = useState(false)
+  const [seccionPerfil, setSeccionPerfil] = useState(null)
+  const verCupones = seccionPerfil === 'cupones'
+  const setVerCupones = (v) => setSeccionPerfil(v ? 'cupones' : null)
   const [salonId, setSalonId] = useState(null)
   const [ubic, setUbic] = useState({ ...PANAMA_CENTRO, aprox: true })
   const [datos, setDatos] = useState({ salones: [], servicios: [], precios: [], equipo: [], resenas: [], cargado: false })
@@ -186,8 +189,17 @@ export default function App() {
     contenido = <Promociones {...ctx} onReservar={reservarPromo} pedirLogin={() => setPantalla('login')} />
   } else if (tab === 'perfil' && verCupones) {
     contenido = <MisCupones t={t} api={api} sesion={sesion} pedirLogin={() => setPantalla('login')} onCerrar={() => setVerCupones(false)} onReservar={reservarPromo} />
+  } else if (tab === 'perfil' && seccionPerfil) {
+    const comun = { ...ctx, onVolver: () => setSeccionPerfil(null), pedirLogin: () => setPantalla('login') }
+    contenido = {
+      datos: <MisDatos {...comun} />, direcciones: <MisDirecciones {...comun} />,
+      favoritos: <Favoritos {...comun} onAbrirSalon={(id) => { setSeccionPerfil(null); setTab('inicio'); setSalonId(id) }} />,
+      resenas: <MisResenas {...comun} onIrCitas={() => { setSeccionPerfil(null); setTab('citas') }} />,
+      avisos: <Avisos {...comun} />, privacidad: <Privacidad {...comun} onMisDatos={() => setSeccionPerfil('datos')} />,
+      ayuda: <Ayuda {...comun} citasActivas={citasActivas} />,
+    }[seccionPerfil] ?? null
   } else if (tab === 'perfil') {
-    contenido = <Perfil {...ctx} nombre={nombreUsuaria} setLang={setLang} onCupones={() => setVerCupones(true)} onPanel={() => window.location.assign('/salon/')}
+    contenido = <Perfil {...ctx} nombre={nombreUsuaria} setLang={setLang} onSeccion={setSeccionPerfil} onCupones={() => setVerCupones(true)} onPanel={() => window.location.assign('/salon/')}
       onSalir={async () => { await api?.auth.signOut(); setSesion(null); setPantalla('bienvenida'); setTab('inicio') }}
       onEntrar={() => setPantalla('login')} />
   } else if (tab === 'panel') {
@@ -202,7 +214,7 @@ export default function App() {
       <nav className="menu" aria-label="Menú">
         {[['inicio', 'inicio', 'inicio'], ['citas', 'citas', 'mis_citas'], ['promos', 'promos', 'promociones'], ['perfil', 'perfil', 'perfil']].map(([k, ic, lbl]) => (
           <button key={k} className={tab === k || (k === 'perfil' && tab === 'panel') ? 'activo' : ''}
-            onClick={() => { setRebook(null); if (k === 'inicio' && tab === 'inicio' && !salonId) { if (verRes) setVerRes(false); else setVerZonas(false) } if (k !== 'inicio') setVerRes(false); setTab(k); setSalonId(null) }}>
+            onClick={() => { setRebook(null); if (k === 'inicio' && tab === 'inicio' && !salonId) { if (verRes) setVerRes(false); else setVerZonas(false) } if (k !== 'inicio') setVerRes(false); if (k === 'perfil') setSeccionPerfil(null); setTab(k); setSalonId(null) }}>
             <Icono n={ic} /><span>{t(lbl)}</span>
           </button>
         ))}
@@ -769,6 +781,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     <section className="perfil-salon">
       <div className="portada" style={{ background: `linear-gradient(135deg, ${salon.color}, #2B1B2E)` }}>
         <button className="icon-btn volver-portada" onClick={onVolver} aria-label={t('volver')}><Icono n="atras" /></button>
+        <BotonFavorito api={api} sesion={sesion} salonId={salon.id} pedirLogin={pedirLogin} setAviso={setAviso} />
         <Mariposa size={70} color="#fff" />
       </div>
       <h2 className="perfil-nombre">{salon.nombre}</h2>
@@ -984,14 +997,14 @@ function Calificar({ t, api, sesion, cita, onCerrar, onListo }) {
 
 /* ---------------------------------------------------------------- perfil */
 // U1 · Perfil
-function Perfil({ t, lang, sesion, nombre, setLang, onPanel, onSalir, onEntrar, setAviso, onCupones }) {
+function Perfil({ t, lang, sesion, nombre, setLang, onPanel, onSalir, onEntrar, onCupones, onSeccion }) {
   const [idiomas, setIdiomas] = useState(false)
-  const pronto = () => setAviso(t('muy_pronto'))
+  const ir = (k) => () => onSeccion(k)
   const filas = [
-    ['perfil', 'mis_datos', pronto], ['casa', 'mis_direcciones', pronto], ['estrella', 'favoritos', pronto],
-    ['estrella', 'mis_resenas', pronto], ['promos', 'cupones', onCupones], ['candado', 'privacidad', pronto],
+    ['perfil', 'mis_datos', ir('datos')], ['casa', 'mis_direcciones', ir('direcciones')], ['estrella', 'favoritos', ir('favoritos')],
+    ['estrella', 'mis_resenas', ir('resenas')], ['promos', 'cupones', onCupones], ['candado', 'privacidad', ir('privacidad')],
     ['globo', 'idioma', () => setIdiomas(!idiomas), IDIOMAS.find((i) => i.code === lang)?.nombre],
-    ['campana', 'avisos', pronto], ['ayuda', 'ayuda', pronto],
+    ['campana', 'avisos', ir('avisos')], ['ayuda', 'ayuda', ir('ayuda')],
   ]
   return (
     <section className="u1">

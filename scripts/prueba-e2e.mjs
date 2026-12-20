@@ -222,5 +222,23 @@ check('Una clienta NO puede crear promociones', !!trucho.error)
 const { data: privadas } = await u.laura.c.from('promociones').select('codigo').eq('tipo', 'tarjeta_regalo')
 check('Las tarjetas de regalo no se pueden listar desde la app', (privadas ?? []).length === 0)
 
+console.log('\n10 · Perfil de la clienta')
+const lc = u.laura.c
+const pf = await lc.from('perfiles').upsert({ usuario_id: u.laura.id, nombre: 'Laura', telefono: '6000-0000', perm_promociones: true }, { onConflict: 'usuario_id' }).select()
+check('Laura guarda sus datos', !pf.error, pf.error?.message)
+const dir = await lc.from('direcciones').insert({ etiqueta: 'Casa', direccion: 'Calle 50, prueba', principal: true }).select().single()
+check('Laura guarda una dirección', !!dir.data, dir.error?.message)
+const fv = await lc.from('favoritos').upsert({ salon_id: casa.id }, { onConflict: 'usuario_id,salon_id' }).select()
+check('Laura guarda un favorito', !fv.error, fv.error?.message)
+const { data: ajena } = await u.sofia.c.from('direcciones').select('id').eq('id', dir.data?.id ?? 0)
+check('Sofía NO ve las direcciones de Laura', (ajena ?? []).length === 0)
+const ed = await lc.from('resenas').update({ comentario: 'Reseña de prueba editada.' }).eq('id', res1.data.id).select()
+check('Laura edita su reseña reciente', !ed.error && ed.data?.length === 1, ed.error?.message)
+const ed2 = await duena.from('resenas').update({ estrellas: 1 }).eq('id', res1.data.id).select()
+check('El salón NO puede cambiar las estrellas', !!ed2.error || !ed2.data?.length)
+const rp = await lc.from('reportes').insert({ tipo: 'app', detalle: 'Reporte de prueba' }).select().single()
+check('Laura envía un reporte de ayuda', rp.data?.estado === 'recibido', rp.error?.message)
+if (dir.data) await lc.from('direcciones').delete().eq('id', dir.data.id)
+
 console.log(`\nResultado: ${ok} correctas, ${fallas} fallidas`)
 process.exitCode = fallas ? 1 : 0
