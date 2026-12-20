@@ -20,8 +20,14 @@ export function fechaHora(iso, lang) {
     timeZone: 'America/Panama', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
   })
 }
-export function diaCorto(date, lang) {
-  return date.toLocaleDateString(LOCALES[lang] || 'es-PA', { timeZone: 'America/Panama', weekday: 'short', day: 'numeric' })
+// Día de la semana corto y número, por separado, para los botones de fecha
+export function partesDia(fechaISO, lang) {
+  const d = new Date(`${fechaISO}T12:00:00-05:00`)
+  const sem = d.toLocaleDateString(LOCALES[lang] || 'es-PA', { timeZone: 'America/Panama', weekday: 'short' }).replace('.', '')
+  return [sem, d.getUTCDate()]
+}
+export function mesDe(fechaISO, lang) {
+  return new Date(`${fechaISO}T12:00:00-05:00`).toLocaleDateString(LOCALES[lang] || 'es-PA', { timeZone: 'America/Panama', month: 'long', year: 'numeric' })
 }
 
 // Panamá es UTC−5 todo el año (sin horario de verano)

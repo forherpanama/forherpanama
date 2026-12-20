@@ -62,7 +62,6 @@ small { color: var(--gris); }
 .btn.social { border-color: var(--borde); justify-content: flex-start; }
 .btn.social small { margin-left: auto; font-weight: 500; font-size: 11px; }
 .btn.social .g { width: 22px; height: 22px; border: 2px solid currentColor; border-radius: 50%; display: inline-grid; place-content: center; font-size: 11px; }
-.btn.fijo { position: sticky; bottom: 84px; width: 100%; box-shadow: 0 6px 20px rgba(217, 4, 127, .25); }
 .icon-btn { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--borde); background: #fff; display: grid; place-content: center; }
 
 /* formularios */
@@ -161,10 +160,24 @@ small { color: var(--gris); }
 .portada { height: 150px; border-radius: 20px; display: grid; place-content: center; }
 .perfil-cab { display: flex; flex-direction: column; gap: 6px; }
 .perfil-cab h2 { font-size: 24px; }
-.dias, .horas { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
-.horas { flex-wrap: wrap; }
-.dias button, .horas button { border: 2px solid var(--borde); background: #fff; border-radius: 12px; padding: 10px 12px; min-width: 64px; min-height: 44px; white-space: nowrap; text-transform: capitalize; }
+.reserva { display: flex; flex-direction: column; gap: 18px; margin-top: 4px; }
+.bloque-fecha, .bloque-hora { display: flex; flex-direction: column; gap: 10px; }
+.bloque-hora { border-top: 2px solid var(--borde); padding-top: 18px; }
+.fila-titulo { display: flex; justify-content: space-between; align-items: center; }
+.navegar-semana { display: flex; align-items: center; gap: 8px; }
+.navegar-semana .mes { font-size: 13px; color: var(--gris); text-transform: capitalize; min-width: 110px; text-align: center; }
+.navegar-semana button { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--borde); background: #fff; font-size: 18px; line-height: 1; }
+.navegar-semana button:disabled { opacity: .35; cursor: default; }
+.dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.dias button { border: 2px solid var(--borde); background: #fff; border-radius: 14px; padding: 8px 0; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-transform: capitalize; }
+.dias button span { font-size: 12px; color: var(--gris); }
+.dias button b { font-size: 17px; }
+.grupo-horas { display: flex; flex-direction: column; gap: 6px; }
+.horas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.horas button { border: 2px solid var(--borde); background: #fff; border-radius: 999px; padding: 10px 0; min-height: 44px; font-size: 14px; }
 .dias button.sel, .horas button.sel { border-color: var(--fucsia); background: var(--fucsia); color: #fff; font-weight: 700; }
+.dias button.sel span { color: #fff; }
+.btn.confirmar { width: 100%; margin-bottom: 8px; }
 .resumen { border: 2px solid var(--fucsia-claro); background: var(--fondo); border-radius: var(--radio); padding: 14px; }
 .resumen p { margin: 6px 0; }
 .total b { color: var(--fucsia); font-size: 20px; }

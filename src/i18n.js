@@ -7,6 +7,7 @@ export const IDIOMAS = [
 
 const T = {
   es: {
+    fecha: 'Fecha', hora: 'Hora', manana: 'Mañana', tarde: 'Tarde', semana_ant: 'Semana anterior', semana_sig: 'Semana siguiente', sin_horarios: 'No quedan horarios este día. Elige otro día.',
     elige_idioma: 'Elige tu idioma', continuar: 'Continuar', cambiar_luego: 'Puedes cambiarlo cuando quieras en Perfil.',
     lema: 'Tu belleza a un toque',
     bienvenida_sub: 'Reserva en salones verificados o agenda tu cita con profesionales a domicilio.',
@@ -37,7 +38,7 @@ const T = {
     usar_ubicacion: 'Usar mi ubicación', ubicacion_aprox: 'Usando el centro de la Ciudad de Panamá. Activa tu ubicación para ordenar por distancia.',
     km: 'km', nuevo: 'Nuevo en For Her', resenas: 'reseñas', verificado: 'Verificado',
     abierto: 'Abierto', horario: 'Horario', llega_a: 'Llega hasta', servicios: 'Servicios', equipo: 'Equipo', info: 'Info',
-    elegir_fecha: 'Elegir fecha y hora', reservar: 'Confirmar reserva', fecha: 'Fecha', hora: 'Hora',
+    elegir_fecha: 'Elegir fecha y hora', reservar: 'Confirmar reserva',
     con_quien: '¿Con quién?', sin_preferencia: 'Sin preferencia',
     direccion_servicio: 'Dirección donde te atienden', direccion_ph: 'Calle, edificio, apartamento',
     resumen: 'Resumen', total: 'Total', pago_info: 'Pagas directamente al salón por Yappy o en persona. For Her no cobra a las clientas.',
@@ -70,6 +71,7 @@ const T = {
     mapa: 'Mapa', lista: 'Lista',
   },
   en: {
+    fecha: 'Date', hora: 'Time', manana: 'Morning', tarde: 'Afternoon', semana_ant: 'Previous week', semana_sig: 'Next week', sin_horarios: 'No times left this day. Pick another day.',
     elige_idioma: 'Choose your language', continuar: 'Continue', cambiar_luego: 'You can change it anytime in Profile.',
     lema: 'Your beauty, one tap away',
     bienvenida_sub: 'Book at verified salons or schedule a professional who comes to you.',
@@ -99,7 +101,7 @@ const T = {
     usar_ubicacion: 'Use my location', ubicacion_aprox: 'Using Panama City center. Turn on your location to sort by distance.',
     km: 'km', nuevo: 'New on For Her', resenas: 'reviews', verificado: 'Verified',
     abierto: 'Open', horario: 'Hours', llega_a: 'Travels up to', servicios: 'Services', equipo: 'Team', info: 'Info',
-    elegir_fecha: 'Choose date and time', reservar: 'Confirm booking', fecha: 'Date', hora: 'Time',
+    elegir_fecha: 'Choose date and time', reservar: 'Confirm booking',
     con_quien: 'With whom?', sin_preferencia: 'No preference',
     direccion_servicio: 'Address for the service', direccion_ph: 'Street, building, apartment',
     resumen: 'Summary', total: 'Total', pago_info: 'You pay the salon directly by Yappy or in person. For Her never charges clients.',
@@ -132,6 +134,7 @@ const T = {
     mapa: 'Map', lista: 'List',
   },
   pt: {
+    fecha: 'Data', hora: 'Hora', manana: 'Manhã', tarde: 'Tarde', semana_ant: 'Semana anterior', semana_sig: 'Próxima semana', sin_horarios: 'Não há horários neste dia. Escolha outro dia.',
     elige_idioma: 'Escolha seu idioma', continuar: 'Continuar', cambiar_luego: 'Você pode mudar quando quiser em Perfil.',
     lema: 'Sua beleza a um toque',
     bienvenida_sub: 'Agende em salões verificados ou com profissionais que vão até você.',
@@ -161,7 +164,7 @@ const T = {
     usar_ubicacion: 'Usar minha localização', ubicacion_aprox: 'Usando o centro da Cidade do Panamá. Ative a localização para ordenar por distância.',
     km: 'km', nuevo: 'Novo no For Her', resenas: 'avaliações', verificado: 'Verificado',
     abierto: 'Aberto', horario: 'Horário', llega_a: 'Atende até', servicios: 'Serviços', equipo: 'Equipe', info: 'Info',
-    elegir_fecha: 'Escolher data e hora', reservar: 'Confirmar reserva', fecha: 'Data', hora: 'Hora',
+    elegir_fecha: 'Escolher data e hora', reservar: 'Confirmar reserva',
     con_quien: 'Com quem?', sin_preferencia: 'Sem preferência',
     direccion_servicio: 'Endereço do atendimento', direccion_ph: 'Rua, prédio, apartamento',
     resumen: 'Resumo', total: 'Total', pago_info: 'Você paga direto ao salão por Yappy ou pessoalmente. O For Her não cobra das clientes.',

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { backend, backendDisponible, errorSesion } from './backend.js'
-import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, diaCorto, instantePanama, hoyPanamaISO, horarios, promedio } from './util.js'
+import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio } from './util.js'
 import Mapa from './Mapa.jsx'
 
 const ZONAS = ['cabello', 'rostro', 'manos_pies', 'cuerpo']
@@ -429,6 +429,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, modalidad, servicioInicial, 
   const resenas = datos.resenas.filter((r) => r.salon_id === salonId).sort((a, b) => b.created_at.localeCompare(a.created_at))
   const prom = promedio(resenas)
   const [servicio, setServicio] = useState(servicioInicial && precios.some((p) => p.servicio_clave === servicioInicial) ? servicioInicial : null)
+  const [semana, setSemana] = useState(0)
   const [fecha, setFecha] = useState(hoyPanamaISO())
   const [hora, setHora] = useState('')
   const [pro, setPro] = useState('')
@@ -439,7 +440,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, modalidad, servicioInicial, 
 
   const modo = salon.tipo === 'independiente' ? 'domicilio' : (modalidad === 'domicilio' && salon.ofrece_domicilio ? 'domicilio' : 'salon')
   const precioSel = precios.find((p) => p.servicio_clave === servicio)
-  const dias = [0, 1, 2, 3, 4, 5, 6].map((i) => hoyPanamaISO(i))
+  const dias = [0, 1, 2, 3, 4, 5, 6].map((i) => hoyPanamaISO(semana * 7 + i))
   const slots = precioSel ? horarios(salon.hora_apertura.slice(0, 5), salon.hora_cierre.slice(0, 5), precioSel.duracion_min, fecha) : []
 
   async function reservar() {
@@ -490,18 +491,43 @@ function SalonPerfil({ t, lang, api, datos, sesion, modalidad, servicioInicial, 
       {servicio && (
         <div className="reserva">
           <h3 className="titulo-seccion">{t('elegir_fecha')}</h3>
-          <div className="dias" role="listbox" aria-label={t('fecha')}>
-            {dias.map((d) => (
-              <button key={d} role="option" aria-selected={fecha === d} className={fecha === d ? 'sel' : ''} onClick={() => { setFecha(d); setHora('') }}>
-                {diaCorto(new Date(`${d}T12:00:00-05:00`), lang)}
-              </button>
+
+          <div className="bloque-fecha">
+            <div className="fila-titulo">
+              <b>{t('fecha')}</b>
+              <span className="navegar-semana">
+                <button type="button" aria-label={t('semana_ant')} disabled={semana === 0} onClick={() => { setSemana(semana - 1); setFecha(hoyPanamaISO((semana - 1) * 7)); setHora('') }}>‹</button>
+                <span className="mes">{mesDe(dias[0], lang)}</span>
+                <button type="button" aria-label={t('semana_sig')} disabled={semana >= 3} onClick={() => { setSemana(semana + 1); setFecha(hoyPanamaISO((semana + 1) * 7)); setHora('') }}>›</button>
+              </span>
+            </div>
+            <div className="dias" role="listbox" aria-label={t('fecha')}>
+              {dias.map((d) => {
+                const [sem, num] = partesDia(d, lang)
+                return (
+                  <button key={d} role="option" aria-selected={fecha === d} className={fecha === d ? 'sel' : ''} onClick={() => { setFecha(d); setHora('') }}>
+                    <span>{sem}</span><b>{num}</b>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="bloque-hora">
+            <b>{t('hora')}</b>
+            {!slots.length && <p className="nota">{t('sin_horarios')}</p>}
+            {[['manana', slots.filter((h) => h < '12:00')], ['tarde', slots.filter((h) => h >= '12:00')]].map(([k, lista]) => lista.length > 0 && (
+              <div key={k} className="grupo-horas">
+                <small>{t(k)}</small>
+                <div className="horas" role="listbox" aria-label={`${t('hora')} · ${t(k)}`}>
+                  {lista.map((h) => (
+                    <button key={h} role="option" aria-selected={hora === h} className={hora === h ? 'sel' : ''} onClick={() => setHora(h)}>{h}</button>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
-          <div className="horas" role="listbox" aria-label={t('hora')}>
-            {slots.map((h) => (
-              <button key={h} role="option" aria-selected={hora === h} className={hora === h ? 'sel' : ''} onClick={() => setHora(h)}>{h}</button>
-            ))}
-          </div>
+
           {equipo.length > 1 && (
             <label className="campo">{t('con_quien')}
               <select value={pro} onChange={(e) => setPro(e.target.value)}>
@@ -525,7 +551,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, modalidad, servicioInicial, 
             </div>
           )}
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="btn primario fijo" disabled={!hora || enviando} onClick={reservar}>{enviando ? t('cargando') : t('reservar')}</button>
+          <button className="btn primario confirmar" disabled={!hora || enviando} onClick={reservar}>{enviando ? t('cargando') : t('reservar')}</button>
         </div>
       )}
 
