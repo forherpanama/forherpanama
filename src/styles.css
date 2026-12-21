@@ -91,7 +91,7 @@ small { color: var(--gris); }
 
 /* app */
 .app { min-height: 100dvh; display: flex; flex-direction: column; }
-.contenido { flex: 1; padding: 0 16px 100px; }
+.contenido { flex: 1; padding: 0 16px 112px; }
 .contenido > section { display: flex; flex-direction: column; gap: 12px; }
 .banner { background: #FFF3CD; padding: 8px 16px; font-size: 13px; }
 .cabecera { display: flex; align-items: center; gap: 12px; padding: 16px 0 6px; }
@@ -214,7 +214,6 @@ small { color: var(--gris); }
 .vacio .nota { margin-top: 40px; text-align: center; font-size: 15px; }
 textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; padding: 12px; resize: vertical; }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* I2A · Inicio sin cita activa (pantalla completa, sin menú) */
 .i2a { min-height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; background: #fff; }
@@ -239,7 +238,7 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .i2a-pie { margin: 0; padding: 0 16px 14px; text-align: center; font-size: 12px; color: var(--gris); }
 
 /* I2B · Inicio con citas activas */
-.contenido > section.i2b { min-height: calc(100dvh - 100px); gap: 14px; }
+.contenido > section.i2b { min-height: calc(100dvh - 112px); gap: 14px; }
 .i2b-cab, .i3-cab { height: 62px; padding-top: 16px; display: flex; justify-content: space-between; align-items: center; }
 .i2b-titulo { font-size: 14px; font-weight: 700; padding-bottom: 6px; border-bottom: 2px solid var(--borde); margin-top: 18px; }
 .i2b-barras { display: flex; flex-direction: column; gap: 8px; }
@@ -261,7 +260,7 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .i2b-sep { width: 2px; background: var(--borde); margin: 12px 0; }
 
 /* I3A / I3B · Inicio por zonas */
-.contenido > section.i3 { min-height: calc(100dvh - 100px); gap: 10px; }
+.contenido > section.i3 { min-height: calc(100dvh - 112px); gap: 10px; }
 .toggle-mod { display: flex; gap: 2px; padding: 2px; border: 2px solid var(--ciruela); border-radius: 999px; }
 .toggle-mod button { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: var(--ciruela); display: flex; align-items: center; justify-content: center; }
 .toggle-mod button.sel { background: var(--fucsia); color: #fff; }
@@ -306,7 +305,7 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .cabecera { padding: 18px 0 10px; }
 .cabecera h1 { font-size: 17px; }
 .cabecera .icon-btn { width: 36px; height: 36px; }
-.contenido > section.paso { min-height: calc(100dvh - 100px); gap: 10px; }
+.contenido > section.paso { min-height: calc(100dvh - 112px); gap: 10px; }
 .fila-titulo { display: flex; justify-content: space-between; align-items: center; }
 .titulo-linea { font-size: 14px; font-weight: 700; border-top: 2px solid var(--borde); padding-top: 12px; margin-top: 4px; }
 .subtitulo { font-size: 14px; }
@@ -523,3 +522,15 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .pantalla-perfil .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .form-perfil .dos > label, .pantalla-perfil .dos > * { min-width: 0; }
 .form-perfil input:not([type=checkbox]), .form-perfil select, .form-perfil textarea { width: 100%; box-sizing: border-box; }
+
+/* v30 · Selección deslizante y barra de total sobre el menú flotante */
+.dias .desliza { background: var(--fucsia); border-radius: 14px; box-shadow: 0 6px 16px -6px rgba(217, 4, 127, .6); }
+.dias.deslizante button.sel { background: transparent; border-color: transparent; }
+.toggle-mod .desliza { background: var(--fucsia); border-radius: 50%; }
+.toggle-mod.deslizante button { background: transparent; }
+.pestanas .desliza { border-bottom: 3px solid var(--fucsia); }
+.pestanas.deslizante button.sel { border-bottom-color: transparent; }
+.barra-total { bottom: calc(84px + env(safe-area-inset-bottom)); width: min(496px, calc(100% - 24px)); border: 1px solid rgba(43, 27, 46, .08); border-radius: 22px; box-shadow: 0 10px 30px -10px rgba(43, 27, 46, .3); }
+.filas-servicio, .filas-equipo, .info-salon, .perfil-salon .resenas { padding-bottom: 90px; }
+.toast { bottom: 96px; }
+.i3-zona > span:first-child, .hoja-cab > span:first-child { display: grid; }

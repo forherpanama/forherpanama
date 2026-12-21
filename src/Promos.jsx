@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { servicioNombre } from './i18n.js'
 import { dinero, distanciaKm } from './util.js'
+import { mover, Esqueleto } from './movimiento.jsx'
 
 const DIAS = { es: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], pt: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'] }
 const fechaCorta = (iso, lang) => (iso ? new Date(`${iso}T12:00:00-05:00`).toLocaleDateString({ es: 'es-PA', en: 'en-US', pt: 'pt-BR' }[lang] ?? 'es-PA', { day: 'numeric', month: 'long' }) : '')
@@ -59,8 +60,11 @@ export function CanjearCodigo({ t, api, sesion, pedirLogin, onGuardado }) {
 // P1 · Promociones y P2 · Detalle
 export default function Promociones({ t, lang, api, datos, sesion, ubic, onReservar, pedirLogin, setAviso }) {
   const [promos, setPromos] = useState(null)
-  const [filtro, setFiltro] = useState('todas')
-  const [abierta, setAbierta] = useState(null)
+  const [filtro, ponerFiltro] = useState('todas')
+  const [abierta, ponerAbierta] = useState(null)
+  const setFiltro = (f) => mover('orden', () => ponerFiltro(f), { clave: 'orden' })
+  // La foto y el título de la tarjeta viajan hasta el detalle y regresan
+  const setAbierta = (p) => mover(p ? 'adelante' : 'atras', () => ponerAbierta(p), { clave: `promo-${(p ?? abierta).id}`, scroll: 0 })
   useEffect(() => { api?.from('promociones').select('*').order('created_at', { ascending: false }).then(({ data }) => setPromos(data ?? [])) }, [api])
 
   const zonaDe = (k) => datos.servicios.find((s) => s.clave === k)?.zona
@@ -78,9 +82,9 @@ export default function Promociones({ t, lang, api, datos, sesion, ubic, onReser
     return (
       <section className="promo-detalle">
         <header className="cabecera"><button className="icon-btn" onClick={() => setAbierta(null)} aria-label={t('volver')}>‹</button><h1>{t('promocion')}</h1></header>
-        <div className={`promo-foto t-${abierta.tipo}`}><span>{textoDescuento(abierta, t)}</span></div>
+        <div data-vt={`promo-${abierta.id}|foto`} className={`promo-foto t-${abierta.tipo}`}><span>{textoDescuento(abierta, t)}</span></div>
         <small className="tipo-promo">{t(`tp_${abierta.tipo}`)} · {s ? s.nombre : t('todos_salones')}</small>
-        <h2>{abierta.titulo}</h2>
+        <h2 data-vt={`promo-${abierta.id}|titulo`}>{abierta.titulo}</h2>
         <p>{abierta.descripcion}</p>
         <Condiciones p={abierta} t={t} lang={lang} />
         <div className="codigo-grande"><small>{t('codigo')}</small><b>{abierta.codigo}</b></div>
@@ -98,16 +102,16 @@ export default function Promociones({ t, lang, api, datos, sesion, ubic, onReser
           <button key={k} className={filtro === k ? 'chip-oscuro' : 'chip-claro'} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{txt}</button>
         ))}
       </div>
-      {promos === null && <p className="nota">{t('cargando')}</p>}
+      {promos === null && <Esqueleto n={3} alto={88} />}
       {promos && !lista.length && <p className="nota">{t('sin_promos')}</p>}
-      <ul className="lista-promos">
+      <ul className="lista-promos entra">
         {lista.map((p) => { const s = salonDe(p); return (
-          <li key={p.id}>
+          <li key={p.id} data-vt={`orden|promo-${p.id}`}>
             <button onClick={() => setAbierta(p)}>
-              <span className={`promo-foto mini t-${p.tipo}`}><span>{textoDescuento(p, t)}</span></span>
+              <span data-vt={`promo-${p.id}|foto`} className={`promo-foto mini t-${p.tipo}`}><span>{textoDescuento(p, t)}</span></span>
               <span className="promo-txt">
                 <small>{t(`tp_${p.tipo}`)}</small>
-                <b>{p.titulo}</b>
+                <b data-vt={`promo-${p.id}|titulo`}>{p.titulo}</b>
                 <small>{s ? `${s.nombre} · ${distanciaKm(ubic, s).toFixed(1)} ${t('km')}` : t('todos_salones')}{p.hora_desde ? ` · ${p.hora_desde.slice(0, 5)} a ${p.hora_hasta.slice(0, 5)}` : ''}{p.valida_hasta ? ` · ${t('valida_hasta')} ${fechaCorta(p.valida_hasta, lang)}` : ''}</small>
               </span>
               <span className="promo-ver">{p.tipo === 'cupon' ? t('usar') : t('ver')}</span>
@@ -133,9 +137,9 @@ export function MisCupones({ t, api, sesion, pedirLogin, onCerrar, onReservar })
   useEffect(() => { cargar() }, [cargar])
   return (
     <section className="promos">
-      <header className="cabecera"><button className="icon-btn" onClick={onCerrar} aria-label={t('volver')}>‹</button><h1>{t('cupones')}</h1></header>
+      <header className="cabecera"><button className="icon-btn" onClick={onCerrar} aria-label={t('volver')}>‹</button><h1 data-vt="cabecera|titulo">{t('cupones')}</h1></header>
       <CanjearCodigo t={t} api={api} sesion={sesion} pedirLogin={pedirLogin} onGuardado={cargar} />
-      {items === null && <p className="nota">{t('cargando')}</p>}
+      {items === null && <Esqueleto n={2} alto={88} />}
       {items && !items.length && <p className="nota">{t('mis_cupones_vacio')}</p>}
       <ul className="lista-promos">
         {(items ?? []).map((c) => (

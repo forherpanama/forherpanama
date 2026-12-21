@@ -37,12 +37,12 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-cab { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); background: var(--pro-noche); color: #fff; }
 .pro-cab div { display: flex; flex-direction: column; }
 .pro-cab small { color: #d9c9e4; font-size: 12px; }
-.pro-main { flex: 1; padding: 16px 16px 96px; }
+.pro-main { flex: 1; padding: 16px 16px 112px; }
 .pro-tabs { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; display: grid; grid-template-columns: repeat(5, 1fr); background: #fff; border-top: 1px solid var(--borde); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
 .pro-tabs button { position: relative; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 2px 8px; font-size: 11px; color: var(--gris); cursor: pointer; }
 .pro-tabs button.activo { color: var(--fucsia); font-weight: 700; }
 .pro-tabs em { position: absolute; top: 4px; left: 54%; background: var(--fucsia); color: #fff; font-style: normal; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 1px 6px; }
-.pro .toast { bottom: 86px; max-width: 90vw; white-space: normal; text-align: center; }
+.pro .toast { bottom: 96px; max-width: 90vw; white-space: normal; text-align: center; }
 
 .pro-titulo { font-size: 22px; margin-bottom: 10px; }
 .pro-sub { font-size: 15px; margin: 18px 0 8px; color: var(--gris); }
@@ -108,3 +108,12 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-total-det { background: var(--fondo); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
 .pro-total-det b { font-size: 18px; }
 .pro-cobro { border-top: 1px solid var(--borde); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+
+/* v30 · Período que se desliza */
+.pro-periodo { display: grid; grid-template-columns: repeat(3, 1fr); background: #F3E9EF; border-radius: 999px; padding: 4px; margin: 6px 0 12px; }
+.pro-periodo button { border: 0; background: none; padding: 9px 6px; border-radius: 999px; font-weight: 500; cursor: pointer; color: var(--gris); }
+.pro-periodo button.sel { color: var(--ciruela); font-weight: 700; }
+.pro-periodo .desliza { background: #fff; border-radius: 999px; box-shadow: 0 2px 8px rgba(43, 27, 46, .14); }
+.pro-hoja-fondo { z-index: 1500; }
+.pro-kpis .cifra { font-size: inherit; color: inherit; }
+.pro a.boton { color: inherit; text-decoration: none; }

@@ -9,7 +9,7 @@ const P = {
 }
 const Ic = ({ n, size = 20, fill = 'none' }) => <svg viewBox="0 0 24 24" width={size} height={size} fill={fill} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]} /></svg>
 function Cab({ titulo, onVolver }) {
-  return <header className="cabecera"><button className="icon-btn" onClick={onVolver} aria-label="Volver"><Ic n="atras" size={24} /></button><h1>{titulo}</h1></header>
+  return <header className="cabecera"><button className="icon-btn" onClick={onVolver} aria-label="Volver"><Ic n="atras" size={24} /></button><h1 data-vt="cabecera|titulo">{titulo}</h1></header>
 }
 function Interruptor({ label, sub, on, onChange, bloqueado }) {
   return (
@@ -176,8 +176,8 @@ export function Favoritos({ api, sesion, datos, onVolver, onAbrirSalon, pedirLog
         <ul className="lista-perfil">
           {filtrados.map((s) => (
             <li key={s.id}>
-              <button className="fila-perfil" onClick={() => onAbrirSalon(s.id)}><span className="logo-fav" style={{ background: s.color || '#D9047F' }}>{s.nombre[0]}</span>
-                <span><b>{s.nombre}</b><small>{[estrellas(s.id) && `${estrellas(s.id)} ★`, s.zona_texto, s.tipo === 'independiente' ? 'a domicilio' : null].filter(Boolean).join(' · ')}</small></span></button>
+              <button className="fila-perfil" onClick={() => onAbrirSalon(s.id)}><span className="logo-fav" data-vt={`salon-${s.id}|foto`} style={{ background: s.color || '#D9047F' }}>{s.nombre[0]}</span>
+                <span><b data-vt={`salon-${s.id}|titulo`}>{s.nombre}</b><small>{[estrellas(s.id) && `${estrellas(s.id)} ★`, s.zona_texto, s.tipo === 'independiente' ? 'a domicilio' : null].filter(Boolean).join(' · ')}</small></span></button>
               <button className="icon-btn corazon-on" aria-label={`Quitar ${s.nombre} de favoritos`} onClick={() => quitar(s.id)}><Ic n="corazon" fill="currentColor" /></button>
             </li>
           ))}
