@@ -10,7 +10,17 @@
   // La plataforma del salón vive en /salon (Vite la genera en dist/salon/index.html)
   "routes": {
     "/salon": { "to": "/salon/index.html" },
-    "/salon/": { "to": "/salon/index.html" }
+    "/salon/": { "to": "/salon/index.html" },
+    // For Her Pro (profesionales y estilistas) vive en /pro
+    "/pro": { "to": "/pro/index.html" },
+    "/pro/": { "to": "/pro/index.html" },
+    // Sitio web de marca (página para descargar la app) en /web
+    "/web": { "to": "/web/index.html" },
+    "/web/": { "to": "/web/index.html" },
+    "/web/descargar": { "to": "/web/descargar/index.html" },
+    "/web/descargar/": { "to": "/web/descargar/index.html" },
+    "/web/terminos/": { "to": "/web/terminos/index.html" },
+    "/web/privacidad/": { "to": "/web/privacidad/index.html" }
   },
   "backend": {
     "auth": {

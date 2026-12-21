@@ -1,0 +1,491 @@
+// For Her Pro · app de trabajo para profesionales independientes y estilistas de salón.
+// Mismo backend y mismas cuentas que For Her. Dos modos:
+//  - Independiente: es dueña de su "salón" tipo independiente (reglas de dueña).
+//  - Estilista: vinculada a una ficha del equipo con el código del salón (vinculos_pro).
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { backend, backendDisponible, errorSesion } from '../backend.js'
+import { makeT } from '../i18n.js'
+import { Mariposa } from '../Marca.jsx'
+import { DosPasos } from '../salon/Acceso.jsx'
+import { Ico, Estado, Estrellas, dinero, nombresCita, horaDe, diaDe, hoyISO, sumarDias, fechaLarga, instante } from '../salon/comun.jsx'
+
+const t = makeT('es')
+const PESTANAS = [['hoy', 'Hoy', 'reloj'], ['solicitudes', 'Solicitudes', 'solicitudes'], ['agenda', 'Agenda', 'agenda'], ['negocio', 'Mi negocio', 'valor'], ['perfil', 'Perfil', 'clientas']]
+const METODOS = { yappy: 'Yappy', efectivo: 'Efectivo', tarjeta_local: 'Tarjeta' }
+const mapa = (c, s) => (c.direccion_servicio
+  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.direccion_servicio)}`
+  : `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`)
+
+export default function Pro() {
+  const api = useMemo(() => backend('es'), [])
+  const [sesion, setSesion] = useState(undefined)
+  const [dosPasos, setDosPasos] = useState(null)
+  const [modos, setModos] = useState(null)
+  const [elegido, setElegido] = useState(() => localStorage.getItem('fh-pro-modo') || '')
+
+  const leerSesion = useCallback(async () => {
+    if (!api) { setSesion(null); return }
+    const { data } = await api.auth.getSession()
+    setDosPasos(null); setSesion(data?.session ?? null)
+  }, [api])
+  useEffect(() => { leerSesion() }, [leerSesion])
+
+  const cargarModos = useCallback(async () => {
+    if (!api || !sesion) return
+    const [ind, vin] = await Promise.all([
+      api.from('salones').select('*').eq('owner_id', sesion.user.id).eq('tipo', 'independiente').order('nombre'),
+      api.from('vinculos_pro').select('*, equipo(nombre, especialidad), salones(*)').eq('usuario_id', sesion.user.id),
+    ])
+    setModos([
+      ...(ind.data ?? []).map((s) => ({ clave: `i${s.id}`, tipo: 'independiente', salon: s, nombre: s.nombre })),
+      ...(vin.data ?? []).map((v) => ({ clave: `e${v.equipo_id}`, tipo: 'estilista', salon: v.salones, equipo_id: v.equipo_id, nombre: v.equipo?.nombre ?? '' })),
+    ])
+  }, [api, sesion])
+  useEffect(() => { cargarModos() }, [cargarModos])
+
+  const salir = async () => { await api.auth.signOut(); setSesion(null); setModos(null) }
+
+  if (!backendDisponible()) return <Centro><p>El backend no está configurado en este despliegue.</p></Centro>
+  if (sesion === undefined) return <Centro><Mariposa size={56} color="#F2B8D8" /><p className="nota">For Her Pro</p></Centro>
+  if (dosPasos) return <DosPasos api={api} metodos={dosPasos} onListo={leerSesion} onVolver={() => setDosPasos(null)} />
+  if (!sesion) return <Entrar api={api} onListo={leerSesion} onDosPasos={setDosPasos} />
+  if (modos === null) return <Centro><p className="nota">Cargando…</p></Centro>
+  if (!modos.length) return <ComoTrabajas api={api} sesion={sesion} onListo={cargarModos} onSalir={salir} />
+
+  const modo = modos.find((m) => m.clave === elegido) ?? modos[0]
+  return <App key={modo.clave} api={api} sesion={sesion} modo={modo} modos={modos} onSalir={salir}
+    elegir={(k) => { localStorage.setItem('fh-pro-modo', k); setElegido(k) }} onCambio={cargarModos} />
+}
+
+function Centro({ children }) { return <div className="pro-centro">{children}</div> }
+
+// P2 · Entrar
+function Entrar({ api, onListo, onDosPasos }) {
+  const [registro, setRegistro] = useState(false)
+  const [f, setF] = useState({ correo: '', pass: '', nombre: '' })
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  async function enviar(e) {
+    e.preventDefault(); setError(''); setEnviando(true)
+    try {
+      const correo = f.correo.trim()
+      if (registro) {
+        const r = await api.auth.signUp.email({ email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0] })
+        if (r.error) { setError(errorSesion(r.error, t)); return }
+        if (!r.data?.session) await api.auth.signIn.email({ email: correo, password: f.pass })
+        await onListo(); return
+      }
+      const r = await api.auth.signIn.email({ email: correo, password: f.pass })
+      if (r.error) { setError(errorSesion(r.error, t)); return }
+      if (r.data?.twoFactorRedirect) { onDosPasos(r.data.twoFactorMethods ?? ['totp']); return }
+      await onListo()
+    } finally { setEnviando(false) }
+  }
+  return (
+    <div className="pro-acceso">
+      <div className="pro-marca"><Mariposa size={56} color="#F2B8D8" /><b>For Her <span>Pro</span></b><small>Tu agenda, tus clientas y tu negocio</small></div>
+      <form className="pro-form" onSubmit={enviar}>
+        <h1>{registro ? 'Crea tu cuenta' : 'Bienvenida'}</h1>
+        <p className="nota">{registro ? 'Para profesionales independientes y estilistas de salón.' : 'Entra con la misma cuenta que usas en For Her.'}</p>
+        {registro && <label>Nombre<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} autoComplete="name" /></label>}
+        <label>Correo<input type="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} autoComplete="email" /></label>
+        <label>Contraseña<input type="password" required minLength={8} value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} autoComplete={registro ? 'new-password' : 'current-password'} /></label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="boton primario grande" disabled={enviando}>{enviando ? 'Un momento…' : registro ? 'Crear cuenta' : 'Entrar'}</button>
+        <button type="button" className="boton texto" onClick={() => { setRegistro(!registro); setError('') }}>{registro ? 'Ya tengo cuenta' : '¿Primera vez? Crea tu cuenta'}</button>
+        <p className="seguro"><Ico n="candado" size={14} />Conexión cifrada · verificación en 2 pasos</p>
+      </form>
+      <a className="pro-link" href="/">¿Eres clienta? Ir a For Her</a>
+    </div>
+  )
+}
+
+// P1 · P3 · P4 · ¿Cómo trabajas?
+function ComoTrabajas({ api, sesion, onListo, onSalir }) {
+  const [paso, setPaso] = useState('elegir')
+  const [codigo, setCodigo] = useState('')
+  const [error, setError] = useState('')
+  const [libres, setLibres] = useState([])
+  const [enviando, setEnviando] = useState(false)
+
+  async function vincular(e) {
+    e.preventDefault(); setError(''); setEnviando(true)
+    const { data, error: er } = await api.rpc('vincular_pro', { p_codigo: codigo })
+    setEnviando(false)
+    if (er) { setError(er.message?.includes('código') || er.message?.includes('vinculada') ? er.message : 'No se pudo vincular. Revisa el código con la dueña del salón.'); return }
+    localStorage.setItem('fh-pro-modo', `e${data.equipo_id}`)
+    onListo()
+  }
+  async function porMiCuenta() {
+    setPaso('independiente')
+    const { data } = await api.from('salones').select('*').eq('es_demo', true).eq('tipo', 'independiente').is('owner_id', null).order('nombre')
+    setLibres(data ?? [])
+  }
+  async function tomar(s) {
+    const { error: er } = await api.from('salones').update({ owner_id: sesion.user.id }).eq('id', s.id).is('owner_id', null).select()
+    if (!er) { localStorage.setItem('fh-pro-modo', `i${s.id}`); onListo() }
+  }
+
+  return (
+    <div className="pro-acceso">
+      <div className="pro-marca"><Mariposa size={44} color="#F2B8D8" /><b>For Her <span>Pro</span></b></div>
+      <div className="pro-form">
+        {paso === 'elegir' && <>
+          <h1>¿Cómo trabajas?</h1>
+          <p className="nota">Elige una opción. Puedes agregar la otra más adelante desde Perfil.</p>
+          <button className="pro-opcion" onClick={() => setPaso('codigo')}><Ico n="equipo" size={26} /><span><b>En un salón</b><small>Tengo un código de invitación de la dueña</small></span><Ico n="der" /></button>
+          <button className="pro-opcion" onClick={porMiCuenta}><Ico n="app" size={26} /><span><b>Por mi cuenta</b><small>Atiendo a domicilio o en mi espacio</small></span><Ico n="der" /></button>
+        </>}
+        {paso === 'codigo' && <form onSubmit={vincular}>
+          <h1>Vincúlate a tu salón</h1>
+          <p className="nota">La dueña genera tu código en el panel web › Equipo › <b>Invitar a For Her Pro</b>. Vale 7 días y una sola vez.</p>
+          <label>Código de invitación<input className="pro-codigo" value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase().slice(0, 6))} placeholder="A1B2C3" autoCapitalize="characters" autoComplete="off" required minLength={6} /></label>
+          {error && <p className="error" role="alert">{error}</p>}
+          <button className="boton primario grande" disabled={enviando || codigo.length < 6}>{enviando ? 'Vinculando…' : 'Vincularme'}</button>
+          <button type="button" className="boton texto" onClick={() => setPaso('elegir')}>Volver</button>
+        </form>}
+        {paso === 'independiente' && <>
+          <h1>Tu negocio</h1>
+          <p className="nota">En la versión final completarás tu alta (servicios, zona, documentos) y For Her verificará tu perfil antes de recibir solicitudes. En esta demo puedes tomar un perfil de ejemplo libre:</p>
+          <ul className="pro-lista">
+            {libres.map((s) => <li key={s.id}><button onClick={() => tomar(s)}><span className="logo-salon" style={{ background: s.color }}>{s.nombre[0]}</span><span><b>{s.nombre}</b><small>{s.zona_texto}</small></span><Ico n="der" /></button></li>)}
+            {!libres.length && <li className="nota">No quedan perfiles de ejemplo libres.</li>}
+          </ul>
+          <button className="boton texto" onClick={() => setPaso('elegir')}>Volver</button>
+        </>}
+        <button className="boton texto" onClick={onSalir}>Cerrar sesión ({sesion.user.email})</button>
+      </div>
+    </div>
+  )
+}
+
+function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
+  const [tab, setTab] = useState('hoy')
+  const [d, setD] = useState(null)
+  const [aviso, setAviso] = useState('')
+  const [abierta, setAbierta] = useState(null)
+  const indep = modo.tipo === 'independiente'
+  const salon = modo.salon
+
+  const cargar = useCallback(async () => {
+    const desde = new Date(`${sumarDias(hoyISO(), -60)}T00:00:00-05:00`).toISOString()
+    let q = api.from('citas').select('*').eq('salon_id', salon.id).gte('inicio', desde).order('inicio')
+    if (!indep) q = q.eq('profesional_id', modo.equipo_id)
+    const [ci, re, bl, sv] = await Promise.all([
+      q,
+      api.from('resenas').select('*').eq('salon_id', salon.id).order('created_at', { ascending: false }),
+      api.from('bloqueos').select('*').eq('salon_id', salon.id).gte('fin', new Date().toISOString()).order('inicio'),
+      api.from('servicios_salon').select('*').eq('salon_id', salon.id),
+    ])
+    const citas = ci.data ?? []
+    const ids = new Set(citas.map((c) => c.id))
+    setD({ citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [] })
+  }, [api, salon.id, indep, modo.equipo_id])
+  useEffect(() => { cargar(); const id = setInterval(cargar, 25000); return () => clearInterval(id) }, [cargar])
+  useEffect(() => { if (aviso) { const id = setTimeout(() => setAviso(''), 3500); return () => clearTimeout(id) } }, [aviso])
+
+  async function cambiar(c, cambios, ok) {
+    const { error } = await api.from('citas').update(cambios).eq('id', c.id)
+    if (error) { setAviso(error.message || 'No se pudo actualizar'); return false }
+    setAviso(ok); await cargar(); return true
+  }
+
+  const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, setAviso, abrir: setAbierta, modos, elegir, onSalir, onCambio }
+  const solicitudes = d ? d.citas.filter((c) => c.estado === 'solicitada').length : 0
+  const Vista = { hoy: Hoy, solicitudes: Solicitudes, agenda: Agenda, negocio: Negocio, perfil: Perfil }[tab]
+
+  return (
+    <div className="pro">
+      <header className="pro-cab">
+        <Mariposa size={26} color="#F2B8D8" />
+        <div><b>{indep ? salon.nombre : modo.nombre}</b><small>{indep ? 'Independiente' : `Estilista · ${salon.nombre}`}</small></div>
+      </header>
+      <main className="pro-main">{d ? <Vista {...ctx} /> : <p className="nota">Cargando tu agenda…</p>}</main>
+      <nav className="pro-tabs">
+        {PESTANAS.map(([k, txt, ico]) => (
+          <button key={k} className={tab === k ? 'activo' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>
+            <Ico n={ico} size={22} /><span>{txt}</span>{k === 'solicitudes' && solicitudes > 0 && <em>{solicitudes}</em>}
+          </button>
+        ))}
+      </nav>
+      {abierta && d && <DetalleCita {...ctx} c={d.citas.find((x) => x.id === abierta)} onCerrar={() => setAbierta(null)} />}
+      {aviso && <div className="toast" role="status">{aviso}</div>}
+    </div>
+  )
+}
+
+function TarjetaCita({ c, abrir, accion }) {
+  return (
+    <div className={`pro-cita es-${c.estado}`}>
+      <button className="pro-cita-cuerpo" onClick={() => abrir(c.id)}>
+        <span className="pro-hora">{horaDe(c.inicio)}{c.fin && <small>{horaDe(c.fin)}</small>}</span>
+        <span className="pro-info"><b>{nombresCita(c)}</b><small>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? 'A domicilio' : 'En salón'}</small><Estado e={c.estado} /></span>
+      </button>
+      {accion}
+    </div>
+  )
+}
+
+function Avanzar({ c, indep, cambiar, abrir }) {
+  if (c.estado === 'aceptada') return <button className="boton primario" onClick={() => cambiar(c, { estado: 'en_curso' }, 'Cita iniciada')}>Iniciar</button>
+  if (c.estado === 'en_curso') return indep
+    ? <button className="boton primario" onClick={() => abrir(c.id)}>Terminar y cobrar</button>
+    : <button className="boton primario" onClick={() => cambiar(c, { estado: 'completada' }, 'Cita terminada. Recepción registra el cobro.')}>Terminar</button>
+  return null
+}
+
+// P6 · Hoy
+function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar }) {
+  const hoy = d.citas.filter((c) => diaDe(c.inicio) === hoyISO() && !['cancelada', 'rechazada'].includes(c.estado))
+  const proxima = hoy.find((c) => ['aceptada', 'en_curso'].includes(c.estado))
+  const porCobrar = d.citas.filter((c) => c.estado === 'completada' && !c.pagada)
+  const prom = d.resenas.length ? d.resenas.reduce((a, r) => a + r.estrellas, 0) / d.resenas.length : null
+  async function disponible() {
+    const { error } = await api.from('salones').update({ activo: !salon.activo }).eq('id', salon.id)
+    if (!error) { salon.activo = !salon.activo; setAviso(salon.activo ? 'Disponible: las clientas te ven en la app' : 'Pausada: no recibes solicitudes nuevas'); cargar() }
+  }
+  return (
+    <section>
+      <h1 className="pro-titulo">{fechaLarga(hoyISO()).replace(/^./, (x) => x.toUpperCase())}</h1>
+      {indep && <label className="pro-switch"><input type="checkbox" checked={salon.activo} onChange={disponible} /><span>{salon.activo ? 'Disponible para solicitudes' : 'En pausa · no recibes solicitudes'}</span></label>}
+      <div className="pro-kpis">
+        <div><b>{hoy.length}</b><span>citas hoy</span></div>
+        {indep ? <div><b>{porCobrar.length}</b><span>por cobrar</span></div> : <div><b>{hoy.filter((c) => c.estado === 'completada').length}</b><span>atendidas</span></div>}
+        <div><b>{prom ? prom.toFixed(1) : '—'}</b><span>calificación</span></div>
+      </div>
+      {proxima && (
+        <div className="pro-proxima">
+          <small>{proxima.estado === 'en_curso' ? 'En curso' : 'Tu próxima cita'}</small>
+          <b>{horaDe(proxima.inicio)} · {nombresCita(proxima)}</b>
+          <span>{proxima.clienta_nombre || 'Clienta'} · {proxima.modalidad === 'domicilio' ? (proxima.direccion_servicio || 'A domicilio') : salon.nombre}</span>
+          <div className="acciones">
+            <a className="boton" href={mapa(proxima, salon)} target="_blank" rel="noreferrer">Cómo llegar</a>
+            <Avanzar c={proxima} indep={indep} cambiar={cambiar} abrir={abrir} />
+          </div>
+        </div>
+      )}
+      <h2 className="pro-sub">Citas de hoy</h2>
+      {hoy.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} accion={<Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} />} />)}
+      {!hoy.length && <p className="pro-vacio">No tienes citas hoy.</p>}
+      {indep && porCobrar.length > 0 && <>
+        <h2 className="pro-sub">Por cobrar</h2>
+        {porCobrar.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} accion={<button className="boton" onClick={() => abrir(c.id)}>Cobrar {dinero(c.precio_centavos)}</button>} />)}
+      </>}
+    </section>
+  )
+}
+
+// P7 · Solicitudes
+function Solicitudes({ d, indep, cambiar, abrir }) {
+  const nuevas = d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date())
+  if (!indep) return (
+    <section><h1 className="pro-titulo">Solicitudes</h1>
+      <p className="pro-vacio">En tu salón, recepción acepta las solicitudes y te las asigna. Las verás en Hoy y en Agenda.</p>
+      {nuevas.length > 0 && <>{nuevas.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} />)}</>}
+    </section>
+  )
+  return (
+    <section>
+      <h1 className="pro-titulo">Solicitudes</h1>
+      <p className="nota">Responde rápido: la clienta está eligiendo. Verás la dirección exacta al aceptar.</p>
+      {nuevas.map((c) => (
+        <div key={c.id} className="pro-solicitud">
+          <button className="pro-cita-cuerpo" onClick={() => abrir(c.id)}>
+            <span className="pro-info"><b>{nombresCita(c)}</b><small>{fechaLarga(diaDe(c.inicio))} · {horaDe(c.inicio)}</small><small>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? 'A domicilio' : 'En tu espacio'}</small></span>
+            <b className="pro-total">{dinero(c.precio_centavos)}</b>
+          </button>
+          <div className="acciones">
+            <button className="boton" onClick={() => cambiar(c, { estado: 'rechazada' }, 'Solicitud rechazada; el horario queda libre')}>Rechazar</button>
+            <button className="boton primario" onClick={() => cambiar(c, { estado: 'aceptada' }, 'Cita confirmada')}>Aceptar</button>
+          </div>
+        </div>
+      ))}
+      {!nuevas.length && <p className="pro-vacio">No tienes solicitudes nuevas.</p>}
+    </section>
+  )
+}
+
+// P11 · Agenda
+function Agenda({ d, indep, salon, abrir, api, cargar, setAviso }) {
+  const [bloquear, setBloquear] = useState(false)
+  const dias = Array.from({ length: 14 }, (_, i) => sumarDias(hoyISO(), i))
+  return (
+    <section>
+      <div className="pro-fila"><h1 className="pro-titulo">Agenda</h1>{indep && <button className="boton" onClick={() => setBloquear(true)}>Bloquear horas</button>}</div>
+      {!indep && <p className="nota">Tu horario lo define el salón. Para cambiarlo, habla con la dueña.</p>}
+      {dias.map((dia) => {
+        const cs = d.citas.filter((c) => diaDe(c.inicio) === dia && ['solicitada', 'aceptada', 'en_curso', 'completada'].includes(c.estado))
+        const bs = d.bloqueos.filter((b) => diaDe(b.inicio) <= dia && diaDe(b.fin) >= dia)
+        if (!cs.length && !bs.length) return null
+        return (
+          <div key={dia} className="pro-dia">
+            <h2 className="pro-sub">{fechaLarga(dia)}</h2>
+            {bs.map((b) => <div key={`b${b.id}`} className="pro-bloqueo">{horaDe(b.inicio)}–{horaDe(b.fin)} · Bloqueado{b.motivo ? ` · ${b.motivo}` : ''}</div>)}
+            {cs.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} />)}
+          </div>
+        )
+      })}
+      {dias.every((dia) => !d.citas.some((c) => diaDe(c.inicio) === dia && ['solicitada', 'aceptada', 'en_curso'].includes(c.estado))) && <p className="pro-vacio">No tienes citas en las próximas dos semanas.</p>}
+      {bloquear && <Bloquear api={api} salon={salon} onCerrar={() => setBloquear(false)} onListo={() => { setBloquear(false); setAviso('Horas bloqueadas: las clientas no las ven'); cargar() }} />}
+    </section>
+  )
+}
+
+function Bloquear({ api, salon, onCerrar, onListo }) {
+  const [f, setF] = useState({ dia: hoyISO(), desde: '13:00', hasta: '14:00', motivo: '' })
+  const [error, setError] = useState('')
+  async function guardar(e) {
+    e.preventDefault()
+    if (f.hasta <= f.desde) { setError('La hora final debe ser después de la inicial'); return }
+    const { error: er } = await api.from('bloqueos').insert({ salon_id: salon.id, inicio: instante(f.dia, f.desde).toISOString(), fin: instante(f.dia, f.hasta).toISOString(), motivo: f.motivo })
+    if (er) setError('No se pudo bloquear'); else onListo()
+  }
+  return (
+    <Hoja titulo="Bloquear horas" onCerrar={onCerrar}>
+      <form className="pro-form-hoja" onSubmit={guardar}>
+        <label>Día<input type="date" value={f.dia} min={hoyISO()} onChange={(e) => setF({ ...f, dia: e.target.value })} /></label>
+        <div className="dos"><label>Desde<input type="time" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} /></label><label>Hasta<input type="time" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} /></label></div>
+        <label>Motivo (solo lo ves tú)<input value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} placeholder="Almuerzo, trámite…" /></label>
+        {error && <p className="error">{error}</p>}
+        <button className="boton primario grande">Bloquear</button>
+      </form>
+    </Hoja>
+  )
+}
+
+// P12 · P13 · Mi negocio y reseñas
+function Negocio({ d, indep, api, cargar, setAviso }) {
+  const [periodo, setPeriodo] = useState(30)
+  const desde = sumarDias(hoyISO(), -periodo)
+  const en = d.citas.filter((c) => diaDe(c.inicio) >= desde && diaDe(c.inicio) <= hoyISO())
+  const atendidas = en.filter((c) => c.estado === 'completada')
+  const respondidas = en.filter((c) => ['aceptada', 'en_curso', 'completada', 'no_show', 'rechazada'].includes(c.estado) || (c.estado === 'cancelada'))
+  const aceptacion = respondidas.length ? Math.round((respondidas.filter((c) => c.estado !== 'rechazada').length / respondidas.length) * 100) : null
+  const ingresos = atendidas.reduce((n, c) => n + (c.precio_centavos ?? 0), 0)
+  const conteo = {}
+  atendidas.forEach((c) => { const k = nombresCita(c); conteo[k] = (conteo[k] ?? 0) + 1 })
+  const top = Object.entries(conteo).sort((a, b) => b[1] - a[1])[0]
+  const prom = d.resenas.length ? d.resenas.reduce((a, r) => a + r.estrellas, 0) / d.resenas.length : null
+  return (
+    <section>
+      <h1 className="pro-titulo">Mi negocio</h1>
+      <div className="pro-chips">{[[7, 'Semana'], [30, 'Mes'], [365, 'Año']].map(([n, txt]) => <button key={n} className={`chip ${periodo === n ? 'sel' : ''}`} onClick={() => setPeriodo(n)}>{txt}</button>)}</div>
+      <div className="pro-kpis dos-col">
+        {indep && <div><b>{dinero(ingresos)}</b><span>ingresos</span></div>}
+        <div><b>{atendidas.length}</b><span>servicios hechos</span></div>
+        <div><b>{prom ? prom.toFixed(1) : '—'}</b><span>calificación ({d.resenas.length})</span></div>
+        {indep && <div><b>{aceptacion == null ? '—' : `${aceptacion}%`}</b><span>aceptación</span></div>}
+      </div>
+      {top && <p className="nota">Lo más pedido: <b>{top[0]}</b> ({top[1]})</p>}
+      <h2 className="pro-sub">Reseñas</h2>
+      {d.resenas.map((r) => <Resena key={r.id} r={r} indep={indep} api={api} cargar={cargar} setAviso={setAviso} />)}
+      {!d.resenas.length && <p className="pro-vacio">Aún no tienes reseñas.</p>}
+    </section>
+  )
+}
+
+function Resena({ r, indep, api, cargar, setAviso }) {
+  const [txt, setTxt] = useState('')
+  async function responder() {
+    const { error } = await api.from('resenas').update({ respuesta_salon: txt.trim() }).eq('id', r.id)
+    if (error) setAviso('No se pudo responder'); else { setAviso('Respuesta publicada'); cargar() }
+  }
+  return (
+    <div className="pro-resena">
+      <div className="pro-fila"><b>{r.autora_nombre || 'Clienta'}</b><Estrellas v={r.estrellas} /></div>
+      {r.etiquetas?.length > 0 && <div className="chips">{r.etiquetas.map((e) => <span key={e} className="chip">{e}</span>)}</div>}
+      {r.comentario && <p>{r.comentario}</p>}
+      {r.respuesta_salon ? <p className="pro-respuesta">Respuesta: {r.respuesta_salon}</p>
+        : indep ? <div className="pro-responder"><input value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Agradece o responde…" /><button className="boton" disabled={!txt.trim()} onClick={responder}>Responder</button></div>
+          : <small className="nota">Responde el salón.</small>}
+    </div>
+  )
+}
+
+// P16 · P17 · Perfil
+function Perfil({ api, sesion, modo, modos, elegir, indep, salon, d, onSalir, onCambio, setAviso }) {
+  const [agregar, setAgregar] = useState(false)
+  async function salirDelSalon() {
+    if (!window.confirm(`¿Dejar de ver la agenda de ${salon.nombre}? Tu cuenta sigue existiendo.`)) return
+    const { error } = await api.from('vinculos_pro').delete().eq('equipo_id', modo.equipo_id)
+    if (error) setAviso('No se pudo desvincular'); else { localStorage.removeItem('fh-pro-modo'); onCambio() }
+  }
+  if (agregar) return <ComoTrabajas api={api} sesion={sesion} onListo={() => { setAgregar(false); onCambio() }} onSalir={onSalir} />
+  return (
+    <section>
+      <div className="pro-yo"><span className="avatar grande">{(sesion.user.name || sesion.user.email)[0].toUpperCase()}</span><div><b>{sesion.user.name || sesion.user.email}</b><small>{sesion.user.email}</small></div></div>
+      {modos.length > 1 && <>
+        <h2 className="pro-sub">Cambiar de modo</h2>
+        <div className="pro-chips">{modos.map((m) => <button key={m.clave} className={`chip ${m.clave === modo.clave ? 'sel' : ''}`} onClick={() => elegir(m.clave)}>{m.tipo === 'independiente' ? `Independiente · ${m.salon.nombre}` : `Estilista · ${m.salon.nombre}`}</button>)}</div>
+      </>}
+      <h2 className="pro-sub">{indep ? 'Mi negocio' : 'Mi salón'}</h2>
+      <ul className="pro-menu">
+        <li><span>{indep ? 'Zona' : 'Salón'}</span><b>{indep ? `${salon.zona_texto}${salon.radio_km ? ` · ${salon.radio_km} km` : ''}` : salon.nombre}</b></li>
+        <li><span>Horario</span><b>{String(salon.hora_apertura).slice(0, 5)} a {String(salon.hora_cierre).slice(0, 5)}</b></li>
+        {indep && <li><span>Servicios activos</span><b>{d.servicios.filter((s) => s.activo).length}</b></li>}
+        {indep && <li><span>Cobros (Yappy)</span><b>{salon.yappy || 'Sin configurar'}</b></li>}
+        {indep && <li><span>Verificación</span><b>{salon.verificado ? 'Verificada ✓' : 'En revisión'}</b></li>}
+      </ul>
+      {indep && <p className="nota">Servicios, precios y promociones con código se editan por ahora en el <a href="/salon/" target="_blank" rel="noreferrer">panel web</a>. Pronto también desde aquí.</p>}
+      {!indep && <p className="nota">Precios, promociones, aceptación de solicitudes y cobros los maneja el salón.</p>}
+      <h2 className="pro-sub">Cuenta</h2>
+      <ul className="pro-menu acciones-menu">
+        <li><button onClick={() => setAgregar(true)}>Agregar otra forma de trabajar</button></li>
+        {!indep && <li><button onClick={salirDelSalon}>Desvincularme de {salon.nombre}</button></li>}
+        <li><a href="/">Ir a For Her (app de clientas)</a></li>
+        <li><button onClick={onSalir}>Cerrar sesión</button></li>
+      </ul>
+      <p className="nota pro-ayuda">¿Te sientes insegura en una cita? Sal del lugar y llama al <a href="tel:911">911</a>.</p>
+    </section>
+  )
+}
+
+// P8 · P9 · P10 · Detalle, cita en curso, terminar y cobrar
+function DetalleCita({ c, indep, salon, cambiar, onCerrar }) {
+  const [metodo, setMetodo] = useState(c?.metodo_pago ?? 'yappy')
+  if (!c) return null
+  const verDireccion = indep ? c.estado !== 'solicitada' : true
+  async function terminar() {
+    const cambios = c.estado === 'en_curso' ? { estado: 'completada', pagada: true, metodo_pago: metodo } : { pagada: true, metodo_pago: metodo }
+    if (await cambiar(c, cambios, `Cobro registrado: ${dinero(c.precio_centavos)} · ${METODOS[metodo]}`)) onCerrar()
+  }
+  return (
+    <Hoja titulo={nombresCita(c)} onCerrar={onCerrar}>
+      <div className="pro-detalle">
+        <Estado e={c.estado} />
+        <p><b>{fechaLarga(diaDe(c.inicio))}</b> · {horaDe(c.inicio)}{c.fin ? ` a ${horaDe(c.fin)}` : ''}</p>
+        <p>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? 'A domicilio' : 'En salón'}</p>
+        {c.modalidad === 'domicilio' && <p>{verDireccion ? (c.direccion_servicio || 'Dirección por confirmar') : 'Zona aproximada; verás la dirección exacta al aceptar.'}</p>}
+        {c.nota && <p className="nota">Nota: {c.nota}</p>}
+        {(indep || c.precio_centavos != null) && (
+          <div className="pro-total-det">
+            {c.descuento_centavos > 0 && <span>Subtotal {dinero(c.subtotal_centavos)} · descuento −{dinero(c.descuento_centavos)}{c.codigo_promocion ? ` (${c.codigo_promocion})` : ''}</span>}
+            <b>Total {dinero(c.precio_centavos)}</b>
+          </div>
+        )}
+        {verDireccion && ['aceptada', 'en_curso'].includes(c.estado) && <a className="boton" href={mapa(c, salon)} target="_blank" rel="noreferrer">Cómo llegar</a>}
+        {c.estado === 'aceptada' && <button className="boton primario grande" onClick={async () => { if (await cambiar(c, { estado: 'en_curso' }, 'Cita iniciada')) onCerrar() }}>Iniciar servicio</button>}
+        {indep && (c.estado === 'en_curso' || (c.estado === 'completada' && !c.pagada)) && (
+          <div className="pro-cobro">
+            <b>{c.estado === 'en_curso' ? 'Terminar y cobrar' : 'Registrar cobro'}</b>
+            <div className="pro-chips">{Object.entries(METODOS).map(([k, txt]) => <button key={k} className={`chip ${metodo === k ? 'sel' : ''}`} onClick={() => setMetodo(k)}>{txt}</button>)}</div>
+            <button className="boton primario grande" onClick={terminar}>Cobrar {dinero(c.precio_centavos)}</button>
+          </div>
+        )}
+        {!indep && c.estado === 'en_curso' && <button className="boton primario grande" onClick={async () => { if (await cambiar(c, { estado: 'completada' }, 'Cita terminada. Recepción registra el cobro.')) onCerrar() }}>Terminar servicio</button>}
+        {c.pagada && <p className="nota">Pagada · {METODOS[c.metodo_pago] ?? ''}</p>}
+      </div>
+    </Hoja>
+  )
+}
+
+function Hoja({ titulo, onCerrar, children }) {
+  return (
+    <div className="pro-hoja-fondo" onMouseDown={onCerrar}>
+      <div className="pro-hoja" role="dialog" aria-label={titulo} onMouseDown={(e) => e.stopPropagation()}>
+        <header><h2>{titulo}</h2><button className="icono" aria-label="Cerrar" onClick={onCerrar}><Ico n="cerrar" /></button></header>
+        {children}
+      </div>
+    </div>
+  )
+}

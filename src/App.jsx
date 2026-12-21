@@ -1032,9 +1032,10 @@ function Perfil({ t, lang, sesion, nombre, setLang, onPanel, onSalir, onEntrar, 
             )}
           </li>
         ))}
-        {sesion && (
+        {sesion && (<>
+          <li><button onClick={() => window.location.assign('/pro/')}><Icono n="salon" size={22} /><span><b>{t('eres_pro')}</b><small>{t('eres_pro_sub')}</small></span><Icono n="flecha" size={18} /></button></li>
           <li><button onClick={onPanel}><Icono n="salon" size={22} /><span><b>{t('panel_salon')}</b><small>{t('panel_salon_sub')}</small></span><Icono n="flecha" size={18} /></button></li>
-        )}
+        </>)}
       </ul>
       {sesion ? <button className="btn link izq" onClick={onSalir}>{t('cerrar_sesion')}</button>
         : <button className="btn primario" onClick={onEntrar}>{t('inicia_sesion')}</button>}

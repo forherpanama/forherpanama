@@ -1,0 +1,110 @@
+/* For Her Pro · app móvil de profesionales y estilistas (sobre la base del panel) */
+:root { --pro-noche: #2A1B3D; --pro-rosa: #F2B8D8; }
+body { font-size: 15px; background: var(--fondo); }
+.pro, .pro-acceso, .pro-centro { max-width: 520px; margin: 0 auto; min-height: 100vh; }
+.pro-centro { display: grid; place-items: center; align-content: center; gap: 10px; background: var(--pro-noche); color: #fff; }
+
+/* Verificación en 2 pasos reutilizada del panel: una sola columna en el celular */
+.acceso { grid-template-columns: 1fr; }
+.acceso-marca { display: none; }
+.caja-acceso { padding: 24px 20px; }
+
+/* Acceso y "¿Cómo trabajas?" */
+.pro-acceso { background: var(--pro-noche); display: flex; flex-direction: column; padding: 32px 18px 24px; gap: 18px; }
+.pro-marca { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; text-align: center; }
+.pro-marca b { font-size: 26px; letter-spacing: .3px; }
+.pro-marca b span { color: var(--pro-rosa); font-weight: 300; }
+.pro-marca small { color: #d9c9e4; }
+.pro-form { background: #fff; border-radius: 22px; padding: 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.pro-form form { display: flex; flex-direction: column; gap: 12px; }
+.pro-form h1 { font-size: 22px; }
+.pro-form label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }
+.pro-form input { padding: 12px 14px; font-size: 16px; }
+.pro-form .seguro { display: flex; gap: 6px; align-items: center; justify-content: center; color: var(--gris); font-size: 12px; margin: 0; }
+.pro-codigo { font-size: 26px !important; letter-spacing: 8px; text-align: center; font-weight: 700; text-transform: uppercase; }
+.pro-link { color: #d9c9e4; text-align: center; font-size: 14px; }
+.pro-opcion { display: flex; align-items: center; gap: 14px; text-align: left; border: 1.5px solid var(--borde); border-radius: 16px; background: #fff; padding: 16px 14px; cursor: pointer; }
+.pro-opcion:hover { border-color: var(--fucsia); }
+.pro-opcion span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.pro-opcion > svg:first-child { color: var(--fucsia); }
+.pro-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pro-lista button { width: 100%; display: flex; gap: 12px; align-items: center; text-align: left; border: 1.5px solid var(--borde); border-radius: 14px; background: #fff; padding: 10px 12px; cursor: pointer; }
+.pro-lista button span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
+.logo-salon { width: 38px; height: 38px; border-radius: 12px; color: #fff; display: inline-grid; place-items: center; font-weight: 700; flex: none; }
+
+/* Estructura de la app */
+.pro { display: flex; flex-direction: column; background: var(--fondo); }
+.pro-cab { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); background: var(--pro-noche); color: #fff; }
+.pro-cab div { display: flex; flex-direction: column; }
+.pro-cab small { color: #d9c9e4; font-size: 12px; }
+.pro-main { flex: 1; padding: 16px 16px 96px; }
+.pro-tabs { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; display: grid; grid-template-columns: repeat(5, 1fr); background: #fff; border-top: 1px solid var(--borde); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
+.pro-tabs button { position: relative; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 2px 8px; font-size: 11px; color: var(--gris); cursor: pointer; }
+.pro-tabs button.activo { color: var(--fucsia); font-weight: 700; }
+.pro-tabs em { position: absolute; top: 4px; left: 54%; background: var(--fucsia); color: #fff; font-style: normal; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 1px 6px; }
+.pro .toast { bottom: 86px; max-width: 90vw; white-space: normal; text-align: center; }
+
+.pro-titulo { font-size: 22px; margin-bottom: 10px; }
+.pro-sub { font-size: 15px; margin: 18px 0 8px; color: var(--gris); }
+.pro-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pro-vacio { background: #fff; border: 1px dashed var(--borde); border-radius: 14px; padding: 18px; text-align: center; color: var(--gris); }
+.pro-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+
+.pro-switch { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--borde); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; font-weight: 500; }
+.pro-switch input { width: 20px; height: 20px; accent-color: var(--fucsia); }
+.pro-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.pro-kpis.dos-col { grid-template-columns: repeat(2, 1fr); }
+.pro-kpis div { background: #fff; border: 1px solid var(--borde); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.pro-kpis b { font-size: 22px; }
+.pro-kpis span { font-size: 12px; color: var(--gris); }
+
+.pro-proxima { background: linear-gradient(150deg, var(--fucsia) 0%, #8a0350 100%); color: #fff; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+.pro-proxima small { color: #ffd6ea; text-transform: uppercase; letter-spacing: 1px; font-size: 11px; font-weight: 700; }
+.pro-proxima b { font-size: 18px; }
+.pro-proxima .acciones { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.pro-proxima .boton { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.4); color: #fff; }
+.pro-proxima .boton.primario { background: #fff; color: var(--fucsia); border-color: #fff; }
+
+.pro-cita, .pro-solicitud { background: #fff; border: 1px solid var(--borde); border-radius: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; padding-right: 10px; }
+.pro-solicitud { flex-direction: column; align-items: stretch; padding: 0 12px 12px 0; }
+.pro-solicitud .acciones { display: flex; gap: 8px; justify-content: flex-end; }
+.pro-cita.es-completada, .pro-cita.es-cancelada { opacity: .7; }
+.pro-cita-cuerpo { flex: 1; border: 0; background: none; display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px; cursor: pointer; min-width: 0; }
+.pro-hora { display: flex; flex-direction: column; font-weight: 700; font-size: 16px; min-width: 50px; }
+.pro-hora small { font-weight: 400; font-size: 12px; }
+.pro-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.pro-info b { overflow: hidden; text-overflow: ellipsis; }
+.pro-info .estado { align-self: flex-start; }
+.pro-total { font-size: 18px; }
+.pro-bloqueo { background: repeating-linear-gradient(45deg, #f4eef2, #f4eef2 6px, #fff 6px, #fff 12px); border: 1px solid var(--borde); border-radius: 12px; padding: 9px 12px; margin-bottom: 8px; font-size: 13px; color: var(--gris); }
+
+.pro-resena { background: #fff; border: 1px solid var(--borde); border-radius: 14px; padding: 12px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+.pro-resena p { margin: 0; }
+.pro-respuesta { background: var(--fondo); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+.pro-responder { display: flex; gap: 6px; }
+.pro-responder input { flex: 1; }
+
+.pro-yo { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.pro-yo div { display: flex; flex-direction: column; min-width: 0; }
+.pro-menu { list-style: none; margin: 0 0 8px; padding: 0; background: #fff; border: 1px solid var(--borde); border-radius: 14px; overflow: hidden; }
+.pro-menu li { display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--borde); }
+.pro-menu li:last-child { border-bottom: 0; }
+.pro-menu li span { color: var(--gris); }
+.pro-menu.acciones-menu li { padding: 0; }
+.pro-menu.acciones-menu button, .pro-menu.acciones-menu a { width: 100%; text-align: left; border: 0; background: none; padding: 13px 14px; color: var(--ciruela); text-decoration: none; cursor: pointer; }
+.pro-ayuda { margin-top: 14px; }
+
+/* Hoja inferior */
+.pro-hoja-fondo { position: fixed; inset: 0; background: rgba(30, 10, 25, .45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.pro-hoja { background: #fff; width: 100%; max-width: 520px; max-height: 88vh; overflow: auto; border-radius: 22px 22px 0 0; padding: 16px 18px calc(22px + env(safe-area-inset-bottom)); }
+.pro-hoja header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.pro-hoja header h2 { margin: 0; font-size: 18px; }
+.pro-detalle, .pro-form-hoja { display: flex; flex-direction: column; gap: 10px; }
+.pro-detalle p { margin: 0; }
+.pro-detalle .estado { align-self: flex-start; }
+.pro-form-hoja label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }
+.pro-form-hoja .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pro-form-hoja input { padding: 11px 12px; width: 100%; }
+.pro-total-det { background: var(--fondo); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.pro-total-det b { font-size: 18px; }
+.pro-cobro { border-top: 1px solid var(--borde); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }

@@ -24,16 +24,11 @@ export default function Equipo({ api, d, salon, recargar, setAviso }) {
     if (error) { setAviso('No se pudo agregar'); return }
     await recargar(); setElegida(data.id)
   }
-  function invitar() {
-    const txt = encodeURIComponent(`¡Hola! Te sumé al equipo de ${salon.nombre} en For Her. Descarga la app para ver tu agenda: ${window.location.origin}/`)
-    window.open(`https://wa.me/?text=${txt}`, '_blank', 'noopener')
-  }
-
   return (
     <section className="vista">
       <header className="vista-cab">
         <div><h1>Equipo</h1><p className="nota">Las especialidades deciden qué citas puede recibir cada colaboradora.</p></div>
-        <div className="herramientas"><button className="boton" onClick={invitar}>Invitar por WhatsApp</button><button className="boton primario" onClick={agregar}><Ico n="mas" />Agregar colaboradora</button></div>
+        <div className="herramientas"><a className="boton" href="/pro/" target="_blank" rel="noreferrer">Abrir For Her Pro</a><button className="boton primario" onClick={agregar}><Ico n="mas" />Agregar colaboradora</button></div>
       </header>
       <div className="kpis">
         <Kpi valor={activas.length} txt="Colaboradoras activas" />
@@ -50,6 +45,7 @@ export default function Equipo({ api, d, salon, recargar, setAviso }) {
             <button key={e.id} className={`tarjeta-pro ${elegida === e.id ? 'sel' : ''} ${e.activo ? '' : 'pausada'}`} onClick={() => setElegida(e.id)}>
               <span className="avatar grande">{e.nombre[0]}</span>
               <b>{e.nombre}</b><small>{e.especialidad || ROLES[e.rol]}</small>
+              {(d.vinculos ?? []).some((v) => v.equipo_id === e.id) && <span className="chip mini sel">For Her Pro</span>}
               <span className="chips">{(e.especialidades ?? []).slice(0, 3).map((k) => <span key={k} className="chip">{nombreServ(k)}</span>)}{(e.especialidades ?? []).length > 3 && <span className="chip">+{e.especialidades.length - 3}</span>}</span>
               <small>{!e.activo ? 'Pausada' : hoy ? `Hoy: ${hoy[0]} a ${hoy[1]} · ${n} cita${n === 1 ? '' : 's'}` : Object.keys(e.horario ?? {}).length ? 'Hoy: libre · día de descanso' : `Hoy: ${n} cita${n === 1 ? '' : 's'} · sin horario definido`}</small>
             </button>
@@ -71,12 +67,12 @@ export default function Equipo({ api, d, salon, recargar, setAviso }) {
           <p className="nota">{sinQuien.map((s) => `«${nombreServ(s.servicio_clave)}»`).join(', ')} no tienen colaboradora con esa especialidad. Márcala en la ficha de alguien de tu equipo.</p></div>
       )}
 
-      {ficha && <Ficha key={ficha.id} api={api} d={d} e={ficha} recargar={recargar} setAviso={setAviso} />}
+      {ficha && <Ficha key={ficha.id} api={api} d={d} e={ficha} salon={salon} recargar={recargar} setAviso={setAviso} />}
     </section>
   )
 }
 
-function Ficha({ api, d, e, recargar, setAviso }) {
+function Ficha({ api, d, e, salon, recargar, setAviso }) {
   const [f, setF] = useState({
     nombre: e.nombre, telefono: e.telefono ?? '', especialidad: e.especialidad ?? '', especialidades: e.especialidades ?? [],
     horario: e.horario ?? {}, descanso: e.descanso ?? '', ausencias: e.ausencias ?? '', rol: e.rol ?? 'estilista',
@@ -122,10 +118,46 @@ function Ficha({ api, d, e, recargar, setAviso }) {
           <label>Ausencias<input value={f.ausencias} onChange={(x) => setF({ ...f, ausencias: x.target.value })} placeholder="Vacaciones: 2-9 enero" /></label>
           <label>Acceso al panel<select value={f.rol} onChange={(x) => setF({ ...f, rol: x.target.value })}>{Object.entries(ROLES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
         </div>
-        <p className="nota">El acceso de cada colaboradora con su propia cuenta llega en la siguiente fase (panel de la profesional). Por ahora el rol queda guardado.</p>
+        <AccesoPro api={api} d={d} e={e} salon={salon} recargar={recargar} setAviso={setAviso} />
         <div className="desempeno"><b>Desempeño del mes</b><span>Citas: {mes.filter((c) => [...ACTIVAS, 'completada'].includes(c.estado)).length}</span><span>Atendidas: {mes.filter((c) => c.estado === 'completada').length}</span><span>No shows: {mes.filter((c) => c.estado === 'no_show').length}</span></div>
         <div className="acciones"><button className="boton primario" onClick={guardar}>Guardar cambios</button><button className="boton" onClick={pausar}>{e.activo ? 'Pausar colaboradora' : 'Reactivar colaboradora'}</button></div>
       </div>
     </div>
+  )
+}
+
+// Acceso de la colaboradora a For Her Pro con su propia cuenta (solo ve sus citas)
+function AccesoPro({ api, d, e, salon, recargar, setAviso }) {
+  const vinculo = (d.vinculos ?? []).find((v) => v.equipo_id === e.id)
+  const inv = (d.invitaciones ?? []).filter((i) => i.equipo_id === e.id).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+  async function invitar() {
+    const { error } = await api.from('invitaciones_pro').insert({ equipo_id: e.id, salon_id: salon.id })
+    if (error) { setAviso('No se pudo crear el código'); return }
+    setAviso('Código creado: vale 7 días y una sola vez'); recargar()
+  }
+  async function desvincular() {
+    if (!window.confirm(`¿Quitar el acceso de ${e.nombre} a For Her Pro? Su cuenta sigue existiendo, pero deja de ver tu salón.`)) return
+    const { error } = await api.from('vinculos_pro').delete().eq('equipo_id', e.id)
+    if (error) setAviso('No se pudo desvincular'); else { setAviso('Acceso quitado'); recargar() }
+  }
+  function whatsapp() {
+    const txt = encodeURIComponent(`¡Hola ${e.nombre}! Te sumé al equipo de ${salon.nombre} en For Her. Abre For Her Pro en ${window.location.origin}/pro/ , elige "En un salón" y escribe este código: ${inv.codigo} (vale 7 días).`)
+    const tel = (e.telefono ?? '').replace(/\D/g, '')
+    window.open(`https://wa.me/${tel ? (tel.length === 8 ? `507${tel}` : tel) : ''}?text=${txt}`, '_blank', 'noopener')
+  }
+  return (
+    <fieldset className="acceso-pro"><legend>For Her Pro (su agenda en el celular)</legend>
+      {vinculo ? <>
+        <p className="nota"><b>Vinculada</b> desde {new Date(vinculo.created_at).toLocaleDateString('es-PA')}. Ve solo sus citas, las inicia y las termina. Precios, solicitudes y cobros siguen en este panel.</p>
+        <button type="button" className="boton" onClick={desvincular}>Desvincular</button>
+      </> : inv ? <>
+        <p className="nota">Código de invitación vigente hasta el {new Date(inv.vence).toLocaleDateString('es-PA', { day: 'numeric', month: 'long' })}:</p>
+        <p className="codigo-pro" aria-label="Código de invitación">{inv.codigo}</p>
+        <div className="acciones"><button type="button" className="boton primario" onClick={whatsapp}>Enviar por WhatsApp</button><button type="button" className="boton" onClick={invitar}>Generar otro</button></div>
+      </> : <>
+        <p className="nota">Genera un código para que {e.nombre} vea su agenda en For Her Pro con su propia cuenta.</p>
+        <button type="button" className="boton primario" onClick={invitar}>Invitar a For Her Pro</button>
+      </>}
+    </fieldset>
   )
 }
