@@ -317,9 +317,9 @@ if (SITIO) {
   check('Cuenta del buzón simulador lista', !eb.error, eb.error?.message)
   const cb = await buzon.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: new Date(Date.now() + (20 + Math.random() * 300) * 86400000).toISOString(), clienta_nombre: 'Buzón (prueba)', idioma: 'pt' }).select().single()
   check('Reserva del buzón', !!cb.data, cb.error?.message)
-  const avisar = async (c, id) => {
+  const avisar = async (c, id, ruta = 'cita-confirmada') => {
     const { data } = await c.auth.getSession()
-    const r = await fetch(`${SITIO}/api/cita-confirmada`, { method: 'POST', headers: { authorization: `Bearer ${data?.session?.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify({ cita_id: id }) })
+    const r = await fetch(`${SITIO}/api/${ruta}`, { method: 'POST', headers: { authorization: `Bearer ${data?.session?.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify({ cita_id: id }) })
     return `${r.status} ${(await r.json().catch(() => ({}))).resultado}`
   }
   const x = async (n, esperado, valor) => check(n, valor === esperado, valor)
@@ -329,7 +329,11 @@ if (SITIO) {
   await x('Otra profesional NO puede disparar el correo', '404 cita', await avisar(vc, cb.data.id))
   await x('Al aceptar, el correo se envía', '200 enviado', await avisar(duena, cb.data.id))
   await x('No se envía dos veces', '200 ya_enviado', await avisar(duena, cb.data.id))
-  await buzon.from('citas').update({ estado: 'cancelada' }).eq('id', cb.data.id)
+  await x('Sin cancelar no se envía el correo de cancelación', '200 no_aplica', await avisar(duena, cb.data.id, 'cita-cancelada'))
+  const cn = await duena.from('citas').update({ estado: 'cancelada', motivo_cancelacion: 'imprevisto' }).eq('id', cb.data.id).select().single()
+  check('El salón cancela con motivo', cn.data?.cancelada_por === 'negocio' && cn.data?.motivo_cancelacion === 'imprevisto', cn.error?.message)
+  await x('La clienta NO puede disparar el correo de cancelación', '403 no_es_tuya', await avisar(buzon, cb.data.id, 'cita-cancelada'))
+  await x('Al cancelar el negocio, el correo se envía', '200 enviado', await avisar(duena, cb.data.id, 'cita-cancelada'))
 }
 
 console.log('\n14 · Fotos y directorio')

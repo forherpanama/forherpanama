@@ -3,7 +3,7 @@
 //  - Independiente: es dueña de su "salón" tipo independiente (reglas de dueña).
 //  - Estilista: vinculada a una ficha del equipo con el código del salón (vinculos_pro).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { backend, backendDisponible, errorSesion, avisarConfirmacion } from '../backend.js'
+import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from '../backend.js'
 import { makeT } from '../i18n.js'
 import { Mariposa } from '../Marca.jsx'
 import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto } from '../movimiento.jsx'
@@ -189,12 +189,15 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const salon = modo.salon
 
   const primera = useRef(true)
+  const sinSoltar = useRef(false) // el botón de disponibilidad se está guardando
+  const ultimo = useRef(0) // al mover una cita la pantalla se reordena: un segundo toque no debe caer en otro botón
+  const [cancelando, setCancelando] = useState(null)
   const cargar = useCallback(async (animar = false) => {
     const desde = new Date(`${sumarDias(hoyISO(), -60)}T00:00:00-05:00`).toISOString()
     let q = api.from('citas').select('*').eq('salon_id', salon.id).gte('inicio', desde).order('inicio')
     if (!indep) q = q.eq('profesional_id', modo.equipo_id)
     const nada = Promise.resolve({ data: [] })
-    const [ci, re, bl, sv, cat, pm, cj] = await Promise.all([
+    const [ci, re, bl, sv, cat, pm, cj, sa] = await Promise.all([
       q,
       api.from('resenas').select('*').eq('salon_id', salon.id).order('created_at', { ascending: false }),
       api.from('bloqueos').select('*').eq('salon_id', salon.id).gte('fin', new Date().toISOString()).order('inicio'),
@@ -202,7 +205,10 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       indep ? api.from('servicios').select('*').order('orden') : nada,
       indep ? api.from('promociones').select('*').eq('salon_id', salon.id) : nada,
       indep ? api.from('canjes').select('*').eq('salon_id', salon.id) : nada,
+      indep ? api.from('salones').select('*').eq('id', salon.id).maybeSingle() : nada,
     ])
+    // La disponibilidad es la de la base de datos, también si se cambió desde otro teléfono
+    if (typeof sa.data?.activo === 'boolean' && !sinSoltar.current) salon.activo = sa.data.activo
     const citas = ci.data ?? []
     const ids = new Set(citas.map((c) => c.id))
     const nuevo = { citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [] }
@@ -214,14 +220,16 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   useEffect(() => { if (aviso) { const id = setTimeout(() => setAviso(''), 3500); return () => clearTimeout(id) } }, [aviso])
 
   async function cambiar(c, cambios, ok) {
+    if (Date.now() - ultimo.current < 700) return false
     vibrar(); setTocada(c.id)
     const { error } = await api.from('citas').update(cambios).eq('id', c.id)
     if (error) { setTocada(null); setAviso(error.message || 'No se pudo actualizar'); return false }
     vibrar([10, 40, 16]); if (cambios.estado === 'aceptada') avisarConfirmacion(api, c.id)
-    setAviso(ok); await cargar(true); return true
+    if (cambios.estado === 'cancelada' && c.origen !== 'manual') avisarCancelacion(api, c.id)
+    setAviso(ok); await cargar(true); ultimo.current = Date.now(); return true
   }
 
-  const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, abrir: setAbierta, modos, elegir, onSalir, onCambio, irA: setTab }
+  const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, sinSoltar, ultimo, noPuedo: (id) => { vibrar(); mover('hoja', () => setCancelando(id), { clave: ['hoja'] }) }, abrir: setAbierta, modos, elegir, onSalir, onCambio, irA: setTab }
   const solicitudes = d ? d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).length : 0
   const Vista = { hoy: Hoy, agenda: Agenda, servicios: Servicios, promos: Promociones, negocio: Negocio, perfil: Perfil }[tab]
 
@@ -235,7 +243,8 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       <main className="pro-main">{d ? <Vista {...ctx} /> : <Esqueleto n={4} alto={84} />}</main>
       <Dock activo={tab} onElegir={setTab}
         items={PESTANAS[modo.tipo].map(([k, txt, ico]) => ({ k, txt, ico: <Ico n={ico} size={22} />, aviso: k === 'hoy' && indep ? solicitudes : 0 }))} />
-      {abierta && d && <DetalleCita {...ctx} c={d.citas.find((x) => x.id === abierta)} onCerrar={() => setAbierta(null)} />}
+      {cancelando && d && <NoPuedo cita={d.citas.find((x) => x.id === cancelando)} cambiar={cambiar} onVolver={() => mover('hoja', () => setCancelando(null), { clave: ['hoja'] })} onListo={() => { setCancelando(null); ponerAbierta(null) }} />}
+      {abierta && !cancelando && d && <DetalleCita {...ctx} c={d.citas.find((x) => x.id === abierta)} onCerrar={() => setAbierta(null)} />}
       {aviso && <div className="toast" role="status">{aviso}</div>}
     </div>
   )
@@ -274,7 +283,7 @@ function Encendido({ on, ocupado, onCambio }) {
   )
 }
 
-function Proxima({ c, indep, salon, cambiar, abrir }) {
+function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
   const dia = diaDe(c.inicio), esHoy = dia === hoyISO(), enCurso = c.estado === 'en_curso'
   const cuando = esHoy ? '' : dia === sumarDias(hoyISO(), 1) ? 'Mañana · ' : `${fechaLarga(dia).replace(/^./, (x) => x.toUpperCase())} · `
   return (
@@ -288,13 +297,14 @@ function Proxima({ c, indep, salon, cambiar, abrir }) {
       <div className="acciones">
         {!enCurso && <a className="boton" href={mapa(c, salon)} target="_blank" rel="noreferrer">Cómo llegar</a>}
         {esHoy && <Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} />}
+        {indep && !enCurso && <button className="pro-no-puedo" onClick={() => noPuedo(c.id)}>No puedo atender</button>}
       </div>
     </div>
   )
 }
 
 // P6 · Hoy. Orden de lectura: disponibilidad y próxima cita, solicitudes, el resto del día, cobros pendientes y, al final, el resumen
-function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, tocada, irA }) {
+function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, tocada, irA, noPuedo, sinSoltar, ultimo }) {
   const hoy = d.citas.filter((c) => diaDe(c.inicio) === hoyISO() && !['cancelada', 'rechazada', 'solicitada'].includes(c.estado))
   const pendientes = d.citas.filter((c) => c.estado === 'en_curso' || (c.estado === 'aceptada' && diaDe(c.inicio) >= hoyISO())).sort((a, b) => a.inicio.localeCompare(b.inicio))
   const proxima = pendientes.find((c) => c.estado === 'en_curso') ?? pendientes[0]
@@ -304,10 +314,10 @@ function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, tocada, i
   const cobradas = d.citas.filter((c) => c.pagada && c.pagada_en && diaDe(c.pagada_en) === hoyISO())
   const [cambiando, setCambiando] = useState(false)
   async function disponible() {
-    if (cambiando) return
-    vibrar(14); setCambiando(true)
+    if (cambiando || Date.now() - ultimo.current < 900) return
+    vibrar(14); setCambiando(true); sinSoltar.current = true
     const { error } = await api.from('salones').update({ activo: !salon.activo }).eq('id', salon.id)
-    setCambiando(false)
+    setCambiando(false); sinSoltar.current = false
     if (error) { setAviso('No se pudo cambiar. Revisa tu conexión e intenta otra vez.'); return }
     salon.activo = !salon.activo
     setAviso(salon.activo ? 'Disponible: las clientas pueden pedirte citas' : 'No disponible: no recibes solicitudes nuevas'); cargar()
@@ -318,14 +328,14 @@ function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, tocada, i
       {(indep || proxima) && (
         <div className={`pro-mando ${indep && proxima ? 'par' : ''}`}>
           {indep && <Encendido on={salon.activo} ocupado={cambiando} onCambio={disponible} />}
-          {proxima && <Proxima c={proxima} indep={indep} salon={salon} cambiar={cambiar} abrir={abrir} />}
+          {proxima && <Proxima {...{ c: proxima, indep, salon, cambiar, abrir, noPuedo }} />}
         </div>
       )}
       {indep && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>Agrega tus servicios</b><small>Sin servicios activos las clientas no pueden reservarte.</small></span><Ico n="der" /></button>}
       <Solicitudes d={d} indep={indep} cambiar={cambiar} abrir={abrir} tocada={tocada} />
       {resto.length > 0 && <>
         <h2 className="pro-sub">{resto.length < hoy.length ? 'Más citas de hoy' : 'Citas de hoy'}</h2>
-        {resto.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} accion={<Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} />} />)}
+        {resto.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} accion={proxima?.estado === 'en_curso' && c.estado === 'aceptada' ? null : <Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} />} />)}
       </>}
       {!hoy.length && <p className="pro-vacio">No tienes citas hoy.</p>}
       {indep && porCobrar.length > 0 && <>
@@ -519,7 +529,29 @@ function Perfil({ api, sesion, modo, modos, elegir, indep, salon, onSalir, onCam
 }
 
 // P8 · P9 · P10 · Detalle, cita en curso, terminar y cobrar
-function DetalleCita({ c, indep, salon, cambiar, onCerrar }) {
+function NoPuedo({ cita: c, cambiar, onVolver, onListo }) {
+  const [motivo, setMotivo] = useState('imprevisto')
+  const [ocupado, setOcupado] = useState(false)
+  if (!c) return null
+  const manual = c.origen === 'manual', quien = c.clienta_nombre || 'la clienta'
+  async function guardar(cambios, ok) { setOcupado(true); const bien = await cambiar(c, cambios, ok); setOcupado(false); if (bien) onListo() }
+  return (
+    <Hoja titulo="¿No puedes atender esta cita?" onCerrar={onVolver}>
+      <div className="pro-detalle">
+        <p><b>{nombresCita(c)}</b> · {c.clienta_nombre || 'Clienta'}<br />{fechaLarga(diaDe(c.inicio))} · {horaDe(c.inicio)}</p>
+        <fieldset className="pro-motivos"><legend>Motivo</legend>
+          {[['imprevisto', 'Tuve un imprevisto'], ['no_llego', 'No llego a tiempo'], ['agenda', 'Error en mi agenda']].map(([k, x]) => <label key={k} className={motivo === k ? 'sel' : ''}><input type="radio" name="motivo" checked={motivo === k} onChange={() => setMotivo(k)} />{x}</label>)}
+        </fieldset>
+        <p className="nota">{manual ? `Esta cita la agregaste tú, así que avísale directamente a ${quien}.` : `Le avisaremos a ${quien} con este motivo y podrá elegir otra opción.`} El horario queda libre: si no vas a atender más hoy, apaga tu disponibilidad.</p>
+        <button className="boton primario grande" disabled={ocupado} onClick={() => guardar({ estado: 'cancelada', motivo_cancelacion: motivo }, manual ? 'Cita cancelada' : 'Cita cancelada. Le avisamos a la clienta.')}>Cancelar la cita</button>
+        <button className="boton grande" disabled={ocupado} onClick={onVolver}>Conservar la cita</button>
+        {new Date(c.inicio) < new Date() && <button className="boton texto" disabled={ocupado} onClick={() => guardar({ estado: 'no_show' }, 'Registrado: la clienta no llegó')}>La clienta no llegó</button>}
+      </div>
+    </Hoja>
+  )
+}
+
+function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
   const [metodo, setMetodo] = useState(c?.metodo_pago ?? 'yappy')
   if (!c) return null
   const verDireccion = indep ? c.estado !== 'solicitada' : true
@@ -542,7 +574,9 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar }) {
           </div>
         )}
         {verDireccion && ['aceptada', 'en_curso'].includes(c.estado) && <a className="boton" href={mapa(c, salon)} target="_blank" rel="noreferrer">Cómo llegar</a>}
-        {c.estado === 'aceptada' && <button className="boton primario grande" onClick={async () => { if (await cambiar(c, { estado: 'en_curso' }, 'Cita iniciada')) onCerrar() }}>Iniciar servicio</button>}
+        {c.estado === 'aceptada' && <button className="boton primario grande" disabled={d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id)} onClick={async () => { if (await cambiar(c, { estado: 'en_curso' }, 'Cita iniciada')) onCerrar() }}>Iniciar servicio</button>}
+        {c.estado === 'aceptada' && d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id) && <p className="nota">Primero termina la cita en curso.</p>}
+        {indep && c.estado === 'aceptada' && <button className="boton texto" onClick={() => noPuedo(c.id)}>No puedo atender</button>}
         {indep && (c.estado === 'en_curso' || (c.estado === 'completada' && !c.pagada)) && (
           <div className="pro-cobro">
             <b>{c.estado === 'en_curso' ? 'Terminar y cobrar' : 'Registrar cobro'}</b>

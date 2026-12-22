@@ -1,6 +1,6 @@
 // Servidor de For Her (/api): correo de cita confirmada y reseñas para el sitio web.
 //   GET /api/resenas   Reseñas públicas de negocios reales (nunca de los salones de ejemplo).
-//   POST /api/cita-confirmada  { cita_id }   Authorization: Bearer <sesión de la dueña>
+//   POST /api/cita-confirmada y /api/cita-cancelada  { cita_id }   Authorization: Bearer <sesión de la dueña>
 // Lo llama la app cuando el salón o la profesional acepta la cita. El servidor vuelve a revisar todo:
 // que quien llama sea la dueña, que la cita esté aceptada y que no se haya enviado antes.
 import { createServer } from 'node:http'
@@ -25,7 +25,7 @@ async function leer(req) {
   return JSON.parse(t || '{}')
 }
 
-async function citaConfirmada(req) {
+async function correoDeCita(req, tipo) {
   const jwt = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
   if (!jwt) return [401, 'sin_sesion']
   let id
@@ -41,7 +41,8 @@ async function citaConfirmada(req) {
   // La base ya validó la firma del token en las dos lecturas de arriba.
   const yo = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).sub
   if (!salon || !yo || salon.owner_id !== yo) return [403, 'no_es_tuya']
-  if (cita.estado !== 'aceptada' || cita.origen === 'manual' || new Date(cita.inicio) < new Date()) return [200, 'no_aplica']
+  const toca = tipo === 'cancelada' ? cita.estado === 'cancelada' && cita.cancelada_por === 'negocio' : cita.estado === 'aceptada'
+  if (!toca || cita.origen === 'manual' || new Date(cita.inicio) < new Date()) return [200, 'no_aplica']
 
   const servicio = createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() })
   const { data: perfil } = await servicio.from('perfiles').select('avisos').eq('usuario_id', cita.clienta_id).maybeSingle()
@@ -52,14 +53,14 @@ async function citaConfirmada(req) {
   if (/@(example\.(com|org|net)|.*\.(test|invalid|example))$/i.test(para)) return [200, 'cuenta_de_prueba']
 
   // La fila se aparta antes de enviar: dos toques seguidos no mandan dos correos.
-  const { error: repetida } = await servicio.from('correos_cita').insert({ cita_id: id })
+  const { error: repetida } = await servicio.from('correos_cita').insert({ cita_id: id, tipo })
   if (repetida) return repetida.code === 'WRITE_CONFLICT' || repetida.code === '23505' ? [200, 'ya_enviado'] : [502, 'registro']
   try {
-    await correo().sendMail({ from: process.env.CITAS_DE, replyTo: process.env.CITAS_RESPONDER || undefined, to: para, ...correoCita(cita, salon) })
+    await correo().sendMail({ from: process.env.CITAS_DE, replyTo: process.env.CITAS_RESPONDER || undefined, to: para, ...correoCita(cita, salon, tipo) })
     return [200, 'enviado']
   } catch (e) {
     console.error('correo cita', id, e.code, e.responseCode)
-    await servicio.from('correos_cita').delete().eq('cita_id', id)
+    await servicio.from('correos_cita').delete().eq('cita_id', id).eq('tipo', tipo)
     return [502, 'envio']
   }
 }
@@ -90,7 +91,8 @@ createServer(async (req, res) => {
   let r = [404, 'no_existe']
   try {
     const ruta = req.url.split('?')[0]
-    if (ruta === '/api/cita-confirmada') r = req.method === 'POST' ? await citaConfirmada(req) : [405, 'metodo']
+    if (ruta === '/api/cita-confirmada') r = req.method === 'POST' ? await correoDeCita(req, 'confirmada') : [405, 'metodo']
+    if (ruta === '/api/cita-cancelada') r = req.method === 'POST' ? await correoDeCita(req, 'cancelada') : [405, 'metodo']
     if (ruta === '/api/resenas' && req.method === 'GET') {
       const datos = await resenas()
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' })

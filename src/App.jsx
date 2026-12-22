@@ -921,7 +921,10 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], onAgendar, onRe
   )
 
   const activas = ['solicitada', 'aceptada', 'en_curso']
-  const lista = (citas ?? []).filter((c) => (pestana === 'proximas' ? activas.includes(c.estado) : !activas.includes(c.estado)))
+  // Si el negocio cancela una cita que venía, se queda en Próximas para que la clienta la vea y busque otra
+  const avisada = (c) => c.estado === 'cancelada' && c.cancelada_por === 'negocio' && new Date(c.inicio) > new Date()
+  const esProxima = (c) => activas.includes(c.estado) || avisada(c)
+  const lista = (citas ?? []).filter((c) => (pestana === 'proximas') === esProxima(c))
   if (pestana === 'proximas') lista.sort((a, b) => a.inicio.localeCompare(b.inicio))
   const calificadas = new Set(datos.resenas.map((r) => r.cita_id))
 
@@ -960,7 +963,8 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], onAgendar, onRe
                 <span className={`chip-estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span>
               </div>
               <p className="c1-lugar">{s?.nombre}{c.modalidad === 'domicilio' ? ` · ${t('a_domicilio')}${c.direccion_servicio ? `: ${c.direccion_servicio}` : ''}` : ` · ${t('en_salon')}`}{pro ? ` · ${pro.nombre}` : ''}</p>
-              {proxima && s && (
+              {c.estado === 'cancelada' && c.cancelada_por === 'negocio' && <p className="i4-aviso" role="status">{t(`cancelo_${c.motivo_cancelacion ?? 'negocio'}`).replace('{n}', s?.nombre ?? '')}</p>}
+              {proxima && s && c.estado !== 'cancelada' && (
                 <div className="c1-mapa"><Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo /></div>
               )}
               <div className="c2-detalle">
@@ -981,6 +985,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], onAgendar, onRe
                 </>}
                 {c.estado === 'completada' && !calificadas.has(c.id) && <button className="btn mini primario" onClick={() => setCalificando(c)}>{t('calificar')}</button>}
                 {c.estado === 'completada' && calificadas.has(c.id) && <span className="chip">{t('ya_calificada')}</span>}
+                {avisada(c) && <button className="btn mini primario" onClick={onAgendar}>{t('buscar_otra')}</button>}
                 {!activas.includes(c.estado) && <button className="btn mini secundario" onClick={() => onRepetir(c)}>{t('repetir')}</button>}
               </div>
             </li>

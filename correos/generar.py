@@ -30,6 +30,11 @@ CITA = {
  'en': dict(asunto='Appointment confirmed: {{fecha}}, {{hora}}', previa='{{negocio}} is expecting you.', titulo='{{nombre}}, your appointment is confirmed', con='With', serv='Services', donde='Where', total='Total', pago='You pay {{negocio}} directly. For Her does not charge you anything.', boton='View my appointment', mapa='Get directions', nota='Change of plans? Reschedule or cancel from My appointments. {{politica}}'),
  'pt': dict(asunto='Agendamento confirmado: {{fecha}}, {{hora}}', previa='{{negocio}} espera por você.', titulo='{{nombre}}, seu agendamento está confirmado', con='Com', serv='Serviços', donde='Onde', total='Total', pago='Você paga direto para {{negocio}}. A For Her não cobra nada de você.', boton='Ver meu agendamento', mapa='Como chegar', nota='Mudou de planos? Remarque ou cancele em Meus agendamentos. {{politica}}'),
 }
+CANCELADA = {
+ 'es': dict(asunto='Cita cancelada: {{fecha}}, {{hora}}', previa='{{negocio}} no podrá atenderte.', titulo='{{nombre}}, tu cita fue cancelada', serv='Servicios', con='Con', disculpa='Lamentamos el cambio. Puedes elegir otro horario u otra opción cerca de ti.', boton='Buscar otra opción', nota='For Her no te cobró nada por esta cita.'),
+ 'en': dict(asunto='Appointment cancelled: {{fecha}}, {{hora}}', previa='{{negocio}} will not be able to see you.', titulo='{{nombre}}, your appointment was cancelled', serv='Services', con='With', disculpa='We are sorry about the change. You can choose another time or another option near you.', boton='Find another option', nota='For Her did not charge you anything for this appointment.'),
+ 'pt': dict(asunto='Agendamento cancelado: {{fecha}}, {{hora}}', previa='{{negocio}} não poderá atender você.', titulo='{{nombre}}, seu agendamento foi cancelado', serv='Serviços', con='Com', disculpa='Lamentamos a mudança. Você pode escolher outro horário ou outra opção perto de você.', boton='Buscar outra opção', nota='A For Her não cobrou nada por este agendamento.'),
+}
 
 def boton(txt, url):
     return f'<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="{FUCSIA}" style="border-radius:999px"><a href="{url}" style="display:inline-block;padding:16px 32px;font:500 17px/1.2 {F};color:#ffffff;text-decoration:none">{txt}</a></td></tr></table>'
@@ -84,12 +89,20 @@ def cita(lang, c):
         + '</table>' + f'<p style="margin:4px 0 28px;font:400 14px/1.6 {F};color:{GRIS}">{c["pago"]}</p>' + boton(c['boton'], '{{urlCita}}')
         + f'<div style="border-top:1px solid {LINEA};margin-top:28px;padding-top:20px">{NOTA(c["nota"])}</div>')
 
+def cancelada(lang, c):
+    fila = lambda a, b: f'<tr><td valign="top" style="padding:12px 16px 12px 0;border-top:1px solid {LINEA};font:400 15px/1.5 {F};color:{GRIS};white-space:nowrap">{a}</td><td valign="top" style="padding:12px 0;border-top:1px solid {LINEA};font:400 16px/1.5 {F};color:{CIRUELA}">{b}</td></tr>'
+    return pagina(lang, c, P('{{razon}} ' + c['disculpa'], 'margin-bottom:20px')
+        + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px">'
+        + fila({'es': 'Fecha', 'en': 'Date', 'pt': 'Data'}[lang], '{{fecha}}, {{hora}}') + fila(c['con'], '{{negocio}}') + fila(c['serv'], '{{servicios}}') + '</table>'
+        + boton(c['boton'], '{{urlInicio}}') + f'<div style="border-top:1px solid {LINEA};margin-top:28px;padding-top:20px">{NOTA(c["nota"])}</div>')
+
 def escribir(ruta, t): open(os.path.join(RAIZ, ruta), 'w').write(t); print(ruta)
-CITAS = {}
+CITAS, CANCELADAS = {}, {}
 for lang in ('es', 'en', 'pt'):
     v, r = simple(lang, VERIFICACION[lang], '{{confirmationUrl}}'), simple(lang, CLAVE[lang], '{{resetUrl}}')
     escribir(f'email-templates/verification.{lang}.html', v); escribir(f'email-templates/resetPassword.{lang}.html', r)
     if lang == 'es': escribir('email-templates/verification.html', v); escribir('email-templates/resetPassword.html', r)   # idioma por defecto
     CITAS[lang] = cita(lang, CITA[lang]); escribir(f'correos/cita-confirmada.{lang}.html', CITAS[lang])
+    CANCELADAS[lang] = cancelada(lang, CANCELADA[lang]); escribir(f'correos/cita-cancelada.{lang}.html', CANCELADAS[lang])
 # El servidor lee la cita confirmada desde aquí
-escribir('server/plantillas.mjs', '// Creado por correos/generar.py. No editar a mano.\nexport const CITA_CONFIRMADA = ' + json.dumps(CITAS, ensure_ascii=False, indent=1) + '\n')
+escribir('server/plantillas.mjs', '// Creado por correos/generar.py. No editar a mano.\nexport const CITA_CONFIRMADA = ' + json.dumps(CITAS, ensure_ascii=False, indent=1) + '\nexport const CITA_CANCELADA = ' + json.dumps(CANCELADAS, ensure_ascii=False, indent=1) + '\n')
