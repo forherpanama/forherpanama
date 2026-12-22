@@ -4,10 +4,16 @@ import './fotos.css'
 
 const cache = new Map()
 
+// AVIF primero (pesa cerca de la mitad) y WebP de respaldo. Las fotos subidas por salones y profesionales ya vienen en WebP.
+function Foto({ src, ...resto }) {
+  const avif = src?.startsWith('/fotos/') && src.endsWith('.webp') ? src.replace(/webp$/, 'avif') : null
+  return <picture>{avif && <source type="image/avif" srcSet={avif} />}<img src={src} {...resto} /></picture>
+}
+
 // Logo del salón o foto de la profesional. Si aún no tiene, se ve lo que venga en children.
 export function FotoPerfil({ src, nombre: _n, className = '', children, ...resto }) {
   const [falla, setFalla] = useState(false)
-  return <span className={`${className} foto-perfil ${src && !falla ? 'con-foto' : ''}`} {...resto}>{src && !falla ? <img src={src} alt="" onError={() => setFalla(true)} /> : children}</span>
+  return <span className={`${className} foto-perfil ${src && !falla ? 'con-foto' : ''}`} {...resto}>{src && !falla ? <Foto src={src} alt="" onError={() => setFalla(true)} /> : children}</span>
 }
 
 export function useGaleria(api, salonId) {
@@ -30,7 +36,7 @@ export function Carrusel({ fotos, nombre }) {
   return (
     <div className="carrusel" role="group" aria-roledescription="carrusel" aria-label={`Fotos de ${nombre}`}>
       <div className="carrusel-pista" ref={pista} tabIndex={0} onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
-        {fotos.map((f, n) => <img key={f.id} src={f.archivo} alt={`${nombre}, foto ${n + 1} de ${fotos.length}`} loading={n ? 'lazy' : 'eager'} draggable="false" />)}
+        {fotos.map((f, n) => <Foto key={f.id} src={f.archivo} alt={`${nombre}, foto ${n + 1} de ${fotos.length}`} loading={n ? 'lazy' : 'eager'} draggable="false" />)}
       </div>
       {fotos.length > 1 && <>
         {i > 0 && <button className="carrusel-flecha izq" aria-label="Foto anterior" onClick={() => ir(i - 1)}>‹</button>}
@@ -41,6 +47,16 @@ export function Carrusel({ fotos, nombre }) {
   )
 }
 
+// Todo se guarda en WebP. Safari no sabe crearlo solo: ahí se carga un codificador aparte.
+async function aWebp(c, q) {
+  const u = c.toDataURL('image/webp', q)
+  if (u.startsWith('data:image/webp')) return u
+  const { default: encode } = await import('@jsquash/webp/encode')
+  const b = new Uint8Array(await encode(c.getContext('2d').getImageData(0, 0, c.width, c.height), { quality: Math.round(q * 100) }))
+  let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192))
+  return `data:image/webp;base64,${btoa(s)}`
+}
+
 // La foto se recorta y se reduce en el dispositivo antes de subirla.
 async function preparar(archivo, ancho, alto, tope) {
   const img = await createImageBitmap(archivo).catch(() => { throw new Error('No se pudo abrir esa foto. Usa una imagen JPG o PNG.') })
@@ -48,7 +64,7 @@ async function preparar(archivo, ancho, alto, tope) {
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, ancho, alto)
   const k = Math.max(ancho / img.width, alto / img.height), w = img.width * k, h = img.height * k
   g.drawImage(img, (ancho - w) / 2, (alto - h) / 2, w, h)
-  for (const q of [0.82, 0.7, 0.58, 0.45, 0.3]) { const u = c.toDataURL('image/jpeg', q); if (u.length <= tope) return u }
+  for (const q of [0.82, 0.7, 0.58, 0.45, 0.3]) { const u = await aWebp(c, q); if (u.length <= tope) return u }
   throw new Error('Esa foto pesa demasiado. Prueba con otra.')
 }
 
@@ -89,7 +105,7 @@ export function EditorFotos({ api, salon, setAviso }) {
       <div><b>Galería</b><small className="fotos-nota">{galeria.length} de 8 fotos. La primera es la portada.</small></div>
       <ul className="fotos-galeria">
         {galeria.map((f, n) => (
-          <li key={f.id}><img src={f.archivo} alt={`Foto ${n + 1} de ${salon.nombre}`} />
+          <li key={f.id}><Foto src={f.archivo} alt={`Foto ${n + 1} de ${salon.nombre}`} />
             <span>{n ? <button type="button" disabled={ocupado} onClick={() => portada(f)}>Usar de portada</button> : <em>Portada</em>}<button type="button" disabled={ocupado} aria-label={`Quitar la foto ${n + 1}`} onClick={() => quitar(f)}>Quitar</button></span></li>
         ))}
         {filas && galeria.length < 8 && <li className="fotos-mas"><label>{ocupado ? 'Subiendo…' : '+ Agregar fotos'}<input type="file" accept="image/*" multiple disabled={ocupado} onChange={(e) => { agregar([...e.target.files]); e.target.value = '' }} /></label></li>}

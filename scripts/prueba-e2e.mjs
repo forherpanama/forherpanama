@@ -334,7 +334,7 @@ if (SITIO) {
 
 console.log('\n14 · Fotos y directorio')
 {
-  const pixel = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAEBAQ=='
+  const pixel = 'data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA=='
   const f1 = await anon.from('fotos_salon').select('salon_id, uso').eq('salon_id', casa.id)
   check('Visitante ve el logo y la galería', f1.data?.some((f) => f.uso === 'perfil') && f1.data.filter((f) => f.uso === 'galeria').length >= 3, `(${f1.data?.length})`)
   const f2 = await duena.from('fotos_salon').insert({ salon_id: casa.id, uso: 'galeria', orden: 90, archivo: pixel }).select().single()
@@ -345,6 +345,8 @@ console.log('\n14 · Fotos y directorio')
   check('Una clienta NO puede borrar fotos', !f4.data?.length)
   const f5 = await duena.from('fotos_salon').insert({ salon_id: casa.id, uso: 'galeria', archivo: 'https://otro.sitio/foto.jpg' }).select()
   check('NO se aceptan enlaces de otros sitios', !!f5.error)
+  const f6 = await duena.from('fotos_salon').insert({ salon_id: casa.id, uso: 'galeria', orden: 91, archivo: 'data:image/jpeg;base64,/9j/4AAQ' }).select()
+  check('Solo se aceptan fotos en WebP', !!f6.error)
   if (f2.data) await duena.from('fotos_salon').delete().eq('id', f2.data.id)
   const eq = await anon.from('equipo').select('relacion')
   check('Equipo separado: titulares, empleadas e independientes', ['titular', 'empleada', 'independiente'].every((r) => eq.data?.some((e) => e.relacion === r)))
