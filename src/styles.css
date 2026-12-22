@@ -540,3 +540,17 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .toast { bottom: 96px; }
 .i3-zona > span:first-child, .hoja-cab > span:first-child { display: grid; }
 .btn.link.olvide { text-decoration: none; text-align: center; min-height: 44px; display: grid; place-items: center; }
+
+/* Varios servicios: cambiar de zona sin cerrar la hoja */
+.hoja-zonas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.hoja-zonas button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 60px; padding: 6px 2px; border: 2px solid var(--borde); border-radius: 14px; background: #fff; color: var(--ciruela); font-size: 12px; line-height: 1.15; }
+.hoja-zonas button.sel { border-color: var(--fucsia); background: var(--fucsia-claro); font-weight: 700; }
+.hoja-zonas i { position: absolute; top: -6px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--fucsia); color: #fff; font: 700 12px/20px inherit; font-style: normal; font-size: 12px; line-height: 20px; text-align: center; }
+.hoja .hoja-servicios { min-height: 264px; }
+.hoja-pie { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); margin-bottom: calc(-24px - env(safe-area-inset-bottom)); padding: 8px 0 calc(24px + env(safe-area-inset-bottom)); background: #fff; display: grid; gap: 8px; }
+.hoja-pie .btn { width: 100%; }
+.hoja-resumen { margin: 0; font-size: 13px; color: var(--gris); }
+.hoja-resumen b { color: var(--ciruela); font-weight: 500; }
+.i4-aviso { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--fucsia-claro); color: var(--ciruela); font-size: 14px; }
+.i4-aviso p { margin: 0; } .i4-aviso .btn.link { color: var(--fucsia-osc); text-decoration: underline; justify-content: flex-start; padding: 8px 0 0; min-height: 0; text-align: left; font-weight: 700; }
+.i4-falta { color: var(--fucsia-osc); }
