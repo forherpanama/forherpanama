@@ -217,9 +217,9 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 
 /* I2A · Inicio sin cita activa (pantalla completa, sin menú) */
 .i2a { min-height: 100dvh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; background: #fff; }
-.i2a-cab { padding: 18px 16px 10px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.i2a-cab h2 { margin: 0; font-size: 22px; display: flex; flex-direction: column; }
-.i2a-cab h2 span { font-weight: 400; font-size: 16px; }
+.i2a-cab { padding: 20px 16px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.i2a-cab h2 { margin: 0; font-size: 28px; line-height: 1.15; display: flex; flex-direction: column; gap: 8px; }
+.i2a-cab h2 span { font-weight: 400; font-size: 17px; line-height: 1.3; }
 .i2a-opciones { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .i2a-opcion { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; margin: 8px 16px; border: 2px solid var(--borde); border-radius: 22px; background: #fff; color: var(--ciruela); text-align: center; padding: 12px; }
 .i2a-opcion.sel { border-color: var(--ciruela); }
@@ -552,3 +552,4 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 /* Mis citas: el mapa mide lo mismo haya una cita o varias (unas seis líneas de texto) */
 .c1-mapa .mapa { height: 132px; border-radius: 10px; }
 .c1-estrellas { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--gris); }
+@media (max-height: 700px) { .i2a-cab { padding: 14px 16px 10px; gap: 12px; } .i2a-cab h2 { font-size: 25px; gap: 5px; } }

@@ -150,7 +150,7 @@ await paso('Cobrar', async () => {
 console.log('\n6 · Reseña de la clienta')
 await paso('Reseña', async () => {
   await menu(C, 'Mis citas'); await C.getByRole('button', { name: 'Pasadas' }).click()
-  const t = C.locator('.c1-cita', { hasText: a.hora }).filter({ hasText: /pagad/i }).filter({ has: C.getByRole('button', { name: 'Calificar' }) }).first()
+  const t = C.locator(`[data-vt="cita-${a.c.id}|tarjeta"]`).filter({ hasText: /pagad/i }).filter({ has: C.getByRole('button', { name: 'Calificar' }) })
   check('La clienta la ve completada y pagada', await espera(async () => await t.count() > 0) > 0)
   await t.getByRole('button', { name: 'Calificar' }).click(); await C.getByRole('radio', { name: '5' }).click()
   const txt = `Ciclo de prueba ${a.c.id}`; await C.locator('.hoja textarea').fill(txt); await C.getByRole('button', { name: 'Enviar' }).click()
