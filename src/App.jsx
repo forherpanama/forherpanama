@@ -92,6 +92,7 @@ export default function App() {
   const [datos, setDatos] = useState({ salones: [], servicios: [], precios: [], equipo: [], resenas: [], cargado: false })
   const [aviso, setAviso] = useState('')
   const [verZonas, setVerZonas] = useState(false) // true: inicio por zonas (I3A/I3B)
+  const [nuevaCita, setNuevaCita] = useState(false) // true: «Agendar nueva cita» abre salón / domicilio / ocasiones aunque haya citas activas
   const [citasActivas, setCitasActivas] = useState([])
   const altura = useRef(0) // scroll de la lista antes de abrir un salón
 
@@ -169,7 +170,7 @@ export default function App() {
   }
   if (pantalla === 'hola') return <Hola t={t} nombre={nombreUsuaria} onEmpezar={entrarApp} />
 
-  const elegirModalidad = (m) => { vibrar(); mover('adelante', () => { setModalidad(m); setVerZonas(true) }, { clave: 'marca', scroll: 0 }); pedirUbicacion() }
+  const elegirModalidad = (m) => { vibrar(); mover('adelante', () => { setModalidad(m); setVerZonas(true); setNuevaCita(false) }, { clave: 'marca', scroll: 0 }); pedirUbicacion() }
   // Abrir un salón: el ícono y el nombre de la tarjeta viajan hasta la portada, y al volver regresan a su sitio
   const abrirSalon = (id, antes) => { altura.current = window.scrollY; vibrar(); mover('adelante', () => { antes?.(); setSalonId(id) }, { clave: `salon-${id}`, scroll: 0 }) }
   const abrirSeccion = (k) => mover('adelante', () => setSeccionPerfil(k), { clave: ['cabecera', `sec-${k}`], scroll: 0 })
@@ -196,16 +197,17 @@ export default function App() {
       onReservado={async (faltan = []) => { await cargarCitasActivas(); mover('fundido', () => { setSalonId(null); setRebook(null); setCodigo(''); setElegidos(faltan); setVerRes(faltan.length > 0); setVerZonas(faltan.length > 0); setTab('inicio') }, { scroll: 0 }) }} pedirLogin={() => irLogin()} />
   } else if (tab === 'inicio' && verRes) {
     contenido = <Resultados {...ctx} servicio={elegidos} setElegidos={setElegidos} onVolver={() => mover('atras', () => setVerRes(false), { scroll: 0 })} onAbrir={(id) => abrirSalon(id)} />
-  } else if (tab === 'inicio' && !verZonas && sesion && citasActivas.length) {
+  } else if (tab === 'inicio' && !verZonas && !nuevaCita && sesion && citasActivas.length) {
     contenido = <InicioConCitas {...ctx} citas={citasActivas} onElegir={elegirModalidad}
       onVerCitas={(c) => mover('adelante', () => setTab('citas'), { clave: c ? `cita-${c.id}` : [], scroll: 0 })} />
   } else if (tab === 'inicio' && !verZonas) {
     return <InicioSinCita t={t} nombre={nombreUsuaria} modalidad={modalidad} onElegir={elegirModalidad}
-      onOcasion={() => setAviso(t('ocasiones_pronto'))} aviso={aviso} />
+      onOcasion={() => setAviso(t('ocasiones_pronto'))} aviso={aviso}
+      onVolver={nuevaCita ? () => mover('atras', () => { setNuevaCita(false); setTab('citas') }, { scroll: 0 }) : null} />
   } else if (tab === 'inicio') {
     contenido = <Inicio {...ctx} elegidos={elegidos} setElegidos={setElegidos} onVer={() => mover('adelante', () => setVerRes(true), { scroll: 0 })} />
   } else if (tab === 'citas') {
-    contenido = <MisCitas {...ctx} iniciales={citasActivas} onAgendar={() => mover('atras', () => { setTab('inicio'); setVerRes(false); setVerZonas(false) }, { scroll: 0 })} onRepetir={(c) => abrirSalon(c.salon_id, () => { setElegidos(serviciosDe(c)); setRebook({ pro: c.profesional_id ?? '' }) })}
+    contenido = <MisCitas {...ctx} iniciales={citasActivas} onAgendar={() => mover('adelante', () => { setTab('inicio'); setElegidos([]); setCodigo(''); setVerRes(false); setVerZonas(false); setNuevaCita(true) }, { scroll: 0 })} onRepetir={(c) => abrirSalon(c.salon_id, () => { setElegidos(serviciosDe(c)); setRebook({ pro: c.profesional_id ?? '' }) })}
       onReprogramar={(c) => abrirSalon(c.salon_id, () => { setElegidos(serviciosDe(c)); setRebook({ pro: c.profesional_id ?? '', reprogramar: c }) })}
       pedirLogin={() => irLogin()} />
   } else if (tab === 'promos') {
@@ -350,10 +352,11 @@ function Hola({ t, nombre, onEmpezar }) {
 }
 
 // I2A · Inicio sin cita activa
-function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion, aviso }) {
+function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion, aviso, onVolver }) {
   return (
     <section className="i2a">
       <header className="i2a-cab">
+        {onVolver && <button className="icon-btn i2a-volver" onClick={onVolver} aria-label={t('mis_citas')}><Icono n="atras" /></button>}
         <Mariposa size={40} />
         <h2><b>{nombre ? `${t('hola')}, ${nombre},` : `${t('hola')},`}</b><span>{t('como_servicio')}</span></h2>
       </header>
