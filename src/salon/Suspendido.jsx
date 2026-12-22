@@ -1,0 +1,9 @@
+// Aviso para la dueña cuando For Her suspende su negocio
+import { useEffect, useState } from 'react'
+
+export function Suspendido({ api, salon }) {
+  const [motivo, setMotivo] = useState('')
+  useEffect(() => { if (salon.verificado === false) api.from('negocios_suspendidos').select('*').eq('salon_id', salon.id).maybeSingle().then(({ data }) => setMotivo(data?.motivo ?? '')) }, [api, salon.id, salon.verificado])
+  if (salon.verificado !== false) return null
+  return <div className="aviso-suspendido" role="status"><b>Tu negocio está suspendido</b><p>{motivo && `Motivo: ${motivo}. `.replace('.. ', '. ')}No apareces en la app ni recibes reservas nuevas. Tus citas confirmadas siguen en pie. Escríbenos a <a href="mailto:info@forherpanama.com">info@forherpanama.com</a>.</p></div>
+}

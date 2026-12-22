@@ -1,6 +1,7 @@
 // For Her para salones · plataforma web del salón (CRM / SaaS)
 // Mismo backend y mismas cuentas que la app de la clienta; las reglas RLS
 // hacen que cada dueña vea y opere solo su salón.
+import { Suspendido } from './Suspendido.jsx'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { backend, backendDisponible } from '../backend.js'
 import { Mariposa } from '../Marca.jsx'
@@ -143,6 +144,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
         </div>
       </aside>
       <main className="principal">
+        <Suspendido api={api} salon={salon} />
         {d && <Nps api={api} salon={salon} votos={d.nps} onListo={cargar} />}
         {!d ? <p className="nota">Cargando datos del salón…</p> : <Vista {...ctx} onSalonCambiado={onSalonCambiado} />}
       </main>

@@ -3,6 +3,7 @@
 //  - Independiente: es dueña de su "salón" tipo independiente (reglas de dueña).
 //  - Estilista: vinculada a una ficha del equipo con el código del salón (vinculos_pro).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspendido } from '../salon/Suspendido.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from '../backend.js'
 import { makeT } from '../i18n.js'
 import { Mariposa } from '../Marca.jsx'
@@ -209,6 +210,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     ])
     // La disponibilidad es la de la base de datos, también si se cambió desde otro teléfono
     if (typeof sa.data?.activo === 'boolean' && !sinSoltar.current) salon.activo = sa.data.activo
+    if (typeof sa.data?.verificado === 'boolean') salon.verificado = sa.data.verificado
     const citas = ci.data ?? []
     const ids = new Set(citas.map((c) => c.id))
     const nuevo = { citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [] }
@@ -294,11 +296,11 @@ function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
         <span>{nombresCita(c)}</span>
         <span>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? (c.direccion_servicio || 'A domicilio') : salon.nombre}</span>
       </button>
-      <div className="acciones">
-        {!enCurso && <a className="boton" href={mapa(c, salon)} target="_blank" rel="noreferrer">Cómo llegar</a>}
-        {esHoy && <Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} />}
-        {indep && !enCurso && <button className="pro-no-puedo" onClick={() => noPuedo(c.id)}>No puedo atender</button>}
-      </div>
+      {esHoy && <div className="pro-principal"><Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} /></div>}
+      {!enCurso && <div className="pro-secundarias">
+        <a className="boton" href={mapa(c, salon)} target="_blank" rel="noreferrer">Cómo llegar</a>
+        {indep && <button className="pro-no-puedo" onClick={() => noPuedo(c.id)}>No puedo atender</button>}
+      </div>}
     </div>
   )
 }
@@ -314,6 +316,7 @@ function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, tocada, i
   const cobradas = d.citas.filter((c) => c.pagada && c.pagada_en && diaDe(c.pagada_en) === hoyISO())
   const [cambiando, setCambiando] = useState(false)
   async function disponible() {
+    if (salon.verificado === false) { setAviso('Tu negocio está suspendido'); return }
     if (cambiando || Date.now() - ultimo.current < 900) return
     vibrar(14); setCambiando(true); sinSoltar.current = true
     const { error } = await api.from('salones').update({ activo: !salon.activo }).eq('id', salon.id)
@@ -325,9 +328,10 @@ function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, tocada, i
   return (
     <section>
       <h1 className="pro-titulo">{fechaLarga(hoyISO()).replace(/^./, (x) => x.toUpperCase())}</h1>
+      {indep && <Suspendido api={api} salon={salon} />}
       {(indep || proxima) && (
         <div className={`pro-mando ${indep && proxima ? 'par' : ''}`}>
-          {indep && <Encendido on={salon.activo} ocupado={cambiando} onCambio={disponible} />}
+          {indep && <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} onCambio={disponible} />}
           {proxima && <Proxima {...{ c: proxima, indep, salon, cambiar, abrir, noPuedo }} />}
         </div>
       )}
@@ -462,7 +466,7 @@ function Negocio({ d, indep, salon, api, cargar, setAviso }) {
           <li><span>Zona</span><b>{salon.zona_texto || 'Sin definir'}{salon.ofrece_domicilio && salon.radio_km ? ` · ${salon.radio_km} km` : ''}</b></li>
           <li><span>Horario</span><b>{String(salon.hora_apertura).slice(0, 5)} a {String(salon.hora_cierre).slice(0, 5)}</b></li>
           <li><span>Yappy</span><b>{salon.yappy || 'Sin configurar'}</b></li>
-          <li><span>Verificación</span><b>{salon.verificado ? 'Verificada ✓' : 'En revisión'}</b></li>
+          <li><span>Verificación</span><b>{salon.verificado ? 'Verificada ✓' : 'Suspendida'}</b></li>
         </ul>
       </>}
       <h2 className="pro-sub">Reseñas</h2>

@@ -148,7 +148,7 @@ await paso('Cobrar', async () => {
 console.log('\n6 · Reseña de la clienta')
 await paso('Reseña', async () => {
   await menu(C, 'Mis citas'); await C.getByRole('button', { name: 'Pasadas' }).click()
-  const t = C.locator('.c1-cita', { hasText: a.hora }).filter({ hasText: /pagad/i }).first()
+  const t = C.locator('.c1-cita', { hasText: a.hora }).filter({ hasText: /pagad/i }).filter({ has: C.getByRole('button', { name: 'Calificar' }) }).first()
   check('La clienta la ve completada y pagada', await espera(async () => await t.count() > 0) > 0)
   await t.getByRole('button', { name: 'Calificar' }).click(); await C.getByRole('radio', { name: '5' }).click()
   const txt = `Ciclo de prueba ${a.c.id}`; await C.locator('.hoja textarea').fill(txt); await C.getByRole('button', { name: 'Enviar' }).click()
@@ -192,27 +192,34 @@ await paso('Salón', async () => {
 
 console.log('\n8 · Administración de For Her')
 await paso('Administración', async () => {
-  const { data: ce } = await cli.rpc('operacion', { p_dias: 7 }); check('Una clienta no puede ver la operación', !ce)
-  const { data: pe } = await pro.rpc('operacion', { p_dias: 7 }); check('Una profesional no puede ver la operación', !pe)
+  const FN = ['admin_inicio', 'admin_citas', 'admin_cuentas', 'admin_reportes', 'admin_resenas', 'admin_promociones', 'admin_ver_actividad']
+  const pasan = (await Promise.all([cli, pro, due].flatMap((u) => FN.map(async (f) => !!(await u.rpc(f, {})).data)))).filter(Boolean).length
+  check('Clienta, profesional y dueña no pueden consultar la administración', pasan === 0, pasan)
+  const ac = await due.rpc('admin_accion', { p_accion: 'suspender_negocio', p_id: String(val.id), p_datos: { motivo: 'prueba de permisos' } }); check('Una dueña no puede suspender a otra', !!ac.error)
   const { data: rp, error: re } = await cli.from('reportes').insert({ tipo: 'cita', cita_id: a.c.id, detalle: 'Reporte del ciclo de prueba' }).select().single(); if (re) throw re
   // Permiso de administradora solo dentro de una transacción que se deshace: no queda ninguna cuenta con ese permiso.
-  const como = (sql) => execFileSync('aws', ['amplifygen3', 'db', 'query', `begin; insert into public.administradoras(usuario_id) values ('${cli.uid}'); select set_config('request.jwt.claims', '{"sub":"${cli.uid}"}', true); ${sql} rollback;`, '--env', 'preview', '--psql', '/usr/bin/psql'], { encoding: 'utf8', maxBuffer: 2e7 })
-  const o = JSON.parse(como('select public.operacion(7);').split('\n').map((x) => x.trim()).find((x) => x.startsWith('{') && x.includes('"citas"')))
-  const f = o.citas.find((x) => x.id === a.c.id)
-  check('La administración recibe la cita de este ciclo, cobrada y con su método', f?.estado === 'completada' && f.pagada && f.metodo_pago === 'efectivo', JSON.stringify(f))
+  const como = (sql) => execFileSync('aws', ['amplifygen3', 'db', 'query', `begin; insert into public.administradoras(usuario_id) values ('${cli.uid}'); select set_config('request.jwt.claims', '{"sub":"${cli.uid}"}', true); ${sql} rollback;`, '--env', 'preview', '--psql', '/usr/bin/psql'], { encoding: 'utf8', maxBuffer: 4e7 })
+  const lit = (v) => (v === null || v === undefined ? 'null' : typeof v === 'number' ? v : `'${(typeof v === 'object' ? JSON.stringify(v) : String(v)).replace(/'/g, "''")}'`)
+  const llamar = (fn, args = {}, antes = '') => { const l = como(`${antes} select 'JSON:' || coalesce(to_jsonb(public.${fn}(${Object.entries(args).map(([k, v]) => `${k} => ${lit(v)}`).join(', ')}))::text, 'null');`).split('\n').map((x) => x.trim()).find((x) => x.startsWith('JSON:')); return JSON.parse(l.slice(5)) }
+  const f = llamar('admin_citas', { p_buscar: String(a.c.id) })[0]
+  check('La administración recibe la cita de este ciclo, cobrada y con su método', f?.id === a.c.id && f.estado === 'completada' && f.pagada && f.metodo_pago === 'efectivo', JSON.stringify(f))
   check('Recibe el recorrido completo: solicitada, aceptada, en curso, completada', f?.pasos?.map((x) => x.estado).join() === 'solicitada,aceptada,en_curso,completada', JSON.stringify(f?.pasos))
   check('No recibe la dirección ni el nombre de la clienta', f && !('direccion_servicio' in f) && !('clienta_nombre' in f))
-  check('El reporte de la clienta llega a la bandeja', o.reportes.some((x) => x.id === rp.id && x.estado === 'recibido' && x.negocio === NOMBRE))
-  check('El cobro total incluye esta cita', o.cobrado_centavos >= f.precio_centavos && o.metodos.efectivo > 0)
+  const n = llamar('admin_negocio', { p_id: val.id })
+  check('La ficha de la profesional cuenta su cita atendida y lo cobrado', n.cifras.atendidas > 0 && n.cifras.cobrado >= f.precio_centavos && n.duena.correo === PRO)
+  check('El reporte de la clienta llega a la bandeja', llamar('admin_reportes').some((x) => x.id === rp.id && x.estado === 'recibido' && x.negocio === NOMBRE))
   check('Marcar resuelto cambia el reporte', como(`select public.atender_reporte(${rp.id}, 'resuelto'); select 'QUEDA:' || estado from public.reportes where id = ${rp.id};`).includes('QUEDA:resuelto'))
-  // La pantalla publicada, con los datos reales que devolvió la base de datos
-  const A = await pagina('admin', 1100, 850)
-  await A.route(/administradoras/, (r) => r.request().method() === 'OPTIONS' ? r.continue() : r.fulfill({ json: [{ usuario_id: cli.uid }], headers: { 'access-control-allow-origin': '*' } }))
-  await A.route(/rpc\/operacion/, (r) => r.request().method() === 'OPTIONS' ? r.continue() : r.fulfill({ json: o, headers: { 'access-control-allow-origin': '*' } }))
-  await A.goto(`${SITIO}/admin/`); await entrar(A, CLI); await A.getByRole('button', { name: 'Operación' }).click()
-  const fila = A.locator('.op-lista li', { hasText: `Cita n.º ${a.c.id} ` }); await fila.waitFor(); await fila.locator('button').click()
-  check('La pantalla Operación muestra la cita, su cobro y sus pasos', /Completada y pagada/.test(await fila.innerText()) && /Efectivo/.test(await fila.innerText()))
-  await A.getByRole('button', { name: /Reportes/ }).click(); check('La pantalla Reportes muestra el reporte', await espera(async () => await A.locator('.admin-ficha', { hasText: 'Reporte del ciclo de prueba' }).count() > 0, 9000) > 0)
+  const su = como(`select public.admin_accion('suspender_negocio', '${val.id}', '{"motivo":"Prueba del ciclo"}'); select 'QUEDA:' || verificado || ':' || (select count(*) from public.admin_actividad where accion = 'suspender_negocio') from public.salones where id = ${val.id};`)
+  check('Suspender saca al negocio de la app y queda en Actividad', /QUEDA:false:[1-9]/.test(su))
+  check('La prueba no dejó nada suspendido', (await anon.from('salones').select('id').eq('id', val.id)).data.length === 1)
+  // La plataforma publicada: cada consulta va a la base real, dentro de esa misma transacción
+  const A = await pagina('admin', 1280, 860); const cab = { 'access-control-allow-origin': '*' }
+  await A.route(/administradoras/, (r) => r.request().method() === 'OPTIONS' ? r.continue() : r.fulfill({ json: [{ usuario_id: cli.uid }], headers: cab }))
+  await A.route(/rpc\/admin_/, (r) => { if (r.request().method() === 'OPTIONS') return r.continue(); const fn = /rpc\/(admin_\w+)/.exec(r.request().url())[1]; return r.fulfill({ json: llamar(fn, r.request().postDataJSON() ?? {}), headers: cab }) })
+  await A.goto(`${SITIO}/admin/`); await entrar(A, CLI); await A.locator('.adm .kpis').waitFor({ timeout: 40000 }); check('Inicio muestra los números y lo que hay por atender', await A.getByText('Por atender').count() === 1)
+  for (const [h, sel, txt] of [['citas', '.tabla tbody tr', 'Citas'], ['salones', '.tabla tbody tr', 'Salones'], ['profesionales', '.tabla tbody tr', 'Profesionales'], [`negocio/${val.id}`, '.kpis', 'Ficha del negocio'], ['cuentas', '.tabla tbody tr', 'Cuentas'], ['promociones', '.tabla tbody tr', 'Promociones'], ['resenas', '.adm-resenas li', 'Reseñas'], ['reportes', '.adm-reporte', 'Reportes'], ['actividad', '.principal h1', 'Actividad']]) {
+    await A.evaluate((x) => { location.hash = x }, h); check(`Pantalla ${txt} con datos reales`, await A.locator(`.principal ${sel}`.replace('.principal .principal', '.principal')).first().waitFor({ timeout: 40000 }).then(() => true, () => false))
+  }
 })
 
 check('Ninguna pantalla tuvo errores', errores.length === 0, errores.slice(0, 3).join(' · '))

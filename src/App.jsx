@@ -700,6 +700,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       clienta_nombre: sesion.user?.name || '', idioma: lang || 'es',
       codigo_promocion: promo?.valido ? promo.codigo : null,
     })
+    if (e && /cuenta está suspendida/i.test(e.message ?? '')) { setEnviando(false); setError(t('cuenta_suspendida')); return }
     if (e && /recibiendo solicitudes/i.test(e.message ?? '')) { setEnviando(false); setError(t('no_recibe')); cargarDatos(); return }
     if (e) { setEnviando(false); const ocupado = e.code === 'WRITE_CONFLICT' || /ocupado/i.test(e.message ?? ''); setError(ocupado ? t('horario_ocupado') : /código/i.test(e.message ?? '') ? e.message.replace(/^.*Código no válido: /, '') : t('err_general')); if (ocupado) { setHora(''); cargarOcupados() } return }
     if (reprogramar) {

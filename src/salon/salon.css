@@ -321,3 +321,5 @@ code { background: var(--fondo); border: 1px solid var(--borde); border-radius: 
 .barra-demo a { color: #A8035F; font-weight: 700; padding: 6px 0; }
 a.boton { text-decoration: none; }
 .bloque-revision { display: block; margin-top: 4px; font-size: 12px; }
+
+.aviso-suspendido { background: #FFF6E3; border: 1.5px solid #E7B24C; border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; color: #4A3000; } .aviso-suspendido p { margin: 4px 0 0; line-height: 1.45; } .aviso-suspendido a { color: inherit; }

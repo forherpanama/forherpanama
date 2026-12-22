@@ -1,24 +1,47 @@
-.admin { max-width: 760px; margin: 0 auto; padding: 20px 16px 80px; display: grid; gap: 16px; }
-.admin header { display: flex; justify-content: space-between; align-items: center; }
-.admin h1 { margin: 12px 0 0; font-size: 28px; font-weight: 500; } .admin h2 { margin: 0; font-size: 18px; font-weight: 500; } .admin p { margin: 0; }
-.admin-ficha { background: #fff; border: 1px solid var(--borde, #E6D9E1); border-radius: 16px; padding: 20px; display: grid; gap: 14px; justify-items: start; }
-.admin-ficha img { max-width: 100%; max-height: 70vh; border-radius: 10px; }
-.admin-ficha form { width: 100%; display: grid; gap: 12px; } .admin-ficha label { display: grid; gap: 6px; } .admin-ficha textarea { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid #CDBAC5; }
-.admin .acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.admin-lista { list-style: none; margin: 0; padding: 0; } .admin-lista li { padding: 12px 0; border-top: 1px solid #E6D9E1; } .admin-lista small { display: block; }
-.admin-vacio { padding: 32px 0; }
-.admin .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.dir-fila { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.dir-foto { width: 52px; height: 52px; border-radius: 14px; flex: none; display: grid; place-items: center; color: #fff; }
-.dir-editor { margin-top: 14px; justify-items: stretch; }
+/* Plataforma de administración: usa la base visual del panel del salón */
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.adm .principal { max-width: 1320px; }
+.adm small { display: block; }
+.adm-menu { display: none; margin-left: auto; }
+.adm-quien { padding: 0 12px; overflow-wrap: anywhere; }
+.adm-filtro { display: inline-flex; align-items: center; gap: 8px; }
+.adm-tabla { overflow-x: auto; padding: 4px 16px; }
+.adm-tabla .tabla { min-width: 720px; }
+.adm-tabla tbody tr:last-child td { border-bottom: 0; }
+.adm .num { text-align: right; font-variant-numeric: tabular-nums; }
+.adm tr.clic { cursor: pointer; } @media (hover: hover) { .adm tr.clic:hover { background: var(--fondo); } }
+.adm .enlace { text-decoration: none; text-align: left; padding: 0; color: var(--fucsia-osc); } @media (hover: hover) { .adm .enlace:hover { text-decoration: underline; } }
+.adm-negocio { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.adm-volver { display: inline-flex; align-items: center; gap: 2px; }
+.adm-tabs { border-bottom: 1.5px solid var(--borde); padding-bottom: 12px; }
+.adm .ficha-cab .logo-salon { width: 52px; height: 52px; border-radius: 15px; }
+.adm-disponible { background: #E3F6EA; color: #14633B; } .adm-apagado { background: #F1EDF0; color: #55454F; } .adm-suspendido { background: #FDE8E8; color: #A11; }
+.adm-tareas { list-style: none; margin: 0; padding: 0; } .adm-tareas li + li { border-top: 1.5px solid var(--borde); }
+.adm-tareas a { display: flex; align-items: center; gap: 14px; padding: 11px 0; color: inherit; text-decoration: none; }
+.adm-tareas b { min-width: 40px; font-size: 20px; color: var(--fucsia-osc); font-variant-numeric: tabular-nums; } .adm-tareas span { flex: 1; } .adm-tareas em { font-style: normal; margin-left: 8px; color: #A11; font-weight: 700; }
+.adm-barras { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-end; gap: 4px; height: 170px; }
+.adm-barras li { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; position: relative; font-size: 12px; }
+.adm-barras i { width: 100%; max-width: 40px; min-height: 2px; background: var(--fucsia); border-radius: 4px 4px 0 0; flex: 0 1 auto; } .adm-barras small { font-size: 11px; white-space: nowrap; }
+.adm-pasos { list-style: none; margin: 0; padding: 0 0 0 16px; border-left: 2px solid var(--fucsia-claro); display: grid; gap: 10px; } .adm-pasos li { display: grid; gap: 1px; } .adm-pasos span { color: var(--gris); font-size: 13px; }
+.adm-sw { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 0; cursor: pointer; white-space: nowrap; }
+.adm-sw i { width: 36px; height: 21px; border-radius: 99px; background: #B9A9B4; position: relative; flex: none; } .adm-sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.adm-sw.on i { background: #1E7A4C; } .adm-sw.on i::after { transform: translateX(15px); }
+.adm-form { display: grid; gap: 14px; } .adm-form label:not(.check):not(.adm-filtro) { display: grid; gap: 6px; font-weight: 500; } .adm-form textarea { width: 100%; }
+.adm-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.adm .acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.adm-resenas { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; } .adm-resenas p { margin: 8px 0 0; } .adm-resenas .chips { margin-top: 8px; } .adm-resenas .apagada { background: #F6F2F5; }
+.adm-resena-cab { display: flex; align-items: center; gap: 12px; } .adm-resena-cab > span:not(.estado):not(.estrellas) { flex: 1; } .adm-resena-cab h2 { margin: 0; }
+.adm-reporte { display: grid; gap: 10px; } .adm-reporte p { margin: 0; overflow-wrap: anywhere; }
+.admin-ficha { display: grid; gap: 14px; justify-items: start; } .admin-ficha h2 { margin: 0; } .admin-ficha p { margin: 2px 0 0; } .admin-ficha img { max-width: 100%; max-height: 70vh; border-radius: 10px; }
+.admin-ficha form { width: 100%; display: grid; gap: 12px; } .admin-ficha label { display: grid; gap: 6px; }
+.admin-lista { list-style: none; margin: 0; padding: 0; } .admin-lista li { padding: 10px 0; } .admin-lista li + li { border-top: 1.5px solid var(--borde); }
 .dir-editor .fotos-editor img { max-height: none; }
-
-/* Operación */
-.op-cifras { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); background: #fff; border: 1px solid #E6D9E1; border-radius: 14px; overflow: hidden; }
-.op-cifras > div { background: #fff; padding: 14px 16px; } .op-cifras dt { font-size: 13px; color: #6E5E6B; } .op-cifras dd { margin: 4px 0 0; font-size: 26px; font-variant-numeric: tabular-nums; } .op-cifras small { color: #6E5E6B; }
-.op-filtro { display: flex; align-items: center; gap: 10px; } .op-filtro select { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid #CDBBC7; background: #fff; }
-.op-lista > li > button { width: 100%; display: flex; justify-content: space-between; gap: 16px; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.op-lado { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
-.op-estado { font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #F1EDF0; color: #55454F; }
-.op-estado.e-completada { background: #D8F6E0; color: #0B6B2D; } .op-estado.e-solicitada { background: #FFF1D6; color: #7A4A00; } .op-estado.e-aceptada, .op-estado.e-en_curso { background: #FCE6F1; color: #A8035F; } .op-estado.e-no_show, .op-estado.e-rechazada { background: #FDE1E0; color: #A81B1A; }
-.op-pasos { margin: 10px 0 0; padding-left: 20px; color: #55454F; } .op-pasos li { border: 0 !important; padding: 2px 0 !important; }
+@media (max-width: 1000px) { .adm-rejilla { grid-template-columns: 1fr; } }
+@media (max-width: 860px) {
+  .shell.adm { display: block; height: auto; } .adm .lateral { position: sticky; top: 0; z-index: 20; height: auto; flex-direction: column; padding: 10px 14px; gap: 8px; overflow: visible; }
+  .adm .marca { border: 0; padding: 0; } .adm .marca > div { display: flex; } .adm-menu { display: inline-flex; }
+  .adm .lateral nav, .adm .pie-lateral { display: none; } .adm .lateral nav.abierto, .adm .pie-lateral.abierto { display: flex; flex-direction: column; } .adm .lateral nav a { min-height: 44px; }
+  .adm .lateral nav a span { display: inline; } .adm .principal { padding: 16px 14px 60px; } .adm .buscador { width: 100%; }
+}
+.adm-rejilla > * { min-width: 0; overflow-x: auto; }
+.adm .modal-cuerpo > .estado { align-self: flex-start; }

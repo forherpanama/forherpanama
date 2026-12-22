@@ -83,12 +83,14 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-proxima-datos:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 6px; }
 .pro-proxima small { color: #ffd6ea; text-transform: uppercase; letter-spacing: 1px; font-size: 11px; font-weight: 700; }
 .pro-proxima b { font-size: 18px; }
-.pro-proxima .acciones { display: flex; gap: 8px; margin: 0; flex-wrap: wrap; }
-.pro-proxima .acciones > * { flex: 1 1 auto; justify-content: center; text-align: center; padding-inline: 10px; font-size: 14px; white-space: nowrap; }
+.pro-principal { display: flex; justify-content: center; margin: 4px 0 6px; }
+.pro-secundarias { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.pro-principal .boton { width: 100%; max-width: 300px; min-height: 58px; justify-content: center; font-size: 19px; font-weight: 700; }
+.pro-secundarias .boton { font-size: 13px; padding: 0 11px; min-height: 40px; }
 .pro-proxima .boton { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.4); color: #fff; }
-.pro-proxima .acciones .boton.primario, .pro-proxima .acciones .boton.primario:is(:hover, :focus, :active) { background: #fff; color: var(--fucsia-osc); border-color: #fff; }
-.pro-proxima .acciones .boton:not(.primario):is(:hover, :focus, :active) { background: rgba(255,255,255,.24); border-color: #fff; color: #fff; }
-.pro-proxima .acciones .boton:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pro-proxima .boton.primario, .pro-proxima .boton.primario:is(:hover, :focus, :active) { background: #fff; color: var(--fucsia-osc); border-color: #fff; }
+.pro-proxima .boton:not(.primario):is(:hover, :focus, :active) { background: rgba(255,255,255,.24); border-color: #fff; color: #fff; }
+.pro-proxima .boton:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 .pro-cita, .pro-solicitud { background: #fff; border: 1px solid var(--borde); border-radius: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; padding-right: 10px; }
 .pro-solicitud { flex-direction: column; align-items: stretch; padding: 0 12px 12px 0; }
@@ -191,7 +193,7 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-promo footer code { white-space: normal; min-width: 0; } .pro-promo footer > :not(code) { flex: none; }
 
 /* No puedo atender */
-.pro-proxima .acciones .pro-no-puedo { flex: 1 0 100%; border: 0; background: none; color: #fff; font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; min-height: 40px; cursor: pointer; }
+.pro-proxima .pro-no-puedo { border: 0; background: none; color: #fff; font: inherit; font-size: 13px; line-height: 1.25; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0 2px; text-align: right; cursor: pointer; }
 .pro-proxima .pro-no-puedo:focus-visible { outline: 2px solid #fff; border-radius: 8px; }
 .pro-motivos { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; } .pro-motivos legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
 .pro-motivos label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid #CDBBC7; border-radius: 12px; cursor: pointer; }

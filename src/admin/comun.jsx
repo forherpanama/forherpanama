@@ -1,0 +1,71 @@
+// Piezas comunes de la plataforma de administración
+import { useCallback, useEffect, useState } from 'react'
+import { Modal, dinero } from '../salon/comun.jsx'
+
+export const METODOS = { yappy: 'Yappy', efectivo: 'Efectivo', tarjeta_local: 'Tarjeta' }
+export const TIPOS_CUENTA = { clienta: 'Clienta', salon: 'Dueña de salón', independiente: 'Independiente', estilista: 'Estilista de salón', administracion: 'Administración' }
+export const cuando = (x) => new Date(x).toLocaleString('es-PA', { timeZone: 'America/Panama', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
+export const fecha = (x) => new Date(x).toLocaleDateString('es-PA', { timeZone: 'America/Panama', day: 'numeric', month: 'short', year: 'numeric' })
+export const noAtendidas = (c) => c.sin_respuesta + c.rechazadas + c.canceladas_negocio
+export const plano = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+export function useDatos(api, fn, args = {}, cada = 0) {
+  const clave = JSON.stringify(args)
+  const [d, setD] = useState(null)
+  const [error, setError] = useState(false)
+  const cargar = useCallback(async () => {
+    const { data, error: e } = await api.rpc(fn, JSON.parse(clave))
+    setError(!!e); if (!e) setD(data)
+  }, [api, fn, clave])
+  useEffect(() => { cargar(); if (!cada) return; const id = setInterval(cargar, cada); return () => clearInterval(id) }, [cargar, cada])
+  return [d, cargar, error]
+}
+
+export function Cargando({ error, reintentar }) {
+  return error ? <div className="tarjeta vacio"><p>No se pudo cargar.</p><button className="boton" onClick={reintentar}>Intentar otra vez</button></div> : <p className="nota" role="status">Cargando…</p>
+}
+export function Cabecera({ titulo, nota, children }) {
+  return <div className="vista-cab"><div><h1>{titulo}</h1>{nota && <p className="nota">{nota}</p>}</div>{children && <div className="herramientas">{children}</div>}</div>
+}
+export function Periodo({ dias, setDias, opciones = [[7, '7 días'], [30, '30 días'], [90, '90 días']] }) {
+  return <div className="segmento" role="group" aria-label="Periodo">{opciones.map(([n, x]) => <button key={n} className={dias === n ? 'sel' : ''} aria-pressed={dias === n} onClick={() => setDias(n)}>{x}</button>)}</div>
+}
+export function Buscar({ valor, onCambio, txt }) {
+  return <label className="buscador"><span className="oculto">{txt}</span><input type="search" value={valor} onChange={(e) => onCambio(e.target.value)} placeholder={txt} /></label>
+}
+
+const SITUACION = { disponible: 'Disponible', apagado: 'No disponible', suspendido: 'Suspendido' }
+export const situacion = (s) => (!s.verificado ? 'suspendido' : s.activo ? 'disponible' : 'apagado')
+export function Situacion({ s }) { const k = situacion(s); return <span className={`estado adm-${k}`}>{SITUACION[k]}</span> }
+
+export function valorPromo(p) {
+  if (p.descuento_tipo === 'porcentaje') return `${p.valor} %`
+  if (p.descuento_tipo === 'saldo') return `Saldo ${dinero(p.saldo)}`
+  return p.descuento_tipo === 'monto' ? `−${dinero(p.valor)}` : `A ${dinero(p.valor)}`
+}
+
+// Interruptor con texto: se entiende sin depender del color
+export function Interruptor({ on, si, no, nombre, onCambio, disabled }) {
+  return <button type="button" role="switch" aria-checked={on} aria-label={nombre} disabled={disabled} className={`adm-sw ${on ? 'on' : ''}`} onClick={onCambio}><i aria-hidden="true" /><span>{on ? si : no}</span></button>
+}
+
+// Confirmación con motivo, para lo que afecta a otra persona
+export function Motivo({ titulo, texto, boton, onListo, onCerrar }) {
+  const [m, setM] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  return (
+    <Modal titulo={titulo} onCerrar={onCerrar} ancho={460}>
+      <p>{texto}</p>
+      <form className="adm-form" onSubmit={async (e) => { e.preventDefault(); setOcupado(true); await onListo(m.trim()); setOcupado(false) }}>
+        <label>Motivo<textarea required minLength={5} maxLength={300} rows={3} value={m} onChange={(e) => setM(e.target.value)} autoFocus /></label>
+        <div className="acciones"><button className="boton primario" disabled={ocupado}>{boton}</button><button type="button" className="boton" onClick={onCerrar}>Volver</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+export async function accion(ctx, nombre, id, datos, ok) {
+  const { error } = await ctx.api.rpc('admin_accion', { p_accion: nombre, p_id: String(id), p_datos: datos ?? {} })
+  ctx.setAviso(error ? (error.code === 'P0001' ? error.message : 'No se pudo guardar. Intenta otra vez.') : ok)
+  return !error
+}
