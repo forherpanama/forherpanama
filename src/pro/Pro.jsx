@@ -261,14 +261,15 @@ function Avanzar({ c, indep, cambiar, abrir }) {
   return null
 }
 
-// Encendido: solo el botón, como en un control remoto. El color dice el estado; el lector de pantalla lo dice con palabras.
+// Encendido: tecla negra (70 % del alto) y placa con el estado (30 %). Las dos piezas son un solo interruptor.
 function Encendido({ on, ocupado, onCambio }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-busy={ocupado} aria-label={on ? 'Disponible. Apagar solicitudes nuevas' : 'No disponible. Encender solicitudes nuevas'}
       className={`pro-encendido ${on ? 'on' : 'off'}`} onClick={onCambio}>
-      <span className="pro-aro" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 3.2v8.3M7.1 6.4a7.6 7.6 0 1 0 9.8 0" /></svg>
+      <span className="pro-tecla" aria-hidden="true">
+        <span className="pro-aro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 3.2v8.3M7.1 6.4a7.6 7.6 0 1 0 9.8 0" /></svg></span>
       </span>
+      <span className="pro-placa" aria-hidden="true">{on ? 'Disponible' : 'No disponible'}</span>
     </button>
   )
 }
