@@ -36,3 +36,31 @@ export function buscarNegocios({ datos, modalidad, servicio = [], ubic, orden = 
   parciales.sort((a, b) => a.faltan.length - b.faltan.length || suyo(a) - suyo(b) || POR[orden](a, b))
   return { completos, parciales }
 }
+
+export const sinTildes = (x) => String(x ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+// Búsqueda por nombre del negocio o de alguien de su equipo, en las dos modalidades y a cualquier distancia.
+// aparte: por qué no saldría en la lista normal ('modalidad' | 'lejos' | '')
+export function buscarPorNombre({ datos, texto, modalidad, servicio = [], ubic }) {
+  const palabras = sinTildes(texto).trim().split(/\s+/).filter(Boolean)
+  if (palabras.join('').length < 2) return []
+  const coincide = (x) => { const partes = sinTildes(x).split(/[^a-z0-9]+/); return palabras.every((p) => partes.some((y) => y.startsWith(p))) }
+  const salida = []
+  for (const s of datos.salones) {
+    if (!s.activo || !s.verificado) continue
+    const persona = coincide(s.nombre) ? null : datos.equipo.find((e) => e.salon_id === s.id && coincide(e.nombre))
+    if (!persona && !coincide(s.nombre)) continue
+    const precios = datos.precios.filter((p) => p.salon_id === s.id)
+    if (!precios.length) continue
+    const suyos = precios.filter((p) => servicio.includes(p.servicio_clave))
+    const rs = datos.resenas.filter((r) => r.salon_id === s.id), distancia = distanciaKm(ubic, s)
+    const aqui = modalidad === 'salon' ? s.ofrece_salon : s.ofrece_domicilio
+    salida.push({
+      salon: s, distancia, prom: promedio(rs), nRes: rs.length, persona: persona?.nombre ?? '',
+      precioDesde: suyos.length > 1 ? suyos.reduce((n, p) => n + p.precio_centavos, 0) : Math.min(...(suyos.length ? suyos : precios).map((p) => p.precio_centavos)),
+      faltan: servicio.filter((c) => !precios.some((p) => p.servicio_clave === c)),
+      aparte: !aqui ? 'modalidad' : modalidad === 'domicilio' && distancia > Number(s.radio_km) + 3 ? 'lejos' : '',
+    })
+  }
+  return salida.sort((a, b) => Boolean(a.persona) - Boolean(b.persona) || Boolean(a.aparte) - Boolean(b.aparte) || a.distancia - b.distancia)
+}

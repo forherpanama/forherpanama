@@ -1,4 +1,4 @@
-import { buscarNegocios } from './buscar.js'
+import { buscarNegocios, buscarPorNombre } from './buscar.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Carrusel, FotoPerfil, useGaleria } from './Fotos.jsx'
 import { Mariposa } from './Marca.jsx'
@@ -586,7 +586,11 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
   const otra = modalidad === 'domicilio' ? 'salon' : 'domicilio'
   const { completos, parciales } = useMemo(() => buscarNegocios({ datos, modalidad, servicio, ubic, orden, habla, lang }), [datos, modalidad, servicio, ubic, orden, habla, lang])
   // Si nadie tiene todo, se muestran los que cubren más y se avisa si en la otra modalidad sí hay
-  const items = completos.length ? completos : parciales
+  const [texto, setTexto] = useState('')
+  const buscando = texto.trim().length > 1
+  const porNombre = useMemo(() => (buscando ? buscarPorNombre({ datos, texto, modalidad, servicio, ubic }) : []), [datos, texto, buscando, modalidad, servicio, ubic])
+  const porServicio = useMemo(() => (buscando ? buscarServicios(texto, lang).filter((c) => !servicio.includes(c)).slice(0, 4) : []), [texto, buscando, servicio, lang])
+  const items = buscando ? porNombre : completos.length ? completos : parciales
   const enOtra = useMemo(() => (completos.length || !servicio.length ? 0 : buscarNegocios({ datos, modalidad: otra, servicio, ubic, habla }).completos.length), [datos, otra, servicio, ubic, habla, completos.length])
   // Lo que se toca en el mapa va primero en la lista, sea cual sea el orden elegido
   const elegido = items.find((it) => it.salon.id === sel)
@@ -594,16 +598,22 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
   const reordenar = (cambio) => mover('orden', () => { setReordenada(true); cambio() }, { clave: 'orden' })
   const elegirEnMapa = (id) => { if (id === sel) return; vibrar(); reordenar(() => setSel(id)) }
 
-  const titulo = servicio.length ? servicio.map((c) => servicioNombre(c, lang)).join(', ') : (modalidad === 'domicilio' ? t('profesionales') : t('salones'))
   const quitar = (c) => mover('orden', () => setElegidos((xs) => xs.filter((x) => x !== c)), { clave: 'orden' })
   const hhmm = (h) => String(h || '').slice(0, 5)
 
   return (
     <section className="i4">
       <header className="i3-cab"><MarcaLinea /><ToggleModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} /></header>
-      <button className="i4-buscador" onClick={onVolver}>
-        <Icono n="lupa" size={16} />{titulo} · {modalidad === 'domicilio' ? t('a_tu_domicilio') : t('cerca_de_ti')}
-      </button>
+      <form className="i4-buscador" role="search" onSubmit={(e) => { e.preventDefault(); document.activeElement?.blur() }}>
+        <button type="button" aria-label={t('volver')} onClick={onVolver}><Icono n="atras" size={18} /></button>
+        <input type="search" enterKeyHint="search" autoComplete="off" value={texto} onChange={(e) => { setTexto(e.target.value); setSel(null); setReordenada(true) }} placeholder={t(modalidad === 'domicilio' ? 'busca_pro' : 'busca_salon')} aria-label={t(modalidad === 'domicilio' ? 'busca_pro' : 'busca_salon')} />
+        {texto ? <button type="button" aria-label={t('borrar_busqueda')} onClick={() => setTexto('')}>✕</button> : <Icono n="lupa" size={16} />}
+      </form>
+      {porServicio.length > 0 && (
+        <div className="i4-chips i4-sugeridos"><span>{t('servicio_1')}:</span>
+          {porServicio.map((c) => <button key={c} className="chip-claro" onClick={() => { vibrar(); setTexto(''); setElegidos((xs) => [...xs, c]) }}>+ {servicioNombre(c, lang)}</button>)}
+        </div>
+      )}
       {servicio.length > 0 && (
         <div className="i4-chips">
           <span>{t('tus_servicios')}</span>
@@ -618,7 +628,8 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
         </div>
       )}
       <div className="i4-mapa"><Mapa lang={lang} centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={elegirEnMapa} /></div>
-      <div className="i4-orden">
+      {buscando && datos.cargado && <p className="i4-hallados" role="status">{porNombre.length ? t(porNombre.length === 1 ? 'hallado_1' : 'hallados_n').replace('{n}', porNombre.length) : t(porServicio.length ? 'sin_nombre_serv' : 'sin_nombre').replace('{x}', texto.trim())}</p>}
+      {!buscando && <><div className="i4-orden">
         <b>{t('ordenar_por')}</b>
         <div>
           {[['disponibilidad', t('disponibilidad')], ['estrellas', t('estrellas')], ['precio', t('precio')], ['distancia', '···']].map(([k, l]) => (
@@ -629,9 +640,9 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
       <div className="i4-orden i4-habla">
         <b id="que-hable">{t('que_hable')}</b>
         <div role="group" aria-labelledby="que-hable">{IDIOMAS.map((i) => <button key={i.code} className={habla === i.code ? 'chip-oscuro' : 'chip-claro'} aria-pressed={habla === i.code} onClick={() => reordenar(() => setHabla(habla === i.code ? '' : i.code))}>{i.nombre}</button>)}</div>
-      </div>
+      </div></>}
       {!datos.cargado && <Esqueleto n={4} alto={62} />}
-      {!completos.length && datos.cargado && (
+      {!buscando && !completos.length && datos.cargado && (
         <div className="i4-aviso" role="status">
           <p>{!parciales.length ? t('sin_resultados') : t(modalidad === 'domicilio' ? 'nadie_todo_dom' : 'nadie_todo_salon').replace('{n}', servicio.length)}</p>
           {enOtra > 0 && <button className="btn link" onClick={() => setModalidad(otra)}>{t(otra === 'domicilio' ? 'todo_en_dom' : 'todo_en_salon').replace('{n}', enOtra)}</button>}
@@ -640,12 +651,14 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
       <ul className={`i4-lista ${reordenada ? '' : 'entra'}`} data-grupo>
         {lista.map((it, i) => (
           <li key={it.salon.id} data-vt={`orden|fila-${it.salon.id}`}>
-            <button className={i === 0 ? 'sel' : ''} onClick={(e) => enfocar(e, () => onAbrir(it.salon.id))}>
+            <button className={i === 0 ? 'sel' : ''} onClick={(e) => enfocar(e, () => { if (it.aparte === 'modalidad') setModalidad(otra); onAbrir(it.salon.id) })}>
               <FotoPerfil src={it.salon.foto} nombre={it.salon.nombre} className="i4-ico" data-vt={`salon-${it.salon.id}|foto`}>{modalidad === 'domicilio' ? <IconoDomicilio alto={24} /> : <IconoSalon ancho={24} alto={24} />}</FotoPerfil>
               <span className="i4-txt">
-                <b data-vt={`salon-${it.salon.id}|titulo`}>{it.salon.nombre}</b>
+                <b data-vt={`salon-${it.salon.id}|titulo`}>{it.salon.nombre}{it.salon.es_demo && <i className="ejemplo">{t('ejemplo')}</i>}</b>
+                {it.persona && <small>{t('con')} <b>{it.persona}</b></small>}
+                {it.aparte && <span className="i4-falta">{it.aparte === 'lejos' ? t('fuera_zona') : t(modalidad === 'domicilio' ? 'solo_salon' : 'solo_domicilio')}</span>}
                 <small>{it.distancia.toFixed(1)} {t('km')} · {it.prom ? `${it.prom.toFixed(1)} ★` : t('nuevo')} · {servicio.length > 1 ? `${t('total')} ${dinero(it.precioDesde)}` : `${t('desde')} ${dinero(it.precioDesde)}`}</small>
-                {it.faltan.length > 0 && <span className="i4-falta"><b>{t('n_de_m').replace('{n}', servicio.length - it.faltan.length).replace('{m}', servicio.length)}</b> · {t('falta')} {it.faltan.map((c) => servicioNombre(c, lang)).join(', ')}</span>}
+                {it.faltan.length > 0 && <span className="i4-falta">{servicio.length > 1 && <b>{t('n_de_m').replace('{n}', servicio.length - it.faltan.length).replace('{m}', servicio.length)}</b>}{servicio.length > 1 && ' · '}{t('falta')} {it.faltan.map((c) => servicioNombre(c, lang)).join(', ')}</span>}
                 <small>{t('habla')} {listaIdiomas(it.salon.idiomas)}</small>
                 <span>{t('abierto')} · {hhmm(it.salon.hora_apertura)}–{hhmm(it.salon.hora_cierre)}</span>
               </span>
@@ -863,7 +876,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       <div className="chips-perfil">
         <button className="chip-claro" onClick={() => setPestana('resenas')}>{prom ? `${prom.toFixed(1)} ★ · ${resenas.length} ${t('resenas')}` : t('nuevo')}</button>
         <span className="chip-claro">{distancia.toFixed(1)} {t('km')}</span>
-        {salon.verificado && <span className="chip-claro">✓ {t('verificado')}</span>}
+        {salon.es_demo ? <span className="chip-claro ejemplo">{t('ejemplo_perfil')}</span> : salon.verificado && <span className="chip-claro">✓ {t('verificado')}</span>}
         <span className="chip-claro">{t('habla')} {listaIdiomas(salon.idiomas)}</span>
       </div>
       <Deslizante className="pestanas" role="tablist">

@@ -8,7 +8,9 @@ CUENTA=$(aws sts get-caller-identity --query Account --output text)
 aws iam get-user --user-name $USUARIO >/dev/null 2>&1 || aws iam create-user --user-name $USUARIO --tags Key=proyecto,Value=forherpanama >/dev/null
 aws iam put-user-policy --user-name $USUARIO --policy-name solo-enviar-citas --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":\"ses:SendRawEmail\",\"Resource\":\"arn:aws:ses:$REGION:$CUENTA:identity/*\",\"Condition\":{\"StringEquals\":{\"ses:FromAddress\":\"citas@$DOMINIO\"}}}]}"
 N=$(aws iam list-access-keys --user-name $USUARIO --query 'length(AccessKeyMetadata)' --output text)
-if [ "$N" != 0 ]; then echo "Ya existe una clave de $USUARIO: no se crea otra."; exit 1; fi
+# Una clave por entorno (IAM permite dos): así se puede retirar la de uno sin afectar al otro
+if aws amplifygen3 var list --env "$ENTORNO" 2>/dev/null | grep -q CORREO_SMTP_CLAVE; then echo "$ENTORNO ya tiene su clave: no se crea otra."; exit 1; fi
+if [ "$N" -ge 2 ]; then echo "$USUARIO ya tiene dos claves: no se crea otra."; exit 1; fi
 read -r LLAVE SECRETO < <(aws iam create-access-key --user-name $USUARIO --query 'AccessKey.[AccessKeyId,SecretAccessKey]' --output text)
 CLAVE=$(SECRETO="$SECRETO" REGION=$REGION python3 -c '
 import os,hmac,hashlib,base64
