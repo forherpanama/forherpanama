@@ -1,4 +1,5 @@
 // Promociones de la app de la clienta: lista (P1), detalle (P2), canje de código y billetera (U2)
+import { Mariposa } from './Marca.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { servicioNombre } from './i18n.js'
 import { dinero, distanciaKm } from './util.js'
@@ -95,7 +96,7 @@ export default function Promociones({ t, lang, api, datos, sesion, ubic, onReser
 
   return (
     <section className="promos">
-      <header className="cabecera"><h1>{t('promociones')}</h1></header>
+      <header className="cabecera"><h1>{t('promociones')}</h1><Mariposa size={40} /></header>
       <CanjearCodigo t={t} api={api} sesion={sesion} pedirLogin={pedirLogin} onGuardado={(r) => setAviso(`${r.titulo} · ${t('guardado_billetera')}`)} />
       <div className="chips-fila desplazable">
         {[['todas', t('todas')], ['cabello', t('cabello')], ['rostro', t('rostro')], ['manos_pies', t('manos_pies')], ['cuerpo', t('cuerpo')], ['cerca', t('cerca_de_mi')], ['hoy', t('hoy')], ['domicilio', t('a_domicilio_corto2')]].map(([k, txt]) => (

@@ -926,7 +926,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], onAgendar, onRe
   useEffect(() => { cargar(); const id = setInterval(cargar, 25000); return () => clearInterval(id) }, [cargar])
 
   if (!sesion) return (
-    <section><Cabecera titulo={t('mis_citas')} sinLogo /><p className="nota">{t('inicia_para_reservar')}</p>
+    <section><Cabecera titulo={t('mis_citas')} sinLogo derecha={<Mariposa size={40} />} /><p className="nota">{t('inicia_para_reservar')}</p>
       <button className="btn primario" onClick={pedirLogin}>{t('inicia_sesion')}</button></section>
   )
 
@@ -946,7 +946,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], onAgendar, onRe
 
   return (
     <section className="c1">
-      <Cabecera titulo={t('mis_citas')} sinLogo />
+      <Cabecera titulo={t('mis_citas')} sinLogo derecha={<Mariposa size={40} />} />
       <button className="agendar-oscuro" onClick={onAgendar}>
         <Icono n="citas" size={26} />
         <span><b>{t('agendar_nueva')}</b><small>{t('agendar_sub')}</small></span>
@@ -1066,7 +1066,7 @@ function Perfil({ t, lang, sesion, nombre, setLang, onPanel, onSalir, onEntrar, 
   ]
   return (
     <section className="u1">
-      <Cabecera titulo={t('perfil')} sinLogo />
+      <Cabecera titulo={t('perfil')} sinLogo derecha={<Mariposa size={40} />} />
       <div className="u1-quien">
         <span className="avatar grande">{(nombre || sesion?.user?.email || '?')[0].toUpperCase()}</span>
         <div>{sesion ? <><b>{nombre}</b><small>{sesion.user.email}</small></> : <small>{t('invitada')}</small>}</div>
