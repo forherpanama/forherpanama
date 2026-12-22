@@ -964,6 +964,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], onAgendar, onRe
         {lista.map((c, i) => {
           const s = datos.salones.find((x) => x.id === c.salon_id)
           const pro = datos.equipo.find((e) => e.id === c.profesional_id)
+          const notas = datos.resenas.filter((r) => r.salon_id === c.salon_id), prom = promedio(notas)
           const proxima = pestana === 'proximas'
           const abiertaEsta = abierta === c.id
           return (
@@ -973,6 +974,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], onAgendar, onRe
                 <span className={`chip-estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span>
               </div>
               <p className="c1-lugar">{s?.nombre}{c.modalidad === 'domicilio' ? ` · ${t('a_domicilio')}${c.direccion_servicio ? `: ${c.direccion_servicio}` : ''}` : ` · ${t('en_salon')}`}{pro ? ` · ${pro.nombre}` : ''}</p>
+              {s && <div className="c1-estrellas">{prom ? <><Estrellas valor={prom} size={15} /><span>{prom.toFixed(1)} · {notas.length} {t('resenas')}</span></> : <span>{t('nuevo')}</span>}</div>}
               {c.estado === 'cancelada' && c.cancelada_por === 'negocio' && <p className="i4-aviso" role="status">{t(`cancelo_${c.motivo_cancelacion ?? 'negocio'}`).replace('{n}', s?.nombre ?? '')}</p>}
               {proxima && s && c.estado !== 'cancelada' && (
                 <div className="c1-mapa"><Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo /></div>

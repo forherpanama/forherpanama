@@ -52,7 +52,7 @@ body { font-size: 15px; background: var(--fondo); }
 
 /* Mando de Hoy: encendido (30 %) y próxima cita (70 %); sin cita, el botón queda solo y centrado */
 .pro-mando { display: grid; gap: 10px; margin-bottom: 16px; }
-.pro-mando.par { grid-template-columns: minmax(0, 3fr) minmax(0, 7fr); align-items: stretch; }
+.pro-mando.par { grid-template-columns: minmax(0, 1fr) minmax(0, 1.95fr); align-items: stretch; }
 .pro-encendido { width: 100%; min-height: 150px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; display: grid; grid-template-rows: minmax(0, 7fr) minmax(0, 3fr); gap: 6px; transition: transform .12s; }
 .pro-tecla { border-radius: 18px 18px 8px 8px; display: grid; place-items: center; background: linear-gradient(160deg, #35303b, #131017); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), 0 3px 10px rgb(20 16 23 / .25); }
 .pro-placa { border-radius: 8px 8px 18px 18px; display: grid; place-items: center; font-size: 13px; font-weight: 700; letter-spacing: -.1px; white-space: nowrap; transition: background-color .25s, color .25s; }
@@ -77,15 +77,15 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-kpis b { font-size: 22px; }
 .pro-kpis span { font-size: 12px; color: var(--gris); }
 
-.pro-proxima { min-width: 0; background: linear-gradient(150deg, var(--fucsia) 0%, #8a0350 100%); color: #fff; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.pro-proxima { min-width: 0; background: linear-gradient(150deg, var(--fucsia) 0%, #8a0350 100%); color: #fff; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
 .pro-proxima-datos { min-width: 0; border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
 .pro-proxima-datos span { font-size: 14px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .pro-proxima-datos:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 6px; }
 .pro-proxima small { color: #ffd6ea; text-transform: uppercase; letter-spacing: 1px; font-size: 11px; font-weight: 700; }
 .pro-proxima b { font-size: 18px; }
-.pro-principal { display: flex; justify-content: center; margin: 4px 0 6px; }
+.pro-principal { display: flex; justify-content: center; margin: 2px 0; }
 .pro-secundarias { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.pro-principal .boton { width: 100%; max-width: 300px; min-height: 58px; justify-content: center; font-size: 19px; font-weight: 700; }
+.pro-principal .boton { width: 100%; max-width: 300px; min-height: 54px; justify-content: center; font-size: 19px; font-weight: 700; }
 .pro-secundarias .boton { position: relative; font-size: 13px; line-height: 1; padding: 0 9px; min-height: 28px; height: 28px; }
 /* El botón se ve plano, pero el área que se toca mide 44 px */
 .pro-secundarias .boton::after { content: ''; position: absolute; inset: -8px 0; }
@@ -195,7 +195,7 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-promo footer code { white-space: normal; min-width: 0; } .pro-promo footer > :not(code) { flex: none; }
 
 /* No puedo atender */
-.pro-proxima .pro-no-puedo { border: 0; background: none; color: #fff; font: inherit; font-size: 13px; line-height: 1; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0; text-align: right; cursor: pointer; }
+.pro-proxima .pro-no-puedo { border: 0; background: none; color: #fff; font: inherit; font-size: 13px; line-height: 1; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; margin: -6px 0 -8px; padding: 0; text-align: right; cursor: pointer; }
 @media (max-width: 379px) { .pro-secundarias .boton, .pro-proxima .pro-no-puedo { font-size: 12px; } .pro-secundarias .boton { padding: 0 7px; } }
 .pro-proxima .pro-no-puedo:focus-visible { outline: 2px solid #fff; border-radius: 8px; }
 .pro-motivos { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; } .pro-motivos legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
