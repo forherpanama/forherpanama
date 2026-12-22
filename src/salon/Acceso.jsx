@@ -77,9 +77,9 @@ export function Entrar({ api, onListo, onDosPasos }) {
     try {
       const correo = f.correo.trim()
       if (modo === 'registro') {
-        const r = await api.auth.signUp.email({ email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0] })
+        const r = await api.auth.signUp.email({ email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0], callbackURL: `${window.location.origin}/salon/` })
         if (r.error) { setError(errorSesion(r.error, t)); return }
-        if (!r.data?.session) await api.auth.signIn.email({ email: correo, password: f.pass })
+        if (!r.data?.session) { setModo('login'); setInfo(t('revisa_correo')); return }
         await onListo({ nueva: true, pass: f.pass })
         return
       }
@@ -107,6 +107,7 @@ export function Entrar({ api, onListo, onDosPasos }) {
           {error && <p className="error" role="alert">{error}</p>}
           {info && <p className="info" role="status">{info}</p>}
           <button className="boton primario grande" disabled={enviando}>{enviando ? 'Un momento…' : modo === 'registro' ? 'Crear cuenta' : 'Continuar'}</button>
+          {modo === 'login' && <a className="boton texto" href="/clave/?salon">¿Olvidaste tu contraseña?</a>}
           <button type="button" className="boton texto" onClick={() => { setModo(modo === 'login' ? 'registro' : 'login'); setError(''); setInfo('') }}>
             {modo === 'login' ? '¿Tu salón aún no tiene cuenta? Créala aquí' : 'Ya tengo cuenta'}
           </button>

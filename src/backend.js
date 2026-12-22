@@ -30,7 +30,19 @@ export function errorSesion(error, t) {
     case 'INVALID_EMAIL_OR_PASSWORD': return t('err_credenciales')
     case 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL':
     case 'USER_ALREADY_EXISTS': return t('err_existe')
+    case 'EMAIL_NOT_VERIFIED': return t('err_verifica')
     case 'PASSWORD_TOO_SHORT': return t('err_corta')
     default: return t('err_general')
   }
+}
+
+// Al aceptar una cita, el servidor le envía a la clienta el correo de confirmación.
+// Si el correo falla, la cita queda aceptada igual: la clienta la ve en la app.
+export async function avisarConfirmacion(api, citaId) {
+  if (DEMO) return
+  try {
+    const { data } = await api.auth.getSession()
+    const token = data?.session?.access_token
+    if (token) await fetch('/api/cita-confirmada', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ cita_id: citaId }) })
+  } catch { /* sin conexión: no bloquea a la profesional */ }
 }

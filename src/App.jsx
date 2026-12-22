@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Mariposa } from './Marca.jsx'
 import { IconoSalon, IconoDomicilio, IconoOcasiones, IconoZona } from './IconosInicio.jsx'
 import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
-import { backend, backendDisponible, errorSesion } from './backend.js'
+import { backend, backendDisponible, errorSesion, avisarConfirmacion } from './backend.js'
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio } from './util.js'
 import Mapa from './Mapa.jsx'
 import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
@@ -67,13 +67,16 @@ function Cabecera({ titulo, onVolver, derecha, sinLogo }) {
 }
 
 /* ---------------------------------------------------------------- app */
+// El correo de cita confirmada abre la app en Mis citas (/?citas)
+const DESDE_CORREO = new URLSearchParams(window.location.search).has('citas')
+
 export default function App() {
   const [lang, setLang] = useState(() => localStorage.getItem('fh_lang') || '')
   const t = useMemo(() => makeT(lang || 'es'), [lang])
   const [splash, setSplash] = useState(true)
   const [sesion, setSesion] = useState(undefined) // undefined: comprobando
-  const [pantalla, setPantalla] = useState('bienvenida')
-  const [tab, setTab] = useState('inicio')
+  const [pantalla, setPantalla] = useState(DESDE_CORREO ? 'app' : 'bienvenida')
+  const [tab, setTab] = useState(DESDE_CORREO ? 'citas' : 'inicio')
   const [modalidad, setModalidad] = useState(() => localStorage.getItem('fh_modalidad') || '')
   const [elegidos, setElegidos] = useState([]) // servicios elegidos en las hojas de zona
   const [verRes, setVerRes] = useState(false)
@@ -115,7 +118,7 @@ export default function App() {
     const [s, sv, p, e, r] = await Promise.all([
       api.from('salones').select('*'),
       api.from('servicios').select('*').order('orden'),
-      api.from('servicios_salon').select('*').eq('activo', true),
+      api.from('servicios_salon').select('*').eq('activo', true).eq('revision', 'aprobado'),
       api.from('equipo').select('*').eq('activo', true),
       api.from('resenas').select('id, salon_id, estrellas, etiquetas, comentario, autora_nombre, respuesta_salon, created_at, cita_id'),
     ])
@@ -290,12 +293,9 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
     setEnviando(true)
     try {
       if (registro) {
-        const r = await api.auth.signUp.email({ email: f.correo.trim(), password: f.pass, name: f.nombre.trim() || f.correo.split('@')[0] })
+        const r = await api.auth.signUp.email({ email: f.correo.trim(), password: f.pass, name: f.nombre.trim() || f.correo.split('@')[0], callbackURL: `${window.location.origin}/` })
         if (r.error) { setError(errorSesion(r.error, t)); return }
-        if (!r.data?.session) {
-          const s = await api.auth.signIn.email({ email: f.correo.trim(), password: f.pass })
-          if (s.error) { setInfo(t('revisa_correo')); setModo('login'); return }
-        }
+        if (!r.data?.session) { setInfo(t('revisa_correo')); setModo('login'); return }
       } else {
         const r = await api.auth.signIn.email({ email: f.correo.trim(), password: f.pass })
         if (r.error) { setError(errorSesion(r.error, t)); return }
@@ -316,6 +316,7 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
         <label>{t('contrasena')}<input type="password" autoComplete={registro ? 'new-password' : 'current-password'} required minLength={8}
           value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} /><small>{t('contrasena_ayuda')}</small></label>
         {registro && <label className="check"><input type="checkbox" checked={f.acepto} onChange={(e) => setF({ ...f, acepto: e.target.checked })} />{t('acepto')}</label>}
+        {!registro && <a className="btn link olvide" href="/clave/">{t('olvide_clave')}</a>}
         {error && <p className="error" role="alert">{error}</p>}
         {info && <p className="info" role="status">{info}</p>}
         <button className="btn primario" disabled={enviando}>{enviando ? t('cargando') : registro ? t('registrarme') : t('entrar')}</button>
@@ -684,7 +685,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       salon_id: salon.id, servicio_clave: elegidos[0], servicios: elegidos, inicio: instantePanama(fecha, hora).toISOString(),
       profesional_id: pro ? Number(pro) : null, modalidad: modo,
       direccion_servicio: modo === 'domicilio' ? direccion.trim() : null,
-      clienta_nombre: sesion.user?.name || '',
+      clienta_nombre: sesion.user?.name || '', idioma: lang || 'es',
       codigo_promocion: promo?.valido ? promo.codigo : null,
     })
     if (e) { setEnviando(false); const ocupado = e.code === 'WRITE_CONFLICT' || /ocupado/i.test(e.message ?? ''); setError(ocupado ? t('horario_ocupado') : /código/i.test(e.message ?? '') ? e.message.replace(/^.*Código no válido: /, '') : t('err_general')); if (ocupado) { setHora(''); cargarOcupados() } return }
@@ -1111,6 +1112,7 @@ function Panel({ t, lang, api, datos, sesion, onVolver, setAviso, cargarDatos })
   async function cambiar(c, cambios) {
     const { error } = await api.from('citas').update(cambios).eq('id', c.id)
     if (error) setAviso(t('err_general'))
+    else if (cambios.estado === 'aceptada') avisarConfirmacion(api, c.id)
     cargar()
   }
   async function responder(r) {

@@ -1,0 +1,8 @@
+.pag-clave { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 24px 16px; background: var(--fondo); }
+.pag-marca { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--fucsia); font-size: 28px; font-weight: 500; }
+.pag-clave .caja-acceso { width: min(420px, 100%); box-sizing: border-box; }
+.pag-clave form, .pag-clave .caja-acceso > div { display: grid; gap: 14px; }
+.pag-clave h1 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 500; }
+.pag-clave .nota { margin: 0; font-size: 15px; line-height: 1.5; }
+.pag-clave input { font-size: 16px; min-height: 48px; }
+.pag-clave .boton { justify-content: center; text-align: center; }

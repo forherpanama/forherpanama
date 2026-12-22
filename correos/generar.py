@@ -4,7 +4,7 @@ Cambia textos o diseño aquí y corre:  python3 correos/generar.py
  - email-templates/   cuenta nueva y contraseña (los envía el sistema de sesión de AWS Amplify)
  - correos/           cita confirmada (la envía el servidor de la app)
 """
-import os, sys
+import json, os, sys
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITIO = 'https://preview-he5c--forherpanama.amplify.app'   # cambiar por el dominio final al publicar
 F = "'Ubuntu', 'Trebuchet MS', Helvetica, Arial, sans-serif"
@@ -85,8 +85,11 @@ def cita(lang, c):
         + f'<div style="border-top:1px solid {LINEA};margin-top:28px;padding-top:20px">{NOTA(c["nota"])}</div>')
 
 def escribir(ruta, t): open(os.path.join(RAIZ, ruta), 'w').write(t); print(ruta)
+CITAS = {}
 for lang in ('es', 'en', 'pt'):
     v, r = simple(lang, VERIFICACION[lang], '{{confirmationUrl}}'), simple(lang, CLAVE[lang], '{{resetUrl}}')
     escribir(f'email-templates/verification.{lang}.html', v); escribir(f'email-templates/resetPassword.{lang}.html', r)
     if lang == 'es': escribir('email-templates/verification.html', v); escribir('email-templates/resetPassword.html', r)   # idioma por defecto
-    escribir(f'correos/cita-confirmada.{lang}.html', cita(lang, CITA[lang]))
+    CITAS[lang] = cita(lang, CITA[lang]); escribir(f'correos/cita-confirmada.{lang}.html', CITAS[lang])
+# El servidor lee la cita confirmada desde aquí
+escribir('server/plantillas.mjs', '// Creado por correos/generar.py. No editar a mano.\nexport const CITA_CONFIRMADA = ' + json.dumps(CITAS, ensure_ascii=False, indent=1) + '\n')

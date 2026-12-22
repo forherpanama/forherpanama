@@ -1,6 +1,7 @@
 // Detalle de una cita y acciones del salón (usado en Agenda, Solicitudes y Clientas)
 import { useState } from 'react'
 import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, NIVELES, ACTIVAS } from './comun.jsx'
+import { avisarConfirmacion } from '../backend.js'
 import { Calificar } from './Resenas.jsx'
 
 // ¿Puede esta colaboradora hacer todos los servicios de la cita y está libre a esa hora?
@@ -49,6 +50,7 @@ export default function CitaDetalle({ api, d, cita, onCerrar, recargar, setAviso
     const { error } = await api.from('citas').update(cambios).eq('id', cita.id)
     setOcupado(false)
     if (error) { setAviso('No se pudo guardar: ' + (error.message || 'error')); return }
+    if (cambios.estado === 'aceptada') avisarConfirmacion(api, cita.id)
     setAviso(ok); await recargar(); if (!inline) onCerrar()
   }
 

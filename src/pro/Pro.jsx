@@ -3,7 +3,7 @@
 //  - Independiente: es dueña de su "salón" tipo independiente (reglas de dueña).
 //  - Estilista: vinculada a una ficha del equipo con el código del salón (vinculos_pro).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { backend, backendDisponible, errorSesion } from '../backend.js'
+import { backend, backendDisponible, errorSesion, avisarConfirmacion } from '../backend.js'
 import { makeT } from '../i18n.js'
 import { Mariposa } from '../Marca.jsx'
 import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto } from '../movimiento.jsx'
@@ -77,15 +77,16 @@ function Entrar({ api, onListo, onDosPasos }) {
   const [registro, setRegistro] = useState(() => new URLSearchParams(window.location.search).has('unirme'))
   const [f, setF] = useState({ correo: '', pass: '', nombre: '' })
   const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
   const [enviando, setEnviando] = useState(false)
   async function enviar(e) {
-    e.preventDefault(); setError(''); setEnviando(true)
+    e.preventDefault(); setError(''); setInfo(''); setEnviando(true)
     try {
       const correo = f.correo.trim()
       if (registro) {
-        const r = await api.auth.signUp.email({ email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0] })
+        const r = await api.auth.signUp.email({ email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0], callbackURL: `${window.location.origin}/pro/` })
         if (r.error) { setError(errorSesion(r.error, t)); return }
-        if (!r.data?.session) await api.auth.signIn.email({ email: correo, password: f.pass })
+        if (!r.data?.session) { setRegistro(false); setInfo(t('revisa_correo')); return }
         await onListo(); return
       }
       const r = await api.auth.signIn.email({ email: correo, password: f.pass })
@@ -104,7 +105,9 @@ function Entrar({ api, onListo, onDosPasos }) {
         <label>Correo<input type="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} autoComplete="email" /></label>
         <label>Contraseña<input type="password" required minLength={8} value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} autoComplete={registro ? 'new-password' : 'current-password'} /></label>
         {error && <p className="error" role="alert">{error}</p>}
+        {info && <p className="info" role="status">{info}</p>}
         <button className="boton primario grande" disabled={enviando}>{enviando ? 'Un momento…' : registro ? 'Crear cuenta' : 'Entrar'}</button>
+        {!registro && <a className="boton texto" href="/clave/?pro">¿Olvidaste tu contraseña?</a>}
         <button type="button" className="boton texto" onClick={() => mover('fundido', () => { setRegistro(!registro); setError('') })}>{registro ? 'Ya tengo cuenta' : '¿Primera vez? Crea tu cuenta'}</button>
         <p className="seguro"><Ico n="candado" size={14} />Conexión cifrada · verificación en 2 pasos</p>
       </form>
@@ -214,7 +217,8 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     vibrar(); setTocada(c.id)
     const { error } = await api.from('citas').update(cambios).eq('id', c.id)
     if (error) { setTocada(null); setAviso(error.message || 'No se pudo actualizar'); return false }
-    vibrar([10, 40, 16]); setAviso(ok); await cargar(true); return true
+    vibrar([10, 40, 16]); if (cambios.estado === 'aceptada') avisarConfirmacion(api, c.id)
+    setAviso(ok); await cargar(true); return true
   }
 
   const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, abrir: setAbierta, modos, elegir, onSalir, onCambio, irA: setTab }

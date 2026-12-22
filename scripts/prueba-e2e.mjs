@@ -287,5 +287,50 @@ await duena.from('vinculos_pro').delete().eq('equipo_id', ficha.id)
 const { data: trasQuitar } = await esti.from('citas').select('id')
 check('Al desvincularla deja de ver las citas del salón', (trasQuitar ?? []).length === 0)
 
+console.log('\n12 · Certificados: un servicio nuevo de una independiente queda en revisión')
+const vc = u['duena-domicilio'].c
+const { data: catal } = await anon.from('servicios').select('clave')
+const { data: deVal } = await vc.from('servicios_salon').select('servicio_clave').eq('salon_id', valeria.id)
+const libre = catal.find((x) => !deVal.some((y) => y.servicio_clave === x.clave))?.clave
+const nv = await vc.from('servicios_salon').insert({ salon_id: valeria.id, servicio_clave: libre, precio_centavos: 2000, duracion_min: 45, a_domicilio: true, en_salon: false, revision: 'aprobado' }).select().single()
+check('Nace "en revisión" aunque la app mande otra cosa', nv.data?.revision === 'en_revision', nv.error?.message)
+const auto = await vc.from('servicios_salon').update({ revision: 'aprobado' }).eq('salon_id', valeria.id).eq('servicio_clave', libre).select()
+check('La profesional NO puede aprobarse sola', auto.data?.[0]?.revision !== 'aprobado')
+const { data: publico } = await anon.from('servicios_salon').select('servicio_clave').eq('salon_id', valeria.id).eq('servicio_clave', libre)
+check('Las clientas no lo ven', publico?.length === 0)
+const noRes = await u.laura.c.from('citas').insert({ salon_id: valeria.id, servicio_clave: libre, inicio: new Date(Date.now() + 9 * 86400000).toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba' })
+check('Las clientas no lo pueden reservar', !!noRes.error)
+const cert = await vc.from('certificados').insert({ salon_id: valeria.id, servicio_clave: libre, nombre: 'prueba.jpg', archivo: 'data:image/jpeg;base64,AAAA' })
+check('La profesional sube su certificado', !cert.error, cert.error?.message)
+const { data: certAjeno } = await u.laura.c.from('certificados').select('nombre')
+check('Otra usuaria NO ve el certificado', (certAjeno ?? []).length === 0)
+const revAjena = await vc.rpc('revisar_servicio', { p_salon: valeria.id, p_servicio: libre, p_aprobar: true, p_nota: '' })
+check('Solo For Her puede aprobar', !!revAjena.error)
+await vc.from('servicios_salon').delete().eq('salon_id', valeria.id).eq('servicio_clave', libre)
+
+const SITIO = process.env.SITIO_URL
+if (SITIO) {
+  console.log('\n13 · Correo de cita confirmada')
+  // Buzón simulador de Amazon SES: acepta el envío sin que llegue a nadie
+  const buzon = nuevo()
+  const eb = await buzon.auth.signIn.email({ email: 'success@simulator.amazonses.com', password: PASS })
+  check('Cuenta del buzón simulador lista', !eb.error, eb.error?.message)
+  const cb = await buzon.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: new Date(Date.now() + (20 + Math.random() * 300) * 86400000).toISOString(), clienta_nombre: 'Buzón (prueba)', idioma: 'pt' }).select().single()
+  check('Reserva del buzón', !!cb.data, cb.error?.message)
+  const avisar = async (c, id) => {
+    const { data } = await c.auth.getSession()
+    const r = await fetch(`${SITIO}/api/cita-confirmada`, { method: 'POST', headers: { authorization: `Bearer ${data?.session?.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify({ cita_id: id }) })
+    return `${r.status} ${(await r.json().catch(() => ({}))).resultado}`
+  }
+  const x = async (n, esperado, valor) => check(n, valor === esperado, valor)
+  await x('Sin aceptar todavía no se envía', '200 no_aplica', await avisar(duena, cb.data.id))
+  await duena.from('citas').update({ estado: 'aceptada' }).eq('id', cb.data.id)
+  await x('La clienta NO puede disparar el correo', '403 no_es_tuya', await avisar(buzon, cb.data.id))
+  await x('Otra profesional NO puede disparar el correo', '404 cita', await avisar(vc, cb.data.id))
+  await x('Al aceptar, el correo se envía', '200 enviado', await avisar(duena, cb.data.id))
+  await x('No se envía dos veces', '200 ya_enviado', await avisar(duena, cb.data.id))
+  await buzon.from('citas').update({ estado: 'cancelada' }).eq('id', cb.data.id)
+}
+
 console.log(`\nResultado: ${ok} correctas, ${fallas} fallidas`)
 process.exitCode = fallas ? 1 : 0

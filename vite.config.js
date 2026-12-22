@@ -13,10 +13,10 @@ export default defineConfig({
     // API key de Amazon Location Service (solo mosaicos de mapa, restringida a los dominios de la app)
     'import.meta.env.AMAZON_LOCATION_API_KEY': JSON.stringify(process.env.AMAZON_LOCATION_API_KEY ?? ''),
   },
-  // Tres frontends, un backend: For Her (/), panel del salón (/salon/) y For Her Pro (/pro/)
+  // Un backend: For Her (/), panel del salón (/salon/), For Her Pro (/pro/), contraseña (/clave/) y revisión interna (/admin/)
   build: {
     target: 'es2022',
-    rollupOptions: { input: { app: resolve(import.meta.dirname, 'index.html'), salon: resolve(import.meta.dirname, 'salon/index.html'), pro: resolve(import.meta.dirname, 'pro/index.html') } },
+    rollupOptions: { input: { app: resolve(import.meta.dirname, 'index.html'), salon: resolve(import.meta.dirname, 'salon/index.html'), pro: resolve(import.meta.dirname, 'pro/index.html'), clave: resolve(import.meta.dirname, 'clave/index.html'), admin: resolve(import.meta.dirname, 'admin/index.html') } },
   },
   worker: { format: 'es' },
 })

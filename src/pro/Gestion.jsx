@@ -1,6 +1,6 @@
 // For Her Pro · lo que la profesional independiente maneja sola: servicios, promociones y su perfil.
 // Usa las mismas tablas y reglas que el panel web del salón.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { mover, vibrar } from '../movimiento.jsx'
 import { Ico, ZONAS, DIAS, ACTIVAS, dinero, nombreServ, serviciosDe, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
 import { Hoja } from './Hoja.jsx'
@@ -11,6 +11,19 @@ const usarHoja = () => {
 }
 const DURACIONES = [15, 20, 30, 40, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240]
 const duracion = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`)
+
+// La foto se reduce en el celular antes de subirla; un PDF va tal cual si es pequeño.
+async function leerCertificado(archivo) {
+  if (archivo.type === 'application/pdf') {
+    if (archivo.size > 1500000) throw new Error('El PDF pesa más de 1.5 MB. Sube una foto del certificado.')
+    return new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => mal(new Error('No se pudo leer el archivo.')); r.readAsDataURL(archivo) })
+  }
+  const img = await createImageBitmap(archivo).catch(() => { throw new Error('No se pudo abrir esa foto. Usa una imagen JPG o PNG, o un PDF.') })
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height))
+  const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) })
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height)
+  return c.toDataURL('image/jpeg', 0.8)
+}
 
 function Interruptor({ on, onCambio, etiqueta }) {
   return <button type="button" role="switch" aria-checked={on} aria-label={etiqueta} className={`pro-sw ${on ? 'on' : ''}`} onClick={onCambio}><i /></button>
@@ -38,10 +51,10 @@ export function Servicios({ api, d, salon, cargar, setAviso }) {
         <div className="pro-inicio">
           <Ico n="servicios" size={34} />
           <b>Agrega tu primer servicio</b>
-          <p>Elige lo que haces, pon tu precio y cuánto te toma. Apenas lo guardes, las clientas cerca de ti lo podrán reservar.</p>
+          <p>Elige lo que haces, pon tu precio y cuánto te toma. Sube tu certificado y, cuando For Her lo apruebe, las clientas cerca de ti lo podrán reservar.</p>
           <button className="boton primario grande" onClick={() => setHoja({ nuevo: true })}>Agregar servicio</button>
         </div>
-      ) : <p className="nota">Así te ven las clientas. Apaga un servicio cuando no quieras recibir citas de ese tipo.</p>}
+      ) : <p className="nota">Apaga un servicio cuando no quieras recibir citas de ese tipo. Los nuevos se publican cuando For Her revisa tu certificado.</p>}
       {Object.entries(ZONAS).map(([z, nombre]) => {
         const lista = d.servicios.filter((s) => zonaDe(s.servicio_clave) === z)
         if (!lista.length) return null
@@ -49,12 +62,12 @@ export function Servicios({ api, d, salon, cargar, setAviso }) {
           <div key={z}>
             <h2 className="pro-sub">{nombre}</h2>
             <ul className="pro-filas">{lista.map((s) => (
-              <li key={s.servicio_clave} className={s.activo ? '' : 'apagado'}>
+              <li key={s.servicio_clave} className={s.activo || s.revision === 'rechazado' ? '' : 'apagado'}>
                 <button className="pro-fila-cuerpo" onClick={() => setHoja(s)}>
-                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)} · {[s.a_domicilio && 'A domicilio', s.en_salon && 'En mi espacio'].filter(Boolean).join(' y ') || 'Sin lugar'}{veces[s.servicio_clave] ? ` · ${veces[s.servicio_clave]} ${veces[s.servicio_clave] === 1 ? 'cita' : 'citas'}` : ''}</small></span>
+                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)} · {[s.a_domicilio && 'A domicilio', s.en_salon && 'En mi espacio'].filter(Boolean).join(' y ') || 'Sin lugar'}{veces[s.servicio_clave] ? ` · ${veces[s.servicio_clave]} ${veces[s.servicio_clave] === 1 ? 'cita' : 'citas'}` : ''}</small>{s.revision === 'en_revision' && <em className="pro-revision">En revisión</em>}{s.revision === 'rechazado' && <em className="pro-revision mal">Falta corregir: {s.revision_nota}</em>}</span>
                   <b className="pro-precio">{dinero(s.precio_centavos)}</b>
                 </button>
-                <Interruptor on={s.activo} onCambio={() => alternar(s)} etiqueta={`${nombreServ(s.servicio_clave)} visible en la app`} />
+                {(s.revision ?? 'aprobado') === 'aprobado' && <Interruptor on={s.activo} onCambio={() => alternar(s)} etiqueta={`${nombreServ(s.servicio_clave)} visible en la app`} />}
               </li>))}</ul>
           </div>
         )
@@ -68,6 +81,11 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
   const [clave, setClave] = useState(s.nuevo ? '' : s.servicio_clave)
   const [f, setF] = useState(s.nuevo ? null : { precio: String(s.precio_centavos / 100), duracion_min: s.duracion_min, descripcion: s.descripcion ?? '', a_domicilio: !!s.a_domicilio, en_salon: !!s.en_salon, pide_anticipo: !!s.pide_anticipo })
   const [error, setError] = useState('')
+  const pendiente = s.nuevo || (s.revision ?? 'aprobado') !== 'aprobado'
+  const [subido, setSubido] = useState(null) // certificado que For Her ya tiene
+  const [archivo, setArchivo] = useState(null)
+  const [enviando, setEnviando] = useState(false)
+  useEffect(() => { if (pendiente && !s.nuevo) api.from('certificados').select('nombre, created_at').eq('salon_id', salon.id).eq('servicio_clave', s.servicio_clave).maybeSingle().then(({ data }) => setSubido(data)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const elegir = (c) => { vibrar(5); setClave(c.clave); setF({ precio: String((c.precio_base_centavos ?? 0) / 100), duracion_min: c.duracion_min ?? 45, descripcion: '', a_domicilio: !!salon.ofrece_domicilio, en_salon: !!salon.ofrece_salon, pide_anticipo: false }) }
 
   async function guardar(e) {
@@ -75,11 +93,22 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
     const fila = { precio_centavos: Math.round(Number(String(f.precio).replace(',', '.')) * 100), duracion_min: Number(f.duracion_min), descripcion: f.descripcion.trim(), a_domicilio: f.a_domicilio, en_salon: f.en_salon, pide_anticipo: f.pide_anticipo }
     if (!(fila.precio_centavos > 0)) { setError('Escribe un precio mayor que cero.'); return }
     if (!fila.a_domicilio && !fila.en_salon) { setError('Marca al menos un lugar donde lo ofreces.'); return }
+    let datos = null
+    if (archivo) { try { datos = await leerCertificado(archivo) } catch (er) { setError(er.message); return } }
+    setEnviando(true)
     const { error: er } = s.nuevo
       ? await api.from('servicios_salon').insert({ salon_id: salon.id, servicio_clave: clave, activo: true, ...fila })
       : await api.from('servicios_salon').update(fila).eq('salon_id', salon.id).eq('servicio_clave', clave)
-    if (er) { setError('No se pudo guardar. Intenta de nuevo.'); return }
-    vibrar([10, 40, 16]); setAviso(s.nuevo ? `${nombreServ(clave)} agregado: ya se puede reservar` : 'Servicio guardado'); await cargar(); onCerrar()
+    if (er) { setEnviando(false); setError('No se pudo guardar. Intenta de nuevo.'); return }
+    let sinCert = false
+    if (datos) {
+      if (subido) await api.from('certificados').delete().eq('salon_id', salon.id).eq('servicio_clave', clave)
+      const r = await api.from('certificados').insert({ salon_id: salon.id, servicio_clave: clave, nombre: archivo.name.slice(0, 120), archivo: datos })
+      sinCert = !!r.error
+    }
+    setEnviando(false); vibrar([10, 40, 16])
+    setAviso(sinCert ? 'Servicio guardado, pero el certificado no subió. Ábrelo y súbelo de nuevo.' : datos ? `${nombreServ(clave)}: certificado enviado a For Her` : s.nuevo ? `${nombreServ(clave)} guardado: sube tu certificado para publicarlo` : 'Servicio guardado')
+    await cargar(); onCerrar()
   }
 
   return (
@@ -102,8 +131,13 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
           </fieldset>
           <label>Qué incluye (opcional)<input maxLength={140} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} placeholder="Limado, cutícula y esmalte" /></label>
           <label className="pro-check"><input type="checkbox" checked={f.pide_anticipo} onChange={(e) => setF({ ...f, pide_anticipo: e.target.checked })} />Pedir anticipo por Yappy para apartar</label>
+          {pendiente && <fieldset className="pro-cert"><legend>Tu certificado</legend>
+            {s.revision === 'rechazado' && <p className="error">{s.revision_nota}</p>}
+            <p className="nota">{subido ? (s.revision === 'rechazado' ? 'Sube uno corregido para que lo revisemos de nuevo.' : 'Ya lo recibimos y está en revisión. Puedes reemplazarlo.') : 'For Her lo revisa y publica el servicio. Solo lo ve el equipo de For Her.'}</p>
+            <label className="boton pro-subir">{archivo ? archivo.name : subido ? 'Reemplazar foto o PDF' : 'Subir foto o PDF'}<input type="file" accept="image/*,application/pdf" onChange={(e) => { setError(''); setArchivo(e.target.files[0] ?? null) }} /></label>
+          </fieldset>}
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="boton primario grande">{s.nuevo ? 'Agregar a mis servicios' : 'Guardar'}</button>
+          <button className="boton primario grande" disabled={enviando}>{enviando ? 'Guardando…' : s.nuevo ? (archivo ? 'Enviar a revisión' : 'Guardar servicio') : 'Guardar'}</button>
         </form>
       )}
     </Hoja>

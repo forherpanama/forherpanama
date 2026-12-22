@@ -318,3 +318,5 @@ code { background: var(--fondo); border: 1px solid var(--borde); border-radius: 
 /* Demostración sin cuenta */
 .barra-demo { display: flex; align-items: center; justify-content: center; gap: 6px 16px; flex-wrap: wrap; background: #FCE6F1; color: var(--ciruela); padding: 8px 16px; font-size: 14px; text-align: center; }
 .barra-demo a { color: #A8035F; font-weight: 700; padding: 6px 0; }
+a.boton { text-decoration: none; }
+.bloque-revision { display: block; margin-top: 4px; font-size: 12px; }

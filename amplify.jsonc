@@ -4,8 +4,9 @@
   "name": "forherpanama",
   "deploy": {
     "install": "npm ci",
-    "build": "npm run build",
-    "output_directory": "dist"
+    // El adaptador corre "npm run build" y agrega el servidor de /api (correo de cita confirmada)
+    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint server/index.mjs --route /api --static-dir dist",
+    "output_directory": ".amplify"
   },
   // La plataforma del salón vive en /salon (Vite la genera en dist/salon/index.html)
   "routes": {
@@ -14,6 +15,12 @@
     // For Her Pro (profesionales y estilistas) vive en /pro
     "/pro": { "to": "/pro/index.html" },
     "/pro/": { "to": "/pro/index.html" },
+    // Contraseña olvidada, para las tres apps
+    "/clave": { "to": "/clave/index.html" },
+    "/clave/": { "to": "/clave/index.html" },
+    // Revisión de certificados (uso interno de For Her)
+    "/admin": { "to": "/admin/index.html" },
+    "/admin/": { "to": "/admin/index.html" },
     // Sitio web de marca (página para descargar la app) en /web
     "/web": { "to": "/web/index.html" },
     "/web/": { "to": "/web/index.html" },
@@ -27,10 +34,25 @@
       "appName": "For Her Panama",
       "emailAndPassword": {
         "enabled": true,
+        "requireEmailVerification": true,
         "minPasswordLength": 8
       },
       "plugins": {
         "twoFactor": { "enabled": true }
+      },
+      // Correos de cuenta nueva y contraseña con el diseño de email-templates/ (Amazon SES).
+      // Usuario y clave: secretos del entorno, creados por scripts/credencial-correo.sh
+      "platform": {
+        "customEmail": {
+          "smtp": {
+            "host": "email-smtp.us-east-2.amazonaws.com",
+            "port": 465,
+            "username": "${env:CORREO_SMTP_USUARIO}",
+            "password": "${env:CORREO_SMTP_CLAVE}",
+            "from": "For Her Panama <citas@forherpanama.com>",
+            "replyTo": "info@forherpanama.com"
+          }
+        }
       }
     }
   }

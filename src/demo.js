@@ -18,7 +18,7 @@ function crearDatos() {
     : { id: 1, nombre: 'Casa Lirio', tipo: 'salon', ofrece_salon: true, ofrece_domicilio: false, zona_texto: 'Bella Vista', direccion: 'Calle 50', radio_km: 0, color: '#D9047F', descripcion: 'Cabello, uñas y maquillaje.' }
   Object.assign(salon, { owner_id: YO, activo: true, verificado: true, lat: 8.985, lng: -79.52, hora_apertura: '08:00:00', hora_cierre: '19:00:00', telefono: '6000-0000', yappy: '@ejemplo', created_at: a(-75, '09:00') })
   const mios = PRO ? ['manicura', 'pedicura', 'diseno_unas', 'cejas'] : Object.keys(SERV).filter((k) => k !== 'masaje' && k !== 'pestanas')
-  const servicios_salon = mios.map((k) => ({ salon_id: 1, servicio_clave: k, precio_centavos: SERV[k][1] * 100, duracion_min: SERV[k][2], preparacion_min: 0, activo: !(PRO && k === 'cejas'), descripcion: '', en_salon: !PRO, a_domicilio: PRO, pide_anticipo: false, profesionales: [] }))
+  const servicios_salon = mios.map((k) => ({ salon_id: 1, servicio_clave: k, precio_centavos: SERV[k][1] * 100, duracion_min: SERV[k][2], preparacion_min: 0, activo: true, revision: PRO && k === 'cejas' ? 'en_revision' : 'aprobado', revision_nota: '', descripcion: '', en_salon: !PRO, a_domicilio: PRO, pide_anticipo: false, profesionales: [] }))
   const equipo = PRO ? [] : [[9, 'Daniela', 'Cabello', ['corte', 'secado', 'tinte', 'peinado']], [10, 'Yuli', 'Uñas', ['manicura', 'pedicura', 'diseno_unas']], [11, 'Karen', 'Maquillaje', ['maquillaje', 'cejas']]]
     .map(([id, nombre, especialidad, especialidades]) => ({ id, salon_id: 1, nombre, especialidad, especialidades, activo: true, telefono: '', horario: {}, descanso: '', ausencias: '', rol: 'estilista', desde: dia(-200) }))
   const CLIENTAS = ['Mariela Soto', 'Andrea Ríos', 'Paola Vega', 'Kenia Batista', 'Laura Pérez', 'Ivette Chong', 'Dayana Ruiz', 'Marta Lam', 'Rosa Díaz', 'Yadira Gil']
@@ -50,7 +50,7 @@ function crearDatos() {
     calificaciones_clienta: PRO ? [] : hechas.slice(0, 6).map((c, i) => ({ cita_id: c.id, salon_id: 1, clienta_id: c.clienta_id, nivel: i === 3 ? 'normal' : 'excelente', etiquetas: ['Puntual'], nota: '', created_at: c.fin })),
     eventos: PRO ? [] : [{ id: 1, salon_id: 1, clienta_id: 'c4', tipo: 'boda', titulo: 'Boda de Laura', fecha: dia(40), hora: '10:00', lugar: 'salon', direccion: null, personas: 5, contacto_nombre: 'Laura Pérez', contacto: '6000-0000', prueba_fecha: null, estado: 'nueva', detalle: [], total_centavos: 0, anticipo_centavos: 0, anticipo_recibido: false, notas: 'Novia y cuatro damas', created_at: a(-1, '12:00') }],
     visitas_perfil: Array.from({ length: 260 }, (_, i) => ({ id: i + 1, salon_id: 1, tipo: i % 4 ? 'perfil' : 'reserva', created_at: a(-(i % 28), '12:00') })),
-    nps: [{ id: 1, salon_id: 1, periodo: hoyISO().slice(0, 7), nota: 9 }], bloqueos: [], vinculos_pro: [], invitaciones_pro: [],
+    nps: [{ id: 1, salon_id: 1, periodo: hoyISO().slice(0, 7), nota: 9 }], certificados: PRO ? [{ salon_id: 1, servicio_clave: 'cejas', nombre: 'certificado.jpg', created_at: a(-1, '10:00') }] : [], bloqueos: [], vinculos_pro: [], invitaciones_pro: [],
   }
 }
 
@@ -94,6 +94,7 @@ function completar(tabla, x, lista) {
     Object.assign(fila, { servicios: claves, servicio_clave: claves[0], precio_centavos: total, subtotal_centavos: total, descuento_centavos: 0, pagada: false, fin: new Date(+new Date(fila.inicio) + mios.reduce((s, m) => s + m.duracion_min, 0) * 60000).toISOString() })
     fila.clienta_id ??= `n${fila.id}`; fila.estado ??= 'aceptada'
   }
+  if (tabla === 'servicios_salon') fila.revision = PRO ? 'en_revision' : 'aprobado'
   if (tabla === 'eventos') Object.assign(fila, { estado: 'nueva', detalle: [], total_centavos: 0, anticipo_centavos: 0, anticipo_recibido: false, notas: '', ...copia(x) })
   if (tabla === 'equipo') Object.assign(fila, { especialidades: [], horario: {}, descanso: '', ausencias: '', rol: 'estilista', desde: hoyISO(), telefono: '', ...copia(x) })
   if (tabla === 'promociones') Object.assign(fila, { descripcion: '', minimo_centavos: 0, usos_max: null, usos_por_clienta: 1, valida_desde: hoyISO(), hora_desde: null, hora_hasta: null, dias_semana: [], servicios: [], ...copia(x) })

@@ -7,7 +7,12 @@
   const destino = (t) => (t === 'ios' ? C.APP_STORE : t === 'android' ? C.GOOGLE_PLAY : '') || C.APP_WEB || '/'
 
   // Botones de tienda: directo a la tienda (o a la app web mientras no estén publicadas)
-  document.querySelectorAll('[data-tienda]').forEach((a) => { a.href = destino(a.dataset.tienda) })
+  document.querySelectorAll('[data-tienda]').forEach((a) => {
+    a.href = destino(a.dataset.tienda)
+    // Con el enlace puesto en config.js, "Muy pronto en" pasa a "Descárgala en" / "Disponible en"
+    const texto = a.querySelector('[data-disponible]')
+    if (texto && (a.dataset.tienda === 'ios' ? C.APP_STORE : C.GOOGLE_PLAY)) { texto.textContent = texto.dataset.disponible; a.removeAttribute('aria-label') }
+  })
   // En el celular, la tienda que corresponde va primero y destacada
   const mia = ios ? 'ios' : android ? 'android' : ''
   if (mia) document.querySelectorAll(`[data-tienda="${mia}"]`).forEach((a) => a.classList.add('primera'))

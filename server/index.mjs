@@ -1,0 +1,74 @@
+// Servidor de For Her (/api). Hoy hace una sola cosa: enviar el correo de cita confirmada.
+//   POST /api/cita-confirmada  { cita_id }   Authorization: Bearer <sesión de la dueña>
+// Lo llama la app cuando el salón o la profesional acepta la cita. El servidor vuelve a revisar todo:
+// que quien llama sea la dueña, que la cita esté aceptada y que no se haya enviado antes.
+import { createServer } from 'node:http'
+import nodemailer from 'nodemailer'
+import { createClient } from '@aws-amplifygen3/backend-client-js'
+import { createServerAdmin } from '@aws-amplifygen3/auth-js/server'
+import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
+import { correoCita } from './correo.mjs'
+
+const URL_BD = process.env.AMPLIFY_BACKEND_URL
+const CLAVE = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
+let smtp
+const correo = () => (smtp ??= nodemailer.createTransport({
+  host: process.env.CITAS_SMTP_HOST, port: 465, secure: true,
+  auth: { user: process.env.CITAS_SMTP_USUARIO, pass: process.env.CITAS_SMTP_CLAVE },
+  connectionTimeout: 8000, socketTimeout: 10000,
+}))
+
+async function leer(req) {
+  let t = ''
+  for await (const x of req) { t += x; if (t.length > 2000) throw new Error('grande') }
+  return JSON.parse(t || '{}')
+}
+
+async function citaConfirmada(req) {
+  const jwt = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
+  if (!jwt) return [401, 'sin_sesion']
+  let id
+  try { id = Number((await leer(req)).cita_id) } catch { return [400, 'datos'] }
+  if (!Number.isSafeInteger(id) || id < 1) return [400, 'datos']
+
+  // Con la sesión de quien llama: las reglas de la base deciden si puede ver la cita.
+  const suya = createClient(URL_BD, CLAVE, { webTokenProvider: () => jwt })
+  const { data: cita, error } = await suya.from('citas').select('*').eq('id', id).maybeSingle()
+  if (error) return [error.status === 401 ? 401 : 502, 'lectura']
+  if (!cita) return [404, 'cita']
+  const { data: salon } = await suya.from('salones').select('*').eq('id', cita.salon_id).maybeSingle()
+  // La base ya validó la firma del token en las dos lecturas de arriba.
+  const yo = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).sub
+  if (!salon || !yo || salon.owner_id !== yo) return [403, 'no_es_tuya']
+  if (cita.estado !== 'aceptada' || cita.origen === 'manual' || new Date(cita.inicio) < new Date()) return [200, 'no_aplica']
+
+  const servicio = createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() })
+  const { data: perfil } = await servicio.from('perfiles').select('avisos').eq('usuario_id', cita.clienta_id).maybeSingle()
+  if (perfil?.avisos?.correo === false) return [200, 'sin_avisos']
+  const { data: cuenta, error: eCuenta } = await createServerAdmin({ baseUrl: `${URL_BD}/auth` }).getUser({ id: cita.clienta_id })
+  const para = (cuenta?.user ?? cuenta)?.email
+  if (eCuenta || !para) return [502, 'cuenta']
+  if (/@(example\.(com|org|net)|.*\.(test|invalid|example))$/i.test(para)) return [200, 'cuenta_de_prueba']
+
+  // La fila se aparta antes de enviar: dos toques seguidos no mandan dos correos.
+  const { error: repetida } = await servicio.from('correos_cita').insert({ cita_id: id })
+  if (repetida) return repetida.code === 'WRITE_CONFLICT' || repetida.code === '23505' ? [200, 'ya_enviado'] : [502, 'registro']
+  try {
+    await correo().sendMail({ from: process.env.CITAS_DE, replyTo: process.env.CITAS_RESPONDER || undefined, to: para, ...correoCita(cita, salon) })
+    return [200, 'enviado']
+  } catch (e) {
+    console.error('correo cita', id, e.code, e.responseCode)
+    await servicio.from('correos_cita').delete().eq('cita_id', id)
+    return [502, 'envio']
+  }
+}
+
+createServer(async (req, res) => {
+  let r = [404, 'no_existe']
+  try {
+    const ruta = req.url.split('?')[0]
+    if (ruta === '/api/cita-confirmada') r = req.method === 'POST' ? await citaConfirmada(req) : [405, 'metodo']
+  } catch (e) { console.error('api', e.message); r = [500, 'error'] }
+  res.writeHead(r[0], { 'content-type': 'application/json', 'cache-control': 'no-store' })
+  res.end(JSON.stringify({ resultado: r[1] }))
+}).listen(Number(process.env.PORT) || 3000, process.env.HOST || '127.0.0.1')

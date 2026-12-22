@@ -534,3 +534,4 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .filas-servicio, .filas-equipo, .info-salon, .perfil-salon .resenas { padding-bottom: 90px; }
 .toast { bottom: 96px; }
 .i3-zona > span:first-child, .hoja-cab > span:first-child { display: grid; }
+.btn.link.olvide { text-decoration: none; text-align: center; min-height: 44px; display: grid; place-items: center; }

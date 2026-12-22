@@ -151,3 +151,10 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-form-hoja .pro-check input { width: 20px; height: 20px; padding: 0; accent-color: var(--fucsia); flex: none; }
 .pro-form-hoja .chip { min-height: 38px; padding: 5px 13px; } .pro-form-hoja .nota { margin: 0; } .pro-form-hoja h3.pro-sub { margin: 6px 0 2px; }
 .pro-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .pro-dias .chip { padding: 5px 0; }
+
+/* Revisión del certificado */
+.pro-revision { display: block; width: fit-content; margin-top: 6px; font-style: normal; font-size: 12px; font-weight: 500; line-height: 1.4; color: #7A4B00; background: #FFF3D9; border-radius: 8px; padding: 3px 8px; }
+.pro-revision.mal { color: #A1121F; background: #FDECEE; }
+.pro-cert { display: grid; gap: 10px; } .pro-cert p { margin: 0; }
+.pro-subir { position: relative; justify-content: center; overflow: hidden; cursor: pointer; } .pro-subir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; }
+.pro-subir:focus-within { outline: 3px solid var(--fucsia); outline-offset: 2px; }

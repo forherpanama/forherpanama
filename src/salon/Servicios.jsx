@@ -48,7 +48,7 @@ export default function Servicios({ api, d, salon, recargar, setAviso }) {
                 <td>{dinero(s.precio_centavos)}</td>
                 <td>{q2.length ? q2.map((e) => e.nombre).join(', ') : <span className="alerta-txt">Sin asignar</span>}</td>
                 <td>{[s.en_salon && 'Salón', s.a_domicilio && 'Domicilio'].filter(Boolean).join(' · ') || '—'}</td>
-                <td><span className={`estado ${s.activo ? 'es-aceptada' : 'es-cancelada'}`}>{s.activo ? 'Activo' : 'Pausado'}</span></td>
+                <td><span className={`estado ${s.activo ? 'es-aceptada' : 'es-cancelada'}`}>{s.activo ? 'Activo' : 'Pausado'}</span>{(s.revision ?? 'aprobado') !== 'aprobado' && <small className="bloque-revision">{s.revision === 'en_revision' ? 'En revisión: sube el certificado desde For Her Pro' : `Certificado por corregir: ${s.revision_nota}`}</small>}</td>
                 <td><button className="boton chico" onClick={() => setEditar(s)}>Editar</button></td>
               </tr>) })}
           </tbody>
@@ -80,7 +80,7 @@ function Editor({ api, d, salon, s, faltan, onCerrar, recargar, setAviso }) {
       ? await api.from('servicios_salon').insert({ salon_id: salon.id, servicio_clave: f.servicio_clave, ...fila })
       : await api.from('servicios_salon').update(fila).eq('salon_id', salon.id).eq('servicio_clave', s.servicio_clave)
     if (er) { setError('No se pudo guardar: ' + (er.message ?? '')); return }
-    setAviso(fila.activo ? 'Servicio guardado' : 'Servicio guardado y pausado: no se muestra a las clientas'); await recargar(); onCerrar()
+    setAviso(nuevo && salon.tipo === 'independiente' ? 'Servicio guardado: sube tu certificado desde For Her Pro para publicarlo' : fila.activo ? 'Servicio guardado' : 'Servicio guardado y pausado: no se muestra a las clientas'); await recargar(); onCerrar()
   }
 
   return (
