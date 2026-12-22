@@ -2,7 +2,7 @@
 import { servicioNombre } from '../i18n.js'
 
 export const TZ = 'America/Panama'
-export const ZONAS = { cabello: 'Cabello', rostro: 'Rostro', manos_pies: 'Manos y pies', cuerpo: 'Cuerpo' }
+export const ZONAS = { cabello: 'Cabello', rostro: 'Rostro', manos_pies: 'Uñas', cuerpo: 'Cuerpo' }
 export const ESTADOS = {
   solicitada: 'Por confirmar', aceptada: 'Confirmada', en_curso: 'En curso', completada: 'Atendida',
   cancelada: 'Cancelada', rechazada: 'Rechazada', no_show: 'No show',

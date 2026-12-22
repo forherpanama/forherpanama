@@ -108,7 +108,7 @@
   const SERVICIOS = {
     Cabello: ['Corte', 'Secado (brushing)', 'Tinte y mechas', 'Tratamiento capilar', 'Peinado'],
     Rostro: ['Maquillaje', 'Cejas', 'Pestañas', 'Limpieza facial', 'Depilación de rostro'],
-    'Manos y pies': ['Manicura', 'Pedicura', 'Uñas acrílicas', 'Diseño de uñas'],
+    Uñas: ['Manicura', 'Pedicura', 'Uñas acrílicas', 'Diseño de uñas'],
     Cuerpo: ['Depilación de piernas', 'Depilación de axilas', 'Masaje', 'Exfoliación'],
   }
   const zonas = $$('.zonas .zona')

@@ -363,14 +363,20 @@ function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, irA, noPu
 const CAJAS = 6
 function Solicitudes({ d, indep, abrir }) {
   const [todas, setTodas] = useState(false)
+  const linea = useRef(null)
+  const mover = (s) => linea.current?.scrollBy({ left: s * 232, behavior: 'smooth' })
   const nuevas = d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).sort((a, b) => a.inicio.localeCompare(b.inicio))
   if (!nuevas.length) return null
   const cuando = (dia) => dia === hoyISO() ? 'Hoy' : dia === sumarDias(hoyISO(), 1) ? 'Mañana' : new Date(`${dia}T12:00:00-05:00`).toLocaleDateString('es-PA', { weekday: 'short', day: 'numeric', timeZone: 'America/Panama' }).replace(',', '').replace('.', '').replace(/^./, (x) => x.toUpperCase())
   const visibles = todas || nuevas.length <= CAJAS ? nuevas : nuevas.slice(0, CAJAS)
   return (
     <div className="pro-nuevas">
-      <h2 className="pro-sub">{indep ? (nuevas.length === 1 ? '1 solicitud nueva' : `${nuevas.length} solicitudes nuevas`) : 'Por confirmar en recepción'}</h2>
-      <div className="pro-cajas entra">
+      <div className="pro-nuevas-cab">
+        <h2 className="pro-sub">{indep ? (nuevas.length === 1 ? '1 solicitud nueva' : `${nuevas.length} solicitudes nuevas`) : 'Por confirmar en recepción'}</h2>
+        {/* Solo con ratón: en el teléfono la línea se desliza con el dedo */}
+        {nuevas.length > 3 && <span className="pro-flechas"><button aria-label="Ver las anteriores" onClick={() => mover(-1)}>‹</button><button aria-label="Ver las siguientes" onClick={() => mover(1)}>›</button></span>}
+      </div>
+      <div className="pro-cajas entra" ref={linea}>
         {visibles.map((c) => {
           const [primero, ...otros] = nombresCita(c).split(' + ')
           return (

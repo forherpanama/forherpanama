@@ -1,13 +1,13 @@
 # For Her Panamá
 
-**Your beauty, one tap away.** For Her is a booking platform that connects women in Panama with verified beauty salons and certified at-home professionals (hair, face, hands and feet, body). Built for the AWS **Amplify Your Ideas** hackathon (category: `#commercial-potential`).
+**Your beauty, one tap away.** For Her is a booking platform that connects women in Panama with verified beauty salons and certified at-home professionals (hair, face, nails, body). Built for the AWS **Amplify Your Ideas** hackathon (category: `#commercial-potential`).
 
 *Español más abajo.*
 
 ## What it does
 
 - **First launch in 3 languages** (Spanish, English, Brazilian Portuguese): many nationalities live in Panama.
-- **Salon or at-home first:** the client chooses where she wants the service, then browses by **body zone** (Hair, Face, Hands & feet, Body) or searches with synonyms ("uñas", "brushing", "cera").
+- **Salon or at-home first:** the client chooses where she wants the service, then browses by **body zone** (Hair, Face, Nails, Body) or searches with synonyms ("uñas", "brushing", "cera").
 - **Map and results** sorted by 0.5 proximity + 0.3 rating + 0.2 availability. Square pins for salons, round pins for at-home professionals.
 - **Booking in a few taps:** service, day, time, professional and (at home) address. The **server** sets the price, end time and status: the browser never decides them.
 - **Pay the salon directly** (Yappy or in person). For Her does not charge clients.
