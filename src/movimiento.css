@@ -49,10 +49,15 @@
 
 /* 4 · Blur: lo que está en foco queda nítido y el entorno se desenfoca */
 .hoja-fondo, .pro-hoja-fondo { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); background: rgba(43, 27, 46, .34); }
-@media (hover: none) {
-  .i3-zonas:has(> button:active) > button:not(:active), .i2a-opciones:has(> button:active) > button:not(:active),
-  .i4-lista:has(button:active) > li:not(:has(button:active)) { filter: blur(2.5px); opacity: .6; }
-}
+[data-grupo] > * { transition: filter .19s ease-out, opacity .19s ease-out, transform .22s var(--resorte), background-color .2s, border-color .2s; }
+[data-grupo]:has(button:active) > :not(:has(button:active)):not(:active),
+[data-grupo][data-foco] > :not([data-enfocada]) { filter: blur(3.5px); opacity: .5; }
+[data-grupo][data-foco] > [data-enfocada] { transform: scale(1.02); }
+/* Abrir una zona: la hoja sube con calma mientras el fondo sigue difuminado */
+[data-mov="zona"]::view-transition-group(*) { animation-duration: .54s; }
+[data-mov="zona"]::view-transition-group(icono), [data-mov="zona"]::view-transition-group(titulo), [data-mov="hoja"]::view-transition-group(icono), [data-mov="hoja"]::view-transition-group(titulo) { z-index: 2; }
+[data-mov="zona"]::view-transition-old(root), [data-mov="zona"]::view-transition-new(root) { animation-duration: .44s; }
+[data-mov="zona"]::view-transition-new(hoja):only-child { animation-duration: .54s; }
 .enfocando > :not(.en-foco) { filter: blur(4px); opacity: .5; pointer-events: none; }
 .en-foco { box-shadow: 0 14px 34px -14px rgba(217, 4, 127, .55); }
 .celebracion { position: fixed; inset: 0; z-index: 1800; display: grid; place-items: center; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); background: rgba(255, 248, 251, .62); animation: aparecer .3s ease-out both; }

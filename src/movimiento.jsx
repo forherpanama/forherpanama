@@ -43,6 +43,22 @@ export function mover(tipo, cambio, { clave = [], scroll = null } = {}) {
   })
 }
 
+// 4 · Blur al tocar: lo elegido queda nítido y lo demás se difumina un instante antes de abrir.
+// El difuminado sigue puesto durante la transición, así se nota también con un toque rápido.
+const ENFOQUE_MS = 190
+export function enfocar(e, seguir) {
+  const el = e?.currentTarget
+  const grupo = el?.closest('[data-grupo]')
+  if (!grupo || sinMovimiento()) { seguir(); return }
+  if ('foco' in grupo.dataset) return // ya hay un toque en curso
+  const pieza = [...grupo.children].find((x) => x.contains(el))
+  grupo.dataset.foco = ''; pieza.dataset.enfocada = ''
+  setTimeout(() => {
+    seguir()
+    setTimeout(() => { delete grupo.dataset.foco; delete pieza.dataset.enfocada }, 620)
+  }, ENFOQUE_MS)
+}
+
 // 3 · Magnification: el ícono más cercano al dedo crece y sus vecinos lo acompañan (curva gaussiana).
 // Se puede deslizar el dedo por el menú y soltar sobre la pestaña que se quiere abrir.
 const SIGMA = 46

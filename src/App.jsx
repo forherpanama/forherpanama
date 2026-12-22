@@ -5,7 +5,7 @@ import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion } from './backend.js'
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio } from './util.js'
 import Mapa from './Mapa.jsx'
-import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
+import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
 import Promociones, { MisCupones } from './Promos.jsx'
 import { MisDatos, MisDirecciones, Favoritos, MisResenas, Avisos, Privacidad, Ayuda, BotonFavorito } from './PerfilSecciones.jsx'
 
@@ -353,12 +353,12 @@ function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion, aviso }) {
         <Mariposa size={40} />
         <h2><b>{nombre ? `${t('hola')}, ${nombre},` : `${t('hola')},`}</b><span>{t('como_servicio')}</span></h2>
       </header>
-      <div className="i2a-opciones">
-        <button className={`i2a-opcion ${modalidad !== 'domicilio' ? 'sel' : ''}`} onClick={() => onElegir('salon')}>
+      <div className="i2a-opciones" data-grupo>
+        <button className={`i2a-opcion ${modalidad !== 'domicilio' ? 'sel' : ''}`} onClick={(e) => enfocar(e, () => onElegir('salon'))}>
           <IconoSalon /><b>{t('en_salon')}</b><small>{t('en_salon_sub')}</small>
         </button>
         <div className="i2a-o"><span />{t('o')}<span /></div>
-        <button className={`i2a-opcion ${modalidad === 'domicilio' ? 'sel' : ''}`} onClick={() => onElegir('domicilio')}>
+        <button className={`i2a-opcion ${modalidad === 'domicilio' ? 'sel' : ''}`} onClick={(e) => enfocar(e, () => onElegir('domicilio'))}>
           <IconoDomicilio /><b>{t('a_domicilio')}</b><small>{t('a_domicilio_sub')}</small>
         </button>
       </div>
@@ -410,10 +410,10 @@ function InicioConCitas({ t, lang, datos, citas, onElegir, onVerCitas }) {
       </div>
       <div className="i2b-agendar">
         <div className="i2b-titulo">{t('agendar_nueva')}</div>
-        <div className="i2b-caja">
-          <button onClick={() => onElegir('salon')}><IconoSalon ancho={64} alto={58} /><b>{t('en_salon_corto')}</b></button>
+        <div className="i2b-caja" data-grupo>
+          <button onClick={(e) => enfocar(e, () => onElegir('salon'))}><IconoSalon ancho={64} alto={58} /><b>{t('en_salon_corto')}</b></button>
           <span className="i2b-sep" />
-          <button onClick={() => onElegir('domicilio')}><IconoDomicilio alto={58} /><b>{t('a_domicilio_corto2')}</b></button>
+          <button onClick={(e) => enfocar(e, () => onElegir('domicilio'))}><IconoDomicilio alto={58} /><b>{t('a_domicilio_corto2')}</b></button>
         </div>
       </div>
     </section>
@@ -454,7 +454,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
   const [zona, setZona] = useState(null)
   const serviciosZona = datos.servicios.filter((s) => s.zona === zona)
   const alternar = (c) => { vibrar(); setElegidos((xs) => (xs.includes(c) ? xs.filter((x) => x !== c) : [...xs, c])) }
-  const abrirZona = (z) => { vibrar(); mover('hoja', () => setZona(z), { clave: ['hoja', `zona-${z}`] }) }
+  const abrirZona = (e, z) => { vibrar(); enfocar(e, () => mover('zona', () => setZona(z), { clave: ['hoja', `zona-${z}`] })) }
   const cerrarZona = () => mover('hoja', () => setZona(null), { clave: ['hoja', `zona-${zona}`] })
   const zonaActiva = (z) => datos.servicios.some((s) => s.zona === z && elegidos.includes(s.clave))
 
@@ -462,9 +462,9 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
     <section className="i3">
       <header className="i3-cab"><Mariposa size={40} /><ToggleModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} /></header>
       <h2 className="i3-pregunta">{t('zona_q')}</h2>
-      <div className="i3-zonas">
+      <div className="i3-zonas" data-grupo>
         {ZONAS.map((z) => (
-          <button key={z} className={`i3-zona ${zonaActiva(z) ? 'sel' : ''}`} onClick={() => abrirZona(z)}>
+          <button key={z} className={`i3-zona ${zonaActiva(z) ? 'sel' : ''}`} onClick={(e) => abrirZona(e, z)}>
             <span data-vt={`zona-${z}|icono`}><IconoZona zona={z} size={44} /></span>
             <span><b data-vt={`zona-${z}|titulo`}>{t(z)}</b><small>{t(`${z}_sub`)}</small></span>
           </button>
@@ -591,10 +591,10 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
       </div>
       {!datos.cargado && <Esqueleto n={4} alto={62} />}
       {!items.length && datos.cargado && <p className="nota">{t('sin_resultados')}</p>}
-      <ul className="i4-lista entra">
+      <ul className="i4-lista entra" data-grupo>
         {items.map((it, i) => (
           <li key={it.salon.id} data-vt={`orden|fila-${it.salon.id}`}>
-            <button className={sel === it.salon.id || (!sel && i === 0) ? 'sel' : ''} onClick={() => onAbrir(it.salon.id)}>
+            <button className={sel === it.salon.id || (!sel && i === 0) ? 'sel' : ''} onClick={(e) => enfocar(e, () => onAbrir(it.salon.id))}>
               <span className="i4-ico" data-vt={`salon-${it.salon.id}|foto`}>{modalidad === 'domicilio' ? <IconoDomicilio alto={24} /> : <IconoSalon ancho={24} alto={24} />}</span>
               <span className="i4-txt">
                 <b data-vt={`salon-${it.salon.id}|titulo`}>{it.salon.nombre}</b>
