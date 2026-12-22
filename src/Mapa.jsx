@@ -34,6 +34,7 @@ export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, l
   const mapa = useRef(null)
   const marcadores = useRef([])
   const listo = useRef(false)
+  const encuadre = useRef('') // resultados ya encuadrados: al elegir un pin no se pierde el zoom de la clienta
   const [sinMapa, setSinMapa] = useState(false)
 
   useEffect(() => {
@@ -85,6 +86,9 @@ export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, l
         marcadores.current.push(new maplibregl.Marker({ element: el }).setLngLat([it.salon.lng, it.salon.lat]).addTo(m))
         limites.extend([it.salon.lng, it.salon.lat])
       }
+      const clave = [centro.lat, centro.lng, ...items.map((it) => it.salon.id).sort()].join()
+      if (clave === encuadre.current) return
+      encuadre.current = clave
       if (items.length) m.fitBounds(limites, { padding: 48, maxZoom: 14, duration: 0 })
       else m.jumpTo({ center: [centro.lng, centro.lat], zoom: 12 })
     }

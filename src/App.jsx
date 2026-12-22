@@ -528,6 +528,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
 function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicacion, servicio, setElegidos, onVolver, onAbrir }) {
   const [sel, setSel] = useState(null)
   const [orden, setOrden] = useState('disponibilidad')
+  const [reordenada, setReordenada] = useState(false) // la entrada escalonada solo se ve la primera vez
   const radio = modalidad === 'domicilio' ? 12 : 8
 
   const items = useMemo(() => {
@@ -557,6 +558,11 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
     }
     return out.sort(por[orden])
   }, [datos, modalidad, servicio, ubic, orden])
+  // Lo que se toca en el mapa va primero en la lista, sea cual sea el orden elegido
+  const elegido = items.find((it) => it.salon.id === sel)
+  const lista = elegido ? [elegido, ...items.filter((it) => it !== elegido)] : items
+  const reordenar = (cambio) => mover('orden', () => { setReordenada(true); cambio() }, { clave: 'orden' })
+  const elegirEnMapa = (id) => { if (id === sel) return; vibrar(); reordenar(() => setSel(id)) }
 
   const titulo = servicio.length ? servicio.map((c) => servicioNombre(c, lang)).join(', ') : (modalidad === 'domicilio' ? t('profesionales') : t('salones'))
   const quitar = (c) => mover('orden', () => setElegidos((xs) => xs.filter((x) => x !== c)), { clave: 'orden' })
@@ -580,21 +586,21 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
           <button className="btn link" onClick={pedirUbicacion}>{t('cambiar')}</button>
         </div>
       )}
-      <div className="i4-mapa"><Mapa lang={lang} centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={(id) => setSel(id)} /></div>
+      <div className="i4-mapa"><Mapa lang={lang} centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={elegirEnMapa} /></div>
       <div className="i4-orden">
         <b>{t('ordenar_por')}</b>
         <div>
           {[['disponibilidad', t('disponibilidad')], ['estrellas', t('estrellas')], ['precio', t('precio')], ['distancia', '···']].map(([k, l]) => (
-            <button key={k} className={orden === k ? 'chip-oscuro' : 'chip-claro'} aria-pressed={orden === k} title={k === 'distancia' ? t('distancia') : undefined} onClick={() => mover('orden', () => setOrden(k), { clave: 'orden' })}>{l}</button>
+            <button key={k} className={orden === k ? 'chip-oscuro' : 'chip-claro'} aria-pressed={orden === k} title={k === 'distancia' ? t('distancia') : undefined} onClick={() => reordenar(() => setOrden(k))}>{l}</button>
           ))}
         </div>
       </div>
       {!datos.cargado && <Esqueleto n={4} alto={62} />}
       {!items.length && datos.cargado && <p className="nota">{t('sin_resultados')}</p>}
-      <ul className="i4-lista entra" data-grupo>
-        {items.map((it, i) => (
+      <ul className={`i4-lista ${reordenada ? '' : 'entra'}`} data-grupo>
+        {lista.map((it, i) => (
           <li key={it.salon.id} data-vt={`orden|fila-${it.salon.id}`}>
-            <button className={sel === it.salon.id || (!sel && i === 0) ? 'sel' : ''} onClick={(e) => enfocar(e, () => onAbrir(it.salon.id))}>
+            <button className={i === 0 ? 'sel' : ''} onClick={(e) => enfocar(e, () => onAbrir(it.salon.id))}>
               <span className="i4-ico" data-vt={`salon-${it.salon.id}|foto`}>{modalidad === 'domicilio' ? <IconoDomicilio alto={24} /> : <IconoSalon ancho={24} alto={24} />}</span>
               <span className="i4-txt">
                 <b data-vt={`salon-${it.salon.id}|titulo`}>{it.salon.nombre}</b>

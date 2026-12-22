@@ -136,7 +136,7 @@ small { color: var(--gris); }
 .pin-pro { border-radius: 999px; background: var(--ciruela); }
 .pin { cursor: pointer; font-family: inherit; }
 .pin-yo { width: 18px; height: 18px; border-radius: 50%; background: var(--ciruela); border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(217, 4, 127, .25); }
-.pin-activo { transform: scale(1.2); outline: 3px solid var(--fucsia-claro); }
+.pin-activo { z-index: 2; transform: scale(1.2); outline: 3px solid var(--fucsia-claro); }
 .aviso-ubic { border: 0; background: var(--fucsia-claro); border-radius: 12px; padding: 10px 12px; display: flex; gap: 8px; align-items: center; text-align: left; font-size: 13px; }
 .aviso-ubic b { color: var(--fucsia); white-space: nowrap; }
 .conteo { margin: 0; font-size: 13px; color: var(--gris); }
