@@ -444,5 +444,16 @@ if (process.env.SITIO_URL) {
   check('El sitio web solo recibe reseñas de negocios reales', r.ok && Array.isArray(d?.resenas) && !d.resenas.some((x) => demo.some((s) => s.nombre === x.negocio)), `(${r.status})`)
 }
 
+console.log('\nInventario de administración')
+{
+  check('Una clienta NO puede leer el inventario', !!(await u.laura.c.rpc('admin_inventario', {})).error)
+  check('Una dueña NO puede cambiar el inventario', !!(await u['duena-salon'].c.rpc('admin_inventario_guardar', { p_id: 'backend', p_datos: { nombre: 'x', clase: 'base', estado: 'retirado' } })).error)
+  check('La tabla del inventario no se lee directo', !!(await u.laura.c.from('inventario').select('id')).error)
+  if (process.env.SITIO_URL) {
+    const t = (await u.laura.c.auth.getSession()).data?.session?.access_token
+    check('El estado del servidor es solo para administración', (await fetch(`${process.env.SITIO_URL}/api/estado`)).status === 401 && (await fetch(`${process.env.SITIO_URL}/api/estado`, { headers: { authorization: `Bearer ${t}` } })).status === 403)
+  }
+}
+
 console.log(`\nResultado: ${ok} correctas, ${fallas} fallidas`)
 process.exitCode = fallas ? 1 : 0

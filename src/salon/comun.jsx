@@ -56,6 +56,7 @@ const PATHS = {
   salir: 'M10 17l5-5-5-5M15 12H3M14 3h6v18h-6',
   app: 'M7 2h10v20H7zM11 18h2',
   imprimir: 'M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z',
+  inventario: 'M4 4h7v7H4zM13 13h7v7h-7zM13 6.5h7M16.5 3v7M4 16.5h7M7.5 13v7',
   alerta: 'M12 3l10 18H2zM12 10v5M12 18h.01',
   check: 'M5 12l5 5 9-10',
   candado: 'M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11M12 15v2',

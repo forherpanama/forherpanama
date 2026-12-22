@@ -10,6 +10,7 @@ import { createServerAdmin } from '@aws-amplifygen3/auth-js/server'
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import { correoCita, SITIO } from './correo.mjs'
 import { crearAvisos } from './avisos.mjs'
+import { VERSION } from '../src/version.js'
 
 const URL_BD = process.env.AMPLIFY_BACKEND_URL
 const CLAVE = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
@@ -39,6 +40,17 @@ const avisos = crearAvisos({
   enviarCorreo: (m) => correo().sendMail({ from: process.env.CITAS_DE, replyTo: process.env.CITAS_RESPONDER || undefined, ...m }),
   correoDe, SITIO,
 })
+
+// Estado del servidor para el inventario de administración. Dice si algo está configurado, nunca su valor.
+async function estado(req) {
+  const jwt = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
+  if (!jwt) return [401, 'sin_sesion']
+  const { data, error } = await createClient(URL_BD, CLAVE, { webTokenProvider: () => jwt }).from('administradoras').select('usuario_id').limit(1)
+  if (error || !data?.length) return [403, 'solo_administracion']
+  const e = process.env
+  return [200, { version: VERSION, entorno: e.AMPLIFY_ENVIRONMENT_NAME ?? '', despliegue: e.AMPLIFY_DEPLOYMENT_ID ?? '', node: process.version, desde: new Date(Date.now() - process.uptime() * 1000).toISOString(),
+    correos: Boolean(e.CITAS_SMTP_HOST && e.CITAS_SMTP_CLAVE), push: Boolean(e.AVISOS_PUBLICA && e.AVISOS_PRIVADA) }]
+}
 
 async function correoDeCita(req, tipo) {
   const jwt = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
@@ -107,6 +119,7 @@ createServer(async (req, res) => {
     const ruta = req.url.split('?')[0]
     if (ruta === '/api/cita-confirmada') r = req.method === 'POST' ? await correoDeCita(req, 'confirmada') : [405, 'metodo']
     if (ruta === '/api/cita-cancelada') r = req.method === 'POST' ? await correoDeCita(req, 'cancelada') : [405, 'metodo']
+    if (ruta === '/api/estado' && req.method === 'GET') r = await estado(req)
     if (ruta.startsWith('/api/avisos/')) r = await avisos(ruta, req)
     if (ruta === '/api/resenas' && req.method === 'GET') {
       const datos = await resenas()

@@ -45,3 +45,7 @@
 }
 .adm-rejilla > * { min-width: 0; overflow-x: auto; }
 .adm .modal-cuerpo > .estado { align-self: flex-start; }
+.adm-revisar { background: #FFF1CC; color: #6B4700; }
+.adm-pares li { display: flex; justify-content: space-between; gap: 16px; } .adm-pares span { color: var(--gris); flex: none; } .adm-pares b { font-weight: 500; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.adm-grupo { border: 1.5px solid var(--borde); border-radius: 12px; padding: 8px 14px 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin: 0; min-width: 0; } .adm-grupo .check { display: flex; align-items: center; gap: 8px; } .adm-grupo legend { font-weight: 500; padding: 0 6px; }
+.adm .modal h3 { margin: 6px 0 0; font-size: 14px; } .adm .kpi small { white-space: normal; line-height: 1.35; }
