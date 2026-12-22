@@ -261,28 +261,43 @@ function Avanzar({ c, indep, cambiar, abrir }) {
   return null
 }
 
-// Encendido: la independiente prende o apaga la app para recibir solicitudes nuevas
+// Encendido: solo el botón, como en un control remoto. El color dice el estado; el lector de pantalla lo dice con palabras.
 function Encendido({ on, ocupado, onCambio }) {
   return (
-    <div className={`pro-encendido ${on ? 'on' : 'off'}`}>
-      <button type="button" role="switch" aria-checked={on} aria-busy={ocupado} aria-label="Disponible para solicitudes nuevas" onClick={onCambio}>
-        <span className="pro-aro" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 3.2v8.3M7.1 6.4a7.6 7.6 0 1 0 9.8 0" /></svg>
-        </span>
+    <button type="button" role="switch" aria-checked={on} aria-busy={ocupado} aria-label={on ? 'Disponible. Apagar solicitudes nuevas' : 'No disponible. Encender solicitudes nuevas'}
+      className={`pro-encendido ${on ? 'on' : 'off'}`} onClick={onCambio}>
+      <span className="pro-aro" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 3.2v8.3M7.1 6.4a7.6 7.6 0 1 0 9.8 0" /></svg>
+      </span>
+    </button>
+  )
+}
+
+function Proxima({ c, indep, salon, cambiar, abrir }) {
+  const dia = diaDe(c.inicio), esHoy = dia === hoyISO(), enCurso = c.estado === 'en_curso'
+  const cuando = esHoy ? '' : dia === sumarDias(hoyISO(), 1) ? 'Mañana · ' : `${fechaLarga(dia).replace(/^./, (x) => x.toUpperCase())} · `
+  return (
+    <div className="pro-proxima">
+      <button className="pro-proxima-datos" onClick={() => abrir(c.id)}>
+        <small>{enCurso ? 'En curso' : 'Tu próxima cita'}</small>
+        <b>{cuando}{horaDe(c.inicio)}</b>
+        <span>{nombresCita(c)}</span>
+        <span>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? (c.direccion_servicio || 'A domicilio') : salon.nombre}</span>
       </button>
-      <div role="status">
-        <b>{on ? 'Disponible' : 'No disponible'}</b>
-        <small>{on ? 'Las clientas te ven y pueden pedirte citas.' : 'No recibes solicitudes nuevas. Tus citas confirmadas siguen igual.'}</small>
-        <small className="pro-pista">{on ? 'Toca para apagar' : 'Toca para encender'}</small>
+      <div className="acciones">
+        {!enCurso && <a className="boton" href={mapa(c, salon)} target="_blank" rel="noreferrer">Cómo llegar</a>}
+        {esHoy && <Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} />}
       </div>
     </div>
   )
 }
 
-// P6 · Hoy
+// P6 · Hoy. Orden de lectura: disponibilidad y próxima cita, solicitudes, el resto del día, cobros pendientes y, al final, el resumen
 function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, tocada, irA }) {
-  const hoy = d.citas.filter((c) => diaDe(c.inicio) === hoyISO() && !['cancelada', 'rechazada'].includes(c.estado))
-  const proxima = hoy.find((c) => ['aceptada', 'en_curso'].includes(c.estado))
+  const hoy = d.citas.filter((c) => diaDe(c.inicio) === hoyISO() && !['cancelada', 'rechazada', 'solicitada'].includes(c.estado))
+  const pendientes = d.citas.filter((c) => c.estado === 'en_curso' || (c.estado === 'aceptada' && diaDe(c.inicio) >= hoyISO())).sort((a, b) => a.inicio.localeCompare(b.inicio))
+  const proxima = pendientes.find((c) => c.estado === 'en_curso') ?? pendientes[0]
+  const resto = hoy.filter((c) => c.id !== proxima?.id)
   const porCobrar = d.citas.filter((c) => c.estado === 'completada' && !c.pagada)
   const prom = d.resenas.length ? d.resenas.reduce((a, r) => a + r.estrellas, 0) / d.resenas.length : null
   const [cambiando, setCambiando] = useState(false)
@@ -292,37 +307,35 @@ function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, tocada, i
     const { error } = await api.from('salones').update({ activo: !salon.activo }).eq('id', salon.id)
     setCambiando(false)
     if (error) { setAviso('No se pudo cambiar. Revisa tu conexión e intenta otra vez.'); return }
-    salon.activo = !salon.activo; cargar()
+    salon.activo = !salon.activo
+    setAviso(salon.activo ? 'Disponible: las clientas pueden pedirte citas' : 'No disponible: no recibes solicitudes nuevas'); cargar()
   }
   return (
     <section>
       <h1 className="pro-titulo">{fechaLarga(hoyISO()).replace(/^./, (x) => x.toUpperCase())}</h1>
-      {indep && <Encendido on={salon.activo} ocupado={cambiando} onCambio={disponible} />}
-      {indep && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>Agrega tus servicios</b><small>Sin servicios activos las clientas no pueden reservarte.</small></span><Ico n="der" /></button>}
-      <Solicitudes d={d} indep={indep} cambiar={cambiar} abrir={abrir} tocada={tocada} />
-      <div className="pro-kpis entra">
-        <div><b>{hoy.length}</b><span>citas hoy</span></div>
-        {indep ? <div><b>{porCobrar.length}</b><span>por cobrar</span></div> : <div><b>{hoy.filter((c) => c.estado === 'completada').length}</b><span>atendidas</span></div>}
-        <div><b>{prom ? prom.toFixed(1) : '—'}</b><span>calificación</span></div>
-      </div>
-      {proxima && (
-        <div className="pro-proxima">
-          <small>{proxima.estado === 'en_curso' ? 'En curso' : 'Tu próxima cita'}</small>
-          <b>{horaDe(proxima.inicio)} · {nombresCita(proxima)}</b>
-          <span>{proxima.clienta_nombre || 'Clienta'} · {proxima.modalidad === 'domicilio' ? (proxima.direccion_servicio || 'A domicilio') : salon.nombre}</span>
-          <div className="acciones">
-            <a className="boton" href={mapa(proxima, salon)} target="_blank" rel="noreferrer">Cómo llegar</a>
-            <Avanzar c={proxima} indep={indep} cambiar={cambiar} abrir={abrir} />
-          </div>
+      {(indep || proxima) && (
+        <div className={`pro-mando ${indep && proxima ? 'par' : ''}`}>
+          {indep && <Encendido on={salon.activo} ocupado={cambiando} onCambio={disponible} />}
+          {proxima && <Proxima c={proxima} indep={indep} salon={salon} cambiar={cambiar} abrir={abrir} />}
         </div>
       )}
-      <h2 className="pro-sub">Citas de hoy</h2>
-      {hoy.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} accion={<Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} />} />)}
+      {indep && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>Agrega tus servicios</b><small>Sin servicios activos las clientas no pueden reservarte.</small></span><Ico n="der" /></button>}
+      <Solicitudes d={d} indep={indep} cambiar={cambiar} abrir={abrir} tocada={tocada} />
+      {resto.length > 0 && <>
+        <h2 className="pro-sub">{resto.length < hoy.length ? 'Más citas de hoy' : 'Citas de hoy'}</h2>
+        {resto.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} accion={<Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} />} />)}
+      </>}
       {!hoy.length && <p className="pro-vacio">No tienes citas hoy.</p>}
       {indep && porCobrar.length > 0 && <>
         <h2 className="pro-sub">Por cobrar</h2>
         {porCobrar.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} accion={<button className="boton" onClick={() => abrir(c.id)}>Cobrar {dinero(c.precio_centavos)}</button>} />)}
       </>}
+      <h2 className="pro-sub">Resumen</h2>
+      <div className="pro-kpis entra">
+        <div><b>{hoy.length}</b><span>{hoy.length === 1 ? 'cita hoy' : 'citas hoy'}</span></div>
+        {indep ? <div><b>{porCobrar.length}</b><span>por cobrar</span></div> : <div><b>{hoy.filter((c) => c.estado === 'completada').length}</b><span>atendidas</span></div>}
+        <div><b>{prom ? prom.toFixed(1) : '—'}</b><span>calificación</span></div>
+      </div>
     </section>
   )
 }
