@@ -301,6 +301,7 @@ function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, tocada, i
   const resto = hoy.filter((c) => c.id !== proxima?.id)
   const porCobrar = d.citas.filter((c) => c.estado === 'completada' && !c.pagada)
   const prom = d.resenas.length ? d.resenas.reduce((a, r) => a + r.estrellas, 0) / d.resenas.length : null
+  const cobradas = d.citas.filter((c) => c.pagada && c.pagada_en && diaDe(c.pagada_en) === hoyISO())
   const [cambiando, setCambiando] = useState(false)
   async function disponible() {
     if (cambiando) return
@@ -332,8 +333,9 @@ function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, tocada, i
         {porCobrar.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} accion={<button className="boton" onClick={() => abrir(c.id)}>Cobrar {dinero(c.precio_centavos)}</button>} />)}
       </>}
       <h2 className="pro-sub">Resumen</h2>
-      <div className="pro-kpis entra">
+      <div className={`pro-kpis entra ${indep ? 'dos-col' : ''}`}>
         <div><b>{hoy.length}</b><span>{hoy.length === 1 ? 'cita hoy' : 'citas hoy'}</span></div>
+        {indep && <div><b>{dinero(cobradas.reduce((n, c) => n + (c.precio_centavos ?? 0), 0))}</b><span>cobrado hoy · {cobradas.length} {cobradas.length === 1 ? 'cita' : 'citas'}</span></div>}
         {indep ? <div><b>{porCobrar.length}</b><span>por cobrar</span></div> : <div><b>{hoy.filter((c) => c.estado === 'completada').length}</b><span>atendidas</span></div>}
         <div><b>{prom ? prom.toFixed(1) : '—'}</b><span>calificación</span></div>
       </div>

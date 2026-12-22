@@ -38,7 +38,7 @@ function crearDatos() {
   const hechas = citas.filter((c) => c.estado === 'completada')
   // Lo de hoy avanza con el reloj: lo que ya pasó sale atendido y lo de ahora, en curso
   const ahora = new Date().toISOString()
-  for (const c of citas) if (c.estado === 'aceptada' && c.inicio < ahora) Object.assign(c, c.fin < ahora ? { estado: 'completada', pagada: true, metodo_pago: 'yappy' } : { estado: 'en_curso' })
+  for (const c of citas) if (c.estado === 'aceptada' && c.inicio < ahora) Object.assign(c, c.fin < ahora ? { estado: 'completada', pagada: true, metodo_pago: 'yappy', pagada_en: c.fin } : { estado: 'en_curso' })
   const resenas = [[5, 'Llegó puntual y quedaron perfectas.', '¡Gracias! Te esperamos pronto.'], [5, 'Muy amable, volveré.', null], [4, 'Todo bien, solo tardó un poco.', null]]
     .map(([estrellas, comentario, respuesta], i) => ({ id: i + 1, cita_id: hechas[i].id, salon_id: 1, autora_id: hechas[i].clienta_id, autora_nombre: hechas[i].clienta_nombre.split(' ')[0], estrellas, etiquetas: [], comentario, respuesta_salon: respuesta, visible: true, created_at: a(-1 - i * 3, '18:00') }))
   const pref = PRO ? 'VALERI' : 'LIRIO'
@@ -74,7 +74,7 @@ function consulta(tabla) {
       const pasa = (r) => filtros.every((p) => p(r))
       let filas
       if (accion === 'crear') { filas = [carga].flat().map((x) => completar(tabla, x, lista)); lista.push(...filas) }
-      else if (accion === 'cambiar') { filas = lista.filter(pasa); filas.forEach((r) => Object.assign(r, copia(carga))) }
+      else if (accion === 'cambiar') { filas = lista.filter(pasa); filas.forEach((r) => { if (carga.pagada && !r.pagada) r.pagada_en = new Date().toISOString(); Object.assign(r, copia(carga)) }) }
       else if (accion === 'borrar') { filas = []; datos()[tabla] = lista.filter((r) => !pasa(r)) }
       else { filas = lista.filter(pasa); if (orden) filas = [...filas].sort((x, y) => (x[orden[0]] > y[orden[0]] ? 1 : x[orden[0]] < y[orden[0]] ? -1 : 0) * orden[1]) }
       filas = copia(filas)

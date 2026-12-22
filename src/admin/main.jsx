@@ -1,4 +1,4 @@
-// /admin/ · Uso interno de For Her: revisar certificados de profesionales independientes.
+// /admin/ · Uso interno de For Her: operación, reportes, certificados y directorio.
 // Entra solo quien esté en la tabla administradoras; la base de datos lo comprueba en cada paso.
 import { StrictMode, useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -11,6 +11,7 @@ import { Mariposa } from '../Marca.jsx'
 import { DosPasos } from '../salon/Acceso.jsx'
 import { Ico, dinero, nombreServ } from '../salon/comun.jsx'
 import { Directorio } from './Directorio.jsx'
+import { Operacion, Reportes, useOperacion } from './Operacion.jsx'
 
 const t = makeT('es')
 const fecha = (x) => new Date(x).toLocaleDateString('es-PA', { timeZone: 'America/Panama', day: 'numeric', month: 'long', year: 'numeric' })
@@ -32,7 +33,7 @@ function Admin() {
   if (sesion === undefined) return <main className="pag-clave"><Mariposa size={80} gira /></main>
   if (pasos) return <DosPasos api={api} metodos={pasos} onListo={leer} onVolver={() => setPasos(null)} />
   if (!sesion) return <Entrar api={api} onListo={leer} onPasos={setPasos} />
-  if (!permiso) return <main className="pag-clave"><div className="caja-acceso"><div><h1>Esta cuenta no revisa certificados</h1><p className="nota">Entraste como {sesion.user.email}. Usa la cuenta autorizada de For Her.</p><button className="boton primario grande" onClick={salir}>Cambiar de cuenta</button></div></div></main>
+  if (!permiso) return <main className="pag-clave"><div className="caja-acceso"><div><h1>Esta cuenta no es de administración</h1><p className="nota">Entraste como {sesion.user.email}. Usa la cuenta autorizada de For Her.</p><button className="boton primario grande" onClick={salir}>Cambiar de cuenta</button></div></div></main>
   return <Revision api={api} onSalir={salir} />
 }
 
@@ -49,7 +50,7 @@ function Entrar({ api, onListo, onPasos }) {
   }
   return (
     <main className="pag-clave"><span className="pag-marca"><Mariposa size={44} /><span>for her</span></span>
-      <div className="caja-acceso"><form onSubmit={enviar}><h1>Revisión de certificados</h1><p className="nota">Uso interno de For Her.</p>
+      <div className="caja-acceso"><form onSubmit={enviar}><h1>Administración</h1><p className="nota">Uso interno de For Her.</p>
         <label>Correo<input type="email" required autoComplete="email" value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} /></label>
         <label>Contraseña<input type="password" required autoComplete="current-password" value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} /></label>
         {error && <p className="error" role="alert">{error}</p>}
@@ -61,7 +62,10 @@ function Entrar({ api, onListo, onPasos }) {
 function Revision({ api, onSalir }) {
   const [d, setD] = useState(null)
   const [aviso, setAviso] = useState('')
-  const [vista, setVista] = useState('certificados')
+  const [vista, setVista] = useState('operacion')
+  const [dias, setDias] = useState(7)
+  const [o, cargarO, errorO] = useOperacion(api, dias)
+  const abiertos = o ? o.reportes.filter((r) => r.estado !== 'resuelto').length : 0
   const cargar = useCallback(async () => {
     const [sv, ce, sa] = await Promise.all([
       api.from('servicios_salon').select('*').in('revision', ['en_revision', 'rechazado']),
@@ -80,8 +84,8 @@ function Revision({ api, onSalir }) {
   return (
     <main className="admin">
       <header><span className="pag-marca"><Mariposa size={34} /><span>for her</span></span><button className="boton" onClick={onSalir}>Cerrar sesión</button></header>
-      <nav className="chips" aria-label="Secciones">{[['certificados', 'Certificados'], ['directorio', 'Salones y profesionales']].map(([k, x]) => <button key={k} className={`chip ${vista === k ? 'sel' : ''}`} aria-pressed={vista === k} onClick={() => setVista(k)}>{x}</button>)}</nav>
-      {vista === 'directorio' ? <Directorio api={api} setAviso={setAviso} /> : <>
+      <nav className="chips" aria-label="Secciones">{[['operacion', 'Operación'], ['reportes', `Reportes${abiertos ? ` · ${abiertos}` : ''}`], ['certificados', `Certificados${d?.listos.length ? ` · ${d.listos.length}` : ''}`], ['directorio', 'Salones y profesionales']].map(([k, x]) => <button key={k} className={`chip ${vista === k ? 'sel' : ''}`} aria-pressed={vista === k} onClick={() => setVista(k)}>{x}</button>)}</nav>
+      {vista === 'operacion' ? <Operacion {...{ o, dias, setDias }} error={errorO} /> : vista === 'reportes' ? <Reportes {...{ api, o, setAviso }} cargar={cargarO} /> : vista === 'directorio' ? <Directorio api={api} setAviso={setAviso} /> : <>
       <h1>Certificados por revisar</h1>
       <p className="nota">Al aprobar, el servicio aparece en la app al momento. Al rechazar, la profesional ve tu explicación y puede subir otro.</p>
       {!d ? <p className="nota">Cargando…</p> : <>

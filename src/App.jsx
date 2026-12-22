@@ -627,7 +627,7 @@ const cuantos = (n, t) => `${n} ${n === 1 ? t('servicio_1') : t('servicios_n')}`
 function duracionTexto(min) { const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min` }
 
 // I5 · Perfil del salón → I6 · Agenda y confirmación → I7 · Pago
-function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIniciales = [], proInicial = '', reprogramar = null, codigoInicial = '', salonId, onVolver, onReservado, setAviso, pedirLogin }) {
+function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIniciales = [], proInicial = '', reprogramar = null, codigoInicial = '', salonId, onVolver, onReservado, setAviso, pedirLogin, cargarDatos }) {
   const salon = datos.salones.find((s) => s.id === salonId)
   const precios = datos.precios.filter((p) => p.salon_id === salonId)
   const equipo = datos.equipo.filter((e) => e.salon_id === salonId)
@@ -700,6 +700,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       clienta_nombre: sesion.user?.name || '', idioma: lang || 'es',
       codigo_promocion: promo?.valido ? promo.codigo : null,
     })
+    if (e && /recibiendo solicitudes/i.test(e.message ?? '')) { setEnviando(false); setError(t('no_recibe')); cargarDatos(); return }
     if (e) { setEnviando(false); const ocupado = e.code === 'WRITE_CONFLICT' || /ocupado/i.test(e.message ?? ''); setError(ocupado ? t('horario_ocupado') : /código/i.test(e.message ?? '') ? e.message.replace(/^.*Código no válido: /, '') : t('err_general')); if (ocupado) { setHora(''); cargarOcupados() } return }
     if (reprogramar) {
       const { error: e2 } = await api.from('citas').update({ estado: 'cancelada' }).eq('id', reprogramar.id)
@@ -831,6 +832,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
         ))}
       </Deslizante>
 
+      {!salon.activo && <p className="i4-aviso" role="status">{t('no_recibe')}</p>}
       {pestana === 'servicios' && faltan.length > 0 && <p className="i4-aviso">{t('aqui_no').replace('{x}', faltan.map((c) => servicioNombre(c, lang)).join(', '))}</p>}
       {pestana === 'servicios' && (
         <ul className="filas-servicio">
@@ -889,7 +891,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
 
       <div className="barra-total">
         <div><small>{cuantos(elegidos.length, t)}</small><b><Cifra centavos={total} formato={dinero} /></b></div>
-        <button className="btn primario" disabled={!elegidos.length} onClick={() => setPaso('agenda')}>{t('elegir_fecha_hora')}</button>
+        <button className="btn primario" disabled={!elegidos.length || !salon.activo} onClick={() => setPaso('agenda')}>{t('elegir_fecha_hora')}</button>
       </div>
       {!elegidos.length && <p className="nota centro">{t('elige_servicio')}</p>}
     </section>

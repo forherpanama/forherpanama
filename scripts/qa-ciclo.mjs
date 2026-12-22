@@ -1,0 +1,191 @@
+// Ciclo completo con navegadores reales: clienta (/), profesional (/pro/), salón (/salon/) y administración (/admin/),
+// comprobando cada paso en la base de datos. Solo para la vista previa y con cuentas de prueba.
+//   SITIO_URL=... AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=... PRUEBA_PASSWORD=... PLAYWRIGHT=/tmp/pw/node_modules/playwright/index.mjs node scripts/qa-ciclo.mjs
+import { createClient } from '@aws-amplifygen3/backend-client-js'
+const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright')
+const { SITIO_URL: SITIO, AMPLIFY_BACKEND_URL: URL_, AMPLIFY_BACKEND_PUBLISHABLE_KEY: KEY, PRUEBA_PASSWORD: PASS } = process.env
+if (!SITIO || !URL_ || !KEY || !PASS) throw new Error('Faltan variables')
+if (!/preview/.test(SITIO)) throw new Error('Solo para la vista previa')
+
+let ok = 0, mal = 0
+const check = (n, c, x = '') => { if (c) { ok++; console.log(`  ✓ ${n}`) } else { mal++; console.log(`  ✗ ${n} ${String(x).slice(0, 160)}`) } }
+const paso = async (n, f) => { try { await f() } catch (e) { check(n, false, `se detuvo: ${e.message.split('\n')[0]}`) } }
+const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Panama' })
+const hhmm = (iso) => new Date(iso).toLocaleTimeString('es-PA', { timeZone: 'America/Panama', hour: '2-digit', minute: '2-digit', hour12: false })
+const api = async (email) => { const c = createClient(URL_, KEY); const r = await c.auth.signIn.email({ email, password: PASS }); if (r.error) throw new Error(`${email}: ${r.error.message}`); const { data } = await c.auth.getSession(); return Object.assign(c, { uid: data.session.user.id }) }
+const espera = async (f, ms = 40000) => { const t = Date.now(); for (;;) { const r = await f().catch(() => false); if (r) return Math.round((Date.now() - t) / 1000) + 1; if (Date.now() - t > ms) return 0; await new Promise((s) => setTimeout(s, 700)) } }
+
+const CLI = 'prueba-mariana@example.com', PRO = 'prueba-duena-domicilio@example.com', DUE = 'prueba-duena-salon@example.com', ADM = 'prueba-admin@example.com'
+const cli = await api(CLI), pro = await api(PRO), due = await api(DUE), anon = createClient(URL_, KEY)
+const { data: [val] } = await pro.from('salones').select('*').eq('owner_id', pro.uid).eq('tipo', 'independiente')
+const { data: [casa] } = await due.from('salones').select('*').eq('owner_id', due.uid)
+const NOMBRE = val.nombre
+// Punto de partida limpio: sin citas de prueba abiertas y con la profesional disponible
+for (const e of ['solicitada', 'aceptada']) await cli.from('citas').update({ estado: 'cancelada' }).eq('clienta_id', cli.uid).eq('estado', e)
+for (const c of (await pro.from('citas').select('id').eq('salon_id', val.id).eq('estado', 'en_curso')).data) await pro.from('citas').update({ estado: 'completada', pagada: true, metodo_pago: 'efectivo' }).eq('id', c.id)
+await pro.from('salones').update({ activo: true }).eq('id', val.id)
+
+const nav = await chromium.launch()
+const errores = []
+async function pagina(quien, ancho = 390, alto = 844) {
+  const c = await nav.newContext({ viewport: { width: ancho, height: alto }, locale: 'es-PA', timezoneId: 'America/Panama', isMobile: ancho < 600, hasTouch: ancho < 600 })
+  await c.addInitScript(() => localStorage.setItem('fh_lang', 'es'))
+  const p = await c.newPage(); p.setDefaultTimeout(15000)
+  p.on('pageerror', (e) => errores.push(`${quien}: ${e.message}`))
+  p.on('response', (r) => { if (r.status() >= 500) errores.push(`${quien}: ${r.status()} ${r.url().split('?')[0]}`) })
+  return p
+}
+const entrar = async (p, correo) => { await p.locator('input[type=email]').fill(correo); await p.locator('input[type=password]').fill(PASS); await p.locator('form button.primario').click() }
+const C = await pagina('clienta'), P = await pagina('profesional')
+
+console.log('\n1 · Entrar a las dos apps')
+await paso('Clienta entra', async () => {
+  await C.goto(`${SITIO}/`); await C.getByRole('button', { name: 'Ya tengo cuenta' }).click(); await entrar(C, CLI)
+  await C.getByRole('button', { name: 'Empezar' }).click(); await C.locator('.i2a, .i2b').first().waitFor(); check('La clienta entra a For Her', true)
+})
+await paso('Profesional entra', async () => {
+  await P.goto(`${SITIO}/pro/`); await entrar(P, PRO); await P.getByRole('switch').waitFor()
+  check('La profesional entra a For Her Pro', true)
+  check('El botón refleja la base de datos: Disponible', await P.getByRole('switch').getAttribute('aria-checked') === 'true')
+})
+
+const cita = async (id) => (await pro.from('citas').select('*').eq('id', id).single()).data
+const ultima = async () => (await cli.from('citas').select('*').eq('salon_id', val.id).order('id', { ascending: false }).limit(1)).data[0]
+const menu = (p, n) => p.getByRole('button', { name: n, exact: true }).last().click()
+async function buscar() {
+  if (await C.locator('.i2a-opcion').count() === 0) { await menu(C, 'Mis citas'); await C.locator('.agendar-oscuro').click() }
+  await C.locator('.i2a-opcion').nth(1).click(); await C.locator('.i3-zona').nth(2).click()
+  const man = C.locator('.hoja-servicios button', { hasText: 'Manicura' }).first(); await man.waitFor()
+  if (await man.getAttribute('aria-pressed') !== 'true') await man.click()
+  await C.locator('.hoja-pie .btn').click(); await C.locator('.i4-lista').waitFor(); await C.waitForTimeout(600)
+}
+async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
+  await buscar(); await C.locator('.i4-lista button', { hasText: NOMBRE }).first().click()
+  await C.locator('.barra-total .btn').click(); await C.locator('.horas button').first().waitFor()
+  const h = C.locator('.horas button').nth(cual); const hora = (await h.innerText()).trim(); await h.click()
+  await C.locator('.caja-input').fill('PH de prueba, Costa del Este, apto 4B')
+  await C.locator('.pie-paso .btn').click(); await C.locator('.exito').waitFor()
+  const c = await ultima(); await C.locator('.pie-paso .btn').last().click(); await C.waitForTimeout(600); return { hora, c }
+}
+
+let a, b
+console.log('\n2 · La clienta reserva y la solicitud llega sola a la profesional')
+await paso('Reserva', async () => {
+  a = await reservar(0)
+  check(`La clienta reserva manicura a domicilio hoy a las ${a.hora}`, a.c.estado === 'solicitada' && hhmm(a.c.inicio) === a.hora, JSON.stringify([a.c.estado, a.c.inicio]))
+  const { data: pr } = await anon.from('servicios_salon').select('precio_centavos').eq('salon_id', val.id).eq('servicio_clave', 'manicura').single()
+  check('Precio, dirección y origen quedan guardados', a.c.precio_centavos === pr.precio_centavos && /4B/.test(a.c.direccion_servicio) && a.c.origen === 'app')
+  const s = await espera(async () => await P.locator('.pro-solicitud', { hasText: a.hora }).count() > 0)
+  check(`La solicitud aparece en For Her Pro sin recargar (${s} s)`, s > 0)
+})
+console.log('\n3 · Aceptar y rechazar')
+await paso('Aceptar', async () => {
+  await P.locator('.pro-solicitud', { hasText: a.hora }).getByRole('button', { name: 'Aceptar' }).click()
+  check('Aceptar guarda «aceptada»', await espera(async () => (await cita(a.c.id)).estado === 'aceptada', 9000) > 0)
+  check('Pasa a «Tu próxima cita»', await espera(async () => (await P.locator('.pro-proxima').innerText()).includes(a.hora), 9000) > 0, await P.locator('.pro-proxima').innerText().catch(() => 'no hay tarjeta'))
+  await menu(C, 'Mis citas')
+  const s = await espera(async () => await C.locator('.c1-cita', { hasText: a.hora }).locator('.e-aceptada').count() > 0)
+  check(`La clienta la ve confirmada sin recargar (${s} s)`, s > 0)
+})
+await paso('Rechazar', async () => {
+  b = await reservar(-1)
+  check('La hora aceptada ya no se ofrece a otra clienta', !(b.hora === a.hora))
+  await espera(async () => await P.locator('.pro-solicitud', { hasText: b.hora }).count() > 0)
+  await P.locator('.pro-solicitud', { hasText: b.hora }).getByRole('button', { name: 'Rechazar' }).click()
+  check('Rechazar guarda «rechazada»', await espera(async () => (await cita(b.c.id)).estado === 'rechazada', 9000) > 0)
+  const { data: oc } = await anon.rpc('horarios_ocupados', { p_salon: val.id, p_dia: hoy })
+  check('El horario rechazado queda libre otra vez', !oc.some((o) => new Date(o.inicio).getTime() === new Date(b.c.inicio).getTime()))
+  await menu(C, 'Mis citas'); await C.getByRole('button', { name: 'Pasadas' }).click()
+  check('La clienta la ve como rechazada', await espera(async () => await C.locator('.c1-cita', { hasText: b.hora }).locator('.e-rechazada').count() > 0) > 0)
+})
+
+console.log('\n4 · Apagar y prender')
+await paso('Apagar', async () => {
+  await P.getByRole('switch').click()
+  check('Apagar guarda «no disponible»', await espera(async () => (await pro.from('salones').select('activo').eq('id', val.id).single()).data.activo === false, 9000) > 0)
+  check('La placa dice «No disponible»', (await P.locator('.pro-placa').innerText()).includes('No disponible'))
+  const { data: v } = await anon.from('salones').select('id').eq('id', val.id)
+  check('Una clienta nueva ya no la encuentra', v.length === 0)
+  const r = await cli.from('citas').insert({ salon_id: val.id, servicio_clave: 'manicura', inicio: new Date(Date.now() + 5 * 864e5).toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba' }).select()
+  check('La base de datos rechaza una reserva mientras está apagada', !!r.error, 'la aceptó')
+  if (r.data?.[0]) await cli.from('citas').update({ estado: 'cancelada' }).eq('id', r.data[0].id)
+  await C.reload(); await C.locator('.i2a, .i2b').first().waitFor({ timeout: 20000 }); await menu(C, 'Mis citas')
+  const t = C.locator('.c1-cita', { hasText: a.hora }).first(); await t.waitFor()
+  check('La clienta con cita confirmada sigue viendo con quién es', (await t.innerText()).includes(NOMBRE), (await t.innerText()).replace(/\n/g, ' / '))
+  await P.reload(); await P.getByRole('switch').waitFor()
+  check('Al reabrir la app sigue apagado', await P.getByRole('switch').getAttribute('aria-checked') === 'false')
+  check('La cita confirmada sigue en su pantalla', (await P.locator('.pro-proxima').innerText()).includes(a.hora))
+})
+await paso('Prender', async () => {
+  await P.getByRole('switch').click()
+  check('Prender guarda «disponible»', await espera(async () => (await pro.from('salones').select('activo').eq('id', val.id).single()).data.activo === true, 9000) > 0)
+  await C.reload(); await C.locator('.i2a, .i2b').first().waitFor({ timeout: 20000 }); await buscar()
+  check('Vuelve a aparecer en la búsqueda', await C.locator('.i4-lista button', { hasText: NOMBRE }).count() > 0)
+})
+
+console.log('\n5 · Iniciar, terminar y cobrar')
+await paso('Cobrar', async () => {
+  await P.locator('.pro-proxima').getByRole('button', { name: 'Iniciar', exact: true }).click()
+  check('Iniciar guarda «en curso»', await espera(async () => (await cita(a.c.id)).estado === 'en_curso', 9000) > 0)
+  const fin = P.locator('.pro-proxima').getByRole('button', { name: 'Terminar y cobrar' }); await fin.waitFor()
+  const col = await fin.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color].join('|')); check('«Terminar y cobrar» se lee justo después de tocar', col.startsWith('rgb(255, 255, 255)|') && !col.endsWith('|rgb(255, 255, 255)'), col)
+  await fin.click(); await P.locator('.pro-cobro').getByRole('button', { name: 'Efectivo' }).click(); await P.locator('.pro-cobro').getByRole('button', { name: /^Cobrar/ }).click()
+  await espera(async () => (await cita(a.c.id)).estado === 'completada', 9000); const c = await cita(a.c.id)
+  check('Queda completada, pagada y con el método', c.estado === 'completada' && c.pagada && c.metodo_pago === 'efectivo', JSON.stringify([c.estado, c.pagada, c.metodo_pago]))
+  check('Queda la hora exacta del cobro', !!c.pagada_en && Date.now() - new Date(c.pagada_en) < 120000, 'no se guarda')
+  await P.waitForTimeout(1200)
+  const { data: h } = await pro.from('citas').select('*').eq('salon_id', val.id).eq('pagada', true)
+  const cob = h.filter((x) => x.pagada_en && new Date(x.pagada_en).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) === hoy).reduce((n, x) => n + x.precio_centavos, 0)
+  const k = (await P.locator('.pro-kpis').innerText()).replace(/\n/g, ' ')
+  check(`El resumen muestra lo cobrado hoy y coincide con la base de datos ($${cob / 100})`, /cobrado hoy/i.test(k) && k.replace(/,/g, '').includes(String(cob / 100)), k)
+  await menu(P, 'Mi negocio'); check('Mi negocio suma el servicio', /servicios? hechos?/i.test(await P.locator('.pro-kpis').innerText())); await menu(P, 'Hoy')
+})
+
+console.log('\n6 · Reseña de la clienta')
+await paso('Reseña', async () => {
+  await menu(C, 'Mis citas'); await C.getByRole('button', { name: 'Pasadas' }).click()
+  const t = C.locator('.c1-cita', { hasText: a.hora }).filter({ hasText: /pagad/i }).first()
+  check('La clienta la ve completada y pagada', await espera(async () => await t.count() > 0) > 0)
+  await t.getByRole('button', { name: 'Calificar' }).click(); await C.getByRole('radio', { name: '5' }).click()
+  const txt = `Ciclo de prueba ${a.c.id}`; await C.locator('.hoja textarea').fill(txt); await C.getByRole('button', { name: 'Enviar' }).click()
+  const { data: r } = await (await espera(async () => (await anon.from('resenas').select('id').eq('cita_id', a.c.id)).data.length > 0, 9000), anon.from('resenas').select('*').eq('cita_id', a.c.id))
+  check('La reseña queda ligada a esa cita, con 5 estrellas', r?.length === 1 && r[0].estrellas === 5 && r[0].salon_id === val.id)
+  await menu(P, 'Mi negocio'); const s = await espera(async () => (await P.locator('.pro-main').innerText()).includes(txt)); check(`La profesional la recibe sin recargar (${s} s)`, s > 0)
+})
+
+console.log('\n7 · Salón: la solicitud llega al panel web')
+await paso('Salón', async () => {
+  const S = await pagina('salon', 1360, 850); const ini = new Date(Date.now() + 6 * 864e5); ini.setUTCHours(16, Math.floor(Math.random() * 12) * 5, 0, 0)
+  const { data: x, error } = await cli.from('citas').insert({ salon_id: casa.id, servicio_clave: 'manicura', inicio: ini.toISOString(), clienta_nombre: 'Mariana (ciclo)' }).select().single(); if (error) throw error
+  await S.goto(`${SITIO}/salon/`); await S.locator('input[type=email]').waitFor({ timeout: 20000 }); await entrar(S, DUE)
+  const luego = S.getByRole('button', { name: /Ahora no/ }); await Promise.race([luego.waitFor(), S.locator('.lateral').waitFor()]); if (await luego.count()) await luego.click()
+  await S.locator('.lateral').waitFor(); await S.goto(`${SITIO}/salon/#solicitudes`); await S.locator('.lateral').getByText('Solicitudes').first().click()
+  const f = S.locator('.lista-bandeja button', { hasText: hhmm(x.inicio) }).first(); await f.waitFor(); check('El salón ve la solicitud', true); await f.click()
+  await S.locator('.detalle-bandeja').getByRole('button', { name: /Aceptar|Confirmar/ }).first().click()
+  check('Aceptar en el panel guarda «aceptada»', await espera(async () => (await due.from('citas').select('estado').eq('id', x.id).single()).data.estado === 'aceptada', 9000) > 0)
+  const { data: aj } = await pro.from('citas').select('id').eq('id', x.id); check('La profesional independiente no ve citas del salón', aj.length === 0)
+  await cli.from('citas').update({ estado: 'cancelada' }).eq('id', x.id)
+  check('Si la clienta cancela, el salón lo recibe', (await due.from('citas').select('estado').eq('id', x.id).single()).data.estado === 'cancelada')
+})
+
+console.log('\n8 · Administración de For Her')
+await paso('Administración', async () => {
+  const { data: ce } = await cli.rpc('operacion', { p_dias: 7 }); check('Una clienta no puede ver la operación', !ce)
+  const { data: pe } = await pro.rpc('operacion', { p_dias: 7 }); check('Una profesional no puede ver la operación', !pe)
+  const adm = await api(ADM); const { data: o, error } = await adm.rpc('operacion', { p_dias: 7 }); if (error) throw error
+  const f = o.citas.find((x) => x.id === a.c.id)
+  check('La administración recibe la cita de este ciclo, cobrada y con su método', f?.estado === 'completada' && f.pagada && f.metodo_pago === 'efectivo', JSON.stringify(f))
+  check('Recibe el recorrido completo: solicitada, aceptada, en curso, completada', f?.pasos?.map((x) => x.estado).join() === 'solicitada,aceptada,en_curso,completada', JSON.stringify(f?.pasos))
+  check('No recibe la dirección ni el nombre de la clienta', f && !('direccion_servicio' in f) && !('clienta_nombre' in f))
+  const { data: rp } = await cli.from('reportes').insert({ tipo: 'cita', cita_id: a.c.id, detalle: 'Reporte del ciclo de prueba' }).select().single()
+  const A = await pagina('admin', 1100, 850); await A.goto(`${SITIO}/admin/`); await entrar(A, ADM); await A.getByRole('button', { name: 'Operación' }).click()
+  check('La pantalla Operación muestra la cita', await espera(async () => (await A.locator('.admin').innerText()).includes(NOMBRE), 15000) > 0)
+  await A.getByRole('button', { name: /Reportes/ }).click(); const r = A.locator('.admin-ficha', { hasText: 'Reporte del ciclo de prueba' }).first(); await r.waitFor()
+  await r.getByRole('button', { name: 'Marcar resuelto' }).click()
+  check('Un reporte de la clienta llega y se puede resolver', await espera(async () => (await cli.from('reportes').select('estado').eq('id', rp.id).single()).data.estado === 'resuelto', 9000) > 0)
+})
+
+check('Ninguna pantalla tuvo errores', errores.length === 0, errores.slice(0, 3).join(' · '))
+await nav.close()
+console.log(`\nResultado del ciclo: ${ok} correctas, ${mal} fallidas`)
+process.exitCode = mal ? 1 : 0
