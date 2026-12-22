@@ -155,7 +155,7 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-nuevas-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pro-flechas { display: none; gap: 6px; }
 .pro-flechas button { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--fucsia); background: #fff; color: var(--fucsia-osc); font: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
-@media (hover: hover) and (pointer: fine) { .pro-flechas { display: flex; } }
+@media (hover: hover) and (pointer: fine) { .pro-flechas { display: flex; } .pro-nuevas-cab { margin-bottom: 12px; } }
 .pro-caja { flex: 0 0 108px; min-height: 104px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px; text-align: left; font: inherit; color: #2B1B2E; background: #fff; border: 1.5px solid var(--fucsia); border-radius: 14px; cursor: pointer; }
 .pro-caja small { font-size: 12px; font-weight: 700; color: var(--fucsia-osc); }
 .pro-caja b { font-size: 18px; line-height: 1.15; }
@@ -217,4 +217,4 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-motivos label.sel { border-color: var(--fucsia); background: #FCE6F1; } .pro-motivos input { accent-color: var(--fucsia); width: 18px; height: 18px; }
 
 /* «Cómo llegar» y «No puedo atender» respiran respecto de «Iniciar» sin cambiar el tamaño de la tarjeta */
-.pro-proxima .pro-secundarias { margin: 15px 0 -7px; }
+.pro-proxima .pro-secundarias { margin: 10px 0 -2px; }
