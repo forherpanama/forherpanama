@@ -6,6 +6,9 @@ import { flushSync } from 'react-dom'
 
 export const sinMovimiento = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
+// Tiempo que se ve la bienvenida: la vuelta de la mariposa más una pausa breve
+export const BIENVENIDA_MS = 1900
+
 // Vibración corta (Android; iPhone no la permite en la web y simplemente no hace nada)
 export function vibrar(patron = 8) { try { navigator.vibrate?.(patron) } catch { /* sin soporte */ } }
 

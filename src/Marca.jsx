@@ -8,11 +8,11 @@ const ALAS = [[ALA_SUP, ''], [ALA_INF, ''], [ALA_SUP, ESPEJO], [ALA_INF, ESPEJO]
 // Como el logo de Claude Design: alas al 80 % de opacidad. En la mariposa fucsia,
 // el cruce de las alas va además en un fucsia más intenso.
 const CRUCE = { '#D9047F': '#BC036E' }
-export function Mariposa({ size = 40, color = '#D9047F', aletea = false }) {
+export function Mariposa({ size = 40, color = '#D9047F', aletea = false, gira = false }) {
   const id = useId().replace(/:/g, '')
   const cruce = CRUCE[color]
   return (
-    <svg viewBox="65 24 301 240" width={size} height={size * 0.8} className={aletea ? 'aletea' : undefined} data-vt="marca|marca" aria-hidden="true">
+    <svg viewBox="65 24 301 240" width={size} height={size * 0.8} className={gira ? 'gira' : aletea ? 'aletea' : undefined} data-vt="marca|marca" aria-hidden="true">
       {cruce && (
         <defs>
           {ALAS.map(([d, tr], k) => (

@@ -69,6 +69,10 @@
 .aletea { animation: aleteo .62s ease-in-out 3 alternate; transform-origin: 50% 50%; }
 @keyframes aleteo { from { transform: scaleX(1) } to { transform: scaleX(.66) rotate(-3deg) } }
 
+/* Bienvenida: la mariposa da una vuelta completa sobre su eje (1,5 s) y se queda quieta un instante */
+.gira { animation: vuelta 1.5s .15s cubic-bezier(.45, .05, .3, 1) both; }
+@keyframes vuelta { from { transform: perspective(800px) rotateY(0) } to { transform: perspective(800px) rotateY(360deg) } }
+
 /* Selección que se desliza */
 .deslizante { position: relative; }
 .deslizante > button { position: relative; z-index: 1; transition: color .2s, border-color .2s; }

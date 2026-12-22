@@ -5,7 +5,7 @@ import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { backend, backendDisponible, errorSesion } from './backend.js'
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio } from './util.js'
 import Mapa from './Mapa.jsx'
-import { mover, vibrar, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
+import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
 import Promociones, { MisCupones } from './Promos.jsx'
 import { MisDatos, MisDirecciones, Favoritos, MisResenas, Avisos, Privacidad, Ayuda, BotonFavorito } from './PerfilSecciones.jsx'
 
@@ -101,12 +101,12 @@ export default function App() {
     setSesion(data?.session ?? null)
   }, [api])
   useEffect(() => { cargarSesion() }, [cargarSesion])
-  // La bienvenida dura al menos 1,2 s y espera a saber si hay sesión: la mariposa viaja hasta la primera pantalla
+  // La bienvenida dura casi 2 s y espera a saber si hay sesión: la mariposa viaja hasta la primera pantalla
   const inicio = useRef(performance.now())
   const sesionLista = sesion !== undefined
   useEffect(() => {
     if (!sesionLista) return
-    const id = setTimeout(() => mover('splash', () => setSplash(false), { clave: 'marca' }), Math.max(0, 1200 - (performance.now() - inicio.current)))
+    const id = setTimeout(() => mover('splash', () => setSplash(false), { clave: 'marca' }), Math.max(0, BIENVENIDA_MS - (performance.now() - inicio.current)))
     return () => clearTimeout(id)
   }, [sesionLista])
 
@@ -149,7 +149,7 @@ export default function App() {
   const irLogin = (m = 'login') => mover('adelante', () => setPantalla(m), { scroll: 0 })
   const entrarApp = () => mover('splash', () => setPantalla('app'), { clave: 'marca', scroll: 0 })
 
-  if (splash) return <div className="splash"><Mariposa size={120} color="#fff" aletea /><span className="wordmark">for her</span></div>
+  if (splash) return <div className="splash"><Mariposa size={120} color="#fff" gira /><span className="wordmark">for her</span></div>
   if (!lang) return <Idioma t={t} onElegir={(c) => mover('adelante', () => setLang(c))} />
 
   // Antes de entrar: bienvenida, registro o inicio de sesión

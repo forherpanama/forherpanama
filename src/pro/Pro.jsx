@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { backend, backendDisponible, errorSesion } from '../backend.js'
 import { makeT } from '../i18n.js'
 import { Mariposa } from '../Marca.jsx'
-import { mover, vibrar, Dock, Deslizante, Cifra, Esqueleto, Asa } from '../movimiento.jsx'
+import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa } from '../movimiento.jsx'
 import { DosPasos } from '../salon/Acceso.jsx'
 import { Ico, Estado, Estrellas, dinero, nombresCita, horaDe, diaDe, hoyISO, sumarDias, fechaLarga, instante } from '../salon/comun.jsx'
 
@@ -24,9 +24,12 @@ export default function Pro() {
   const [modos, setModos] = useState(null)
   const [elegido, setElegido] = useState(() => localStorage.getItem('fh-pro-modo') || '')
 
+  const inicio = useRef(performance.now())
   const leerSesion = useCallback(async () => {
     if (!api) { setSesion(null); return }
     const { data } = await api.auth.getSession().catch(() => ({ data: null }))
+    // Al abrir la app se deja terminar la vuelta de la mariposa
+    await new Promise((r) => setTimeout(r, Math.max(0, BIENVENIDA_MS - (performance.now() - inicio.current))))
     // La mariposa de la espera viaja hasta la siguiente pantalla
     mover('splash', () => { setDosPasos(null); setSesion(data?.session ?? null) }, { clave: 'marca', scroll: 0 })
   }, [api])
@@ -49,10 +52,10 @@ export default function Pro() {
   const salir = async () => { await api.auth.signOut(); setSesion(null); setModos(null) }
 
   if (!backendDisponible()) return <Centro><p>El backend no está configurado en este despliegue.</p></Centro>
-  if (sesion === undefined) return <Centro><Mariposa size={84} color="#F2B8D8" aletea /><p className="nota">For Her Pro</p></Centro>
+  if (sesion === undefined) return <Centro><Mariposa size={110} color="#F2B8D8" gira /><p className="nota">For Her Pro</p></Centro>
   if (dosPasos) return <DosPasos api={api} metodos={dosPasos} onListo={leerSesion} onVolver={() => setDosPasos(null)} />
   if (!sesion) return <Entrar api={api} onListo={leerSesion} onDosPasos={setDosPasos} />
-  if (modos === null) return <Centro><Mariposa size={84} color="#F2B8D8" aletea /><p className="nota">Preparando tu agenda</p></Centro>
+  if (modos === null) return <Centro><Mariposa size={110} color="#F2B8D8" /><p className="nota">Preparando tu agenda</p></Centro>
   if (!modos.length) return <ComoTrabajas api={api} sesion={sesion} onListo={cargarModos} onSalir={salir} />
 
   const modo = modos.find((m) => m.clave === elegido) ?? modos[0]
