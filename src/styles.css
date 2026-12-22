@@ -567,3 +567,9 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } button, a, label, input, select { touch-action: manipulation; }
 @media (display-mode: standalone) { html { overscroll-behavior-y: none; } body { -webkit-user-select: none; user-select: none; } input, textarea, .resenas, .legal-puerta { -webkit-user-select: text; user-select: text; } }
 .i4-sugeridos > span::first-letter { text-transform: uppercase; } .i4-sugeridos > span { display: inline-block; }
+
+/* Encabezado fijo: el nombre de la pestaña y la mariposa se quedan arriba al bajar */
+html { scroll-padding-top: 78px; }
+.contenido .cabecera, .i2b-cab, .i3-cab { position: sticky; top: 0; z-index: 40; box-sizing: border-box; min-height: 62px; margin: 0 -16px; padding: calc(10px + env(safe-area-inset-top)) 16px 8px; background: #fff; border-bottom: 1px solid transparent; transition: border-color .2s, box-shadow .2s; }
+.i2b-cab, .i3-cab { height: auto; }
+[data-bajo] .contenido .cabecera, [data-bajo] .i2b-cab, [data-bajo] .i3-cab { border-bottom-color: var(--borde); box-shadow: 0 8px 18px -14px rgba(43, 27, 46, .5); }

@@ -380,6 +380,8 @@ function Hola({ t, nombre, onEmpezar }) {
 
 // I2A · Inicio sin cita activa
 // Marca en una línea: mariposa, barra y nombre. Va en todas las pantallas de Inicio
+// Al bajar, el encabezado fijo muestra una línea que lo separa del contenido
+if (typeof window !== 'undefined') window.addEventListener('scroll', () => document.documentElement.toggleAttribute('data-bajo', window.scrollY > 6), { passive: true })
 const MarcaLinea = () => <span className="i2b-marca"><Mariposa size={40} /><i aria-hidden="true" /><span>for her</span></span>
 
 function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion, aviso, onVolver }) {
