@@ -53,4 +53,51 @@
     const io = new IntersectionObserver((xs) => xs.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('visto'); io.unobserve(x.target) } }), { rootMargin: '0px 0px -8% 0px' })
     els.forEach((e) => io.observe(e))
   } else els.forEach((e) => e.classList.add('visto'))
+
+  // Carrusel de reseñas: avanza solo hacia la izquierda; se pausa al tocarlo, con el teclado o con el botón
+  const pista = document.querySelector('[data-resenas]')
+  if (pista) {
+    const lista = pista.querySelector('ul'), boton = document.querySelector('[data-resenas-pausa]'), nota = document.querySelector('[data-resenas-nota]')
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
+    let ancho = 0, pos = 0, antes = 0, visible = false, parado = quieto
+    const encima = new Set()
+    const duplicar = () => {
+      lista.querySelectorAll('[aria-hidden]').forEach((x) => x.remove())
+      if (quieto) return
+      ;[...lista.children].forEach((x) => { const c = x.cloneNode(true); c.setAttribute('aria-hidden', 'true'); lista.append(c) })
+      ancho = lista.scrollWidth / 2
+    }
+    const paso = (t) => {
+      const dt = Math.min(64, t - antes); antes = t
+      if (visible && !parado && !encima.size && ancho) { pos = (pos + dt * .045) % ancho; pista.scrollLeft = pos } else pos = pista.scrollLeft
+      if (!quieto && ancho && pista.scrollLeft >= ancho) { pista.scrollLeft -= ancho; pos = pista.scrollLeft }
+      if (visible) requestAnimationFrame(paso)
+    }
+    const con = (motivo, si) => () => { si ? encima.add(motivo) : encima.delete(motivo) }
+    let suelta
+    pista.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') encima.add('raton') })
+    pista.addEventListener('pointerleave', con('raton', false))
+    pista.addEventListener('touchstart', () => { clearTimeout(suelta); encima.add('dedo') }, { passive: true })
+    ;['touchend', 'touchcancel'].forEach((n) => pista.addEventListener(n, () => { suelta = setTimeout(con('dedo', false), 2500) }))
+    pista.addEventListener('focus', con('foco', true)); pista.addEventListener('blur', con('foco', false))
+    if (quieto) boton.hidden = true
+    boton.addEventListener('click', () => { parado = !parado; boton.setAttribute('aria-pressed', parado); boton.textContent = parado ? 'Continuar' : 'Pausar' })
+    duplicar(); addEventListener('resize', () => { ancho = quieto ? 0 : lista.scrollWidth / 2 })
+    new IntersectionObserver(([x]) => { const era = visible; visible = x.isIntersecting; if (visible && !era) requestAnimationFrame((t) => { antes = t; paso(t) }) }).observe(pista)
+
+    // Reseñas de clientas reales: reemplazan a los ejemplos cuando ya hay al menos 6
+    const nodo = (tag, clase, texto) => { const n = document.createElement(tag); if (clase) n.className = clase; if (texto) n.textContent = texto; return n }
+    fetch('/api/resenas').then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d || d.resenas.length < 6) return
+      lista.replaceChildren(...d.resenas.map((r) => {
+        const li = nodo('li', 'resena'), est = nodo('span', 'r-est', '★'.repeat(r.estrellas)), pie = nodo('div', 'r-pie'), quien = nodo('span')
+        est.setAttribute('role', 'img'); est.setAttribute('aria-label', `${r.estrellas} de 5 estrellas`); est.append(nodo('i', '', '★'.repeat(5 - r.estrellas)))
+        if (r.foto) { const i = nodo('img'); i.src = r.foto; i.alt = ''; i.width = i.height = 52; pie.append(i) } else pie.append(nodo('span', 'r-letra', r.negocio[0]))
+        quien.append(nodo('b', '', r.negocio), nodo('small', '', `${r.autora} · ${r.tipo === 'independiente' ? 'A domicilio' : 'Salón'}`))
+        pie.append(quien); li.append(est, nodo('p', '', `“${r.texto}”`), pie); return li
+      }))
+      nota.textContent = `${d.promedio.toFixed(1)} de 5 en ${d.total} reseñas de citas atendidas. Aquí ves las más recientes, sin escoger por estrellas.`
+      duplicar()
+    }).catch(() => {})
+  }
 })()

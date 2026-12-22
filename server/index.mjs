@@ -1,4 +1,5 @@
-// Servidor de For Her (/api). Hoy hace una sola cosa: enviar el correo de cita confirmada.
+// Servidor de For Her (/api): correo de cita confirmada y reseñas para el sitio web.
+//   GET /api/resenas   Reseñas públicas de negocios reales (nunca de los salones de ejemplo).
 //   POST /api/cita-confirmada  { cita_id }   Authorization: Bearer <sesión de la dueña>
 // Lo llama la app cuando el salón o la profesional acepta la cita. El servidor vuelve a revisar todo:
 // que quien llama sea la dueña, que la cita esté aceptada y que no se haya enviado antes.
@@ -63,11 +64,38 @@ async function citaConfirmada(req) {
   }
 }
 
+// Para el carrusel del sitio: las más recientes, sin escoger por estrellas. De la clienta sale solo el nombre y una inicial.
+async function resenas() {
+  const bd = createClient(URL_BD, CLAVE)
+  const [r, s, f] = await Promise.all([
+    bd.from('resenas').select('salon_id, estrellas, comentario, autora_nombre, created_at').eq('visible', true).order('created_at', { ascending: false }).limit(500),
+    bd.from('salones').select('id, nombre, tipo, zona_texto').eq('es_demo', false),
+    bd.from('fotos_salon').select('salon_id, archivo').eq('uso', 'perfil'),
+  ])
+  if (r.error || s.error || f.error) throw new Error('lectura de reseñas')
+  const salon = new Map(s.data.map((x) => [x.id, x])), foto = new Map(f.data.map((x) => [x.salon_id, x.archivo]))
+  const reales = r.data.filter((x) => salon.has(x.salon_id))
+  const corto = (n) => { const [a = '', b = ''] = n.trim().split(/\s+/); return a ? a + (b ? ` ${b[0]}.` : '') : 'Clienta de For Her' }
+  return {
+    total: reales.length,
+    promedio: reales.length ? reales.reduce((a, x) => a + x.estrellas, 0) / reales.length : null,
+    resenas: reales.filter((x) => x.comentario.trim().length > 14).slice(0, 12).map((x) => {
+      const n = salon.get(x.salon_id)
+      return { estrellas: x.estrellas, texto: x.comentario.trim().slice(0, 220), autora: corto(x.autora_nombre), negocio: n.nombre, tipo: n.tipo, zona: n.zona_texto, foto: foto.get(n.id)?.startsWith('/fotos/') ? foto.get(n.id) : null }
+    }),
+  }
+}
+
 createServer(async (req, res) => {
   let r = [404, 'no_existe']
   try {
     const ruta = req.url.split('?')[0]
     if (ruta === '/api/cita-confirmada') r = req.method === 'POST' ? await citaConfirmada(req) : [405, 'metodo']
+    if (ruta === '/api/resenas' && req.method === 'GET') {
+      const datos = await resenas()
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' })
+      res.end(JSON.stringify(datos)); return
+    }
   } catch (e) { console.error('api', e.message); r = [500, 'error'] }
   res.writeHead(r[0], { 'content-type': 'application/json', 'cache-control': 'no-store' })
   res.end(JSON.stringify({ resultado: r[1] }))

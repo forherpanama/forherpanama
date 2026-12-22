@@ -1,4 +1,4 @@
-picture { display: contents; }
+picture { display: contents; } picture source { display: none; }
 .foto-perfil { overflow: hidden; }
 .foto-perfil.con-foto { background: none !important; }
 .foto-perfil img { width: 100%; height: 100%; object-fit: cover; display: block; }

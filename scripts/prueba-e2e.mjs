@@ -354,5 +354,11 @@ console.log('\n14 · Fotos y directorio')
   check('El directorio es solo para la administración', !!di.error)
 }
 
+if (process.env.SITIO_URL) {
+  const r = await fetch(`${process.env.SITIO_URL}/api/resenas`), d = await r.json().catch(() => null)
+  const { data: demo } = await anon.from('salones').select('nombre').eq('es_demo', true)
+  check('El sitio web solo recibe reseñas de negocios reales', r.ok && Array.isArray(d?.resenas) && !d.resenas.some((x) => demo.some((s) => s.nombre === x.negocio)), `(${r.status})`)
+}
+
 console.log(`\nResultado: ${ok} correctas, ${fallas} fallidas`)
 process.exitCode = fallas ? 1 : 0

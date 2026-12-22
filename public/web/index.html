@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="estilos.css?v=43">
+  <link rel="stylesheet" href="estilos.css?v=45">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"MobileApplication","name":"For Her Panamá","operatingSystem":"iOS, Android","applicationCategory":"LifestyleApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"inLanguage":["es","en","pt-BR"],"url":"https://www.forherpanama.com/"}
   </script>
@@ -196,6 +196,30 @@
   </div>
 </section>
 
+<!-- RESEÑAS: ejemplos marcados; sitio.js los cambia por reseñas de clientas reales cuando ya hay al menos 6 -->
+<section class="seccion seccion-blush resenas-sec" id="resenas" aria-labelledby="resenas-t">
+  <div class="cont r-cab revelar">
+    <div>
+      <p class="ceja">Reseñas</p>
+      <h2 id="resenas-t">Cada cita se <em>califica.</em></h2>
+      <p class="r-nota" data-resenas-nota>Así se verán las reseñas de salones y profesionales. Estos son ejemplos con negocios de prueba: las reales llegarán de clientas atendidas.</p>
+    </div>
+    <button class="r-pausa" type="button" data-resenas-pausa aria-pressed="false">Pausar</button>
+  </div>
+  <div class="r-pista" data-resenas tabindex="0" role="region" aria-label="Reseñas, deslizable">
+    <ul>
+      <li class="resena"><span class="r-est" role="img" aria-label="5 de 5 estrellas">★★★★★<i></i></span><p>“Llegué a la hora de mi cita y me atendieron de una vez. El corte quedó tal como lo pedí.”</p><div class="r-pie"><img src="/fotos/casa-lirio.svg" alt="" width="52" height="52" loading="lazy"><span><b>Casa Lirio</b><small>Laura M. · Salón</small></span><em>Ejemplo</em></div></li>
+      <li class="resena"><span class="r-est" role="img" aria-label="5 de 5 estrellas">★★★★★<i></i></span><p>“Vino a mi casa con todo su equipo limpio y ordenado. El maquillaje duró toda la boda.”</p><div class="r-pie"><picture><source type="image/avif" srcset="/fotos/ana-rios-maquillaje.avif"><img src="/fotos/ana-rios-maquillaje.webp" alt="" width="52" height="52" loading="lazy"></picture><span><b>Ana Ríos · Maquillaje</b><small>Adriana P. · A domicilio</small></span><em>Ejemplo</em></div></li>
+      <li class="resena"><span class="r-est" role="img" aria-label="4 de 5 estrellas">★★★★<i>★</i></span><p>“Muy buena manicura y el precio fue el que decía la app. La próxima pido una hora más temprano.”</p><div class="r-pie"><img src="/fotos/coral-nails-marbella.svg" alt="" width="52" height="52" loading="lazy"><span><b>Coral Nails Marbella</b><small>Beatriz C. · Salón</small></span><em>Ejemplo</em></div></li>
+      <li class="resena"><span class="r-est" role="img" aria-label="5 de 5 estrellas">★★★★★<i></i></span><p>“Me explicó cada paso del facial y no intentó venderme nada extra. Reservé otra vez.”</p><div class="r-pie"><picture><source type="image/avif" srcset="/fotos/gabriela-faciales-en-casa.avif"><img src="/fotos/gabriela-faciales-en-casa.webp" alt="" width="52" height="52" loading="lazy"></picture><span><b>Gabriela Faciales en Casa</b><small>Carolina V. · A domicilio</small></span><em>Ejemplo</em></div></li>
+      <li class="resena"><span class="r-est" role="img" aria-label="5 de 5 estrellas">★★★★★<i></i></span><p>“Encontré cita para el mismo día, cerca de mi oficina. Salí lista para la reunión.”</p><div class="r-pie"><img src="/fotos/glam-bella-vista.svg" alt="" width="52" height="52" loading="lazy"><span><b>Glam Bella Vista</b><small>Diana R. · Salón</small></span><em>Ejemplo</em></div></li>
+      <li class="resena"><span class="r-est" role="img" aria-label="4 de 5 estrellas">★★★★<i>★</i></span><p>“El masaje excelente. Se demoró un poco en llegar por el tráfico, pero me avisó por la app.”</p><div class="r-pie"><picture><source type="image/avif" srcset="/fotos/paola-masajes-y-bienestar.avif"><img src="/fotos/paola-masajes-y-bienestar.webp" alt="" width="52" height="52" loading="lazy"></picture><span><b>Paola Masajes y Bienestar</b><small>Elena S. · A domicilio</small></span><em>Ejemplo</em></div></li>
+      <li class="resena"><span class="r-est" role="img" aria-label="5 de 5 estrellas">★★★★★<i></i></span><p>“Por fin unas cejas parejas. Pude ver las fotos y las reseñas antes de escoger.”</p><div class="r-pie"><picture><source type="image/avif" srcset="/fotos/lucia-cejas-y-pestanas.avif"><img src="/fotos/lucia-cejas-y-pestanas.webp" alt="" width="52" height="52" loading="lazy"></picture><span><b>Lucía Cejas y Pestañas</b><small>Fernanda G. · A domicilio</small></span><em>Ejemplo</em></div></li>
+      <li class="resena"><span class="r-est" role="img" aria-label="5 de 5 estrellas">★★★★★<i></i></span><p>“Fuimos cuatro para los 15 años de mi hermana y todas salimos a tiempo.”</p><div class="r-pie"><img src="/fotos/mariposa-studio.svg" alt="" width="52" height="52" loading="lazy"><span><b>Mariposa Studio</b><small>Gloria T. · Salón</small></span><em>Ejemplo</em></div></li>
+    </ul>
+  </div>
+</section>
+
 <!-- SEGURIDAD -->
 <section class="seccion" id="seguridad">
   <div class="cont seg">
@@ -298,7 +322,7 @@
 </div>
 
 <script src="config.js?v=41"></script>
-<script src="sitio.js?v=41" defer></script>
+<script src="sitio.js?v=45" defer></script>
 <script src="movimiento.js?v=41" defer></script>
 </body>
 </html>

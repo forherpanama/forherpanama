@@ -56,7 +56,7 @@ p { margin: 0; }
     radial-gradient(90% 90% at 10% 100%, rgba(217, 4, 127, .55), transparent 65%),
     linear-gradient(150deg, #F9DCEB 0%, #EFA7CB 45%, #C0236F 100%); }
 .foto::after { content: ''; position: absolute; inset: 0; background: url('img/mariposa-blanca.svg') center / 34% no-repeat; opacity: .22; pointer-events: none; }
-picture { display: contents; }
+picture { display: contents; } picture source { display: none; }
 .foto img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
 .foto-43 { aspect-ratio: 4 / 3; } .foto-34 { aspect-ratio: 3 / 4; }
 
@@ -403,3 +403,26 @@ button.zona { appearance: none; border: 0; padding: 0; width: 100%; font: inheri
 .pantalla.real img { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; display: block; }
 .pantalla.real.oscura { background: #9F98A1; }
 .pantalla.real .p-isla { z-index: 1; top: 8px; width: 76px; height: 21px; }
+
+.seccion-blush { background: var(--blush); }
+
+/* Reseñas: se mueve sola hacia la izquierda, se pausa al tocarla y se puede deslizar */
+.resenas-sec { overflow: hidden; }
+.r-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.r-cab h2 { font-size: clamp(34px, 4.6vw, 60px); }
+.r-nota { margin-top: 16px; max-width: 620px; color: var(--gris); font-size: 16px; }
+.r-pausa { flex: none; min-height: 44px; padding: 0 22px; border-radius: 99px; border: 1.5px solid var(--fucsia-osc); background: none; color: var(--fucsia-osc); font: 500 15px/1 inherit; font-family: inherit; cursor: pointer; }
+.r-pausa:hover { background: #fff; }
+.r-pista { margin-top: 40px; overflow-x: auto; scrollbar-width: none; cursor: grab; padding: 6px 0 30px; }
+.r-pista::-webkit-scrollbar { display: none; }
+.r-pista:focus-visible { outline: 3px solid var(--fucsia); outline-offset: -3px; }
+.r-pista ul { display: flex; width: max-content; list-style: none; margin: 0; padding: 0; }
+.resena { width: 380px; margin-left: 24px; box-sizing: border-box; background: #fff; border-radius: var(--r); padding: 30px; display: flex; flex-direction: column; box-shadow: 0 18px 40px -26px rgba(91, 7, 56, .4); }
+.r-est { font-size: 22px; letter-spacing: 3px; color: var(--fucsia); line-height: 1; } .r-est i { color: #E3CFDA; font-style: normal; }
+.resena p { margin: 18px 0 24px; font-size: 17px; line-height: 1.5; color: var(--ciruela); }
+.r-pie { margin-top: auto; display: flex; align-items: center; gap: 14px; }
+.r-pie img, .r-letra { width: 52px; height: 52px; border-radius: 16px; object-fit: cover; flex: none; }
+.r-letra { display: grid; place-items: center; background: var(--fucsia); color: #fff; font-weight: 700; font-size: 22px; }
+.r-pie span:not(.r-letra) { flex: 1; min-width: 0; display: flex; flex-direction: column; } .r-pie b { font-size: 15.5px; line-height: 1.3; } .r-pie small { font-size: 14px; color: var(--gris); }
+.r-pie em { font-style: normal; font-size: 13px; font-weight: 500; color: var(--fucsia-osc); background: var(--blush); border-radius: 99px; padding: 5px 11px; }
+@media (max-width: 700px) { .r-cab { flex-direction: column; align-items: flex-start; } .resena { width: 82vw; max-width: 340px; margin-left: 16px; padding: 24px; } }
