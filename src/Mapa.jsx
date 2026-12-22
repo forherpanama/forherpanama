@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 // Vite empaqueta el worker de MapLibre como archivo propio y le damos su URL
@@ -34,16 +34,20 @@ export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, l
   const mapa = useRef(null)
   const marcadores = useRef([])
   const listo = useRef(false)
+  const [sinMapa, setSinMapa] = useState(false)
 
   useEffect(() => {
     if (mapa.current || !API_KEY) return
-    const m = new maplibregl.Map({
-      container: div.current,
-      style: estilo(lang),
-      center: [centro.lng, centro.lat],
-      zoom: 12,
-      attributionControl: { compact: true },
-    })
+    let m
+    try {
+      m = new maplibregl.Map({
+        container: div.current,
+        style: estilo(lang),
+        center: [centro.lng, centro.lat],
+        zoom: 12,
+        attributionControl: { compact: true },
+      })
+    } catch { setSinMapa(true); return } // equipo sin WebGL: la lista de resultados sigue funcionando
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
     m.on('load', () => {
       m.addSource('radio', { type: 'geojson', data: circulo(centro, radioKm) })
@@ -88,6 +92,6 @@ export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, l
     else m.once('fh:dibujar', dibujar)
   }, [centro.lat, centro.lng, radioKm, items, seleccionado])
 
-  if (!API_KEY) return null
+  if (!API_KEY || sinMapa) return null
   return <div ref={div} className="mapa" role="region" aria-label="Mapa de resultados (Amazon Location Service)" />
 }

@@ -396,3 +396,9 @@ button.zona { appearance: none; border: 0; padding: 0; width: 100%; font: inheri
   .pro-card { padding-bottom: 0; } .pro-acc, .pro-acc .btn { width: 100%; }
   .pro-img { height: 250px; } .pro-img-panel img { width: 560px; } .pro-img-app img { width: 210px; }
 }
+
+/* Pantallas reales de la app dentro del teléfono (capturas de 320 px de ancho) */
+.pantalla.real { padding: 0; display: block; }
+.pantalla.real img { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; display: block; }
+.pantalla.real.oscura { background: #9F98A1; }
+.pantalla.real .p-isla { z-index: 1; top: 8px; width: 76px; height: 21px; }
