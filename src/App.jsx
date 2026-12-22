@@ -387,7 +387,7 @@ function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion, aviso, onVol
       <header className="i2a-cab">
         {onVolver && <button className="icon-btn i2a-volver" onClick={onVolver} aria-label={t('mis_citas')}><Icono n="atras" /></button>}
         <MarcaLinea />
-        <h2><b>{nombre ? `${t('hola')}, ${nombre},` : `${t('hola')},`}</b><span>{t('como_servicio')}</span></h2>
+        <h2><b>{nombre ? `${t('hola')}, ${nombre},` : t('hola_sin')}</b><span>{t('como_servicio')}</span></h2>
       </header>
       <div className="i2a-opciones" data-grupo>
         <button className={`i2a-opcion ${modalidad !== 'domicilio' ? 'sel' : ''}`} onClick={(e) => enfocar(e, () => onElegir('salon'))}>

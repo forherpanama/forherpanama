@@ -107,7 +107,7 @@
   "confirmed booking",
   "horário confirmado"
  ],
- "Hoy · 5:30 p. m. · Manicura": [
+ "Hoy · 5:30 p. m. · Manicure": [
   "Today · 5:30 p.m. · Manicure",
   "Hoje · 17h30 · Manicure"
  ],
@@ -131,15 +131,15 @@
   "Haircut",
   "Corte"
  ],
- "Secado": [
+ "Blower": [
   "Blow-dry",
   "Escova"
  ],
- "Manicura": [
+ "Manicure": [
   "Manicure",
   "Manicure"
  ],
- "Pedicura": [
+ "Pedicure": [
   "Pedicure",
   "Pedicure"
  ],
@@ -171,7 +171,7 @@
   "in three steps.",
   "em três passos."
  ],
- "App For Her: servicios de uñas con precio, manicura elegida": [
+ "App For Her: servicios de uñas con precio, manicure elegida": [
   "For Her app: nail services with prices, manicure selected",
   "App For Her: serviços de unhas com preço, manicure escolhida"
  ],
@@ -287,7 +287,7 @@
   "Hair",
   "Cabelo"
  ],
- "Corte, secado, color, peinados": [
+ "Corte, blower, color, peinados": [
   "Cut, blow-dry, color, updos",
   "Corte, escova, cor, penteados"
  ],
@@ -303,7 +303,7 @@
   "Nails",
   "Unhas"
  ],
- "Manicura, pedicura, acrílicas": [
+ "Manicure, pedicure, acrílicas": [
   "Manicure, pedicure, acrylics",
   "Manicure, pedicure, acrílicas"
  ],
@@ -347,9 +347,9 @@
   "love",
   "amar"
  ],
- "de For Her.": [
-  "about For Her.",
-  "no For Her."
+ "de For&nbsp;Her.": [
+  "about For&nbsp;Her.",
+  "no For&nbsp;Her."
  ],
  "Horas libres de verdad": [
   "Times that are really open",
@@ -443,7 +443,7 @@
   "Adriana P. · At home",
   "Adriana P. · Em domicílio"
  ],
- "“Muy buena manicura y el precio fue el que decía la app. La próxima pido una hora más temprano.”": [
+ "“Muy buena manicure y el precio fue el que decía la app. La próxima pido una hora más temprano.”": [
   "“Very good manicure, and the price was the one in the app. Next time I’ll book an earlier slot.”",
   "“Manicure muito boa e o preço foi o que estava no app. Da próxima peço um horário mais cedo.”"
  ],

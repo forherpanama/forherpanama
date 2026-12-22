@@ -123,7 +123,7 @@ function Editor({ api, d, salon, p, prefijo, onCerrar, recargar, setAviso }) {
         <div className="tres">
           {!regalo && <label>Tipo<select value={f.tipo} onChange={(e) => set('tipo', e.target.value)}>{Object.entries(TIPOS).filter(([k]) => k !== 'tarjeta_regalo').map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>}
           <label>Código<input value={f.codigo} onChange={(e) => set('codigo', e.target.value.toUpperCase())} /></label>
-          <label>Título<input value={f.titulo} onChange={(e) => set('titulo', e.target.value)} placeholder={regalo ? '' : '−20 % en manicura'} /></label>
+          <label>Título<input value={f.titulo} onChange={(e) => set('titulo', e.target.value)} placeholder={regalo ? '' : '−20 % en manicure'} /></label>
         </div>
         <label>Descripción y condiciones (la ve la clienta)<input value={f.descripcion} onChange={(e) => set('descripcion', e.target.value)} /></label>
         {regalo ? (

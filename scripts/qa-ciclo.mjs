@@ -63,7 +63,7 @@ const menu = (p, n) => p.getByRole('button', { name: n, exact: true }).last().cl
 async function buscar() {
   if (await C.locator('.i2a-opcion').count() === 0) { await menu(C, 'Mis citas'); await C.locator('.agendar-oscuro').click() }
   await C.locator('.i2a-opcion').nth(1).click(); await C.locator('.i3-zona').nth(2).click()
-  const man = C.locator('.hoja-servicios button', { hasText: 'Manicura' }).first(); await man.waitFor()
+  const man = C.locator('.hoja-servicios button', { hasText: 'Manicure' }).first(); await man.waitFor()
   if (await man.getAttribute('aria-pressed') !== 'true') await man.click()
   await C.locator('.hoja-pie .btn').click(); await C.locator('.i4-lista').waitFor(); await C.waitForTimeout(600)
 }

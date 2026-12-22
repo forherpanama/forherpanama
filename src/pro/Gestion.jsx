@@ -208,7 +208,7 @@ function EditarPromo({ api, d, salon, cargar, setAviso, p, onCerrar }) {
     e.preventDefault(); setError('')
     const num = (x) => Number(String(x).replace(',', '.'))
     const titulo = f.titulo.trim() || (regalo ? `Tarjeta de regalo ${salon.nombre}` : '')
-    if (!titulo) { setError('Ponle un título, por ejemplo: 15 % en manicura.'); return }
+    if (!titulo) { setError('Ponle un título, por ejemplo: 15 % en manicure.'); return }
     if (!/^[A-Z0-9-]{4,24}$/.test(f.codigo)) { setError('El código lleva de 4 a 24 letras, números o guiones.'); return }
     if (regalo ? !(num(f.saldo) > 0) : !(num(f.valor) > 0) || (f.descuento_tipo === 'porcentaje' && num(f.valor) > 100)) { setError('Revisa el valor del descuento.'); return }
     const fila = {
@@ -226,7 +226,7 @@ function EditarPromo({ api, d, salon, cargar, setAviso, p, onCerrar }) {
       <form className="pro-form-hoja" onSubmit={guardar}>
         {nueva && <div className="pro-chips">{Object.entries(TIPOS).map(([k, t]) => <button type="button" key={k} className={`chip ${f.tipo === k ? 'sel' : ''}`} aria-pressed={f.tipo === k} onClick={() => cambiarTipo(k)}>{t}</button>)}</div>}
         <p className="nota">{AYUDA[f.tipo]}</p>
-        <label>Título<input value={f.titulo} maxLength={60} onChange={(e) => set('titulo', e.target.value)} placeholder={regalo ? `Tarjeta de regalo ${salon.nombre}` : '15 % en manicura'} /></label>
+        <label>Título<input value={f.titulo} maxLength={60} onChange={(e) => set('titulo', e.target.value)} placeholder={regalo ? `Tarjeta de regalo ${salon.nombre}` : '15 % en manicure'} /></label>
         {regalo ? <div className="dos"><label>Saldo ($)<input inputMode="decimal" value={f.saldo} disabled={!nueva} onChange={(e) => set('saldo', e.target.value)} /></label><label>Para (nombre)<input value={f.para_nombre ?? ''} onChange={(e) => set('para_nombre', e.target.value)} /></label></div>
           : <div className="dos"><label>Descuento<select value={f.descuento_tipo} onChange={(e) => set('descuento_tipo', e.target.value)}><option value="porcentaje">Porcentaje (%)</option><option value="monto">Menos $</option><option value="precio_fijo">Precio especial $</option></select></label><label>Valor<input inputMode="decimal" value={f.valor} onChange={(e) => set('valor', e.target.value)} /></label></div>}
         {!regalo && d.servicios.length > 0 && <fieldset><legend>Servicios · {f.servicios.length ? `${f.servicios.length} elegidos` : 'todos'}</legend><div className="pro-chips">{d.servicios.map((s) => <button type="button" key={s.servicio_clave} className={`chip ${f.servicios.includes(s.servicio_clave) ? 'sel' : ''}`} onClick={() => alternar('servicios', s.servicio_clave)}>{nombreServ(s.servicio_clave)}</button>)}</div></fieldset>}

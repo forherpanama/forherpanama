@@ -1,6 +1,6 @@
 // Agenda del día y de la semana: la "torre de control" del salón
 import { useMemo, useState } from 'react'
-import { Ico, Kpi, Modal, Estado, dinero, nombresCita, nombreServ, diaDe, horaDe, minDelDia, hoyISO, sumarDias, diaSemana, fechaLarga, instante, aMin, aHHMM, DIAS, ACTIVAS } from './comun.jsx'
+import { fechaCorta, Ico, Kpi, Modal, Estado, dinero, nombresCita, nombreServ, diaDe, horaDe, minDelDia, hoyISO, sumarDias, diaSemana, fechaLarga, instante, aMin, aHHMM, DIAS, ACTIVAS } from './comun.jsx'
 import CitaDetalle from './Cita.jsx'
 import { calcularValor, sugerencias } from './Valor.jsx'
 
@@ -124,7 +124,7 @@ export default function Agenda(ctx) {
                 <button className="boton chico" onClick={() => setAbierta(c)}>Resolver</button></div>
             ))}
             {eventosNuevos.slice(0, 2).map((e) => (
-              <div key={e.id} className="aviso"><div><b>{e.titulo || 'Evento'} · {e.fecha}</b><small>{e.personas} personas · pide cotización</small></div>
+              <div key={e.id} className="aviso"><div><b>{e.titulo || 'Evento'} · {fechaCorta(`${e.fecha}T12:00:00-05:00`)}</b><small>{e.personas} personas · pide cotización</small></div>
                 <button className="boton chico" onClick={() => ir('eventos')}>Cotizar</button></div>
             ))}
           </div>
