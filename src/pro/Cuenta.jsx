@@ -5,21 +5,23 @@ import { EditorFotos, FotoPerfil } from '../Fotos.jsx'
 import { Seguridad } from '../salon/Ajustes.jsx'
 import { usePerfil } from '../PerfilSecciones.jsx'
 import { mover, vibrar, vibracionActiva, ponerVibracion } from '../movimiento.jsx'
+import { Servicios } from './Gestion.jsx'
+import { Bandeja } from '../Avisos.jsx'
 import { Ico, dinero, nombreServ } from '../salon/comun.jsx'
 
 export const ABRE_EN = 'fh-pro-abre'
 const hhmm = (h, x) => String(h ?? x).slice(0, 5)
-const TITULOS = { publico: 'Perfil público', fotos: 'Foto y galería', atencion: 'Dónde y cuándo atiendo', cobros: 'Cómo me pagan', vista: 'Así te ven las clientas', datos: 'Mis datos', seguridad: 'Contraseña y seguridad', preferencias: 'Preferencias de la app', ayuda: 'Ayuda y seguridad', privacidad: 'Mis datos y privacidad' }
+const TITULOS = { certificados: 'Verificación y certificados', avisos: 'Notificaciones', publico: 'Perfil público', fotos: 'Foto y galería', atencion: 'Dónde y cuándo atiendo', cobros: 'Cómo me pagan', vista: 'Así te ven las clientas', datos: 'Mis datos', seguridad: 'Contraseña y seguridad', preferencias: 'Preferencias de la app', ayuda: 'Ayuda y seguridad', privacidad: 'Mis datos y privacidad' }
 
-export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto, cargar, irA, onSalir, onAgregar, onDesvincular, setAviso }) {
+export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto, cargar, irA, onSalir, onAgregar, onDesvincular, setAviso, avisos, verAviso }) {
   const [sub, ponerSub] = useState(null)
   const abrir = (k) => { vibrar(5); mover(k ? 'adelante' : 'atras', () => ponerSub(k), { scroll: 0 }) }
   const nombre = sesion.user.name || sesion.user.email
   const enRevision = d.servicios.filter((s) => s.revision === 'en_revision').length
   const Fila = ({ k, ico, sub: nota, onClick, children }) => <li><button onClick={onClick ?? (() => abrir(k))}><Ico n={ico} size={22} /><span><b>{children ?? TITULOS[k]}</b><small>{nota}</small></span><Ico n="der" /></button></li>
   if (sub) {
-    const comun = { api, sesion, salon, d, indep, foto, cargar, setAviso, volver: () => abrir(null) }
-    const Vista = { publico: Publico, fotos: Fotos, atencion: Atencion, cobros: Cobros, vista: VistaClienta, datos: Datos, seguridad: Clave, preferencias: Preferencias, ayuda: Ayuda, privacidad: Privacidad }[sub]
+    const comun = { api, sesion, salon, d, indep, foto, cargar, setAviso, avisos, verAviso, volver: () => abrir(null) }
+    const Vista = { certificados: Certificados, avisos: Avisos, publico: Publico, fotos: Fotos, atencion: Atencion, cobros: Cobros, vista: VistaClienta, datos: Datos, seguridad: Clave, preferencias: Preferencias, ayuda: Ayuda, privacidad: Privacidad }[sub]
     return <section className="pro-sec"><header><button className="icono" aria-label="Volver" onClick={() => abrir(null)}><Ico n="izq" size={22} /></button><h1 className="pro-titulo">{TITULOS[sub]}</h1></header><Vista {...comun} /></section>
   }
   return (
@@ -32,12 +34,13 @@ export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto
         <Fila k="fotos" ico="app" sub="Tu foto y tus trabajos" />
         <Fila k="atencion" ico="reloj" sub={`${salon.ofrece_domicilio ? `A domicilio${salon.ofrece_salon ? ' y en mi espacio' : ''}` : 'En mi espacio'} · ${hhmm(salon.hora_apertura, '09:00')} a ${hhmm(salon.hora_cierre, '18:00')}`} />
         <Fila k="cobros" ico="valor" sub={salon.yappy ? `Yappy: ${salon.yappy}` : 'Agrega tu Yappy'} />
-        <Fila ico="check" sub={enRevision ? `${enRevision} en revisión` : salon.verificado ? 'Perfil verificado' : 'Perfil suspendido'} onClick={() => irA('servicios')}>Verificación y certificados</Fila>
+        <Fila k="certificados" ico="check" sub={enRevision ? `${enRevision} en revisión` : salon.verificado ? 'Perfil verificado' : 'Perfil suspendido'} >Verificación y certificados</Fila>
         <Fila k="vista" ico="buscar" sub="Revisa tu perfil antes de compartirlo" />
       </ul></> : <><h2 className="pro-sub">Mi salón</h2><ul className="pro-menu"><li><span>Salón</span><b>{salon.nombre}</b></li><li><span>Horario</span><b>{hhmm(salon.hora_apertura)} a {hhmm(salon.hora_cierre)}</b></li></ul><p className="nota">Servicios, precios, promociones y cobros los maneja el salón.</p></>}
       <h2 className="pro-sub">Tu cuenta</h2><ul className="pro-opciones">
         <Fila k="datos" ico="clientas" sub="Nombre, celular y correo" />
         <Fila k="seguridad" ico="candado" sub={sesion.user.twoFactorEnabled ? 'Verificación en 2 pasos activada' : 'Activa la verificación en 2 pasos'} />
+        <Fila k="avisos" ico="solicitudes" sub="Push, correo y sonido" />
         <Fila k="preferencias" ico="ajustes" sub="Pantalla de inicio y vibración" />
         <Fila k="ayuda" ico="alerta" sub="Preguntas, reportes y emergencia" />
         <Fila k="privacidad" ico="resenas" sub="Descargar mis datos o cerrar mi cuenta" />
@@ -74,6 +77,8 @@ function Publico(p) {
     <fieldset><legend>Idiomas en los que atiendes</legend><ElegirIdiomas className="pro-check" valor={f.idiomas} onCambio={(v) => set('idiomas', v)} /><small>Marca solo los que puedes conversar con una clienta.</small></fieldset>
     <Pie {...x} /></form>
 }
+const Certificados = (p) => <Servicios {...p} certificados />
+const Avisos = ({ api, sesion, avisos, verAviso }) => <Bandeja api={api} sesion={sesion} avisos={avisos} onVer={verAviso} inicial="ajustes" />
 function Fotos({ api, salon, setAviso, cargar }) {
   useEffect(() => () => { cargar() }, [])
   return <EditorFotos api={api} salon={salon} setAviso={(m) => { setAviso(m); cargar() }} />
@@ -147,7 +152,7 @@ function Preferencias({ indep }) {
   return <div className="pro-form-hoja">
     <fieldset><legend>Al abrir la app, mostrar</legend><div className="pro-chips">{[['hoy', 'Hoy'], ['agenda', 'Agenda'], ['negocio', indep ? 'Mi negocio' : 'Mi trabajo']].map(([k, x]) => <button type="button" key={k} className={`chip ${abre === k ? 'sel' : ''}`} aria-pressed={abre === k} onClick={() => { localStorage.setItem(ABRE_EN, k); setAbre(k); vibrar(5) }}>{x}</button>)}</div></fieldset>
     <label className="pro-check"><input type="checkbox" checked={vib} onChange={(e) => { ponerVibracion(e.target.checked); setVib(e.target.checked); vibrar(20) }} />Vibrar al tocar los botones</label>
-    <p className="nota">Se guardan en este teléfono. Las solicitudes nuevas aparecen al abrir la app: todavía no enviamos avisos con la app cerrada.</p></div>
+    <p className="nota">Se guardan en este teléfono. Los avisos de solicitudes se ajustan en Notificaciones.</p></div>
 }
 const FAQ = [
   ['¿Cómo dejo de recibir solicitudes?', 'En Hoy, toca el botón de encendido hasta que diga «No disponible». Tus citas confirmadas siguen igual.'],

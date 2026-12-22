@@ -4,6 +4,7 @@ import { servicioNombre } from './i18n.js'
 import { textoEventos } from './eventosTexto.js'
 import { TIPOS, SUGERIDOS, ROLES, MAX_NEGOCIOS, totalPersonas, serviciosPedidos, estimado, paraWhatsApp } from './eventos.js'
 import { buscarNegocios } from './buscar.js'
+import { entregarAvisos } from './avisosCliente.js'
 import { dinero, hoyPanamaISO } from './util.js'
 import { mover, vibrar, Asa, Esqueleto } from './movimiento.jsx'
 import { FotoPerfil } from './Fotos.jsx'
@@ -98,7 +99,7 @@ export function PedirEvento({ t, lang, api, sesion, datos, ubic, modalidad, setA
     })
     setEnviando(false)
     if (er) { setError(er.code === 'P0001' && lang === 'es' ? er.message : e('err')); return }
-    sessionStorage.removeItem(BORRADOR); vibrar([10, 40, 16]); setAviso(`${e('enviado')}. ${e('enviado_nota')}`); onListo()
+    entregarAvisos(api); sessionStorage.removeItem(BORRADOR); vibrar([10, 40, 16]); setAviso(`${e('enviado')}. ${e('enviado_nota')}`); onListo()
   }
 
   return (
@@ -233,7 +234,7 @@ export function DetalleEvento({ t, lang, api, ev, datos, ubic, setAviso, cargar,
   async function hacer(fn, args, ok) {
     setOcupado(true); const { error } = await api.rpc(fn, args); setOcupado(false)
     if (error) { setAviso(error.code === 'P0001' && lang === 'es' ? error.message : e('err')); return }
-    vibrar([10, 40, 16]); setConfirma(null); setVer(null); setMas(null); if (ok) setAviso(ok); await cargar()
+    entregarAvisos(api); vibrar([10, 40, 16]); setConfirma(null); setVer(null); setMas(null); if (ok) setAviso(ok); await cargar()
   }
   async function compartir(c) {
     const texto = [`${nombreEvento(ev, e)} · ${fechaEvento(ev.fecha, lang, true)}`, c.negocio, ...c.cronograma.map((p) => `${horaEvento(p.hora, lang)}  ${textoPaso(p, e, lang)}`)].join('\n')

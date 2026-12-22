@@ -1,0 +1,38 @@
+{
+ "id": "/salon/",
+ "name": "For Her · Panel del salón",
+ "short_name": "Panel For Her",
+ "start_url": "/salon/",
+ "scope": "/salon/",
+ "display": "standalone",
+ "orientation": "any",
+ "lang": "es",
+ "background_color": "#FFFFFF",
+ "theme_color": "#D9047F",
+ "icons": [
+  {
+   "src": "/iconos/salon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/iconos/salon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "/iconos/salon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/iconos/salon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

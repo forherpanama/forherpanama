@@ -30,7 +30,7 @@ small { color: var(--gris); }
 
 /* Estructura */
 .shell { display: grid; grid-template-columns: 248px 1fr; height: 100%; }
-.lateral { background: #fff; border-right: 1.5px solid var(--borde); display: flex; flex-direction: column; padding: 16px 12px; gap: 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.lateral { background: #fff; border-right: 1.5px solid var(--borde); display: flex; flex-direction: column; padding: 16px 12px; gap: 14px; position: sticky; top: 0; height: 100svh; overflow-y: auto; }
 .marca { display: flex; gap: 10px; align-items: center; padding: 4px 6px 12px; border-bottom: 1.5px solid var(--borde); }
 .marca div { display: flex; flex-direction: column; min-width: 0; }
 .marca b { font-size: 15px; } .marca small { font-size: 12px; }
@@ -117,7 +117,7 @@ input.corto { width: 90px; }
 
 /* Modal */
 .modal-fondo { position: fixed; inset: 0; background: rgba(43, 27, 46, .45); display: grid; place-items: center; padding: 20px; z-index: 50; }
-.modal { background: #fff; border-radius: 18px; width: 100%; max-height: calc(100vh - 40px); overflow-y: auto; box-shadow: 0 20px 60px rgba(0, 0, 0, .25); }
+.modal { background: #fff; border-radius: 18px; width: 100%; max-height: calc(100svh - 40px); overflow-y: auto; box-shadow: 0 20px 60px rgba(0, 0, 0, .25); }
 .modal header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1.5px solid var(--borde); position: sticky; top: 0; background: #fff; z-index: 1; }
 .modal header h2 { margin: 0; font-size: 17px; }
 .modal-cuerpo { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px; }
@@ -264,7 +264,7 @@ code { background: var(--fondo); border: 1px solid var(--borde); border-radius: 
 .splash-salon .wordmark, .acceso-marca .wordmark { font-weight: 500; font-size: 52px; letter-spacing: -1px; color: #fff; line-height: 1; }
 .splash-salon .panama { letter-spacing: 6px; font-size: 13px; font-weight: 700; color: #ffd6ea; }
 @keyframes aparece { from { opacity: 0; transform: scale(.96) } to { opacity: 1; transform: none } }
-.acceso { min-height: 100vh; display: grid; grid-template-columns: minmax(380px, 1.05fr) 1fr; background: var(--fondo); }
+.acceso { min-height: 100svh; display: grid; grid-template-columns: minmax(380px, 1.05fr) 1fr; background: var(--fondo); }
 .acceso-marca { background: linear-gradient(160deg, #D9047F 0%, #BC036E 55%, #7a0548 100%); color: #fff; padding: 56px 64px; display: flex; flex-direction: column; gap: 28px; justify-content: center; }
 .acceso-logo { display: flex; align-items: center; gap: 16px; }
 .acceso-logo .panama { display: block; letter-spacing: 6px; font-size: 13px; font-weight: 700; color: #ffd6ea; margin-top: 4px; }
@@ -323,3 +323,8 @@ a.boton { text-decoration: none; }
 .bloque-revision { display: block; margin-top: 4px; font-size: 12px; }
 
 .aviso-suspendido { background: #FFF6E3; border: 1.5px solid #E7B24C; border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; color: #4A3000; } .aviso-suspendido p { margin: 4px 0 0; line-height: 1.45; } .aviso-suspendido a { color: inherit; }
+
+/* En el teléfono: iPhone acerca la pantalla sola si la letra de una casilla mide menos de 16 px, y eso corre los menús */
+@media (pointer: coarse) { input:not([type=checkbox], [type=radio], [type=range]), select, textarea { font-size: 16px !important; } }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } button, a, label, input, select { touch-action: manipulation; }
+@media (display-mode: standalone) { html { overscroll-behavior-y: none; } body { -webkit-user-select: none; user-select: none; } input, textarea, .resenas, .legal-puerta { -webkit-user-select: text; user-select: text; } }

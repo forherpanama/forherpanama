@@ -6,7 +6,7 @@ const LOCALES = { es: 'es-PA', en: 'en-US', pt: 'pt-BR' }
 const escapar = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 const mayus = (x) => x.charAt(0).toUpperCase() + x.slice(1)
 const dinero = (c) => `$${(c / 100).toFixed(2)}`
-export const SITIO = (process.env.SITIO_URL || 'https://preview-he5c--forherpanama.amplify.app').replace(/\/$/, '')
+export const SITIO = (process.env.SITIO_URL || 'https://forherpanama.amplify.app').replace(/\/$/, '')
 
 export function correoCita(cita, salon, tipo = 'confirmada') {
   const lang = LOCALES[cita.idioma] ? cita.idioma : 'es'

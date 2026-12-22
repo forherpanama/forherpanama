@@ -8,7 +8,8 @@ import nodemailer from 'nodemailer'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { createServerAdmin } from '@aws-amplifygen3/auth-js/server'
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
-import { correoCita } from './correo.mjs'
+import { correoCita, SITIO } from './correo.mjs'
+import { crearAvisos } from './avisos.mjs'
 
 const URL_BD = process.env.AMPLIFY_BACKEND_URL
 const CLAVE = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
@@ -24,6 +25,20 @@ async function leer(req) {
   for await (const x of req) { t += x; if (t.length > 2000) throw new Error('grande') }
   return JSON.parse(t || '{}')
 }
+
+// Correo de una cuenta. Las de prueba (example.com) devuelven null: a esas no se les escribe.
+async function correoDe(id) {
+  const { data, error } = await createServerAdmin({ baseUrl: `${URL_BD}/auth` }).getUser({ id })
+  const para = (data?.user ?? data)?.email
+  if (error || !para) throw new Error('cuenta')
+  return /@(example\.(com|org|net)|.*\.(test|invalid|example))$/i.test(para) ? null : para
+}
+const avisos = crearAvisos({
+  servicio: () => createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() }),
+  conSesion: (jwt) => createClient(URL_BD, CLAVE, { webTokenProvider: () => jwt }),
+  enviarCorreo: (m) => correo().sendMail({ from: process.env.CITAS_DE, replyTo: process.env.CITAS_RESPONDER || undefined, ...m }),
+  correoDe, SITIO,
+})
 
 async function correoDeCita(req, tipo) {
   const jwt = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
@@ -47,10 +62,9 @@ async function correoDeCita(req, tipo) {
   const servicio = createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() })
   const { data: perfil } = await servicio.from('perfiles').select('avisos').eq('usuario_id', cita.clienta_id).maybeSingle()
   if (perfil?.avisos?.correo === false) return [200, 'sin_avisos']
-  const { data: cuenta, error: eCuenta } = await createServerAdmin({ baseUrl: `${URL_BD}/auth` }).getUser({ id: cita.clienta_id })
-  const para = (cuenta?.user ?? cuenta)?.email
-  if (eCuenta || !para) return [502, 'cuenta']
-  if (/@(example\.(com|org|net)|.*\.(test|invalid|example))$/i.test(para)) return [200, 'cuenta_de_prueba']
+  let para
+  try { para = await correoDe(cita.clienta_id) } catch { return [502, 'cuenta'] }
+  if (!para) return [200, 'cuenta_de_prueba']
 
   // La fila se aparta antes de enviar: dos toques seguidos no mandan dos correos.
   const { error: repetida } = await servicio.from('correos_cita').insert({ cita_id: id, tipo })
@@ -93,6 +107,7 @@ createServer(async (req, res) => {
     const ruta = req.url.split('?')[0]
     if (ruta === '/api/cita-confirmada') r = req.method === 'POST' ? await correoDeCita(req, 'confirmada') : [405, 'metodo']
     if (ruta === '/api/cita-cancelada') r = req.method === 'POST' ? await correoDeCita(req, 'cancelada') : [405, 'metodo']
+    if (ruta.startsWith('/api/avisos/')) r = await avisos(ruta, req)
     if (ruta === '/api/resenas' && req.method === 'GET') {
       const datos = await resenas()
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'public, max-age=300' })

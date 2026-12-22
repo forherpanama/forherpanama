@@ -1,6 +1,9 @@
 // For Her para salones · plataforma web del salón (CRM / SaaS)
 // Mismo backend y mismas cuentas que la app de la clienta; las reglas RLS
 // hacen que cada dueña vea y opere solo su salón.
+import { useAvisos, Franja, InvitarAvisos, Bandeja, Campanita } from '../Avisos.jsx'
+import { enlaceAviso } from '../avisosTexto.js'
+import { quitarPush } from '../avisosCliente.js'
 import { PuertaLegal } from '../PuertaLegal.jsx'
 import { Suspendido } from './Suspendido.jsx'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -21,7 +24,7 @@ import Promociones from './Promociones.jsx'
 import { Splash, Entrar, DosPasos, ConfigurarDosPasos, VERIFICACION_OBLIGATORIA } from './Acceso.jsx'
 
 const SECCIONES = [
-  ['agenda', 'Agenda'], ['solicitudes', 'Solicitudes'], ['equipo', 'Equipo'], ['servicios', 'Servicios'],
+  ['agenda', 'Agenda'], ['solicitudes', 'Solicitudes'], ['avisos', 'Notificaciones'], ['equipo', 'Equipo'], ['servicios', 'Servicios'],
   ['eventos', 'Eventos'], ['promociones', 'Promociones'], ['clientas', 'Clientas'], ['resenas', 'Reseñas'], ['valor', 'Reporte de valor'], ['ajustes', 'Ajustes'],
 ]
 
@@ -74,7 +77,7 @@ export default function Salon() {
   if (!salones.length) return <Reclamar api={api} sesion={sesion} onListo={cargarSalones} onSalir={async () => { await api.auth.signOut(); setSesion(null) }} />
 
   const salon = salones.find((s) => s.id === salonId) ?? salones[0]
-  const salir = async () => { await api.auth.signOut(); setSesion(null); setSalones(null) }
+  const salir = async () => { await quitarPush(api); await api.auth.signOut(); setSesion(null); setSalones(null) }
   return (
     <PuertaLegal key={salon.id} api={api} sesion={sesion} quien="salon" salonId={salon.id} onSalir={salir}><Panel key={salon.id} api={api} sesion={sesion} salon={salon} salones={salones} seccion={seccion} ir={ir}
       elegirSalon={(id) => { localStorage.setItem('fh-salon', id); setSalonId(id) }}
@@ -111,12 +114,15 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
   }, [api, salon.id])
   useEffect(() => { cargar(); const id = setInterval(cargar, 30000); return () => clearInterval(id) }, [cargar])
 
+  const avisos = useAvisos({ api, sesion, salonId: salon.id, onNuevo: cargar, onAbrir: (url) => { cargar(); if (url.hash) ir(url.hash.slice(1)) } })
+  const verAviso = (n) => { avisos.leer(n.leida_en ? [] : [n.id]); ir(enlaceAviso(n, 'salon').split('#')[1]) }
+
   const pendientes = d ? d.citas.filter((c) => c.estado === 'solicitada').length + d.eventos.filter((e) => e.estado === 'nueva').length : 0
   const sinResponder = d ? d.resenas.filter((r) => !r.respuesta_salon).length : 0
-  const insignias = { solicitudes: pendientes, resenas: sinResponder, eventos: d ? d.eventos.filter((e) => e.estado === 'nueva').length : 0 }
+  const insignias = { solicitudes: pendientes, avisos: avisos.sinLeer, resenas: sinResponder, eventos: d ? d.eventos.filter((e) => e.estado === 'nueva').length : 0 }
 
-  const ctx = { api, sesion, salon, d, recargar: cargar, setAviso, ir, sesion }
-  const Vista = { agenda: Agenda, solicitudes: Solicitudes, equipo: Equipo, servicios: Servicios, eventos: Eventos, promociones: Promociones, clientas: Clientas, resenas: Resenas, valor: Valor, ajustes: Ajustes }[seccion] ?? Agenda
+  const ctx = { avisos, verAviso, api, sesion, salon, d, recargar: cargar, setAviso, ir, sesion }
+  const Vista = { agenda: Agenda, solicitudes: Solicitudes, avisos: Notificaciones, equipo: Equipo, servicios: Servicios, eventos: Eventos, promociones: Promociones, clientas: Clientas, resenas: Resenas, valor: Valor, ajustes: Ajustes }[seccion] ?? Agenda
 
   return (
     <div className="shell">
@@ -135,7 +141,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
         <nav>
           {SECCIONES.map(([k, txt]) => (
             <a key={k} href={`#${k}`} className={seccion === k ? 'activo' : ''} aria-current={seccion === k ? 'page' : undefined}>
-              <Ico n={k} /><span>{txt}</span>{insignias[k] > 0 && <em>{insignias[k]}</em>}
+              {k === 'avisos' ? <Campanita size={20} /> : <Ico n={k} />}<span>{txt}</span>{insignias[k] > 0 && <em>{insignias[k]}</em>}
             </a>
           ))}
         </nav>
@@ -147,12 +153,18 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
       </aside>
       <main className="principal">
         <Suspendido api={api} salon={salon} />
+        {d && ['agenda', 'solicitudes'].includes(seccion) && <InvitarAvisos api={api} />}
         {d && <Nps api={api} salon={salon} votos={d.nps} onListo={cargar} />}
         {!d ? <p className="nota">Cargando datos del salón…</p> : <Vista {...ctx} onSalonCambiado={onSalonCambiado} />}
       </main>
+      <Franja avisos={avisos} onVer={verAviso} />
       {aviso && <div className="toast" role="status">{aviso}</div>}
     </div>
   )
+}
+
+function Notificaciones({ api, sesion, avisos, verAviso }) {
+  return <section><h1>Notificaciones</h1><p className="nota">Cada solicitud nueva, cancelación, evento y reseña de tu salón.</p><Bandeja api={api} sesion={sesion} avisos={avisos} onVer={verAviso} /></section>
 }
 
 function Centro({ children }) {

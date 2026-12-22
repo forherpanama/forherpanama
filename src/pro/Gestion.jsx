@@ -30,7 +30,7 @@ function Interruptor({ on, onCambio, etiqueta }) {
 }
 
 // P18 · P19 · Servicios
-export function Servicios({ api, d, salon, cargar, setAviso }) {
+export function Servicios({ api, d, salon, cargar, setAviso, certificados = false }) {
   const [hoja, setHoja] = usarHoja()
   const zonaDe = (k) => d.catalogo.find((c) => c.clave === k)?.zona
   const faltan = d.catalogo.filter((c) => !d.servicios.some((s) => s.servicio_clave === c.clave))
@@ -46,7 +46,7 @@ export function Servicios({ api, d, salon, cargar, setAviso }) {
 
   return (
     <section>
-      <div className="pro-fila"><h1 className="pro-titulo">Mis servicios</h1>{faltan.length > 0 && d.servicios.length > 0 && <button className="boton primario" onClick={() => setHoja({ nuevo: true })}><Ico n="mas" />Agregar</button>}</div>
+      <div className="pro-fila">{certificados ? <p className="nota">{salon.verificado ? '✓ Tu perfil está verificado.' : 'Tu perfil está suspendido.'} Toca un servicio para ver o subir su certificado.</p> : <h1 className="pro-titulo">Mis servicios</h1>}{faltan.length > 0 && d.servicios.length > 0 && <button className="boton primario" onClick={() => setHoja({ nuevo: true })}><Ico n="mas" />Agregar</button>}</div>
       {!d.servicios.length ? (
         <div className="pro-inicio">
           <Ico n="servicios" size={34} />
@@ -54,7 +54,7 @@ export function Servicios({ api, d, salon, cargar, setAviso }) {
           <p>Elige lo que haces, pon tu precio y cuánto te toma. Sube tu certificado y, cuando For Her lo apruebe, las clientas cerca de ti lo podrán reservar.</p>
           <button className="boton primario grande" onClick={() => setHoja({ nuevo: true })}>Agregar servicio</button>
         </div>
-      ) : <p className="nota">Apaga un servicio cuando no quieras recibir citas de ese tipo. Los nuevos se publican cuando For Her revisa tu certificado.</p>}
+      ) : !certificados && <p className="nota">Apaga un servicio cuando no quieras recibir citas de ese tipo. Los nuevos se publican cuando For Her revisa tu certificado.</p>}
       {Object.entries(ZONAS).map(([z, nombre]) => {
         const lista = d.servicios.filter((s) => zonaDe(s.servicio_clave) === z)
         if (!lista.length) return null

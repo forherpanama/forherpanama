@@ -4,7 +4,9 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 // PNG obligatorio: Gmail, Outlook y las vistas previas de WhatsApp no garantizan AVIF ni SVG.
-const PNG = new Set(['public/web/img/og.png', 'public/web/img/correo/logo.png'])
+const PNG = new Set(['public/web/img/og.png', 'public/web/img/correo/logo.png',
+  // Íconos de la app instalada y de los avisos: Apple y Android los piden en PNG
+  ...['app', 'pro', 'salon'].flatMap((x) => [180, 192, 512].map((n) => `public/iconos/${x}-${n}.png`)), 'public/iconos/aviso-192.png', 'public/iconos/insignia-96.png'])
 const firma = {
   avif: (b) => b.toString('latin1', 4, 12) === 'ftypavif',
   webp: (b) => b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP',

@@ -14,7 +14,9 @@ import { Hoja } from './Hoja.jsx'
 import { Servicios, Promociones } from './Gestion.jsx'
 import { PuertaLegal } from '../PuertaLegal.jsx'
 import { Cuenta, ABRE_EN } from './Cuenta.jsx'
+import { useAvisos, Franja, InvitarAvisos, Bandeja, Campanita } from '../Avisos.jsx'
 import { FotoPerfil } from '../Fotos.jsx'
+import { quitarPush } from '../avisosCliente.js'
 import { Cotizador, ESTADO_EVENTO, tituloEvento } from '../salon/Cotizador.jsx'
 import { fechaEvento } from '../Eventos.jsx'
 import { Ico, Estado, Estrellas, dinero, nombresCita, horaDe, diaDe, hoyISO, sumarDias, fechaLarga, instante } from '../salon/comun.jsx'
@@ -63,7 +65,7 @@ export default function Pro() {
   }, [api, sesion])
   useEffect(() => { cargarModos() }, [cargarModos])
 
-  const salir = async () => { await api.auth.signOut(); setSesion(null); setModos(null) }
+  const salir = async () => { await quitarPush(api); await api.auth.signOut(); setSesion(null); setModos(null) }
 
   if (!backendDisponible()) return <Centro><p>El backend no está configurado en este despliegue.</p></Centro>
   if (sesion === undefined) return <Centro><Mariposa size={110} color="#F2B8D8" gira /><p className="nota">For Her Pro</p></Centro>
@@ -126,7 +128,7 @@ function Entrar({ api, onListo, onDosPasos }) {
 }
 
 // P1 · P3 · P4 · ¿Cómo trabajas?
-function ComoTrabajas({ api, sesion, onListo, onSalir }) {
+function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
   const [paso, ponerPaso] = useState('elegir')
   const setPaso = (p) => mover(p === 'elegir' ? 'atras' : 'adelante', () => ponerPaso(p), { scroll: 0 })
   const [codigo, setCodigo] = useState('')
@@ -154,6 +156,7 @@ function ComoTrabajas({ api, sesion, onListo, onSalir }) {
 
   return (
     <div className="pro-acceso">
+      {onVolver && <button className="icono pro-volver" aria-label="Volver" onClick={() => (paso === 'elegir' ? onVolver() : setPaso('elegir'))}><Ico n="izq" size={22} /></button>}
       <div className="pro-marca"><Mariposa size={44} color="#F2B8D8" /><b>For Her <span>Pro</span></b></div>
       <div className="pro-form">
         {paso === 'elegir' && <>
@@ -234,6 +237,13 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   useEffect(() => { cargar(); const id = setInterval(() => cargar(), 25000); return () => clearInterval(id) }, [cargar])
   useEffect(() => { if (aviso) { const id = setTimeout(() => setAviso(''), 3500); return () => clearTimeout(id) } }, [aviso])
 
+  // Notificaciones: la que se toca abre su cita o su evento
+  const [bandeja, setBandeja] = useState(false)
+  const irAEnlace = (cita, ev) => { setBandeja(false); if (cita) { ponerEvento(null); ponerAbierta(Number(cita)) } else if (ev) { ponerAbierta(null); ponerEvento(Number(ev)) } }
+  const avisos = useAvisos({ api, sesion, salonId: salon.id, rol: indep ? 'negocio' : 'estilista', onNuevo: () => cargar(), onAbrir: (url) => { cargar(); irAEnlace(url.searchParams.get('cita'), url.searchParams.get('evento')) } })
+  const verAviso = (n) => { if (n.tipo === 'resena') { setBandeja(false); setTab('negocio') } else irAEnlace(n.cita_id, n.evento_id) }
+  useEffect(() => { const p = new URLSearchParams(window.location.search); if (p.has('cita') || p.has('evento')) { irAEnlace(p.get('cita'), p.get('evento')); p.delete('cita'); p.delete('evento'); window.history.replaceState(null, '', `${window.location.pathname}${p.size ? `?${p}` : ''}`) } }, [])
+
   async function cambiar(c, cambios, ok) {
     if (Date.now() - ultimo.current < 700) return false
     vibrar(); setTocada(c.id)
@@ -244,7 +254,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     setAviso(ok); await cargar(true); ultimo.current = Date.now(); return true
   }
 
-  const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, sinSoltar, ultimo, noPuedo: (id) => { vibrar(); mover('hoja', () => setCancelando(id), { clave: ['hoja'] }) }, abrir: setAbierta, abrirEvento: setEvento, modos, elegir, onSalir, onCambio, irA: setTab }
+  const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, sinSoltar, ultimo, avisos, verAviso, noPuedo: (id) => { vibrar(); mover('hoja', () => setCancelando(id), { clave: ['hoja'] }) }, abrir: setAbierta, abrirEvento: setEvento, modos, elegir, onSalir, onCambio, irA: setTab }
   const solicitudes = d ? d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).length + d.eventos.filter((x) => x.estado === 'nueva' && x.fecha > hoyISO()).length : 0
   const Vista = { hoy: Hoy, agenda: Agenda, servicios: Servicios, promos: Promociones, negocio: Negocio, perfil: Perfil }[tab]
 
@@ -253,14 +263,17 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       <header className="pro-cab">
         <Mariposa size={26} color="#F2B8D8" aletea={!d} />
         <div><b>{indep ? salon.nombre : modo.nombre}</b><small>{indep ? 'Independiente' : `Estilista · ${salon.nombre}`}</small></div>
+        <button className="av-campana" aria-label={avisos.sinLeer ? `Notificaciones: ${avisos.sinLeer} sin leer` : 'Notificaciones'} onClick={() => { vibrar(5); setBandeja(true) }}><Campanita />{avisos.sinLeer > 0 && <em>{avisos.sinLeer > 9 ? '9+' : avisos.sinLeer}</em>}</button>
         {indep && <button className={`pro-cuenta ${tab === 'perfil' ? 'activo' : ''}`} aria-label="Mi cuenta" onClick={() => setTab(tab === 'perfil' ? 'hoy' : 'perfil')}><FotoPerfil src={d?.foto} key={d?.foto?.slice(-40)}>{(sesion.user.name || sesion.user.email)[0].toUpperCase()}</FotoPerfil></button>}
       </header>
-      <main className="pro-main">{d ? <Vista key={`${tab}-${vuelta}`} {...ctx} /> : <Esqueleto n={4} alto={84} />}</main>
+      <main className="pro-main">{d && tab === 'hoy' && <InvitarAvisos api={api} />}{d ? <Vista key={`${tab}-${vuelta}`} {...ctx} /> : <Esqueleto n={4} alto={84} />}</main>
       <Dock activo={tab} onElegir={setTab}
         items={PESTANAS[modo.tipo].map(([k, txt, ico]) => ({ k, txt, ico: <Ico n={ico} size={22} />, aviso: k === 'hoy' && indep ? solicitudes : 0 }))} />
       {cancelando && d && <NoPuedo cita={d.citas.find((x) => x.id === cancelando)} cambiar={cambiar} onVolver={() => mover('hoja', () => setCancelando(null), { clave: ['hoja'] })} onListo={() => { setCancelando(null); ponerAbierta(null) }} />}
       {evento && d && d.eventos.some((x) => x.id === evento) && <Hoja titulo={`${tituloEvento(d.eventos.find((x) => x.id === evento))} · ${ESTADO_EVENTO[d.eventos.find((x) => x.id === evento).estado]}`} onCerrar={() => setEvento(null)}><Cotizador key={evento} api={api} salon={salon} ev={d.eventos.find((x) => x.id === evento)} servicios={d.servicios} citas={d.citas} recargar={cargar} setAviso={setAviso} onListo={() => setEvento(null)} /></Hoja>}
       {abierta && !cancelando && d && <DetalleCita {...ctx} c={d.citas.find((x) => x.id === abierta)} onCerrar={() => setAbierta(null)} />}
+      {bandeja && <Hoja titulo="Notificaciones" onCerrar={() => setBandeja(false)}><Bandeja api={api} sesion={sesion} avisos={avisos} onVer={verAviso} /></Hoja>}
+      <Franja avisos={avisos} onVer={verAviso} />
       {aviso && <div className="toast" role="status">{aviso}</div>}
     </div>
   )
@@ -537,7 +550,7 @@ function Perfil(p) {
     const { error } = await api.from('vinculos_pro').delete().eq('equipo_id', modo.equipo_id)
     if (error) setAviso('No se pudo desvincular'); else { localStorage.removeItem('fh-pro-modo'); onCambio() }
   }
-  if (agregar) return <ComoTrabajas api={api} sesion={sesion} onListo={() => { setAgregar(false); onCambio() }} onSalir={onSalir} />
+  if (agregar) return <ComoTrabajas api={api} sesion={sesion} onListo={() => { setAgregar(false); onCambio() }} onSalir={onSalir} onVolver={() => setAgregar(false)} />
   return <Cuenta {...p} foto={p.d.foto} onAgregar={() => setAgregar(true)} onDesvincular={salirDelSalon} />
 }
 

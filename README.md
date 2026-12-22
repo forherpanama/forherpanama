@@ -93,3 +93,9 @@ For Her conecta a mujeres en Panamá con salones verificados y profesionales cer
 For Her es una plataforma: no es dueña de los salones, no emplea profesionales y no fija precios.
 
 El código se publica con licencia AGPL 3.0. El nombre, el logo y las fotos quedan fuera de esa licencia.
+
+## Notifications (businesses)
+
+Transactional outbox: a trigger writes a row in `notificaciones` in the same transaction that creates the booking, event request, cancellation or review. `POST /api/avisos/despachar` (called by the app right after, and by any open panel as a safety net) claims pending rows with `avisos_tomar()` and delivers them by Web Push (VAPID) and Amazon SES.
+
+Set once per environment: `bash scripts/avisos-claves.sh preview`. Optional, for reminders when nobody has the app open: `bash scripts/avisos-programados.sh production` (Amazon EventBridge calls `/api/avisos/barrer`; it creates an IAM role, so read it first).

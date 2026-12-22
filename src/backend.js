@@ -1,5 +1,6 @@
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { DEMO, apiDemo } from './demo.js'
+import { entregarAvisos } from './avisosCliente.js'
 
 // Un solo cliente para sesión y datos. Con sesión envía el JWT de la usuaria
 // y las reglas RLS de cada tabla deciden qué puede ver o cambiar.
@@ -38,9 +39,9 @@ export function errorSesion(error, t) {
 
 // Al aceptar una cita, el servidor le envía a la clienta el correo de confirmación.
 // Si el correo falla, la cita queda aceptada igual: la clienta la ve en la app.
-export const avisarConfirmacion = (api, citaId) => avisar(api, citaId, '/api/cita-confirmada')
+export const avisarConfirmacion = (api, citaId) => { entregarAvisos(api); return avisar(api, citaId, '/api/cita-confirmada') }
 // Cuando el negocio cancela, la clienta recibe un correo con el motivo.
-export const avisarCancelacion = (api, citaId) => avisar(api, citaId, '/api/cita-cancelada')
+export const avisarCancelacion = (api, citaId) => { entregarAvisos(api); return avisar(api, citaId, '/api/cita-cancelada') }
 async function avisar(api, citaId, ruta) {
   if (DEMO) return
   try {

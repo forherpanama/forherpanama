@@ -6,7 +6,7 @@ Cambia textos o diseño aquí y corre:  python3 correos/generar.py
 """
 import json, os, sys
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITIO = 'https://preview-he5c--forherpanama.amplify.app'   # cambiar por el dominio final al publicar
+SITIO = 'https://forherpanama.amplify.app'   # cambiar por el dominio final al publicar
 F = "'Ubuntu', 'Trebuchet MS', Helvetica, Arial, sans-serif"
 FUCSIA, CIRUELA, BLUSH, GRIS, LINEA = '#D9047F', '#2B1B2E', '#FCE6F1', '#65555F', '#E6D9E1'
 

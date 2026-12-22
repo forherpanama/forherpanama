@@ -1,3 +1,4 @@
+import { entregarAvisos } from './avisosCliente.js'
 import { buscarNegocios, buscarPorNombre } from './buscar.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Carrusel, FotoPerfil, useGaleria } from './Fotos.jsx'
@@ -758,6 +759,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       const { error: e2 } = await api.from('citas').update({ estado: 'cancelada' }).eq('id', reprogramar.id)
       if (e2) setAviso(t('no_reprogramada'))
     }
+    entregarAvisos(api)
     setEnviando(false)
     setPaso('pago')
   }
@@ -983,7 +985,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
 
   async function cancelar(c) {
     const { error } = await api.from('citas').update({ estado: 'cancelada' }).eq('id', c.id)
-    if (error) setAviso(t('err_general'))
+    if (error) setAviso(t('err_general')); else entregarAvisos(api)
     cargar()
   }
 
@@ -1065,7 +1067,7 @@ function Calificar({ t, api, sesion, cita, onCerrar, onListo }) {
       autora_nombre: (sesion.user?.name || '').split(' ')[0],
     })
     if (e) { setError(e.code === 'WRITE_CONFLICT' ? t('ya_calificada') : t('err_general')); return }
-    onListo()
+    entregarAvisos(api); onListo()
   }
 
   return (

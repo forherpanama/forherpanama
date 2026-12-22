@@ -1,0 +1,105 @@
+// Entrega de avisos a salones, independientes y estilistas: push al teléfono o computadora y correo por Amazon SES.
+//   GET  /api/avisos/clave      Clave pública para aceptar push.
+//   POST /api/avisos/despachar  Con sesión: entrega lo que está en la bandeja. No recibe datos: la base decide qué y a quién.
+//   POST /api/avisos/prueba     Con sesión: manda un aviso de prueba a los dispositivos de quien llama.
+//   POST /api/avisos/barrer     Para Amazon EventBridge (encabezado x-avisos-clave): lo mismo que despachar, sin sesión.
+import { timingSafeEqual } from 'node:crypto'
+import webpush from 'web-push'
+import { textoAviso, enlaceAviso, CON_CORREO, URGENTES } from '../src/avisosTexto.js'
+
+const PUBLICA = process.env.AVISOS_PUBLICA, PRIVADA = process.env.AVISOS_PRIVADA, CLAVE = process.env.AVISOS_CLAVE
+const hayPush = Boolean(PUBLICA && PRIVADA)
+if (hayPush) webpush.setVapidDetails(`mailto:${process.env.CITAS_RESPONDER || 'info@forherpanama.com'}`, PUBLICA, PRIVADA)
+const PERMITIDOS = /^https:\/\/(fcm\.googleapis\.com|web\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)\//
+const escapar = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+export function correoAviso(n, salon, app, SITIO) {
+  const { titulo, texto, boton } = textoAviso(n), url = SITIO + enlaceAviso(n, app)
+  return {
+    subject: `${titulo} · ${salon}`.replace(/[\r\n]+/g, ' '),
+    text: [titulo, texto, '', `${boton}: ${url}`, '', 'Puedes apagar estos correos en Notificaciones.'].join('\n'),
+    html: `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="margin:0;background:#FCE6F1;font-family:Ubuntu,Arial,sans-serif;color:#2B1B2E">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:520px;border-radius:20px"><tr><td style="padding:32px">
+<img src="${SITIO}/web/img/correo/logo.png" width="120" alt="For Her" style="display:block;margin-bottom:24px"><p style="margin:0 0 6px;font-size:14px;color:#6E5E6B">${escapar(salon)}</p>
+<h1 style="margin:0 0 10px;font-size:24px;line-height:1.25">${escapar(titulo)}</h1><p style="margin:0 0 24px;font-size:16px;line-height:1.5">${escapar(texto)}</p>
+<a href="${escapar(url)}" style="display:inline-block;padding:14px 26px;border-radius:999px;background:#D9047F;color:#ffffff;font-weight:700;text-decoration:none">${escapar(boton)}</a>
+<p style="margin:28px 0 0;font-size:13px;color:#6E5E6B">Recibes este correo porque atiendes con For Her. Puedes apagarlo en Notificaciones.</p></td></tr></table></td></tr></table></body></html>`,
+  }
+}
+
+export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO }) {
+  async function empujar(bd, usuario, carga, opciones) {
+    if (!hayPush) return { enviados: 0, reintentar: false, dispositivos: 0 }
+    const { data } = await bd.from('dispositivos_push').select('*').eq('usuario_id', usuario)
+    let enviados = 0, reintentar = false
+    await Promise.all((data ?? []).filter((d) => PERMITIDOS.test(d.endpoint)).map(async (d) => {
+      try {
+        await webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, JSON.stringify(carga(d.app)), { TTL: 3600, urgency: 'high', timeout: 8000, ...opciones })
+        enviados++
+      } catch (e) {
+        // 404 y 410: ese teléfono quitó el permiso o desinstaló la app
+        if (e.statusCode === 404 || e.statusCode === 410) await bd.from('dispositivos_push').delete().eq('id', d.id)
+        else { console.error('push', d.id, e.statusCode ?? e.code); if (!e.statusCode || e.statusCode >= 500 || e.statusCode === 429) reintentar = true }
+      }
+    }))
+    return { enviados, reintentar, dispositivos: data?.length ?? 0 }
+  }
+
+  async function entregar(bd, n) {
+    const canales = { ...(n.canales ?? {}) }; let pendiente = false
+    const [{ data: aj }, { data: salon }] = await Promise.all([
+      bd.from('ajustes_avisos').select('push, correo').eq('usuario_id', n.usuario_id).maybeSingle(),
+      bd.from('salones').select('nombre, tipo').eq('id', n.salon_id).maybeSingle(),
+    ])
+    const { titulo, texto, boton } = textoAviso(n)
+    if (canales.push === undefined && aj?.push !== false) {
+      const r = await empujar(bd, n.usuario_id, (app) => ({ titulo, texto, boton, enlace: enlaceAviso(n, app), etiqueta: `fh-${n.evento_id ? 'e' + n.evento_id : 'c' + n.cita_id}`, urgente: URGENTES.includes(n.tipo) }))
+      if (r.reintentar && !r.enviados) pendiente = true; else canales.push = r.enviados
+    }
+    if (!canales.correo && aj?.correo !== false && CON_CORREO.includes(n.tipo)) {
+      try {
+        const para = await correoDe(n.usuario_id)
+        if (!para) canales.correo = 'cuenta_de_prueba'
+        else { await enviarCorreo({ to: para, ...correoAviso(n, salon?.nombre ?? 'For Her', n.rol === 'estilista' || salon?.tipo === 'independiente' ? 'pro' : 'salon', SITIO) }); canales.correo = 'enviado' }
+      } catch (e) { console.error('correo aviso', n.id, e.code, e.responseCode); pendiente = true }
+    }
+    const listo = !pendiente || n.intentos >= 4
+    await bd.from('notificaciones').update({ canales, ...(listo ? { enviada_en: new Date().toISOString() } : {}) }).eq('id', n.id)
+    return listo
+  }
+
+  async function despachar() {
+    const bd = servicio()
+    const { data, error } = await bd.rpc('avisos_tomar', { p_max: 20 })
+    if (error) { console.error('avisos', error.code, error.message); return [502, 'bandeja'] }
+    const r = await Promise.allSettled((data ?? []).map((n) => entregar(bd, n)))
+    r.filter((x) => x.status === 'rejected').forEach((x) => console.error('aviso', x.reason?.message))
+    return [200, `entregados_${r.filter((x) => x.value).length}`]
+  }
+
+  // Devuelve el id de la cuenta solo si la base aceptó la firma del token
+  async function quien(req) {
+    const jwt = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
+    if (!jwt) return null
+    const { error } = await conSesion(jwt).from('ajustes_avisos').select('push').limit(1)
+    if (error) return null
+    try { return JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).sub ?? null } catch { return null }
+  }
+
+  return async function atender(ruta, req) {
+    if (ruta === '/api/avisos/clave' && req.method === 'GET') return [200, hayPush ? PUBLICA : '']
+    if (req.method !== 'POST') return [405, 'metodo']
+    if (ruta === '/api/avisos/barrer') {
+      const x = Buffer.from(String(req.headers['x-avisos-clave'] ?? '')), y = Buffer.from(CLAVE ?? '')
+      return CLAVE && x.length === y.length && timingSafeEqual(x, y) ? despachar() : [401, 'clave']
+    }
+    const yo = await quien(req)
+    if (!yo) return [401, 'sin_sesion']
+    if (ruta === '/api/avisos/despachar') return despachar()
+    if (ruta === '/api/avisos/prueba') {
+      const r = await empujar(servicio(), yo, (app) => ({ titulo: 'Prueba de For Her', texto: 'Así te avisaremos cuando llegue una solicitud.', enlace: app === 'salon' ? '/salon/#avisos' : '/pro/', etiqueta: 'fh-prueba' }))
+      return [200, !hayPush ? 'sin_push' : r.enviados ? 'enviado' : r.dispositivos ? 'fallo' : 'sin_dispositivos']
+    }
+    return [404, 'no_existe']
+  }
+}

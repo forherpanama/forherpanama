@@ -409,6 +409,35 @@ console.log('\n· Términos y contratos: la aceptación queda registrada')
   check('NO se puede borrar la prueba', !b.data?.length && (await sofia.c.from('aceptaciones').select('id')).data?.length === a?.length)
 }
 
+console.log('\nNotificaciones a los negocios')
+{
+  const duena = u['duena-salon'], laura = u.laura
+  const c = await laura.c.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: new Date(Date.now() + (330 + Math.random() * 30) * 86400000).toISOString(), clienta_nombre: laura.nombre }).select().single()
+  const suyas = () => duena.c.from('notificaciones').select('*').eq('cita_id', c.data?.id).order('id')
+  let n = (await suyas()).data
+  check('Una solicitud nueva deja su aviso en la bandeja de la dueña', n?.length === 1 && n[0].tipo === 'solicitud' && n[0].datos.nombre === 'Laura', JSON.stringify(n))
+  check('El aviso no lleva dirección, teléfono ni apellido', n?.[0] && !/direccion|telefono|prueba/.test(JSON.stringify(n[0].datos)))
+  check('La clienta NO ve los avisos del negocio', !(await laura.c.from('notificaciones').select('id')).data?.length)
+  check('Nadie puede inventar un aviso', !!(await laura.c.from('notificaciones').insert({ usuario_id: duena.id, salon_id: casa.id, rol: 'negocio', tipo: 'solicitud' })).error)
+  check('La dueña no puede cambiar el texto de un aviso', !!(await duena.c.from('notificaciones').update({ datos: {} }).eq('id', n[0].id).select()).error)
+  check('Solo el servidor puede tomar la bandeja', !!(await duena.c.rpc('avisos_tomar', { p_max: 1 })).error)
+  check('NO se registra un dispositivo con dirección desconocida', !!(await laura.c.rpc('registrar_dispositivo', { p_endpoint: 'https://ejemplo.com/x', p_p256dh: 'x'.repeat(87), p_auth: 'y'.repeat(22), p_app: 'pro', p_equipo: '' })).error)
+  if (process.env.SITIO_URL) {
+    const pedir = async (ruta, cli, metodo = 'POST') => { const t = cli && (await cli.auth.getSession()).data?.session?.access_token; const r = await fetch(`${process.env.SITIO_URL}/api/avisos/${ruta}`, { method: metodo, headers: t ? { authorization: `Bearer ${t}` } : {} }); return [r.status, (await r.json().catch(() => ({}))).resultado] }
+    const clave = await pedir('clave', null, 'GET')
+    check('El servidor tiene lista su clave de push', clave[0] === 200 && clave[1]?.length > 80, clave.join(' '))
+    check('Sin sesión NO se despacha', (await pedir('despachar'))[0] === 401)
+    check('Sin la clave NO se barre', (await pedir('barrer'))[0] === 401)
+    const d = await pedir('despachar', laura.c); n = (await suyas()).data
+    check('El servidor entrega el aviso', d[0] === 200 && !!n?.[0]?.enviada_en, `${d.join(' ')} ${JSON.stringify(n?.[0]?.canales)}`)
+    check('A las cuentas de prueba no se les escribe correo', n?.[0]?.canales?.correo === 'cuenta_de_prueba', JSON.stringify(n?.[0]?.canales))
+    check('Prueba sin dispositivos: lo dice', (await pedir('prueba', duena.c))[1] === 'sin_dispositivos')
+  }
+  await laura.c.from('citas').update({ estado: 'cancelada' }).eq('id', c.data?.id)
+  n = (await suyas()).data
+  check('Si la clienta cancela, la dueña recibe otro aviso y la solicitud queda leída', n?.length === 2 && n[1].tipo === 'cancelo_clienta' && !!n[0].leida_en, JSON.stringify(n?.map((x) => x.tipo)))
+}
+
 if (process.env.SITIO_URL) {
   const r = await fetch(`${process.env.SITIO_URL}/api/resenas`), d = await r.json().catch(() => null)
   const { data: demo } = await anon.from('salones').select('nombre').eq('es_demo', true)

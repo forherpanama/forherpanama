@@ -1,7 +1,7 @@
 /* For Her Pro · app móvil de profesionales y estilistas (sobre la base del panel) */
 :root { --pro-noche: #2A1B3D; --pro-rosa: #F2B8D8; }
 body { font-size: 15px; background: var(--fondo); }
-.pro, .pro-acceso, .pro-centro { max-width: 520px; margin: 0 auto; min-height: 100vh; }
+.pro, .pro-acceso, .pro-centro { max-width: 520px; margin: 0 auto; min-height: 100svh; }
 .pro-centro { display: grid; place-items: center; align-content: center; gap: 10px; background: var(--pro-noche); color: #fff; }
 
 /* Verificación en 2 pasos reutilizada del panel: una sola columna en el celular */
@@ -123,7 +123,7 @@ body { font-size: 15px; background: var(--fondo); }
 
 /* Hoja inferior */
 .pro-hoja-fondo { position: fixed; inset: 0; background: rgba(30, 10, 25, .45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
-.pro-hoja { background: #fff; width: 100%; max-width: 520px; max-height: 88vh; overflow: auto; border-radius: 22px 22px 0 0; padding: 16px 18px calc(22px + env(safe-area-inset-bottom)); }
+.pro-hoja { background: #fff; width: 100%; max-width: 520px; max-height: 88svh; overflow: auto; border-radius: 22px 22px 0 0; padding: 16px 18px calc(22px + env(safe-area-inset-bottom)); }
 .pro-hoja header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
 .pro-hoja header h2 { margin: 0; font-size: 18px; }
 .pro-detalle, .pro-form-hoja { display: flex; flex-direction: column; gap: 10px; }
@@ -238,3 +238,5 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-sec .tarjeta { margin-bottom: 12px; } .pro-sec .fila-seguridad { flex-wrap: wrap; }
 .pro-tip { background: var(--fucsia-claro); color: var(--ciruela); border-radius: 14px; padding: 12px 14px; margin: 12px 0 0; font-size: 14px; } .pro-tip p { margin: 0 0 6px; }
 .pro-sec .dos .boton, .pro-sec .pro-tip .boton { justify-content: center; text-align: center; } .pro-sec .nota a { color: var(--fucsia); }
+
+.pro-acceso { position: relative; } .pro-volver { position: absolute; top: 10px; left: 8px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; color: #fff; }
