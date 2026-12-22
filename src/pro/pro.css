@@ -158,3 +158,9 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-cert { display: grid; gap: 10px; } .pro-cert p { margin: 0; }
 .pro-subir { position: relative; justify-content: center; overflow: hidden; cursor: pointer; } .pro-subir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; }
 .pro-subir:focus-within { outline: 3px solid var(--fucsia); outline-offset: 2px; }
+
+/* Título con botón: centrados entre sí y separados de lo que sigue */
+.pro-fila:has(> .pro-titulo) { align-items: center; margin-bottom: 14px; min-height: 44px; }
+.pro-fila > .pro-titulo { margin: 0; }
+.pro-fila > .pro-titulo + .boton { flex: none; }
+.pro-promo footer code { white-space: normal; min-width: 0; } .pro-promo footer > :not(code) { flex: none; }
