@@ -1,6 +1,7 @@
 // Ciclo completo con navegadores reales: clienta (/), profesional (/pro/), salón (/salon/) y administración (/admin/),
 // comprobando cada paso en la base de datos. Solo para la vista previa y con cuentas de prueba.
 //   SITIO_URL=... AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=... PRUEBA_PASSWORD=... PLAYWRIGHT=/tmp/pw/node_modules/playwright/index.mjs node scripts/qa-ciclo.mjs
+import { execFileSync } from 'node:child_process'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright')
 const { SITIO_URL: SITIO, AMPLIFY_BACKEND_URL: URL_, AMPLIFY_BACKEND_PUBLISHABLE_KEY: KEY, PRUEBA_PASSWORD: PASS } = process.env
@@ -15,7 +16,7 @@ const hhmm = (iso) => new Date(iso).toLocaleTimeString('es-PA', { timeZone: 'Ame
 const api = async (email) => { const c = createClient(URL_, KEY); const r = await c.auth.signIn.email({ email, password: PASS }); if (r.error) throw new Error(`${email}: ${r.error.message}`); const { data } = await c.auth.getSession(); return Object.assign(c, { uid: data.session.user.id }) }
 const espera = async (f, ms = 40000) => { const t = Date.now(); for (;;) { const r = await f().catch(() => false); if (r) return Math.round((Date.now() - t) / 1000) + 1; if (Date.now() - t > ms) return 0; await new Promise((s) => setTimeout(s, 700)) } }
 
-const CLI = 'prueba-mariana@example.com', PRO = 'prueba-duena-domicilio@example.com', DUE = 'prueba-duena-salon@example.com', ADM = 'prueba-admin@example.com'
+const CLI = 'prueba-mariana@example.com', PRO = 'prueba-duena-domicilio@example.com', DUE = 'prueba-duena-salon@example.com'
 const cli = await api(CLI), pro = await api(PRO), due = await api(DUE), anon = createClient(URL_, KEY)
 const { data: [val] } = await pro.from('salones').select('*').eq('owner_id', pro.uid).eq('tipo', 'independiente')
 const { data: [casa] } = await due.from('salones').select('*').eq('owner_id', due.uid)
@@ -172,17 +173,25 @@ console.log('\n8 · Administración de For Her')
 await paso('Administración', async () => {
   const { data: ce } = await cli.rpc('operacion', { p_dias: 7 }); check('Una clienta no puede ver la operación', !ce)
   const { data: pe } = await pro.rpc('operacion', { p_dias: 7 }); check('Una profesional no puede ver la operación', !pe)
-  const adm = await api(ADM); const { data: o, error } = await adm.rpc('operacion', { p_dias: 7 }); if (error) throw error
+  const { data: rp, error: re } = await cli.from('reportes').insert({ tipo: 'cita', cita_id: a.c.id, detalle: 'Reporte del ciclo de prueba' }).select().single(); if (re) throw re
+  // Permiso de administradora solo dentro de una transacción que se deshace: no queda ninguna cuenta con ese permiso.
+  const como = (sql) => execFileSync('aws', ['amplifygen3', 'db', 'query', `begin; insert into public.administradoras(usuario_id) values ('${cli.uid}'); select set_config('request.jwt.claims', '{"sub":"${cli.uid}"}', true); ${sql} rollback;`, '--env', 'preview', '--psql', '/usr/bin/psql'], { encoding: 'utf8', maxBuffer: 2e7 })
+  const o = JSON.parse(como('select public.operacion(7);').split('\n').map((x) => x.trim()).find((x) => x.startsWith('{') && x.includes('"citas"')))
   const f = o.citas.find((x) => x.id === a.c.id)
   check('La administración recibe la cita de este ciclo, cobrada y con su método', f?.estado === 'completada' && f.pagada && f.metodo_pago === 'efectivo', JSON.stringify(f))
   check('Recibe el recorrido completo: solicitada, aceptada, en curso, completada', f?.pasos?.map((x) => x.estado).join() === 'solicitada,aceptada,en_curso,completada', JSON.stringify(f?.pasos))
   check('No recibe la dirección ni el nombre de la clienta', f && !('direccion_servicio' in f) && !('clienta_nombre' in f))
-  const { data: rp } = await cli.from('reportes').insert({ tipo: 'cita', cita_id: a.c.id, detalle: 'Reporte del ciclo de prueba' }).select().single()
-  const A = await pagina('admin', 1100, 850); await A.goto(`${SITIO}/admin/`); await entrar(A, ADM); await A.getByRole('button', { name: 'Operación' }).click()
-  check('La pantalla Operación muestra la cita', await espera(async () => (await A.locator('.admin').innerText()).includes(NOMBRE), 15000) > 0)
-  await A.getByRole('button', { name: /Reportes/ }).click(); const r = A.locator('.admin-ficha', { hasText: 'Reporte del ciclo de prueba' }).first(); await r.waitFor()
-  await r.getByRole('button', { name: 'Marcar resuelto' }).click()
-  check('Un reporte de la clienta llega y se puede resolver', await espera(async () => (await cli.from('reportes').select('estado').eq('id', rp.id).single()).data.estado === 'resuelto', 9000) > 0)
+  check('El reporte de la clienta llega a la bandeja', o.reportes.some((x) => x.id === rp.id && x.estado === 'recibido' && x.negocio === NOMBRE))
+  check('El cobro total incluye esta cita', o.cobrado_centavos >= f.precio_centavos && o.metodos.efectivo > 0)
+  check('Marcar resuelto cambia el reporte', como(`select public.atender_reporte(${rp.id}, 'resuelto'); select 'QUEDA:' || estado from public.reportes where id = ${rp.id};`).includes('QUEDA:resuelto'))
+  // La pantalla publicada, con los datos reales que devolvió la base de datos
+  const A = await pagina('admin', 1100, 850)
+  await A.route(/administradoras/, (r) => r.request().method() === 'OPTIONS' ? r.continue() : r.fulfill({ json: [{ usuario_id: cli.uid }], headers: { 'access-control-allow-origin': '*' } }))
+  await A.route(/rpc\/operacion/, (r) => r.request().method() === 'OPTIONS' ? r.continue() : r.fulfill({ json: o, headers: { 'access-control-allow-origin': '*' } }))
+  await A.goto(`${SITIO}/admin/`); await entrar(A, CLI); await A.getByRole('button', { name: 'Operación' }).click()
+  const fila = A.locator('.op-lista li', { hasText: `Cita n.º ${a.c.id} ` }); await fila.waitFor(); await fila.locator('button').click()
+  check('La pantalla Operación muestra la cita, su cobro y sus pasos', /Completada y pagada/.test(await fila.innerText()) && /Efectivo/.test(await fila.innerText()))
+  await A.getByRole('button', { name: /Reportes/ }).click(); check('La pantalla Reportes muestra el reporte', await espera(async () => await A.locator('.admin-ficha', { hasText: 'Reporte del ciclo de prueba' }).count() > 0, 9000) > 0)
 })
 
 check('Ninguna pantalla tuvo errores', errores.length === 0, errores.slice(0, 3).join(' · '))
