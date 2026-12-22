@@ -195,10 +195,37 @@ const t18 = new Date(`${manana}T17:${mins}:00-05:00`).getTime() + 3600000
 const manual = await duena.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: new Date(t18).toISOString(), clienta_nombre: 'Walk-in (prueba)' }).select().single()
 check('La dueña crea una cita manual (queda confirmada y no cuenta como For Her)', manual.data?.estado === 'aceptada' && manual.data?.origen === 'manual', manual.error?.message)
 if (manual.data) await duena.from('citas').update({ estado: 'cancelada' }).eq('id', manual.data.id)
-const ev = await u.sofia.c.from('eventos').insert({ salon_id: casa.id, tipo: 'boda', fecha: new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10), personas: 4, contacto: '6000-0000' }).select().single()
-check('Una clienta pide cotización de un evento', ev.data?.estado === 'nueva', ev.error?.message)
-const cot = ev.data ? await duena.from('eventos').update({ estado: 'cotizada', total_centavos: 20000, detalle: [{ persona: 'Novia', servicio: 'Peinado', precio: 100 }] }).eq('id', ev.data.id).select() : { error: true }
-check('La dueña cotiza el evento', !cot.error && cot.data?.length === 1)
+// Eventos: la clienta pide a dos negocios, los dos cotizan y ella elige uno
+const fechaEv = new Date(Date.now() + (30 + Math.floor(Math.random() * 300)) * 864e5).toISOString().slice(0, 10)
+const viejos = (await u.sofia.c.rpc('mis_eventos', {})).data ?? []
+for (const x of viejos) if (x.estado !== 'cancelada') await u.sofia.c.rpc('cancelar_evento', { p_solicitud: x.id })
+const { data: abiertos } = await u.sofia.c.from('salones').select('id, activo, verificado, ofrece_salon').eq('activo', true).eq('verificado', true).eq('ofrece_salon', true)
+const servEv = precios.filter((p) => p.salon_id === casa.id)[0].servicio_clave
+const otro = abiertos.find((x) => x.id !== casa.id && precios.some((p) => p.salon_id === x.id && p.servicio_clave === servEv))
+const pedido = { tipo: 'boda', titulo: 'Evento (prueba)', fecha: fechaEv, hora: '16:00', lugar: 'salon', grupos: [{ rol: 'novia', cantidad: 1, servicios: [servEv] }, { rol: 'dama', cantidad: 3, servicios: [servEv] }], contacto: '6000-0000', contacto_nombre: 'Sofía (prueba)', idioma: 'es' }
+const sol = await u.sofia.c.rpc('pedir_cotizaciones', { p_evento: pedido, p_negocios: [casa.id, otro.id] })
+check('Una clienta pide cotización de un evento a dos negocios', !sol.error && sol.data > 0, sol.error?.message)
+check('No se puede pedir un evento para hoy', !!(await u.sofia.c.rpc('pedir_cotizaciones', { p_evento: { ...pedido, fecha: new Date().toISOString().slice(0, 10) }, p_negocios: [casa.id] })).error)
+check('La clienta no lee la tabla interna de los negocios', !((await u.sofia.c.from('eventos').select('id, notas').eq('solicitud_id', sol.data)).data?.length))
+const { data: evDuena } = await duena.from('eventos').select('*').eq('solicitud_id', sol.data)
+check('El salón recibe solo su pedido, con las 4 personas', evDuena?.length === 1 && evDuena[0].personas === 4 && evDuena[0].estado === 'nueva')
+const idEv = evDuena?.[0]?.id
+check('El salón no puede confirmarlo por la clienta', !!(await duena.from('eventos').update({ estado: 'confirmada' }).eq('id', idEv).select()).error)
+check('El salón no puede cambiar lo que pidió la clienta', !!(await duena.from('eventos').update({ personas: 1 }).eq('id', idEv).select()).error)
+const cot = await duena.from('eventos').update({ estado: 'cotizada', total_centavos: 20000, anticipo_centavos: 6000, valida_hasta: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), detalle: [{ rol: 'novia', cantidad: 1, servicios: [servEv], quien: [1], precio: '200' }], notas: 'nota interna', hora_inicio: '12:00' }).eq('id', idEv).select()
+check('La dueña cotiza el evento', !cot.error && cot.data?.length === 1, cot.error?.message)
+const verEv = async () => ((await u.sofia.c.rpc('mis_eventos', {})).data ?? []).find((x) => x.id === sol.data)
+const miEv = await verEv(), miCot = miEv?.cotizaciones.find((c) => c.id === idEv)
+check('La clienta ve el precio, sin las notas internas del salón', miCot?.total_centavos === 20000 && !JSON.stringify(miEv).includes('nota interna') && !('quien' in (miCot?.lineas?.[0] ?? { quien: 1 })))
+check('Otra clienta no puede elegir por ella', !!(await u.laura.c.rpc('elegir_cotizacion', { p_evento: idEv })).error)
+const eleg = await u.sofia.c.rpc('elegir_cotizacion', { p_evento: idEv })
+const tras = await verEv()
+check('La clienta elige y a los demás se les cierra', !eleg.error && tras?.estado === 'elegida' && tras.cotizaciones.find((c) => c.id !== idEv)?.estado === 'no_elegida', eleg.error?.message)
+check('Después de aceptado, el precio no cambia', !!(await duena.from('eventos').update({ total_centavos: 90000 }).eq('id', idEv).select()).error)
+check('El salón marca el anticipo como recibido', !(await duena.from('eventos').update({ anticipo_recibido: true }).eq('id', idEv).select()).error && (await verEv())?.cotizaciones.find((c) => c.id === idEv)?.anticipo_recibido === true)
+const cancEv = await u.sofia.c.rpc('cancelar_evento', { p_solicitud: sol.data })
+const { data: finEv } = await duena.from('eventos').select('estado, contacto').eq('id', idEv).single()
+check('La clienta cancela y el salón deja de ver su contacto', !cancEv.error && finEv?.estado === 'cancelada' && finEv.contacto === "", cancEv.error?.message)
 
 console.log('\n9 · Promociones con código')
 const tPedi = new Date(`${manana}T16:${mins}:00-05:00`).toISOString()

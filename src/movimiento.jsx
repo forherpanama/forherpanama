@@ -10,7 +10,11 @@ export const sinMovimiento = () => window.matchMedia?.('(prefers-reduced-motion:
 export const BIENVENIDA_MS = 1900
 
 // Vibración corta (Android; iPhone no la permite en la web y simplemente no hace nada)
-export function vibrar(patron = 8) { try { navigator.vibrate?.(patron) } catch { /* sin soporte */ } }
+// La profesional puede apagarla en Mi cuenta › Preferencias
+const SIN_VIBRAR = 'fh-sin-vibrar'
+export const vibracionActiva = () => { try { return !localStorage.getItem(SIN_VIBRAR) } catch { return true } }
+export function ponerVibracion(si) { try { if (si) localStorage.removeItem(SIN_VIBRAR); else localStorage.setItem(SIN_VIBRAR, '1') } catch { /* sin almacenamiento */ } }
+export function vibrar(patron = 8) { if (!vibracionActiva()) return; try { navigator.vibrate?.(patron) } catch { /* sin soporte */ } }
 
 // Elementos compartidos: data-vt="clave|nombre". Solo se nombran los de la clave que se está moviendo,
 // así ningún nombre se repite. Si hay varios iguales, gana el último (una hoja va después de su tarjeta).

@@ -12,6 +12,7 @@ import { DosPasos } from '../salon/Acceso.jsx'
 import { Ico } from '../salon/comun.jsx'
 import { useDatos } from './comun.jsx'
 import { Inicio } from './Inicio.jsx'
+import { Eventos } from './Eventos.jsx'
 import { Citas } from './Citas.jsx'
 import { Negocio, Negocios } from './Negocios.jsx'
 import { Cuentas } from './Cuentas.jsx'
@@ -62,7 +63,7 @@ function Entrar({ api, onListo, onPasos }) {
   )
 }
 
-const SECCIONES = [['inicio', 'Inicio', 'valor'], ['citas', 'Citas', 'agenda'], ['salones', 'Salones', 'eventos'], ['profesionales', 'Profesionales', 'servicios'], ['cuentas', 'Cuentas', 'clientas'], ['certificados', 'Certificados', 'check'], ['promociones', 'Promociones', 'promociones'], ['resenas', 'Reseñas', 'resenas'], ['reportes', 'Reportes', 'alerta'], ['actividad', 'Actividad', 'reloj']]
+const SECCIONES = [['inicio', 'Inicio', 'valor'], ['citas', 'Citas', 'agenda'], ['eventos', 'Eventos', 'eventos'], ['salones', 'Salones', 'equipo'], ['profesionales', 'Profesionales', 'servicios'], ['cuentas', 'Cuentas', 'clientas'], ['certificados', 'Certificados', 'check'], ['promociones', 'Promociones', 'promociones'], ['resenas', 'Reseñas', 'resenas'], ['reportes', 'Reportes', 'alerta'], ['actividad', 'Actividad', 'reloj']]
 const leerHash = () => { const [k, ...r] = window.location.hash.slice(1).split('/'); return { k: SECCIONES.some(([x]) => x === k) || k === 'negocio' ? k : 'inicio', detalle: r.join('/') } }
 
 function Plataforma({ api, sesion, onSalir }) {
@@ -86,7 +87,7 @@ function Plataforma({ api, sesion, onSalir }) {
         <div className={`pie-lateral ${menu ? 'abierto' : ''}`}><small className="adm-quien">{sesion.user.email}</small><button onClick={onSalir}><Ico n="salir" />Cerrar sesión</button></div>
       </aside>
       <main className="principal">
-        {activa('inicio') && <Inicio {...ctx} />}{activa('citas') && <Citas {...ctx} />}
+        {activa('inicio') && <Inicio {...ctx} />}{activa('citas') && <Citas {...ctx} />}{activa('eventos') && <Eventos api={api} />}
         {activa('salones') && <Negocios key="s" api={api} tipo="salon" />}{activa('profesionales') && <Negocios key="i" api={api} tipo="independiente" />}
         {activa('negocio') && <Negocio key={ruta.detalle} {...ctx} />}{activa('cuentas') && <Cuentas {...ctx} />}
         {activa('certificados') && <Certificados {...ctx} />}{activa('promociones') && <Promociones {...ctx} />}{activa('resenas') && <Resenas {...ctx} />}

@@ -11,7 +11,11 @@ import { Mariposa } from '../Marca.jsx'
 import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto } from '../movimiento.jsx'
 import { DosPasos } from '../salon/Acceso.jsx'
 import { Hoja } from './Hoja.jsx'
-import { Servicios, Promociones, EditarPerfil } from './Gestion.jsx'
+import { Servicios, Promociones } from './Gestion.jsx'
+import { Cuenta, ABRE_EN } from './Cuenta.jsx'
+import { FotoPerfil } from '../Fotos.jsx'
+import { Cotizador, ESTADO_EVENTO, tituloEvento } from '../salon/Cotizador.jsx'
+import { fechaEvento } from '../Eventos.jsx'
 import { Ico, Estado, Estrellas, dinero, nombresCita, horaDe, diaDe, hoyISO, sumarDias, fechaLarga, instante } from '../salon/comun.jsx'
 
 const t = makeT('es')
@@ -179,8 +183,9 @@ function ComoTrabajas({ api, sesion, onListo, onSalir }) {
 }
 
 function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
-  const [tab, ponerTab] = useState('hoy')
-  const setTab = (k) => mover('fundido', () => ponerTab(k), { scroll: 0 })
+  const [tab, ponerTab] = useState(() => { const k = localStorage.getItem(ABRE_EN); return ['agenda', 'negocio'].includes(k) ? k : 'hoy' })
+  const [vuelta, setVuelta] = useState(0) // tocar otra vez la misma pestaña regresa a su primera pantalla
+  const setTab = (k) => mover('fundido', () => { ponerTab(k); setVuelta((n) => n + 1) }, { scroll: 0 })
   const [d, setD] = useState(null)
   const [aviso, setAviso] = useState('')
   const [abierta, ponerAbierta] = useState(null)
@@ -194,12 +199,14 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const sinSoltar = useRef(false) // el botón de disponibilidad se está guardando
   const ultimo = useRef(0) // al mover una cita la pantalla se reordena: un segundo toque no debe caer en otro botón
   const [cancelando, setCancelando] = useState(null)
+  const [evento, ponerEvento] = useState(null)
+  const setEvento = (id) => { vibrar(5); mover('hoja', () => ponerEvento(id), { clave: ['hoja'] }) }
   const cargar = useCallback(async (animar = false) => {
     const desde = new Date(`${sumarDias(hoyISO(), -60)}T00:00:00-05:00`).toISOString()
     let q = api.from('citas').select('*').eq('salon_id', salon.id).gte('inicio', desde).order('inicio')
     if (!indep) q = q.eq('profesional_id', modo.equipo_id)
     const nada = Promise.resolve({ data: [] })
-    const [ci, re, bl, sv, cat, pm, cj, sa] = await Promise.all([
+    const [ci, re, bl, sv, cat, pm, cj, sa, ev, ft] = await Promise.all([
       q,
       api.from('resenas').select('*').eq('salon_id', salon.id).order('created_at', { ascending: false }),
       api.from('bloqueos').select('*').eq('salon_id', salon.id).gte('fin', new Date().toISOString()).order('inicio'),
@@ -208,13 +215,15 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       indep ? api.from('promociones').select('*').eq('salon_id', salon.id) : nada,
       indep ? api.from('canjes').select('*').eq('salon_id', salon.id) : nada,
       indep ? api.from('salones').select('*').eq('id', salon.id).maybeSingle() : nada,
+      indep ? api.from('eventos').select('*').eq('salon_id', salon.id).order('fecha') : nada,
+      indep ? api.from('fotos_salon').select('archivo').eq('salon_id', salon.id).eq('uso', 'perfil') : nada,
     ])
     // La disponibilidad es la de la base de datos, también si se cambió desde otro teléfono
     if (typeof sa.data?.activo === 'boolean' && !sinSoltar.current) salon.activo = sa.data.activo
     if (typeof sa.data?.verificado === 'boolean') salon.verificado = sa.data.verificado
     const citas = ci.data ?? []
     const ids = new Set(citas.map((c) => c.id))
-    const nuevo = { citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [] }
+    const nuevo = { foto: ft.data?.[0]?.archivo ?? null, eventos: (ev.data ?? []).filter((x) => x.solicitud_id), citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [] }
     if (animar || primera.current) mover(primera.current ? 'fundido' : 'orden', () => { setD(nuevo); setTocada(null) }, { clave: 'orden' })
     else setD(nuevo)
     primera.current = false
@@ -232,8 +241,8 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     setAviso(ok); await cargar(true); ultimo.current = Date.now(); return true
   }
 
-  const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, sinSoltar, ultimo, noPuedo: (id) => { vibrar(); mover('hoja', () => setCancelando(id), { clave: ['hoja'] }) }, abrir: setAbierta, modos, elegir, onSalir, onCambio, irA: setTab }
-  const solicitudes = d ? d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).length : 0
+  const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, sinSoltar, ultimo, noPuedo: (id) => { vibrar(); mover('hoja', () => setCancelando(id), { clave: ['hoja'] }) }, abrir: setAbierta, abrirEvento: setEvento, modos, elegir, onSalir, onCambio, irA: setTab }
+  const solicitudes = d ? d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).length + d.eventos.filter((x) => x.estado === 'nueva' && x.fecha > hoyISO()).length : 0
   const Vista = { hoy: Hoy, agenda: Agenda, servicios: Servicios, promos: Promociones, negocio: Negocio, perfil: Perfil }[tab]
 
   return (
@@ -241,12 +250,13 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       <header className="pro-cab">
         <Mariposa size={26} color="#F2B8D8" aletea={!d} />
         <div><b>{indep ? salon.nombre : modo.nombre}</b><small>{indep ? 'Independiente' : `Estilista · ${salon.nombre}`}</small></div>
-        {indep && <button className={`pro-cuenta ${tab === 'perfil' ? 'activo' : ''}`} aria-label="Mi cuenta" onClick={() => setTab(tab === 'perfil' ? 'hoy' : 'perfil')}>{(sesion.user.name || sesion.user.email)[0].toUpperCase()}</button>}
+        {indep && <button className={`pro-cuenta ${tab === 'perfil' ? 'activo' : ''}`} aria-label="Mi cuenta" onClick={() => setTab(tab === 'perfil' ? 'hoy' : 'perfil')}><FotoPerfil src={d?.foto} key={d?.foto?.slice(-40)}>{(sesion.user.name || sesion.user.email)[0].toUpperCase()}</FotoPerfil></button>}
       </header>
-      <main className="pro-main">{d ? <Vista {...ctx} /> : <Esqueleto n={4} alto={84} />}</main>
+      <main className="pro-main">{d ? <Vista key={`${tab}-${vuelta}`} {...ctx} /> : <Esqueleto n={4} alto={84} />}</main>
       <Dock activo={tab} onElegir={setTab}
         items={PESTANAS[modo.tipo].map(([k, txt, ico]) => ({ k, txt, ico: <Ico n={ico} size={22} />, aviso: k === 'hoy' && indep ? solicitudes : 0 }))} />
       {cancelando && d && <NoPuedo cita={d.citas.find((x) => x.id === cancelando)} cambiar={cambiar} onVolver={() => mover('hoja', () => setCancelando(null), { clave: ['hoja'] })} onListo={() => { setCancelando(null); ponerAbierta(null) }} />}
+      {evento && d && d.eventos.some((x) => x.id === evento) && <Hoja titulo={`${tituloEvento(d.eventos.find((x) => x.id === evento))} · ${ESTADO_EVENTO[d.eventos.find((x) => x.id === evento).estado]}`} onCerrar={() => setEvento(null)}><Cotizador key={evento} api={api} salon={salon} ev={d.eventos.find((x) => x.id === evento)} servicios={d.servicios} citas={d.citas} recargar={cargar} setAviso={setAviso} onListo={() => setEvento(null)} /></Hoja>}
       {abierta && !cancelando && d && <DetalleCita {...ctx} c={d.citas.find((x) => x.id === abierta)} onCerrar={() => setAbierta(null)} />}
       {aviso && <div className="toast" role="status">{aviso}</div>}
     </div>
@@ -307,7 +317,7 @@ function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
 }
 
 // P6 · Hoy. Orden de lectura: disponibilidad y próxima cita, solicitudes, el resto del día, cobros pendientes y, al final, el resumen
-function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, irA, noPuedo, sinSoltar, ultimo }) {
+function Hoy({ abrirEvento, d, indep, salon, cambiar, abrir, setAviso, api, cargar, irA, noPuedo, sinSoltar, ultimo }) {
   const hoy = d.citas.filter((c) => diaDe(c.inicio) === hoyISO() && !['cancelada', 'rechazada', 'solicitada'].includes(c.estado))
   const pendientes = d.citas.filter((c) => c.estado === 'en_curso' || (c.estado === 'aceptada' && diaDe(c.inicio) >= hoyISO())).sort((a, b) => a.inicio.localeCompare(b.inicio))
   const proxima = pendientes.find((c) => c.estado === 'en_curso') ?? pendientes[0]
@@ -338,6 +348,7 @@ function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, irA, noPu
       )}
       {indep && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>Agrega tus servicios</b><small>Sin servicios activos las clientas no pueden reservarte.</small></span><Ico n="der" /></button>}
       <Solicitudes d={d} indep={indep} abrir={abrir} />
+      <EventosPro d={d} abrir={abrirEvento} />
       {resto.length > 0 && <>
         <h2 className="pro-sub">{resto.length < hoy.length ? 'Más citas de hoy' : 'Citas de hoy'}</h2>
         {resto.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} accion={proxima?.estado === 'en_curso' && c.estado === 'aceptada' ? null : <Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} />} />)}
@@ -394,6 +405,15 @@ function Solicitudes({ d, indep, abrir }) {
   )
 }
 
+// Eventos especiales: los que piden cotización y los ya confirmados
+function EventosPro({ d, abrir }) {
+  const xs = d.eventos.filter((x) => ['nueva', 'cotizada', 'confirmada'].includes(x.estado) && x.fecha >= sumarDias(hoyISO(), -7) && (x.estado === 'confirmada' || x.fecha > hoyISO())).sort((a, b) => (b.estado === 'nueva') - (a.estado === 'nueva') || a.fecha.localeCompare(b.fecha))
+  if (!xs.length) return null
+  return <><h2 className="pro-sub">Eventos especiales</h2>
+    {xs.map((x) => <button key={x.id} className={`pro-evento ${x.estado === 'nueva' ? 'nuevo' : ''}`} onClick={() => abrir(x.id)}><Ico n="eventos" size={24} />
+      <span><b>{tituloEvento(x)} · {fechaEvento(x.fecha, 'es')}</b><small>{x.personas} {x.personas === 1 ? 'persona' : 'personas'} · {x.lugar === 'domicilio' ? (x.zona || 'A domicilio') : 'En tu local'}</small><small><b>{ESTADO_EVENTO[x.estado]}</b>{x.estado !== 'nueva' && ` · ${dinero(x.total_centavos)}`}</small></span><Ico n="der" /></button>)}</>
+}
+
 // P11 · Agenda
 function Agenda({ d, indep, salon, abrir, api, cargar, setAviso }) {
   const [bloquear, ponerBloquear] = useState(false)
@@ -444,9 +464,7 @@ function Bloquear({ api, salon, onCerrar, onListo }) {
 }
 
 // P12 · P13 · Mi negocio y reseñas
-function Negocio({ d, indep, salon, api, cargar, setAviso }) {
-  const [editar, ponerEditar] = useState(false)
-  const setEditar = (v) => mover('hoja', () => ponerEditar(v), { clave: 'hoja' })
+function Negocio({ d, indep, salon, api, cargar, setAviso, irA }) {
   const [periodo, ponerPeriodo] = useState(30)
   const setPeriodo = (n) => { vibrar(5); ponerPeriodo(n) }
   const desde = sumarDias(hoyISO(), -periodo)
@@ -471,7 +489,7 @@ function Negocio({ d, indep, salon, api, cargar, setAviso }) {
       </div>
       {top && <p className="nota">Lo más pedido: <b>{top[0]}</b> ({top[1]})</p>}
       {indep && <>
-        <div className="pro-fila"><h2 className="pro-sub">Mi perfil en la app</h2><button className="boton chico" onClick={() => setEditar(true)}>Editar</button></div>
+        <div className="pro-fila"><h2 className="pro-sub">Mi perfil en la app</h2><button className="boton chico" onClick={() => irA('perfil')}>Editar</button></div>
         <ul className="pro-menu">
           <li><span>Atiendo</span><b>{[salon.ofrece_domicilio && 'A domicilio', salon.ofrece_salon && 'En mi espacio'].filter(Boolean).join(' y ')}</b></li>
           <li><span>Zona</span><b>{salon.zona_texto || 'Sin definir'}{salon.ofrece_domicilio && salon.radio_km ? ` · ${salon.radio_km} km` : ''}</b></li>
@@ -484,7 +502,6 @@ function Negocio({ d, indep, salon, api, cargar, setAviso }) {
       <h2 className="pro-sub">Reseñas</h2>
       {d.resenas.map((r) => <Resena key={r.id} r={r} indep={indep} api={api} cargar={cargar} setAviso={setAviso} />)}
       {!d.resenas.length && <p className="pro-vacio">Aún no tienes reseñas.</p>}
-      {editar && <EditarPerfil api={api} salon={salon} cargar={cargar} setAviso={setAviso} onCerrar={() => setEditar(false)} />}
     </section>
   )
 }
@@ -508,7 +525,8 @@ function Resena({ r, indep, api, cargar, setAviso }) {
 }
 
 // P16 · P17 · Perfil
-function Perfil({ api, sesion, modo, modos, elegir, indep, salon, onSalir, onCambio, setAviso }) {
+function Perfil(p) {
+  const { api, sesion, modo, salon, onSalir, onCambio, setAviso } = p
   const [agregar, ponerAgregar] = useState(false)
   const setAgregar = (v) => mover(v ? 'adelante' : 'atras', () => ponerAgregar(v), { scroll: 0 })
   async function salirDelSalon() {
@@ -517,31 +535,7 @@ function Perfil({ api, sesion, modo, modos, elegir, indep, salon, onSalir, onCam
     if (error) setAviso('No se pudo desvincular'); else { localStorage.removeItem('fh-pro-modo'); onCambio() }
   }
   if (agregar) return <ComoTrabajas api={api} sesion={sesion} onListo={() => { setAgregar(false); onCambio() }} onSalir={onSalir} />
-  return (
-    <section>
-      <div className="pro-yo"><span className="avatar grande">{(sesion.user.name || sesion.user.email)[0].toUpperCase()}</span><div><b>{sesion.user.name || sesion.user.email}</b><small>{sesion.user.email}</small></div></div>
-      {modos.length > 1 && <>
-        <h2 className="pro-sub">Cambiar de modo</h2>
-        <div className="pro-chips">{modos.map((m) => <button key={m.clave} className={`chip ${m.clave === modo.clave ? 'sel' : ''}`} onClick={() => elegir(m.clave)}>{m.tipo === 'independiente' ? `Independiente · ${m.salon.nombre}` : `Estilista · ${m.salon.nombre}`}</button>)}</div>
-      </>}
-      {!indep && <>
-        <h2 className="pro-sub">Mi salón</h2>
-        <ul className="pro-menu">
-          <li><span>Salón</span><b>{salon.nombre}</b></li>
-          <li><span>Horario</span><b>{String(salon.hora_apertura).slice(0, 5)} a {String(salon.hora_cierre).slice(0, 5)}</b></li>
-        </ul>
-        <p className="nota">Servicios, precios, promociones y cobros los maneja el salón.</p>
-      </>}
-      <h2 className="pro-sub">Cuenta</h2>
-      <ul className="pro-menu acciones-menu">
-        <li><button onClick={() => setAgregar(true)}>Agregar otra forma de trabajar</button></li>
-        {!indep && <li><button onClick={salirDelSalon}>Desvincularme de {salon.nombre}</button></li>}
-        <li><a href="/">Ir a For Her (app de clientas)</a></li>
-        <li><button onClick={onSalir}>Cerrar sesión</button></li>
-      </ul>
-      <p className="nota pro-ayuda">¿Te sientes insegura en una cita? Sal del lugar y llama al <a href="tel:911">911</a>.</p>
-    </section>
-  )
+  return <Cuenta {...p} foto={p.d.foto} onAgregar={() => setAgregar(true)} onDesvincular={salirDelSalon} />
 }
 
 // P8 · P9 · P10 · Detalle, cita en curso, terminar y cobrar

@@ -45,7 +45,7 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
   )
 }
 
-function Seguridad({ api, sesion, setAviso }) {
+export function Seguridad({ api, sesion, setAviso }) {
   const [activa, setActiva] = useState(!!sesion?.user?.twoFactorEnabled)
   const [modal, setModal] = useState(null)
   const [pass, setPass] = useState('')

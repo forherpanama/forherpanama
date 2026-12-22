@@ -2,6 +2,8 @@
 import { useState } from 'react'
 import { Ico, Kpi, Modal, dinero, TIPOS_EVENTO, diaDe, horaDe, ACTIVAS, inicioMes, instante } from './comun.jsx'
 import { Bloquear } from './Agenda.jsx'
+import { Cotizador, ESTADO_EVENTO, tituloEvento } from './Cotizador.jsx'
+import { fechaEvento } from '../Eventos.jsx'
 
 const COLUMNAS = [['nueva', 'Solicitudes nuevas'], ['cotizada', 'Cotizadas'], ['confirmada', 'Confirmadas'], ['realizada', 'Realizadas']]
 
@@ -11,7 +13,8 @@ export default function Eventos(ctx) {
   const [sel, setSel] = useState(null)
   const [nuevo, setNuevo] = useState(false)
   const mes = `${inicioMes(0)}`
-  const delMes = d.eventos.filter((e) => e.fecha.startsWith(mes) && e.estado !== 'rechazada')
+  const delMes = d.eventos.filter((e) => e.fecha.startsWith(mes) && ['nueva', 'cotizada', 'confirmada', 'realizada'].includes(e.estado))
+  const cerrados = d.eventos.filter((e) => ['rechazada', 'no_elegida', 'cancelada'].includes(e.estado)).sort((a, b) => b.id - a.id).slice(0, 10)
   const lista = d.eventos.filter((e) => !tipo || e.tipo === tipo)
   const actual = sel && d.eventos.find((e) => e.id === sel)
 
@@ -40,7 +43,7 @@ export default function Eventos(ctx) {
             <h3>{t} · {xs.length}</h3>
             {xs.map((e) => (
               <button key={e.id} className={`tarjeta-evento ${sel === e.id ? 'sel' : ''}`} onClick={() => setSel(e.id)}>
-                <b>{e.titulo || TIPOS_EVENTO[e.tipo]} · {e.fecha}</b>
+                <b>{e.titulo || TIPOS_EVENTO[e.tipo]} · {fechaEvento(e.fecha, 'es')}</b>
                 <small>{e.personas} persona{e.personas === 1 ? '' : 's'} · {e.lugar === 'domicilio' ? 'a domicilio' : 'en salón'}</small>
                 <small>{k === 'nueva' ? 'Pide cotización' : k === 'cotizada' ? `Enviada · ${dinero(e.total_centavos)}` : k === 'confirmada' ? (e.anticipo_recibido ? 'Anticipo recibido' : 'Anticipo pendiente') : 'Lista para pedir reseña'}</small>
               </button>
@@ -48,7 +51,9 @@ export default function Eventos(ctx) {
             {!xs.length && <p className="nota">{k === 'realizada' ? 'Aquí quedan los eventos terminados, listos para pedir reseña.' : 'Nada por ahora.'}</p>}
           </div>) })}
       </div>
-      {actual && <Detalle key={actual.id} {...ctx} ev={actual} onCerrar={() => setSel(null)} />}
+      {cerrados.length > 0 && <details className="tarjeta"><summary>Cerrados recientes · {cerrados.length}</summary><table className="tabla"><tbody>{cerrados.map((e) => <tr key={e.id}><td><b>{e.titulo || TIPOS_EVENTO[e.tipo]}</b> · {fechaEvento(e.fecha, 'es')}</td><td>{ESTADO_EVENTO[e.estado]}</td><td className="num">{e.total_centavos ? dinero(e.total_centavos) : '—'}</td></tr>)}</tbody></table></details>}
+      {actual?.solicitud_id && <Modal titulo={`${tituloEvento(actual)} · ${ESTADO_EVENTO[actual.estado]}`} ancho={620} onCerrar={() => setSel(null)}><Cotizador key={actual.id} api={api} salon={salon} ev={actual} servicios={d.servicios} citas={d.citas} recargar={recargar} setAviso={setAviso} onListo={() => setSel(null)} /></Modal>}
+      {actual && !actual.solicitud_id && <Detalle key={actual.id} {...ctx} ev={actual} onCerrar={() => setSel(null)} />}
       {nuevo && <NuevoEvento onCerrar={() => setNuevo(false)} onCrear={crear} />}
     </section>
   )

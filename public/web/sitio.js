@@ -1,6 +1,38 @@
 // For Her · comportamiento del sitio: tienda según el dispositivo, cabecera, animaciones.
 (function () {
   const C = window.FORHER || {}
+  const lang = document.documentElement.lang
+  const T = {
+    es: { pausar: 'Pausar', continuar: 'Continuar', estrellas: (n) => `${n} de 5 estrellas`, domicilio: 'A domicilio', salon: 'Salón', nota: (p, n) => `${p} de 5 en ${n} reseñas de citas atendidas. Aquí ves las más recientes, sin escoger por estrellas.` },
+    en: { pausar: 'Pause', continuar: 'Play', estrellas: (n) => `${n} out of 5 stars`, domicilio: 'At home', salon: 'Salon', nota: (p, n) => `${p} out of 5 across ${n} reviews of completed bookings. You see the most recent ones, not picked by rating.` },
+    pt: { pausar: 'Pausar', continuar: 'Continuar', estrellas: (n) => `${n} de 5 estrelas`, domicilio: 'Em domicílio', salon: 'Salão', nota: (p, n) => `${p} de 5 em ${n} avaliações de atendimentos feitos. Aqui você vê as mais recentes, sem escolher por estrelas.` },
+  }[lang] || {}
+  // Idioma: la elección se recuerda y también la usa la app (misma dirección web)
+  const recordar = (l) => { try { localStorage.setItem('fh_lang', l) } catch (e) { /* sin almacenamiento */ } }
+  const caja = document.querySelector('.idioma')
+  document.querySelectorAll('[data-idioma]').forEach((a) => a.addEventListener('click', () => {
+    recordar(a.dataset.idioma)
+    // Se conserva la sección que se estaba leyendo
+    const s = [...document.querySelectorAll('main section[id]')].filter((x) => x.getBoundingClientRect().top < innerHeight * .4).pop()
+    a.href = a.href.split('#')[0] + (s && scrollY > innerHeight * .5 ? `#${s.id}` : '')
+  }))
+  if (caja) {
+    document.addEventListener('click', (e) => { if (!caja.contains(e.target)) caja.open = false })
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && caja.open) { caja.open = false; caja.querySelector('summary').focus() } })
+  }
+  if (lang !== 'es') document.querySelectorAll('[data-webapp], [data-tienda], [data-descargar]').forEach((a) => a.addEventListener('click', () => recordar(lang)))
+  // Navegador en otro idioma: se ofrece el cambio, nunca se redirige sola
+  let sabe = null; try { sabe = localStorage.getItem('fh_lang') || localStorage.getItem('fh_web_idioma') } catch (e) { /* sin almacenamiento */ }
+  const suyo = (navigator.language || '').slice(0, 2)
+  const OFRECE = { es: ['Esta página también está en español.', 'Ver en español', 'Cerrar'], en: ['This page is also available in English.', 'View in English', 'Close'], pt: ['Esta página também está em português.', 'Ver em português', 'Fechar'] }[suyo]
+  if (!sabe && OFRECE && suyo !== lang && caja) {
+    const b = document.createElement('div'); b.className = 'ofrece-idioma'; b.lang = suyo
+    b.innerHTML = `<span>${OFRECE[0]}</span><a>${OFRECE[1]}</a><button type="button" aria-label="${OFRECE[2]}">×</button>`
+    b.querySelector('a').href = document.querySelector(`[data-idioma="${suyo}"]`).href
+    b.querySelector('a').addEventListener('click', () => recordar(suyo))
+    b.querySelector('button').addEventListener('click', () => { b.remove(); try { localStorage.setItem('fh_web_idioma', lang) } catch (e) { /* sin almacenamiento */ } })
+    document.getElementById('cab').before(b)
+  }
   const ua = navigator.userAgent || ''
   const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   const android = /Android/i.test(ua)
@@ -19,7 +51,7 @@
   // "Descarga la app": en el celular va a su tienda; en computadora baja al QR
   document.querySelectorAll('[data-descargar]').forEach((a) => {
     if (mia) a.href = destino(mia)
-    else { a.href = '#descargar' }
+    else { a.href = location.pathname + '#descargar' }
   })
   document.querySelectorAll('[data-webapp]').forEach((a) => { a.href = C.APP_WEB || '/' })
   // Panel del salón, For Her Pro y contacto (config.js)
@@ -81,7 +113,7 @@
     ;['touchend', 'touchcancel'].forEach((n) => pista.addEventListener(n, () => { suelta = setTimeout(con('dedo', false), 2500) }))
     pista.addEventListener('focus', con('foco', true)); pista.addEventListener('blur', con('foco', false))
     if (quieto) boton.hidden = true
-    boton.addEventListener('click', () => { parado = !parado; boton.setAttribute('aria-pressed', parado); boton.textContent = parado ? 'Continuar' : 'Pausar' })
+    boton.addEventListener('click', () => { parado = !parado; boton.setAttribute('aria-pressed', parado); boton.textContent = parado ? T.continuar : T.pausar })
     duplicar(); addEventListener('resize', () => { ancho = quieto ? 0 : lista.scrollWidth / 2 })
     new IntersectionObserver(([x]) => { const era = visible; visible = x.isIntersecting; if (visible && !era) requestAnimationFrame((t) => { antes = t; paso(t) }) }).observe(pista)
 
@@ -91,12 +123,12 @@
       if (!d || d.resenas.length < 6) return
       lista.replaceChildren(...d.resenas.map((r) => {
         const li = nodo('li', 'resena'), est = nodo('span', 'r-est', '★'.repeat(r.estrellas)), pie = nodo('div', 'r-pie'), quien = nodo('span')
-        est.setAttribute('role', 'img'); est.setAttribute('aria-label', `${r.estrellas} de 5 estrellas`); est.append(nodo('i', '', '★'.repeat(5 - r.estrellas)))
+        est.setAttribute('role', 'img'); est.setAttribute('aria-label', T.estrellas(r.estrellas)); est.append(nodo('i', '', '★'.repeat(5 - r.estrellas)))
         if (r.foto) { const i = nodo('img'); i.src = r.foto; i.alt = ''; i.width = i.height = 52; pie.append(i) } else pie.append(nodo('span', 'r-letra', r.negocio[0]))
-        quien.append(nodo('b', '', r.negocio), nodo('small', '', `${r.autora} · ${r.tipo === 'independiente' ? 'A domicilio' : 'Salón'}`))
+        quien.append(nodo('b', '', r.negocio), nodo('small', '', `${r.autora} · ${r.tipo === 'independiente' ? T.domicilio : T.salon}`))
         pie.append(quien); li.append(est, nodo('p', '', `“${r.texto}”`), pie); return li
       }))
-      nota.textContent = `${d.promedio.toFixed(1)} de 5 en ${d.total} reseñas de citas atendidas. Aquí ves las más recientes, sin escoger por estrellas.`
+      nota.textContent = T.nota(d.promedio.toFixed(1), d.total)
       duplicar()
     }).catch(() => {})
   }

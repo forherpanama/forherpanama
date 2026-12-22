@@ -48,7 +48,8 @@ function crearDatos() {
     promociones: [promo(1, 'promo_mes', '15 % en manicura', `${pref}-15`, 'porcentaje', 15, 30, { servicios: ['manicura'] }), promo(2, 'cupon', 'Clientas fieles', `${pref}-FIEL`, 'monto', 500, 60), promo(3, 'tarjeta_regalo', 'Tarjeta de regalo', `${pref}-REGALO`, 'saldo', 0, 365, { saldo_centavos: 5000, para_nombre: 'Laura' })],
     canjes: [{ id: 1, promocion_id: 1, cita_id: hechas[0].id, salon_id: 1, clienta_id: 'c0', descuento_centavos: 180, estado: 'aplicado', created_at: a(-2, '10:00') }],
     calificaciones_clienta: PRO ? [] : hechas.slice(0, 6).map((c, i) => ({ cita_id: c.id, salon_id: 1, clienta_id: c.clienta_id, nivel: i === 3 ? 'normal' : 'excelente', etiquetas: ['Puntual'], nota: '', created_at: c.fin })),
-    eventos: PRO ? [] : [{ id: 1, salon_id: 1, clienta_id: 'c4', tipo: 'boda', titulo: 'Boda de Laura', fecha: dia(40), hora: '10:00', lugar: 'salon', direccion: null, personas: 5, contacto_nombre: 'Laura Pérez', contacto: '6000-0000', prueba_fecha: null, estado: 'nueva', detalle: [], total_centavos: 0, anticipo_centavos: 0, anticipo_recibido: false, notas: 'Novia y cuatro damas', created_at: a(-1, '12:00') }],
+    eventos: PRO ? [{ id: 1, salon_id: 1, solicitud_id: 1, clienta_id: 'c4', tipo: 'cumpleanos', titulo: 'Cumpleaños de Kenia', fecha: dia(18), hora: '17:00:00', lugar: 'domicilio', zona: 'San Francisco', direccion: null, personas: 5, grupos: [{ rol: 'cumpleanera', cantidad: 1, servicios: ['manicura', 'pedicura'] }, { rol: 'invitada', cantidad: 4, servicios: ['manicura'] }], pide_prueba: false, presupuesto_centavos: 12000, nota_clienta: 'Queremos tonos rosados. Hay mesa y buena luz.', contacto_nombre: 'Kenia Batista', contacto: '6000-0000', idioma: 'es', estado: 'nueva', detalle: [], cronograma: [], estilistas: 1, total_centavos: 0, anticipo_centavos: 0, anticipo_recibido: false, mensaje: '', condiciones: '', notas: '', created_at: a(-1, '12:00') }]
+      : [{ id: 2, salon_id: 1, solicitud_id: 1, clienta_id: 'c1', tipo: 'quince', titulo: '15 años de Sofía', fecha: dia(32), hora: '16:00:00', lugar: 'salon', zona: '', direccion: null, personas: 4, grupos: [{ rol: 'quinceanera', cantidad: 1, servicios: ['peinado', 'maquillaje'] }, { rol: 'mama', cantidad: 1, servicios: ['peinado', 'maquillaje'] }, { rol: 'dama', cantidad: 2, servicios: ['peinado'] }], pide_prueba: true, presupuesto_centavos: null, nota_clienta: 'Sofía quiere un peinado recogido.', contacto_nombre: 'Andrea Ríos', contacto: '6000-0000', idioma: 'es', estado: 'nueva', detalle: [], cronograma: [], estilistas: 1, total_centavos: 0, anticipo_centavos: 0, anticipo_recibido: false, mensaje: '', condiciones: '', notas: '', created_at: a(-1, '15:00') }, { id: 1, salon_id: 1, clienta_id: 'c4', tipo: 'boda', titulo: 'Boda de Laura', fecha: dia(40), hora: '10:00', lugar: 'salon', direccion: null, personas: 5, contacto_nombre: 'Laura Pérez', contacto: '6000-0000', prueba_fecha: null, estado: 'nueva', detalle: [], total_centavos: 0, anticipo_centavos: 0, anticipo_recibido: false, notas: 'Novia y cuatro damas', created_at: a(-1, '12:00') }],
     visitas_perfil: Array.from({ length: 260 }, (_, i) => ({ id: i + 1, salon_id: 1, tipo: i % 4 ? 'perfil' : 'reserva', created_at: a(-(i % 28), '12:00') })),
     nps: [{ id: 1, salon_id: 1, periodo: hoyISO().slice(0, 7), nota: 9 }], certificados: PRO ? [{ salon_id: 1, servicio_clave: 'cejas', nombre: 'certificado.jpg', created_at: a(-1, '10:00') }] : [], bloqueos: [], vinculos_pro: [], invitaciones_pro: [],
   }
@@ -68,13 +69,14 @@ function consulta(tabla) {
     single: () => { una = true; return q }, maybeSingle: () => { una = true; return q },
     eq: (k, v) => f((r) => r[k] === v), neq: (k, v) => f((r) => r[k] !== v), in: (k, v) => f((r) => v.includes(r[k])),
     is: (k, v) => f((r) => (r[k] ?? null) === v), gte: (k, v) => f((r) => r[k] >= v), gt: (k, v) => f((r) => r[k] > v), lte: (k, v) => f((r) => r[k] <= v), lt: (k, v) => f((r) => r[k] < v),
-    insert: (x) => { accion = 'crear'; carga = x; return q }, update: (x) => { accion = 'cambiar'; carga = x; return q }, delete: () => { accion = 'borrar'; return q },
+    insert: (x) => { accion = 'crear'; carga = x; return q }, update: (x) => { accion = 'cambiar'; carga = x; return q },
+    upsert: (x, o) => { const l = (datos()[tabla] ??= []), i = l.findIndex((r) => r[o.onConflict] === x[o.onConflict]); if (i < 0) l.push(copia(x)); else l[i] = copia(x); return Promise.resolve({ data: null, error: null }) }, delete: () => { accion = 'borrar'; return q },
     then: (bien, mal) => Promise.resolve().then(() => {
       const lista = (datos()[tabla] ??= [])
       const pasa = (r) => filtros.every((p) => p(r))
       let filas
       if (accion === 'crear') { filas = [carga].flat().map((x) => completar(tabla, x, lista)); lista.push(...filas) }
-      else if (accion === 'cambiar') { filas = lista.filter(pasa); filas.forEach((r) => { if (carga.pagada && !r.pagada) r.pagada_en = new Date().toISOString(); Object.assign(r, copia(carga)) }) }
+      else if (accion === 'cambiar') { filas = lista.filter(pasa); filas.forEach((r) => { if (carga.pagada && !r.pagada) r.pagada_en = new Date().toISOString(); if (tabla === 'eventos' && carga.estado === 'cotizada') r.cotizada_en = new Date().toISOString(); Object.assign(r, copia(carga)) }) }
       else if (accion === 'borrar') { filas = []; datos()[tabla] = lista.filter((r) => !pasa(r)) }
       else { filas = lista.filter(pasa); if (orden) filas = [...filas].sort((x, y) => (x[orden[0]] > y[orden[0]] ? 1 : x[orden[0]] < y[orden[0]] ? -1 : 0) * orden[1]) }
       filas = copia(filas)
@@ -94,6 +96,7 @@ function completar(tabla, x, lista) {
     Object.assign(fila, { servicios: claves, servicio_clave: claves[0], precio_centavos: total, subtotal_centavos: total, descuento_centavos: 0, pagada: false, fin: new Date(+new Date(fila.inicio) + mios.reduce((s, m) => s + m.duracion_min, 0) * 60000).toISOString() })
     fila.clienta_id ??= `n${fila.id}`; fila.estado ??= 'aceptada'
   }
+  if (tabla === 'reportes') Object.assign(fila, { usuario_id: 'demo', estado: 'recibido' })
   if (tabla === 'servicios_salon') fila.revision = PRO ? 'en_revision' : 'aprobado'
   if (tabla === 'eventos') Object.assign(fila, { estado: 'nueva', detalle: [], total_centavos: 0, anticipo_centavos: 0, anticipo_recibido: false, notas: '', ...copia(x) })
   if (tabla === 'equipo') Object.assign(fila, { especialidades: [], horario: {}, descanso: '', ausencias: '', rol: 'estilista', desde: hoyISO(), telefono: '', ...copia(x) })
@@ -114,7 +117,7 @@ export const apiDemo = {
     getSession: async () => ({ data: { session: { user: { id: 'demo', name: PRO ? 'Valeria' : 'Dueña de ejemplo', email: 'demostración', twoFactorEnabled: true } } } }),
     getMethods: async () => ({ data: null }),
     signOut: async () => { window.location.href = '/web/#negocios' },
-    signIn: { email: noDisponible, social: noDisponible }, signUp: { email: noDisponible },
+    signIn: { email: noDisponible, social: noDisponible }, signUp: { email: noDisponible }, requestPasswordReset: noDisponible,
     twoFactor: { disable: noDisponible, enable: noDisponible, generateBackupCodes: noDisponible, sendOtp: noDisponible, verifyTotp: noDisponible },
   },
 }

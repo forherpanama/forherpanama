@@ -10,7 +10,7 @@ export const ESTADOS = {
 export const ACTIVAS = ['solicitada', 'aceptada', 'en_curso']
 export const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
 export const ROLES = { administradora: 'Administradora', recepcion: 'Recepción', estilista: 'Estilista (solo su agenda)' }
-export const TIPOS_EVENTO = { boda: 'Boda', quince: '15 años', comunion: 'Primera comunión', grupo: 'Grupo', otro: 'Otro' }
+export const TIPOS_EVENTO = { boda: 'Boda', quince: '15 años', comunion: 'Primera comunión', graduacion: 'Graduación', cumpleanos: 'Cumpleaños', grupo: 'Grupo', otro: 'Otro' }
 export const NIVELES = { dificil: { cara: '☹', txt: 'Difícil' }, normal: { cara: '😐', txt: 'Normal' }, excelente: { cara: '☺', txt: 'Excelente' } }
 export const ETIQUETAS_INTERNAS = ['Puntual', 'Amable', 'Llegó tarde', 'Canceló tarde', 'Pidió cambios', 'Trato difícil']
 

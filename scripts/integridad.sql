@@ -9,5 +9,7 @@ select * from (
  union all select 'domicilio sin dirección', count(*) from public.citas where modalidad='domicilio' and coalesce(trim(direccion_servicio),'')='' and origen='app'
  union all select 'profesional asignada de otro salón', count(*) from public.citas c join public.equipo e on e.id=c.profesional_id where e.salon_id<>c.salon_id
  union all select 'canjes activos de citas canceladas', count(*) from public.canjes k join public.citas c on c.id=k.cita_id where k.estado='aplicado' and c.estado in ('cancelada','rechazada')
+ union all select 'eventos con más de un negocio elegido', count(*) from (select solicitud_id from public.eventos where estado in ('confirmada','realizada') and solicitud_id is not null group by 1 having count(*)>1) e
+ union all select 'eventos elegidos sin negocio confirmado', count(*) from public.solicitudes_evento s where s.estado='elegida' and not exists (select 1 from public.eventos e where e.solicitud_id=s.id and e.estado in ('confirmada','realizada'))
  union all select 'tablas sin protección por fila', count(*) from pg_class where relnamespace='public'::regnamespace and relkind='r' and not relrowsecurity
 ) x order by n desc, revision;

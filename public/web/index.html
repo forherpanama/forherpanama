@@ -9,6 +9,10 @@
   <meta name="theme-color" content="#D9047F">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="canonical" href="https://www.forherpanama.com/">
+  <link rel="alternate" hreflang="es" href="https://www.forherpanama.com/">
+  <link rel="alternate" hreflang="en" href="https://www.forherpanama.com/en/">
+  <link rel="alternate" hreflang="pt" href="https://www.forherpanama.com/pt/">
+  <link rel="alternate" hreflang="x-default" href="https://www.forherpanama.com/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="For Her · Tu belleza, a un toque">
   <meta property="og:description" content="Salones verificados y profesionales a domicilio en Panamá. Reserva en segundos.">
@@ -20,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="estilos.css?v=46">
+  <link rel="stylesheet" href="estilos.css?v=47">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"MobileApplication","name":"For Her Panamá","operatingSystem":"iOS, Android","applicationCategory":"LifestyleApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"inLanguage":["es","en","pt-BR"],"url":"https://www.forherpanama.com/"}
   </script>
@@ -41,7 +45,10 @@
       <a href="#negocios">Para negocios</a>
       <a href="#precios">Precios</a>
     </nav>
-    <a class="btn btn-rosa btn-chico" href="descargar/" data-descargar>Descarga la app</a>
+    <div class="cab-der">
+      <details class="idioma"><summary aria-label="Idioma: Español"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><span data-actual>ES</span></summary><div class="idioma-lista"><a aria-current="true" href="/web/" hreflang="es" lang="es" data-idioma="es">Español</a><a href="/web/en/" hreflang="en" lang="en" data-idioma="en">English</a><a href="/web/pt/" hreflang="pt" lang="pt" data-idioma="pt">Português</a></div></details>
+      <a class="btn btn-rosa btn-chico" href="descargar/" data-descargar>Descarga la app</a>
+    </div>
   </div>
 </header>
 
@@ -53,7 +60,7 @@
     <div class="hero-txt revelar">
       <p class="ceja"><span class="punto"></span>Nueva en Panamá · Gratis</p>
       <h1>Tu belleza,<br><em>a un toque.</em></h1>
-      <p class="lead">Encuentra salones verificados y profesionales certificadas cerca de ti. Ve las horas libres de verdad, lee reseñas de otras clientas y reserva en segundos, en el salón o en tu casa.</p>
+      <p class="lead">Reserva en un salón verificado o pide una profesional certificada a domicilio.</p>
       <div class="tiendas" data-tiendas>
         <a class="tienda" href="descargar/?t=ios" data-tienda="ios" aria-label="Muy pronto en App Store">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3.1 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.7-4.1zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>
@@ -65,18 +72,13 @@
         </a>
       </div>
       <p class="web-ya">¿Prefieres no instalar nada? <a href="#" data-webapp>Úsala ya desde tu navegador →</a></p>
-      <ul class="sellos">
-        <li><b>$0</b> para las clientas</li>
-        <li><b>Salón</b> o a domicilio</li>
-        <li><b>ES · EN · PT</b></li>
-      </ul>
     </div>
 
     <div class="hero-vis revelar">
       <figure class="foto foto-hero" aria-hidden="true">
         <picture><source type="image/avif" srcset="img/hero-s.avif 640w, img/hero.avif 1200w" sizes="(max-width: 900px) 82vw, 560px"><img src="img/hero.webp" srcset="img/hero-s.webp 640w, img/hero.webp 1200w" sizes="(max-width: 900px) 82vw, 560px" fetchpriority="high" alt="" loading="eager" onerror="this.remove()"></picture>
       </figure>
-      <div class="telefono tel-hero"><div class="pantalla real"><div class="p-isla"></div><picture><source type="image/avif" srcset="img/app/paso-inicio.avif?v=64"><img src="img/app/paso-inicio.webp?v=64" alt="App For Her: elegir entre reserva en salón o profesional a domicilio" width="720" height="1508"></picture></div></div>
+      <div class="telefono tel-hero"><div class="pantalla real"><div class="p-isla"></div><picture><source type="image/avif" srcset="img/app/paso-inicio.avif?v=68"><img src="img/app/paso-inicio.webp?v=68" alt="App For Her: elegir entre reserva en salón o profesional a domicilio" width="720" height="1508"></picture></div></div>
       <div class="flota flota-1"><span class="ok">✓</span><div><b>Cita confirmada</b><small>Hoy · 5:30 p. m. · Manicura</small></div></div>
       <div class="flota flota-2"><span class="estrellas">★★★★★</span><small>Solo opinan clientas atendidas</small></div>
       <div class="qr-flota">
@@ -104,19 +106,19 @@
     </header>
     <ol class="pasos">
       <li class="revelar">
-        <div class="telefono tel-mini"><div class="pantalla real oscura"><div class="p-isla"></div><picture><source type="image/avif" srcset="img/app/paso-servicios.avif?v=64"><img src="img/app/paso-servicios.webp?v=64" alt="App For Her: servicios de uñas con precio, manicura elegida" width="720" height="1508" loading="lazy"></picture></div></div>
+        <div class="telefono tel-mini"><div class="pantalla real oscura"><div class="p-isla"></div><picture><source type="image/avif" srcset="img/app/paso-servicios.avif?v=68"><img src="img/app/paso-servicios.webp?v=68" alt="App For Her: servicios de uñas con precio, manicura elegida" width="720" height="1508" loading="lazy"></picture></div></div>
         <span class="num">01</span>
         <h3>Elige lo que quieres</h3>
         <p>Cabello, rostro, uñas o cuerpo. Suma varios servicios en una sola cita y ve el total al instante.</p>
       </li>
       <li class="revelar">
-        <div class="telefono tel-mini"><div class="pantalla real"><div class="p-isla"></div><picture><source type="image/avif" srcset="img/app/paso-mapa.avif?v=64"><img src="img/app/paso-mapa.webp?v=64" alt="App For Her: mapa de Ciudad de Panamá con salones, precios y distancia" width="720" height="1508" loading="lazy"></picture></div></div>
+        <div class="telefono tel-mini"><div class="pantalla real"><div class="p-isla"></div><picture><source type="image/avif" srcset="img/app/paso-mapa.avif?v=68"><img src="img/app/paso-mapa.webp?v=68" alt="App For Her: mapa de Ciudad de Panamá con salones, precios y distancia" width="720" height="1508" loading="lazy"></picture></div></div>
         <span class="num">02</span>
         <h3>Compara y escoge tu hora</h3>
         <p>Mapa en tiempo real con distancia, precio y calificación. Solo ves horas realmente libres: nada de llamar para preguntar.</p>
       </li>
       <li class="revelar">
-        <div class="telefono tel-mini"><div class="pantalla real"><div class="p-isla"></div><picture><source type="image/avif" srcset="img/app/paso-citas.avif?v=64"><img src="img/app/paso-citas.webp?v=64" alt="App For Her: cita confirmada en Mis citas" width="720" height="1508" loading="lazy"></picture></div></div>
+        <div class="telefono tel-mini"><div class="pantalla real"><div class="p-isla"></div><picture><source type="image/avif" srcset="img/app/paso-citas.avif?v=68"><img src="img/app/paso-citas.webp?v=68" alt="App For Her: cita confirmada en Mis citas" width="720" height="1508" loading="lazy"></picture></div></div>
         <span class="num">03</span>
         <h3>Reserva y listo</h3>
         <p>Te avisamos cuando el salón confirma. Pagas directo al salón con Yappy o en persona, y después calificas tu experiencia.</p>
@@ -244,7 +246,7 @@
     <div class="cta-txt">
       <img src="img/mariposa-blanca.svg" alt="" width="56" class="cta-mari">
       <h2>Tu próxima cita<br><em>empieza aquí.</em></h2>
-      <p>Usa For Her gratis y reserva tu primera cita hoy.</p>
+      <p>Gratis para ti, en español, inglés o portugués. Reserva tu primera cita hoy.</p>
       <div class="tiendas" data-tiendas>
         <a class="tienda tienda-clara" href="descargar/?t=ios" data-tienda="ios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3.1 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.7-4.1zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg><span><small data-disponible="Descárgala en">Muy pronto en</small><b>App Store</b></span></a>
         <a class="tienda tienda-clara" href="descargar/?t=android" data-tienda="android"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.6l10.4 9.4L4 21.4c-.3-.2-.5-.6-.5-1V3.6c0-.4.2-.8.5-1zm11.5 10.4l2.8 2.5-11.7 6.6 8.9-9.1zm0-2L6.6 1.9l11.7 6.6-2.8 2.5zm4 1.3l-2.3 2.1-3-2.4 3-2.4 2.3 1.3c.8.5.8 1.1 0 1.4z"/></svg><span><small data-disponible="Disponible en">Muy pronto en</small><b>Google Play</b></span></a>
@@ -270,14 +272,14 @@
         <p class="etiqueta">Salones de belleza</p>
         <h3>Panel web de tu salón</h3>
         <p>Agenda, solicitudes, equipo, servicios, promociones, clientas y reseñas en un solo lugar. El plan Básico es gratis para siempre.</p>
-        <div class="pro-acc"><a class="btn btn-rosa" href="/salon?demo" data-panel="?demo">Probar el panel</a><a class="btn btn-borde" href="/salon?unirme" data-panel="?unirme">Quiero mi salón en For Her</a></div>
+        <div class="pro-acc"><a class="btn btn-rosa" href="/salon?demo" data-panel="?demo">Probar el panel</a><a class="btn btn-borde" href="/salon?unirme" data-panel="?unirme">Unir mi salón</a></div>
         <figure class="pro-img pro-img-panel"><picture><source type="image/avif" srcset="img/app/panel.avif?v=43"><img src="img/app/panel.webp?v=41" alt="Panel web del salón: agenda del día con tres estilistas y solicitudes por asignar" width="1920" height="1200" loading="lazy"></picture></figure>
       </article>
       <article class="pro-card pro-card-noche revelar" id="profesionales">
         <p class="etiqueta clara">Profesionales independientes</p>
         <h3>For Her Pro, tu app</h3>
         <p>Tu agenda, solicitudes, servicios, promociones y cobros en el celular. También la usan las estilistas de un salón para ver su día.</p>
-        <div class="pro-acc"><a class="btn btn-rosa" href="/pro/?demo" data-pro="?demo">Probar For Her Pro</a><a class="btn btn-blanco" href="/pro/?unirme" data-pro="?unirme">Quiero unirme como profesional</a></div>
+        <div class="pro-acc"><a class="btn btn-rosa" href="/pro/?demo" data-pro="?demo">Probar For Her Pro</a><a class="btn btn-blanco" href="/pro/?unirme" data-pro="?unirme">Unirme como profesional</a></div>
         <figure class="pro-img pro-img-app"><picture><source type="image/avif" srcset="img/app/pro.avif?v=64"><img src="img/app/pro.webp?v=64" alt="For Her Pro: solicitudes nuevas y próxima cita de una profesional independiente" width="720" height="1558" loading="lazy"></picture></figure>
       </article>
     </div>
@@ -354,7 +356,7 @@
     <nav class="pie-col" aria-label="Negocios"><b>Negocios</b><a href="#salones">Salones de belleza</a><a href="#profesionales">Profesionales independientes</a><a href="#precios">Precios</a><a href="/salon" data-panel>Entrar al panel del salón</a><a href="/pro/" data-pro>Abrir For Her Pro</a></nav>
     <nav class="pie-col" aria-label="Ayuda"><b>Ayuda</b><a href="#preguntas">Preguntas frecuentes</a><a href="#preguntas" data-correo="Contacto desde el sitio web" data-correo-texto hidden></a><a href="terminos/">Términos y condiciones</a><a href="privacidad/">Privacidad</a></nav>
   </div>
-  <div class="cont pie-base"><span>© <span data-anio>2026</span> For Her Panamá</span><span>Hecho con cariño en Panamá</span></div>
+  <div class="cont pie-base"><span>© <span data-anio>2026</span> For Her Panamá</span><nav class="idiomas" aria-label="Idioma · Language"><a aria-current="true" href="/web/" hreflang="es" lang="es" data-idioma="es">Español</a><a href="/web/en/" hreflang="en" lang="en" data-idioma="en">English</a><a href="/web/pt/" hreflang="pt" lang="pt" data-idioma="pt">Português</a></nav><span>Hecho con cariño en Panamá</span></div>
 </footer>
 
 <!-- Barra fija de descarga en el celular -->
@@ -365,7 +367,7 @@
 </div>
 
 <script src="config.js?v=41"></script>
-<script src="sitio.js?v=46" defer></script>
-<script src="movimiento.js?v=41" defer></script>
+<script src="sitio.js?v=47" defer></script>
+<script src="movimiento.js?v=42" defer></script>
 </body>
 </html>

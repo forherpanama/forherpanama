@@ -27,7 +27,17 @@
     "/web/descargar": { "to": "/web/descargar/index.html" },
     "/web/descargar/": { "to": "/web/descargar/index.html" },
     "/web/terminos/": { "to": "/web/terminos/index.html" },
-    "/web/privacidad/": { "to": "/web/privacidad/index.html" }
+    "/web/privacidad/": { "to": "/web/privacidad/index.html" },
+    "/web/en": { "to": "/web/en/index.html" },
+    "/web/en/": { "to": "/web/en/index.html" },
+    "/web/en/descargar/": { "to": "/web/en/descargar/index.html" },
+    "/web/en/terminos/": { "to": "/web/en/terminos/index.html" },
+    "/web/en/privacidad/": { "to": "/web/en/privacidad/index.html" },
+    "/web/pt": { "to": "/web/pt/index.html" },
+    "/web/pt/": { "to": "/web/pt/index.html" },
+    "/web/pt/descargar/": { "to": "/web/pt/descargar/index.html" },
+    "/web/pt/terminos/": { "to": "/web/pt/terminos/index.html" },
+    "/web/pt/privacidad/": { "to": "/web/pt/privacidad/index.html" }
   },
   "backend": {
     "auth": {

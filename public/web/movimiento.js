@@ -6,13 +6,15 @@
 
   // Enlaces internos: se deslizan dentro de la página (la etiqueta <base> haría recargar)
   document.addEventListener('click', (e) => {
-    const a = e.target.closest('a[href^="#"]')
-    if (!a || a.getAttribute('href').length < 2) return
-    const d = document.getElementById(a.getAttribute('href').slice(1))
-    if (!d) return
+    const a = e.target.closest('a[href*="#"]:not([data-idioma])')
+    const limpio = (r) => r.replace(/\/$/, '')
+    if (!a || a.hash.length < 2) return
+    const aqui = limpio(location.pathname), dest = limpio(a.pathname)
+    const d = document.getElementById(a.hash.slice(1))
+    if (!d || a.origin !== location.origin || dest !== aqui) return
     e.preventDefault()
     d.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth' })
-    history.replaceState(null, '', location.pathname + location.search + a.getAttribute('href'))
+    history.replaceState(null, '', location.pathname + location.search + a.hash)
   })
 
   // 1 · Crossfade: teléfono con varias pantallas que se funden
@@ -105,12 +107,11 @@
   })
 
   // 2 · Shared element: la foto y el título de la zona viajan hasta su ficha
-  const SERVICIOS = {
-    Cabello: ['Corte', 'Secado (brushing)', 'Tinte y mechas', 'Tratamiento capilar', 'Peinado'],
-    Rostro: ['Maquillaje', 'Cejas', 'Pestañas', 'Limpieza facial', 'Depilación de rostro'],
-    Uñas: ['Manicura', 'Pedicura', 'Uñas acrílicas', 'Diseño de uñas'],
-    Cuerpo: ['Depilación de piernas', 'Depilación de axilas', 'Masaje', 'Exfoliación'],
-  }
+  const F = {
+    es: { serv: [['Corte', 'Secado (brushing)', 'Tinte y mechas', 'Tratamiento capilar', 'Peinado'], ['Maquillaje', 'Cejas', 'Pestañas', 'Limpieza facial', 'Depilación de rostro'], ['Manicura', 'Pedicura', 'Uñas acrílicas', 'Diseño de uñas'], ['Depilación de piernas', 'Depilación de axilas', 'Masaje', 'Exfoliación']], txt: 'En el salón que elijas o en tu casa. Suma varios en una sola cita.', ir: 'Reservar en la app', cerrar: 'Cerrar', ver: 'ver servicios' },
+    en: { serv: [['Haircut', 'Blow-dry', 'Color and highlights', 'Hair treatment', 'Updo'], ['Makeup', 'Brows', 'Lashes', 'Facial', 'Facial hair removal'], ['Manicure', 'Pedicure', 'Acrylic nails', 'Nail art'], ['Leg hair removal', 'Underarm hair removal', 'Massage', 'Exfoliation']], txt: 'At the salon you choose or at home. Add several to one booking.', ir: 'Book in the app', cerrar: 'Close', ver: 'see services' },
+    pt: { serv: [['Corte', 'Escova', 'Tintura e mechas', 'Tratamento capilar', 'Penteado'], ['Maquiagem', 'Sobrancelhas', 'Cílios', 'Limpeza de pele', 'Depilação facial'], ['Manicure', 'Pedicure', 'Unhas acrílicas', 'Nail art'], ['Depilação de pernas', 'Depilação de axilas', 'Massagem', 'Esfoliação']], txt: 'No salão que você escolher ou em casa. Junte vários em um só horário.', ir: 'Reservar no app', cerrar: 'Fechar', ver: 'ver serviços' },
+  }[document.documentElement.lang] || {}
   const zonas = $$('.zonas .zona')
   if (zonas.length && window.HTMLDialogElement) {
     const ficha = document.createElement('dialog'); ficha.className = 'ficha'
@@ -130,18 +131,18 @@
       vt.finished.catch(() => {}).finally(() => nombrar(hacia, false))
     }
     const cerrar = () => { if (ficha.open) transicion(ficha, origen, () => { ficha.close(); origen.focus({ preventScroll: true }) }) }
-    zonas.forEach((a) => {
+    zonas.forEach((a, iz) => {
       const b = document.createElement('button')
       b.type = 'button'; b.className = a.className; b.innerHTML = a.innerHTML
       const nombre = $('b', a).textContent
-      b.setAttribute('aria-label', `${nombre}: ver servicios`)
+      b.setAttribute('aria-label', `${nombre}: ${F.ver}`)
       a.replaceWith(b)
       if ('IntersectionObserver' in window) new IntersectionObserver((xs, o) => { if (xs[0].isIntersecting) { b.classList.add('visto'); o.disconnect() } }, { rootMargin: '0px 0px -8% 0px' }).observe(b)
       else b.classList.add('visto')
       b.addEventListener('click', () => {
         origen = b
         transicion(b, ficha, () => {
-          ficha.innerHTML = `<button class="ficha-cerrar" type="button" aria-label="Cerrar">×</button><div class="ficha-in"><figure class="foto">${$('.foto', b).innerHTML}</figure><div class="ficha-txt"><h3 id="ficha-titulo">${nombre}</h3><p>En el salón que elijas o en tu casa. Suma varios en una sola cita.</p><ul>${(SERVICIOS[nombre] || []).map((s) => `<li>${s}</li>`).join('')}</ul><a class="btn btn-rosa" href="${(window.FORHER || {}).APP_WEB || '/'}">Reservar en la app</a></div></div>`
+          ficha.innerHTML = `<button class="ficha-cerrar" type="button" aria-label="${F.cerrar}">×</button><div class="ficha-in"><figure class="foto">${$('.foto', b).innerHTML}</figure><div class="ficha-txt"><h3 id="ficha-titulo">${nombre}</h3><p>${F.txt}</p><ul>${(F.serv[iz] || []).map((s) => `<li>${s}</li>`).join('')}</ul><a class="btn btn-rosa" href="${(window.FORHER || {}).APP_WEB || '/'}">${F.ir}</a></div></div>`
           ficha.showModal()
         })
       })

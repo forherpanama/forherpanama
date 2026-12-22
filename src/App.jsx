@@ -9,6 +9,8 @@ import { backend, backendDisponible, errorSesion, avisarConfirmacion } from './b
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio } from './util.js'
 import Mapa from './Mapa.jsx'
 import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
+import { PedirEvento, ListaEventos, DetalleEvento, BarrasEventos, useEventos, eventoVivo } from './Eventos.jsx'
+import './eventos.css'
 import Promociones, { MisCupones } from './Promos.jsx'
 import { MisDatos, MisDirecciones, Favoritos, MisResenas, Avisos, Privacidad, Ayuda, BotonFavorito } from './PerfilSecciones.jsx'
 
@@ -95,6 +97,10 @@ export default function App() {
   const [verZonas, setVerZonas] = useState(false) // true: inicio por zonas (I3A/I3B)
   const [nuevaCita, setNuevaCita] = useState(false) // true: «Agendar nueva cita» abre salón / domicilio / ocasiones aunque haya citas activas
   const [citasActivas, setCitasActivas] = useState([])
+  const [cotizando, setCotizando] = useState(false) // pedir cotizaciones para un evento
+  const [eventoId, setEventoId] = useState(null) // evento abierto en Mis citas
+  const [pestanaCitas, setPestanaCitas] = useState('proximas')
+  const [vuelta, setVuelta] = useState(0) // cambia en cada toque de la barra: la sección abre desde cero
   const altura = useRef(0) // scroll de la lista antes de abrir un salón
 
   const api = backend(lang || 'es')
@@ -156,6 +162,8 @@ export default function App() {
   const nombreUsuaria = sesion?.user?.name || sesion?.user?.email?.split('@')[0] || ''
   const primerNombre = nombreUsuaria.trim().split(/\s+/)[0]
 
+  const [eventos, cargarEventos] = useEventos(api, sesion)
+
   const irLogin = (m = 'login') => mover('adelante', () => setPantalla(m), { scroll: 0 })
   const entrarApp = () => mover('splash', () => setPantalla('app'), { clave: 'marca', scroll: 0 })
 
@@ -192,24 +200,36 @@ export default function App() {
       setAviso(t('codigo_para_salon').replace('{c}', p.codigo))
     }
   }, { scroll: 0 })
+  // Barra inferior: cada botón abre siempre la pantalla principal de su sección, sin importar dónde se quedó
+  const irAPestana = (k) => mover('fundido', () => {
+    setTab(k); setVuelta((n) => n + 1); setSalonId(null); setRebook(null); setElegidos([]); setCodigo('')
+    setVerRes(false); setVerZonas(false); setNuevaCita(false); setCotizando(false); setEventoId(null); setPestanaCitas('proximas'); setSeccionPerfil(null)
+  }, { scroll: 0 })
+  const cotizar = () => { pedirUbicacion(); mover('adelante', () => { setTab('inicio'); setEventoId(null); setCotizando(true) }, { scroll: 0 }) }
+  const abrirEvento = (id) => mover('adelante', () => { setTab('citas'); setPestanaCitas('eventos'); setEventoId(id) }, { scroll: 0 })
   let contenido
-  if (salonId) {
+  if (cotizando && tab === 'inicio') {
+    contenido = <PedirEvento {...ctx} onVolver={() => mover('atras', () => setCotizando(false), { scroll: 0 })} pedirLogin={() => irLogin()}
+      onListo={async () => { await cargarEventos(); mover('fundido', () => { setCotizando(false); setNuevaCita(false); setTab('citas'); setPestanaCitas('eventos') }, { scroll: 0 }) }} />
+  } else if (tab === 'citas' && eventoId && eventos?.some((x) => x.id === eventoId)) {
+    contenido = <DetalleEvento key={eventoId} {...ctx} ev={eventos.find((x) => x.id === eventoId)} cargar={cargarEventos} onVolver={() => mover('atras', () => setEventoId(null), { scroll: 0 })} />
+  } else if (salonId) {
     contenido = <SalonPerfil key={`${salonId}-${rebook?.reprogramar?.id ?? ''}`} {...ctx} salonId={salonId} serviciosIniciales={elegidos} proInicial={rebook?.pro ?? ''} reprogramar={rebook?.reprogramar ?? null} codigoInicial={codigo}
       onVolver={() => mover('atras', () => { setSalonId(null); if (rebook) { setRebook(null); setTab('citas') } }, { clave: `salon-${salonId}`, scroll: altura.current })}
       onReservado={async (faltan = []) => { await cargarCitasActivas(); mover('fundido', () => { setSalonId(null); setRebook(null); setCodigo(''); setElegidos(faltan); setVerRes(faltan.length > 0); setVerZonas(faltan.length > 0); setTab('inicio') }, { scroll: 0 }) }} pedirLogin={() => irLogin()} />
   } else if (tab === 'inicio' && verRes) {
     contenido = <Resultados {...ctx} servicio={elegidos} setElegidos={setElegidos} onVolver={() => mover('atras', () => setVerRes(false), { scroll: 0 })} onAbrir={(id) => abrirSalon(id)} />
-  } else if (tab === 'inicio' && !verZonas && !nuevaCita && sesion && citasActivas.length) {
-    contenido = <InicioConCitas {...ctx} nombre={primerNombre} citas={citasActivas} onElegir={elegirModalidad}
+  } else if (tab === 'inicio' && !verZonas && !nuevaCita && sesion && (citasActivas.length || eventos?.some(eventoVivo))) {
+    contenido = <InicioConCitas {...ctx} nombre={primerNombre} citas={citasActivas} eventos={eventos} onOcasion={cotizar} onEvento={abrirEvento} onElegir={elegirModalidad}
       onVerCitas={(c) => mover('adelante', () => setTab('citas'), { clave: c ? `cita-${c.id}` : [], scroll: 0 })} />
   } else if (tab === 'inicio' && !verZonas) {
     return <InicioSinCita t={t} nombre={primerNombre} modalidad={modalidad} onElegir={elegirModalidad}
-      onOcasion={() => setAviso(t('ocasiones_pronto'))} aviso={aviso}
+      onOcasion={cotizar} aviso={aviso}
       onVolver={nuevaCita ? () => mover('atras', () => { setNuevaCita(false); setTab('citas') }, { scroll: 0 }) : null} />
   } else if (tab === 'inicio') {
     contenido = <Inicio {...ctx} elegidos={elegidos} setElegidos={setElegidos} onVer={() => mover('adelante', () => setVerRes(true), { scroll: 0 })} />
   } else if (tab === 'citas') {
-    contenido = <MisCitas {...ctx} iniciales={citasActivas} onAgendar={() => mover('adelante', () => { setTab('inicio'); setElegidos([]); setCodigo(''); setVerRes(false); setVerZonas(false); setNuevaCita(true) }, { scroll: 0 })} onRepetir={(c) => abrirSalon(c.salon_id, () => { setElegidos(serviciosDe(c)); setRebook({ pro: c.profesional_id ?? '' }) })}
+    contenido = <MisCitas {...ctx} iniciales={citasActivas} pestanaInicial={pestanaCitas} onPestana={setPestanaCitas} eventos={eventos} onCotizar={cotizar} onEvento={abrirEvento} onAgendar={() => mover('adelante', () => { setTab('inicio'); setElegidos([]); setCodigo(''); setVerRes(false); setVerZonas(false); setNuevaCita(true) }, { scroll: 0 })} onRepetir={(c) => abrirSalon(c.salon_id, () => { setElegidos(serviciosDe(c)); setRebook({ pro: c.profesional_id ?? '' }) })}
       onReprogramar={(c) => abrirSalon(c.salon_id, () => { setElegidos(serviciosDe(c)); setRebook({ pro: c.profesional_id ?? '', reprogramar: c }) })}
       pedirLogin={() => irLogin()} />
   } else if (tab === 'promos') {
@@ -226,21 +246,19 @@ export default function App() {
       ayuda: <Ayuda {...comun} citasActivas={citasActivas} />,
     }[seccionPerfil] ?? null
   } else if (tab === 'perfil') {
-    contenido = <Perfil {...ctx} nombre={nombreUsuaria} setLang={setLang} onSeccion={abrirSeccion} onCupones={() => abrirSeccion('cupones')} onPanel={() => window.location.assign('/salon/')}
+    contenido = <Perfil {...ctx} nombre={nombreUsuaria} setLang={setLang} onSeccion={abrirSeccion} onCupones={() => abrirSeccion('cupones')}
       onSalir={async () => { await api?.auth.signOut(); mover('fundido', () => { setSesion(null); setPantalla('bienvenida'); setTab('inicio') }, { clave: 'marca', scroll: 0 }) }}
       onEntrar={() => irLogin()} />
-  } else if (tab === 'panel') {
-    contenido = <Panel {...ctx} onVolver={() => mover('atras', () => setTab('perfil'))} />
   }
 
   return (
     <div className="app">
       {!backendDisponible() && <div className="banner">{t('sin_backend')}</div>}
-      <main className="contenido">{contenido}</main>
+      <main className="contenido" key={vuelta}>{contenido}</main>
       {aviso && <div className="toast" role="status">{aviso}</div>}
-      <Dock activo={tab === 'panel' ? 'perfil' : tab}
+      <Dock activo={tab}
         items={[['inicio', 'inicio', 'inicio'], ['citas', 'citas', 'mis_citas'], ['promos', 'promos', 'promociones'], ['perfil', 'perfil', 'perfil']].map(([k, ic, lbl]) => ({ k, txt: t(lbl), ico: <Icono n={ic} /> }))}
-        onElegir={(k) => mover('fundido', () => { setRebook(null); if (k === 'inicio' && tab === 'inicio' && !salonId) { if (verRes) setVerRes(false); else setVerZonas(false) } if (k !== 'inicio') setVerRes(false); if (k === 'perfil') setSeccionPerfil(null); setTab(k); setSalonId(null) }, { scroll: 0 })} />
+        onElegir={irAPestana} />
     </div>
   )
 }
@@ -395,14 +413,14 @@ function etiquetaCita(c, lang, t) {
 }
 
 // I2B · Inicio con cita(s) activa(s)
-function InicioConCitas({ t, lang, datos, nombre, citas, onElegir, onVerCitas }) {
+function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onEvento, onElegir, onVerCitas }) {
   const corto = (nombre || '').trim().split(/\s+/)[0]
   const visibles = citas.slice(0, 3)
   return (
     <section className="i2b">
       <header className="i2b-cab"><MarcaLinea />{corto && <span className="i2b-saludo">{t('bienvenida_corta')} <b>{corto}</b></span>}</header>
-      <div className="i2b-titulo">{t('citas_activas')}</div>
-      <div className="i2b-barras entra">
+      {citas.length > 0 && <div className="i2b-titulo">{t('citas_activas')}</div>}
+      {citas.length > 0 && <div className="i2b-barras entra">
         {visibles.map((c) => {
           const s = datos.salones.find((x) => x.id === c.salon_id)
           const pro = datos.equipo.find((e) => e.id === c.profesional_id)
@@ -420,7 +438,8 @@ function InicioConCitas({ t, lang, datos, nombre, citas, onElegir, onVerCitas })
           )
         })}
         {citas.length > 3 && <button className="btn link" onClick={() => onVerCitas()}>{t('ver_todas')}</button>}
-      </div>
+      </div>}
+      <BarrasEventos eventos={eventos} lang={lang} onAbrir={onEvento} />
       <div className="i2b-agendar">
         <div className="i2b-titulo">{t('agendar_nueva')}</div>
         <div className="i2b-caja" data-grupo>
@@ -428,6 +447,7 @@ function InicioConCitas({ t, lang, datos, nombre, citas, onElegir, onVerCitas })
           <span className="i2b-sep" />
           <button onClick={(e) => enfocar(e, () => onElegir('domicilio'))}><IconoDomicilio alto={58} /><b>{t('a_domicilio_corto2')}</b></button>
         </div>
+        <button className="i2b-ocasion" onClick={onOcasion}><IconoOcasiones /><span><b>{t('ocasiones')}</b><small>{t('ocasiones_sub')}</small></span></button>
       </div>
     </section>
   )
@@ -913,10 +933,10 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
 }
 
 // C1 · Mis citas / C2 · Detalle de la cita
-function MisCitas({ t, lang, api, datos, sesion, iniciales = [], onAgendar, onRepetir, onReprogramar, pedirLogin, setAviso, cargarDatos }) {
+function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial = 'proximas', onPestana, eventos, onCotizar, onEvento, onAgendar, onRepetir, onReprogramar, pedirLogin, setAviso, cargarDatos }) {
   const [citas, setCitas] = useState(iniciales) // las activas ya están en memoria: la pantalla abre llena
   const [completo, setCompleto] = useState(false)
-  const [pestana, ponerPestana] = useState('proximas')
+  const [pestana, ponerPestana] = useState(pestanaInicial)
   const setPestana = (p) => mover('fundido', () => ponerPestana(p))
   const [abierta, setAbierta] = useState(null)
   const [calificando, ponerCalificando] = useState(null)
@@ -959,12 +979,13 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], onAgendar, onRe
       <div className="chips-fila">
         {['proximas', 'pasadas', 'eventos'].map((k) => (
           <button key={k} className={pestana === k ? 'chip-oscuro' : 'chip-claro'} aria-pressed={pestana === k}
-            onClick={() => (k === 'eventos' ? setAviso(t('eventos_pronto')) : setPestana(k))}>{t(k)}</button>
+            onClick={() => { setPestana(k); onPestana(k) }}>{t(k)}</button>
         ))}
       </div>
-      {!completo && !lista.length && <Esqueleto n={2} alto={190} />}
-      {completo && !lista.length && <p className="nota">{t('sin_citas')}</p>}
-      <ul className="c1-lista" data-n={pestana === 'proximas' ? Math.min(lista.length, 3) : 0}>
+      {pestana === 'eventos' && <ListaEventos {...{ eventos, lang, onAbrir: onEvento, onNuevo: onCotizar }} />}
+      {pestana !== 'eventos' && !completo && !lista.length && <Esqueleto n={2} alto={190} />}
+      {pestana !== 'eventos' && completo && !lista.length && <p className="nota">{t('sin_citas')}</p>}
+      {pestana !== 'eventos' && <ul className="c1-lista" data-n={pestana === 'proximas' ? Math.min(lista.length, 3) : 0}>
         {lista.map((c, i) => {
           const s = datos.salones.find((x) => x.id === c.salon_id)
           const pro = datos.equipo.find((e) => e.id === c.profesional_id)
@@ -1007,7 +1028,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], onAgendar, onRe
             </li>
           )
         })}
-      </ul>
+      </ul>}
       {calificando && <Calificar t={t} api={api} sesion={sesion} cita={calificando} onCerrar={() => setCalificando(null)}
         onListo={async () => { setCalificando(null); setAviso(t('gracias_resena')); await cargarDatos(); cargar() }} />}
     </section>
@@ -1059,7 +1080,7 @@ function Calificar({ t, api, sesion, cita, onCerrar, onListo }) {
 
 /* ---------------------------------------------------------------- perfil */
 // U1 · Perfil
-function Perfil({ t, lang, sesion, nombre, setLang, onPanel, onSalir, onEntrar, onCupones, onSeccion }) {
+function Perfil({ t, lang, sesion, nombre, setLang, onSalir, onEntrar, onCupones, onSeccion }) {
   const [idiomas, setIdiomas] = useState(false)
   const ir = (k) => () => onSeccion(k)
   const filas = [
@@ -1095,156 +1116,11 @@ function Perfil({ t, lang, sesion, nombre, setLang, onPanel, onSalir, onEntrar, 
           </li>
         ))}
         {sesion && (<>
-          <li><button onClick={() => window.location.assign('/pro/')}><Icono n="salon" size={22} /><span><b>{t('eres_pro')}</b><small>{t('eres_pro_sub')}</small></span><Icono n="flecha" size={18} /></button></li>
-          <li><button onClick={onPanel}><Icono n="salon" size={22} /><span><b>{t('panel_salon')}</b><small>{t('panel_salon_sub')}</small></span><Icono n="flecha" size={18} /></button></li>
         </>)}
       </ul>
       {sesion ? <button className="btn link izq" onClick={onSalir}>{t('cerrar_sesion')}</button>
         : <button className="btn primario" onClick={onEntrar}>{t('inicia_sesion')}</button>}
       <p className="nota demo">{t('demo_aviso')}</p>
-    </section>
-  )
-}
-
-function Panel({ t, lang, api, datos, sesion, onVolver, setAviso, cargarDatos }) {
-  const miSalon = datos.salones.find((s) => s.owner_id && s.owner_id === sesion?.user?.id)
-  const [citas, setCitas] = useState([])
-  const [vista, setVista] = useState('solicitudes')
-  const [respuesta, setRespuesta] = useState({})
-
-  const cargar = useCallback(async () => {
-    if (!api || !miSalon) return
-    const { data } = await api.from('citas').select('*').eq('salon_id', miSalon.id).order('inicio')
-    setCitas(data ?? [])
-  }, [api, miSalon?.id])
-  useEffect(() => { cargar(); const id = setInterval(cargar, 20000); return () => clearInterval(id) }, [cargar])
-
-  if (!sesion) return null
-
-  if (!miSalon) {
-    const libres = datos.salones.filter((s) => s.es_demo && !s.owner_id)
-    async function reclamar(s) {
-      const { error } = await api.from('salones').update({ owner_id: sesion.user.id }).eq('id', s.id).is('owner_id', null).select()
-      if (error) { setAviso(t('err_general')); return }
-      await cargarDatos()
-    }
-    return (
-      <section>
-        <Cabecera titulo={t('panel')} onVolver={onVolver} />
-        <p className="sub">{t('panel_sub')}</p>
-        <p className="nota">{t('reclamar')}</p>
-        <ul className="lista-servicios">
-          {libres.map((s) => (
-            <li key={s.id}><button onClick={() => reclamar(s)}><span>{s.nombre}<small>{s.zona_texto} · {s.tipo_salon}</small></span><span className="desde">{t('administrar')}</span></button></li>
-          ))}
-        </ul>
-      </section>
-    )
-  }
-
-  const equipo = datos.equipo.filter((e) => e.salon_id === miSalon.id)
-  const resenas = datos.resenas.filter((r) => r.salon_id === miSalon.id)
-  const solicitudes = citas.filter((c) => c.estado === 'solicitada')
-  const agenda = citas.filter((c) => ['aceptada', 'en_curso'].includes(c.estado))
-  const completadas = citas.filter((c) => c.estado === 'completada')
-  const clientasNuevas = new Set(completadas.map((c) => c.clienta_id)).size
-  const ingresos = completadas.reduce((a, c) => a + (c.precio_centavos || 0), 0)
-  const prom = promedio(resenas)
-
-  async function cambiar(c, cambios) {
-    const { error } = await api.from('citas').update(cambios).eq('id', c.id)
-    if (error) setAviso(t('err_general'))
-    else if (cambios.estado === 'aceptada') avisarConfirmacion(api, c.id)
-    cargar()
-  }
-  async function responder(r) {
-    const { error } = await api.from('resenas').update({ respuesta_salon: respuesta[r.id] }).eq('id', r.id)
-    if (error) { setAviso(t('err_general')); return }
-    await cargarDatos()
-  }
-
-  const Fila = ({ c, children }) => (
-    <li className="cita">
-      <div className="cita-cab"><b>{nombresServicios(c, lang)}</b><span className={`estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span></div>
-      <p>{c.clienta_nombre || '—'} · {fechaHora(c.inicio, lang)} · {dinero(c.precio_centavos)}</p>
-      <p className="nota">{c.modalidad === 'domicilio' ? `${t('a_domicilio')}: ${c.direccion_servicio}` : t('en_salon')}</p>
-      <div className="cita-acciones">{children}</div>
-    </li>
-  )
-
-  return (
-    <section className="panel">
-      <Cabecera titulo={miSalon.nombre} onVolver={onVolver} />
-      <p className="sub">{t('panel_sub')}</p>
-      <div className="segmentado">
-        {['solicitudes', 'agenda', 'reporte'].map((v) => (
-          <button key={v} className={vista === v ? 'sel' : ''} onClick={() => setVista(v)}>
-            {t(v)}{v === 'solicitudes' && solicitudes.length ? ` (${solicitudes.length})` : ''}
-          </button>
-        ))}
-      </div>
-
-      {vista === 'solicitudes' && (
-        <ul className="citas">
-          {!solicitudes.length && <p className="nota">{t('sin_solicitudes')}</p>}
-          {solicitudes.map((c) => (
-            <Fila key={c.id} c={c}>
-              <button className="btn mini primario" onClick={() => cambiar(c, { estado: 'aceptada' })}>{t('aceptar')}</button>
-              <button className="btn mini secundario" onClick={() => cambiar(c, { estado: 'rechazada' })}>{t('rechazar')}</button>
-            </Fila>
-          ))}
-        </ul>
-      )}
-
-      {vista === 'agenda' && (
-        <ul className="citas">
-          {!agenda.length && <p className="nota">{t('sin_citas')}</p>}
-          {agenda.map((c) => (
-            <Fila key={c.id} c={c}>
-              <select aria-label={t('asignar')} value={c.profesional_id ?? ''} onChange={(e) => cambiar(c, { profesional_id: e.target.value ? Number(e.target.value) : null })}>
-                <option value="">{t('asignar')}</option>
-                {equipo.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-              </select>
-              {!c.pagada && (
-                <select aria-label={t('marcar_pagada')} value="" onChange={(e) => e.target.value && cambiar(c, { pagada: true, metodo_pago: e.target.value })}>
-                  <option value="">{t('marcar_pagada')}</option>
-                  <option value="yappy">{t('yappy')}</option><option value="efectivo">{t('efectivo')}</option><option value="tarjeta_local">{t('tarjeta_local')}</option>
-                </select>
-              )}
-              {c.pagada && <span className="chip verde">{t('pagada')} · {t(c.metodo_pago)}</span>}
-              {c.estado === 'aceptada' && <button className="btn mini" onClick={() => cambiar(c, { estado: 'en_curso' })}>{t('iniciar')}</button>}
-              <button className="btn mini primario" onClick={() => cambiar(c, { estado: 'completada' })}>{t('completar')}</button>
-              {c.estado === 'aceptada' && <button className="btn mini secundario" onClick={() => cambiar(c, { estado: 'no_show' })}>{t('no_asistio')}</button>}
-            </Fila>
-          ))}
-        </ul>
-      )}
-
-      {vista === 'reporte' && (
-        <>
-          <div className="kpis">
-            <div><b>{clientasNuevas}</b><small>{t('clientas_nuevas')}</small></div>
-            <div><b>{completadas.length}</b><small>{t('citas_completadas')}</small></div>
-            <div><b>{dinero(ingresos)}</b><small>{t('ingresos')}</small></div>
-            <div><b>{prom ? prom.toFixed(1) : '—'}</b><small>{t('promedio')}</small></div>
-          </div>
-          <h3 className="titulo-seccion">{t('resenas')}</h3>
-          <ul className="resenas">
-            {resenas.map((r) => (
-              <li key={r.id}>
-                <p className="fila"><Estrellas valor={r.estrellas} size={14} /> <b>{r.autora_nombre || '—'}</b></p>
-                {r.comentario && <p>{r.comentario}</p>}
-                {r.respuesta_salon ? <p className="respuesta">{r.respuesta_salon}</p> : (
-                  <div className="fila">
-                    <input value={respuesta[r.id] || ''} onChange={(e) => setRespuesta({ ...respuesta, [r.id]: e.target.value })} placeholder={t('respuesta_ph')} />
-                    <button className="btn mini" disabled={!respuesta[r.id]} onClick={() => responder(r)}>{t('responder')}</button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </section>
   )
 }
