@@ -1,0 +1,119 @@
+// Modo de demostración: /salon?demo y /pro/?demo
+// Muestra el panel y For Her Pro con datos de ejemplo guardados solo en la memoria del navegador.
+// No usa la base de datos ni necesita cuenta; al recargar, todo vuelve al inicio.
+import { hoyISO, sumarDias, instante, minDelDia, aHHMM } from './salon/comun.jsx'
+
+const ruta = typeof window === 'undefined' ? '' : window.location.pathname
+export const DEMO = /^\/(salon|pro)(\/|$)/.test(ruta) && new URLSearchParams(window.location.search).has('demo')
+const PRO = ruta.startsWith('/pro')
+
+function crearDatos() {
+  const YO = 'demo'
+  const dia = (n) => sumarDias(hoyISO(), n)
+  const a = (n, hora) => instante(dia(n), hora).toISOString()
+  const SERV = { corte: ['cabello', 15, 45], secado: ['cabello', 12, 40], tinte: ['cabello', 45, 120], peinado: ['cabello', 25, 60], maquillaje: ['rostro', 35, 60], cejas: ['rostro', 10, 45], pestanas: ['rostro', 30, 75], manicura: ['manos_pies', 12, 45], pedicura: ['manos_pies', 18, 60], diseno_unas: ['manos_pies', 22, 60], masaje: ['cuerpo', 40, 60] }
+  const servicios = Object.entries(SERV).map(([clave, [zona, precio, min]], i) => ({ clave, zona, orden: i, duracion_min: min, precio_base_centavos: precio * 100 }))
+  const salon = PRO
+    ? { id: 1, nombre: 'Valeria Nails', tipo: 'independiente', ofrece_salon: false, ofrece_domicilio: true, zona_texto: 'Bella Vista', direccion: '', radio_km: 10, color: '#A8035F', descripcion: 'Uñas y cejas a domicilio.' }
+    : { id: 1, nombre: 'Casa Lirio', tipo: 'salon', ofrece_salon: true, ofrece_domicilio: false, zona_texto: 'Bella Vista', direccion: 'Calle 50', radio_km: 0, color: '#D9047F', descripcion: 'Cabello, uñas y maquillaje.' }
+  Object.assign(salon, { owner_id: YO, activo: true, verificado: true, lat: 8.985, lng: -79.52, hora_apertura: '08:00:00', hora_cierre: '19:00:00', telefono: '6000-0000', yappy: '@ejemplo', created_at: a(-75, '09:00') })
+  const mios = PRO ? ['manicura', 'pedicura', 'diseno_unas', 'cejas'] : Object.keys(SERV).filter((k) => k !== 'masaje' && k !== 'pestanas')
+  const servicios_salon = mios.map((k) => ({ salon_id: 1, servicio_clave: k, precio_centavos: SERV[k][1] * 100, duracion_min: SERV[k][2], preparacion_min: 0, activo: !(PRO && k === 'cejas'), descripcion: '', en_salon: !PRO, a_domicilio: PRO, pide_anticipo: false, profesionales: [] }))
+  const equipo = PRO ? [] : [[9, 'Daniela', 'Cabello', ['corte', 'secado', 'tinte', 'peinado']], [10, 'Yuli', 'Uñas', ['manicura', 'pedicura', 'diseno_unas']], [11, 'Karen', 'Maquillaje', ['maquillaje', 'cejas']]]
+    .map(([id, nombre, especialidad, especialidades]) => ({ id, salon_id: 1, nombre, especialidad, especialidades, activo: true, telefono: '', horario: {}, descanso: '', ausencias: '', rol: 'estilista', desde: dia(-200) }))
+  const CLIENTAS = ['Mariela Soto', 'Andrea Ríos', 'Paola Vega', 'Kenia Batista', 'Laura Pérez', 'Ivette Chong', 'Dayana Ruiz', 'Marta Lam', 'Rosa Díaz', 'Yadira Gil']
+  let n = 0
+  // La próxima cita siempre queda un rato después de la hora en que se abre la demostración
+  const luego = (min) => aHHMM(Math.min(22 * 60 + min / 4, Math.ceil(minDelDia(new Date().toISOString()) / 30) * 30 + min))
+  const cita = (d, hora, claves, estado, quien, extra = {}) => {
+    const total = claves.reduce((s, k) => s + SERV[k][1] * 100, 0), min = claves.reduce((s, k) => s + SERV[k][2], 0), ini = a(d, hora)
+    return { id: ++n, salon_id: 1, estado, inicio: ini, fin: new Date(+new Date(ini) + min * 60000).toISOString(), servicio_clave: claves[0], servicios: claves, clienta_id: `c${quien}`, clienta_nombre: CLIENTAS[quien], profesional_id: null, modalidad: PRO ? 'domicilio' : 'salon', direccion_servicio: PRO ? 'Calle 74, San Francisco' : null, precio_centavos: total, subtotal_centavos: total, descuento_centavos: 0, pagada: estado === 'completada', metodo_pago: estado === 'completada' ? 'yappy' : null, origen: 'app', nota: '', created_at: a(Math.min(d, 0) - 2, '10:00'), ...extra }
+  }
+  const citas = PRO
+    ? [cita(0, luego(60), ['pedicura'], 'aceptada', 0), cita(0, luego(180), ['manicura'], 'aceptada', 1), cita(2, '11:00', ['manicura', 'pedicura'], 'solicitada', 4), cita(3, '15:00', ['diseno_unas'], 'solicitada', 2), cita(1, '10:00', ['diseno_unas'], 'aceptada', 5),
+      ...Array.from({ length: 12 }, (_, i) => cita(-2 - i * 2, '10:00', [['manicura', 'pedicura', 'diseno_unas'][i % 3]], 'completada', i % 9))]
+    : [cita(0, '09:00', ['corte'], 'aceptada', 0, { profesional_id: 9 }), cita(0, '10:30', ['tinte'], 'aceptada', 1, { profesional_id: 9 }), cita(0, '14:00', ['secado'], 'aceptada', 2, { profesional_id: 9 }), cita(0, '09:30', ['manicura'], 'aceptada', 3, { profesional_id: 10 }), cita(0, '11:00', ['pedicura'], 'aceptada', 4, { profesional_id: 10 }), cita(0, '15:00', ['diseno_unas'], 'aceptada', 5, { profesional_id: 10 }), cita(0, '10:00', ['maquillaje'], 'aceptada', 6, { profesional_id: 11 }), cita(0, '13:00', ['cejas'], 'aceptada', 7, { profesional_id: 11 }),
+      cita(1, '11:00', ['manicura', 'pedicura'], 'solicitada', 8), cita(2, '16:00', ['corte'], 'solicitada', 9),
+      ...Array.from({ length: 24 }, (_, i) => cita(-1 - i, ['10:00', '11:00', '15:00'][i % 3], [['corte', 'manicura', 'maquillaje', 'tinte'][i % 4]], 'completada', i % 9, { profesional_id: [9, 10, 11, 9][i % 4] }))]
+  const hechas = citas.filter((c) => c.estado === 'completada')
+  // Lo de hoy avanza con el reloj: lo que ya pasó sale atendido y lo de ahora, en curso
+  const ahora = new Date().toISOString()
+  for (const c of citas) if (c.estado === 'aceptada' && c.inicio < ahora) Object.assign(c, c.fin < ahora ? { estado: 'completada', pagada: true, metodo_pago: 'yappy' } : { estado: 'en_curso' })
+  const resenas = [[5, 'Llegó puntual y quedaron perfectas.', '¡Gracias! Te esperamos pronto.'], [5, 'Muy amable, volveré.', null], [4, 'Todo bien, solo tardó un poco.', null]]
+    .map(([estrellas, comentario, respuesta], i) => ({ id: i + 1, cita_id: hechas[i].id, salon_id: 1, autora_id: hechas[i].clienta_id, autora_nombre: hechas[i].clienta_nombre.split(' ')[0], estrellas, etiquetas: [], comentario, respuesta_salon: respuesta, visible: true, created_at: a(-1 - i * 3, '18:00') }))
+  const pref = PRO ? 'VALERI' : 'LIRIO'
+  const promo = (id, tipo, titulo, codigo, descuento_tipo, valor, dias, extra = {}) => ({ id, salon_id: 1, tipo, titulo, codigo, descuento_tipo, valor, descripcion: '', servicios: [], saldo_centavos: null, minimo_centavos: 0, solo_primera_cita: false, solo_domicilio: false, dias_semana: [], hora_desde: null, hora_hasta: null, valida_desde: dia(-5), valida_hasta: dia(dias), usos_max: null, usos_por_clienta: 1, publica: tipo === 'promo_mes', activa: true, para_nombre: null, created_at: a(-5, '09:00'), ...extra })
+  return {
+    salones: [salon], servicios, servicios_salon, equipo, citas, resenas,
+    promociones: [promo(1, 'promo_mes', '15 % en manicura', `${pref}-15`, 'porcentaje', 15, 30, { servicios: ['manicura'] }), promo(2, 'cupon', 'Clientas fieles', `${pref}-FIEL`, 'monto', 500, 60), promo(3, 'tarjeta_regalo', 'Tarjeta de regalo', `${pref}-REGALO`, 'saldo', 0, 365, { saldo_centavos: 5000, para_nombre: 'Laura' })],
+    canjes: [{ id: 1, promocion_id: 1, cita_id: hechas[0].id, salon_id: 1, clienta_id: 'c0', descuento_centavos: 180, estado: 'aplicado', created_at: a(-2, '10:00') }],
+    calificaciones_clienta: PRO ? [] : hechas.slice(0, 6).map((c, i) => ({ cita_id: c.id, salon_id: 1, clienta_id: c.clienta_id, nivel: i === 3 ? 'normal' : 'excelente', etiquetas: ['Puntual'], nota: '', created_at: c.fin })),
+    eventos: PRO ? [] : [{ id: 1, salon_id: 1, clienta_id: 'c4', tipo: 'boda', titulo: 'Boda de Laura', fecha: dia(40), hora: '10:00', lugar: 'salon', direccion: null, personas: 5, contacto_nombre: 'Laura Pérez', contacto: '6000-0000', prueba_fecha: null, estado: 'nueva', detalle: [], total_centavos: 0, anticipo_centavos: 0, anticipo_recibido: false, notas: 'Novia y cuatro damas', created_at: a(-1, '12:00') }],
+    visitas_perfil: Array.from({ length: 260 }, (_, i) => ({ id: i + 1, salon_id: 1, tipo: i % 4 ? 'perfil' : 'reserva', created_at: a(-(i % 28), '12:00') })),
+    nps: [{ id: 1, salon_id: 1, periodo: hoyISO().slice(0, 7), nota: 9 }], bloqueos: [], vinculos_pro: [], invitaciones_pro: [],
+  }
+}
+
+let T
+const datos = () => (T ??= crearDatos())
+const copia = (x) => structuredClone(x)
+
+function consulta(tabla) {
+  const filtros = []
+  let accion = 'leer', carga = null, una = false, orden = null
+  const f = (prueba) => { filtros.push(prueba); return q }
+  const q = {
+    select: () => q, limit: () => q,
+    order: (k, o = {}) => { orden = [k, o.ascending === false ? -1 : 1]; return q },
+    single: () => { una = true; return q }, maybeSingle: () => { una = true; return q },
+    eq: (k, v) => f((r) => r[k] === v), neq: (k, v) => f((r) => r[k] !== v), in: (k, v) => f((r) => v.includes(r[k])),
+    is: (k, v) => f((r) => (r[k] ?? null) === v), gte: (k, v) => f((r) => r[k] >= v), gt: (k, v) => f((r) => r[k] > v), lte: (k, v) => f((r) => r[k] <= v), lt: (k, v) => f((r) => r[k] < v),
+    insert: (x) => { accion = 'crear'; carga = x; return q }, update: (x) => { accion = 'cambiar'; carga = x; return q }, delete: () => { accion = 'borrar'; return q },
+    then: (bien, mal) => Promise.resolve().then(() => {
+      const lista = (datos()[tabla] ??= [])
+      const pasa = (r) => filtros.every((p) => p(r))
+      let filas
+      if (accion === 'crear') { filas = [carga].flat().map((x) => completar(tabla, x, lista)); lista.push(...filas) }
+      else if (accion === 'cambiar') { filas = lista.filter(pasa); filas.forEach((r) => Object.assign(r, copia(carga))) }
+      else if (accion === 'borrar') { filas = []; datos()[tabla] = lista.filter((r) => !pasa(r)) }
+      else { filas = lista.filter(pasa); if (orden) filas = [...filas].sort((x, y) => (x[orden[0]] > y[orden[0]] ? 1 : x[orden[0]] < y[orden[0]] ? -1 : 0) * orden[1]) }
+      filas = copia(filas)
+      return { data: una ? filas[0] ?? null : filas, error: null }
+    }).then(bien, mal),
+  }
+  return q
+}
+
+// Valores que en la app real pone la base de datos
+function completar(tabla, x, lista) {
+  const fila = { id: Math.max(0, ...lista.map((r) => r.id ?? 0)) + 1, created_at: new Date().toISOString(), activo: true, activa: true, ...copia(x) }
+  if (tabla === 'citas') {
+    const claves = fila.servicios?.length ? fila.servicios : [fila.servicio_clave]
+    const mios = claves.map((k) => datos().servicios_salon.find((s) => s.servicio_clave === k)).filter(Boolean)
+    const total = mios.reduce((s, m) => s + m.precio_centavos, 0)
+    Object.assign(fila, { servicios: claves, servicio_clave: claves[0], precio_centavos: total, subtotal_centavos: total, descuento_centavos: 0, pagada: false, fin: new Date(+new Date(fila.inicio) + mios.reduce((s, m) => s + m.duracion_min, 0) * 60000).toISOString() })
+    fila.clienta_id ??= `n${fila.id}`; fila.estado ??= 'aceptada'
+  }
+  if (tabla === 'eventos') Object.assign(fila, { estado: 'nueva', detalle: [], total_centavos: 0, anticipo_centavos: 0, anticipo_recibido: false, notas: '', ...copia(x) })
+  if (tabla === 'equipo') Object.assign(fila, { especialidades: [], horario: {}, descanso: '', ausencias: '', rol: 'estilista', desde: hoyISO(), telefono: '', ...copia(x) })
+  if (tabla === 'promociones') Object.assign(fila, { descripcion: '', minimo_centavos: 0, usos_max: null, usos_por_clienta: 1, valida_desde: hoyISO(), hora_desde: null, hora_hasta: null, dias_semana: [], servicios: [], ...copia(x) })
+  if (tabla === 'invitaciones_pro') Object.assign(fila, { codigo: 'DEMO24', usada_en: null, vence: new Date(Date.now() + 7 * 864e5).toISOString(), ...copia(x) })
+  return fila
+}
+
+const noDisponible = async () => ({ data: null, error: { message: 'No disponible en la demostración', code: 'DEMO' } })
+export const apiDemo = {
+  from: consulta,
+  rpc: async (nombre, p) => {
+    if (nombre !== 'validar_codigo') return noDisponible()
+    const x = datos().promociones.find((r) => r.codigo === String(p.p_codigo).toUpperCase() && r.activa)
+    return { data: x ? { valido: true, titulo: x.titulo, salon: datos().salones[0].nombre, saldo_centavos: x.saldo_centavos, valida_hasta: x.valida_hasta } : { valido: false, motivo: 'Ese código no existe en la demostración' }, error: null }
+  },
+  auth: {
+    getSession: async () => ({ data: { session: { user: { id: 'demo', name: PRO ? 'Valeria' : 'Dueña de ejemplo', email: 'demostración', twoFactorEnabled: true } } } }),
+    getMethods: async () => ({ data: null }),
+    signOut: async () => { window.location.href = '/web/#negocios' },
+    signIn: { email: noDisponible, social: noDisponible }, signUp: { email: noDisponible },
+    twoFactor: { disable: noDisponible, enable: noDisponible, generateBackupCodes: noDisponible, sendOtp: noDisponible, verifyTotp: noDisponible },
+  },
+}

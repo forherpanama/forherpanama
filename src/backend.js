@@ -1,4 +1,5 @@
 import { createClient } from '@aws-amplifygen3/backend-client-js'
+import { DEMO, apiDemo } from './demo.js'
 
 // Un solo cliente para sesión y datos. Con sesión envía el JWT de la usuaria
 // y las reglas RLS de cada tabla deciden qué puede ver o cambiar.
@@ -6,10 +7,11 @@ let client
 let clientLocale
 
 export function backendDisponible() {
-  return Boolean(import.meta.env.AMPLIFY_BACKEND_URL && import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY)
+  return DEMO || Boolean(import.meta.env.AMPLIFY_BACKEND_URL && import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY)
 }
 
 export function backend(locale = 'es') {
+  if (DEMO) return apiDemo
   if (!backendDisponible()) return null
   if (!client || clientLocale !== locale) {
     client = createClient(import.meta.env.AMPLIFY_BACKEND_URL, import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY, {

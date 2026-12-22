@@ -314,3 +314,7 @@ code { background: var(--fondo); border: 1px solid var(--borde); border-radius: 
 /* Equipo › acceso a For Her Pro */
 .acceso-pro { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .codigo-pro { font-size: 28px; font-weight: 700; letter-spacing: 8px; color: var(--fucsia); margin: 0; font-family: ui-monospace, monospace; }
+
+/* Demostración sin cuenta */
+.barra-demo { display: flex; align-items: center; justify-content: center; gap: 6px 16px; flex-wrap: wrap; background: #FCE6F1; color: var(--ciruela); padding: 8px 16px; font-size: 14px; text-align: center; }
+.barra-demo a { color: #A8035F; font-weight: 700; padding: 6px 0; }

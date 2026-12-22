@@ -49,7 +49,7 @@ function Google({ onClick, activo, cargando }) {
 
 // Paso 1: inicio de sesión o registro
 export function Entrar({ api, onListo, onDosPasos }) {
-  const [modo, setModo] = useState('login')
+  const [modo, setModo] = useState(() => (new URLSearchParams(window.location.search).has('unirme') ? 'registro' : 'login'))
   const [f, setF] = useState({ correo: '', pass: '', nombre: '' })
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')

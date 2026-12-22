@@ -117,3 +117,37 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-hoja-fondo { z-index: 1500; }
 .pro-kpis .cifra { font-size: inherit; color: inherit; }
 .pro a.boton { color: inherit; text-decoration: none; }
+
+/* v33 · Servicios, promociones y perfil de la independiente */
+.pro-cuenta { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .45); background: none; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; }
+.pro-cuenta.activo { background: #fff; color: var(--pro-noche); }
+.pro-nuevas { margin-bottom: 14px; } .pro-nuevas .pro-sub { color: var(--fucsia-osc); font-weight: 700; margin-top: 4px; }
+.pro-nuevas .pro-solicitud { border-color: var(--fucsia); }
+.pro-pendiente { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border: 0; border-radius: 14px; background: #FCE6F1; color: var(--ciruela); padding: 14px; margin-bottom: 12px; cursor: pointer; }
+.pro-pendiente span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.pro-filas { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--borde); border-radius: 14px; overflow: hidden; }
+.pro-filas li { display: flex; align-items: center; gap: 8px; padding-right: 14px; border-bottom: 1px solid var(--borde); }
+.pro-filas li:last-child { border-bottom: 0; }
+.pro-fila-cuerpo { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: none; padding: 13px 0 13px 14px; cursor: pointer; }
+.pro-fila-cuerpo > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pro-fila-cuerpo small, .pro-promo small { color: var(--gris); font-size: 12.5px; }
+.pro-precio { font-size: 16px; white-space: nowrap; }
+.apagado .pro-fila-cuerpo, .apagado .pro-promo-cuerpo { opacity: .5; }
+.pro-sw { flex: none; width: 46px; height: 28px; border-radius: 99px; border: 0; background: #CDBFC8; padding: 3px; cursor: pointer; transition: background .2s; position: relative; }
+.pro-sw::after { content: ''; position: absolute; inset: -9px -4px; }
+.pro-sw i { display: block; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .22s cubic-bezier(.22, 1, .36, 1); }
+.pro-sw.on { background: var(--fucsia); } .pro-sw.on i { transform: translateX(18px); }
+.pro-inicio { background: #fff; border: 1px solid var(--borde); border-radius: 18px; padding: 28px 20px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; color: var(--ciruela); }
+.pro-inicio > svg { color: var(--fucsia); } .pro-inicio b { font-size: 18px; } .pro-inicio p { margin: 0 0 10px; color: var(--gris); } .pro-inicio .boton { width: 100%; }
+.pro-promo { background: #fff; border: 1px solid var(--borde); border-radius: 14px; margin-bottom: 10px; }
+.pro-promo-cuerpo { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border: 0; background: none; padding: 12px; cursor: pointer; }
+.pro-promo-desc { flex: none; min-width: 72px; height: 60px; padding: 0 8px; border-radius: 12px; background: var(--fucsia); color: #fff; font-weight: 700; font-size: 18px; display: grid; place-items: center; }
+.pro-promo footer { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--borde); padding: 9px 12px; }
+.pro-promo code { font-weight: 700; font-size: 12px; white-space: nowrap; border: 0; padding: 0; background: none; } .pro-promo footer small { white-space: nowrap; } .pro-promo footer .boton { padding: 5px 9px; } .pro-promo footer small { margin-right: auto; }
+.pro-form-hoja fieldset { border: 0; margin: 0; padding: 0; } .pro-form-hoja legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 4px; }
+.pro-form-hoja select, .pro-form-hoja textarea { padding: 11px 12px; width: 100%; font: inherit; font-size: 16px; font-weight: 400; border: 1.5px solid var(--borde); border-radius: 12px; background: #fff; color: inherit; }
+.pro-form-hoja input:not([type=checkbox]) { font-size: 16px; min-width: 0; }
+.pro-form-hoja .pro-check { flex-direction: row; align-items: center; gap: 10px; font-weight: 400; font-size: 15px; min-height: 44px; }
+.pro-form-hoja .pro-check input { width: 20px; height: 20px; padding: 0; accent-color: var(--fucsia); flex: none; }
+.pro-form-hoja .chip { min-height: 38px; padding: 5px 13px; } .pro-form-hoja .nota { margin: 0; } .pro-form-hoja h3.pro-sub { margin: 6px 0 2px; }
+.pro-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .pro-dias .chip { padding: 5px 0; }

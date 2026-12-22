@@ -6,12 +6,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { backend, backendDisponible, errorSesion } from '../backend.js'
 import { makeT } from '../i18n.js'
 import { Mariposa } from '../Marca.jsx'
-import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa } from '../movimiento.jsx'
+import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto } from '../movimiento.jsx'
 import { DosPasos } from '../salon/Acceso.jsx'
+import { Hoja } from './Hoja.jsx'
+import { Servicios, Promociones, EditarPerfil } from './Gestion.jsx'
 import { Ico, Estado, Estrellas, dinero, nombresCita, horaDe, diaDe, hoyISO, sumarDias, fechaLarga, instante } from '../salon/comun.jsx'
 
 const t = makeT('es')
-const PESTANAS = [['hoy', 'Hoy', 'reloj'], ['solicitudes', 'Solicitudes', 'solicitudes'], ['agenda', 'Agenda', 'agenda'], ['negocio', 'Mi negocio', 'valor'], ['perfil', 'Perfil', 'clientas']]
+// Menú inferior: lo que más se usa en cada forma de trabajar.
+// Las solicitudes viven arriba en Hoy (con su contador); la cuenta se abre desde el círculo de la cabecera.
+const PESTANAS = {
+  independiente: [['hoy', 'Hoy', 'reloj'], ['agenda', 'Agenda', 'agenda'], ['servicios', 'Servicios', 'servicios'], ['promos', 'Promos', 'promociones'], ['negocio', 'Mi negocio', 'valor']],
+  estilista: [['hoy', 'Hoy', 'reloj'], ['agenda', 'Agenda', 'agenda'], ['negocio', 'Mi trabajo', 'valor'], ['perfil', 'Perfil', 'clientas']],
+}
 const METODOS = { yappy: 'Yappy', efectivo: 'Efectivo', tarjeta_local: 'Tarjeta' }
 const mapa = (c, s) => (c.direccion_servicio
   ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.direccion_servicio)}`
@@ -67,7 +74,7 @@ function Centro({ children }) { return <div className="pro-centro">{children}</d
 
 // P2 · Entrar
 function Entrar({ api, onListo, onDosPasos }) {
-  const [registro, setRegistro] = useState(false)
+  const [registro, setRegistro] = useState(() => new URLSearchParams(window.location.search).has('unirme'))
   const [f, setF] = useState({ correo: '', pass: '', nombre: '' })
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -183,15 +190,19 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     const desde = new Date(`${sumarDias(hoyISO(), -60)}T00:00:00-05:00`).toISOString()
     let q = api.from('citas').select('*').eq('salon_id', salon.id).gte('inicio', desde).order('inicio')
     if (!indep) q = q.eq('profesional_id', modo.equipo_id)
-    const [ci, re, bl, sv] = await Promise.all([
+    const nada = Promise.resolve({ data: [] })
+    const [ci, re, bl, sv, cat, pm, cj] = await Promise.all([
       q,
       api.from('resenas').select('*').eq('salon_id', salon.id).order('created_at', { ascending: false }),
       api.from('bloqueos').select('*').eq('salon_id', salon.id).gte('fin', new Date().toISOString()).order('inicio'),
       api.from('servicios_salon').select('*').eq('salon_id', salon.id),
+      indep ? api.from('servicios').select('*').order('orden') : nada,
+      indep ? api.from('promociones').select('*').eq('salon_id', salon.id) : nada,
+      indep ? api.from('canjes').select('*').eq('salon_id', salon.id) : nada,
     ])
     const citas = ci.data ?? []
     const ids = new Set(citas.map((c) => c.id))
-    const nuevo = { citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [] }
+    const nuevo = { citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [] }
     if (animar || primera.current) mover(primera.current ? 'fundido' : 'orden', () => { setD(nuevo); setTocada(null) }, { clave: 'orden' })
     else setD(nuevo)
     primera.current = false
@@ -206,19 +217,20 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     vibrar([10, 40, 16]); setAviso(ok); await cargar(true); return true
   }
 
-  const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, abrir: setAbierta, modos, elegir, onSalir, onCambio }
-  const solicitudes = d ? d.citas.filter((c) => c.estado === 'solicitada').length : 0
-  const Vista = { hoy: Hoy, solicitudes: Solicitudes, agenda: Agenda, negocio: Negocio, perfil: Perfil }[tab]
+  const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, abrir: setAbierta, modos, elegir, onSalir, onCambio, irA: setTab }
+  const solicitudes = d ? d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).length : 0
+  const Vista = { hoy: Hoy, agenda: Agenda, servicios: Servicios, promos: Promociones, negocio: Negocio, perfil: Perfil }[tab]
 
   return (
     <div className="pro">
       <header className="pro-cab">
         <Mariposa size={26} color="#F2B8D8" aletea={!d} />
         <div><b>{indep ? salon.nombre : modo.nombre}</b><small>{indep ? 'Independiente' : `Estilista · ${salon.nombre}`}</small></div>
+        {indep && <button className={`pro-cuenta ${tab === 'perfil' ? 'activo' : ''}`} aria-label="Mi cuenta" onClick={() => setTab(tab === 'perfil' ? 'hoy' : 'perfil')}>{(sesion.user.name || sesion.user.email)[0].toUpperCase()}</button>}
       </header>
       <main className="pro-main">{d ? <Vista {...ctx} /> : <Esqueleto n={4} alto={84} />}</main>
       <Dock activo={tab} onElegir={setTab}
-        items={PESTANAS.map(([k, txt, ico]) => ({ k, txt, ico: <Ico n={ico} size={22} />, aviso: k === 'solicitudes' ? solicitudes : 0 }))} />
+        items={PESTANAS[modo.tipo].map(([k, txt, ico]) => ({ k, txt, ico: <Ico n={ico} size={22} />, aviso: k === 'hoy' && indep ? solicitudes : 0 }))} />
       {abierta && d && <DetalleCita {...ctx} c={d.citas.find((x) => x.id === abierta)} onCerrar={() => setAbierta(null)} />}
       {aviso && <div className="toast" role="status">{aviso}</div>}
     </div>
@@ -246,7 +258,7 @@ function Avanzar({ c, indep, cambiar, abrir }) {
 }
 
 // P6 · Hoy
-function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar }) {
+function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, tocada, irA }) {
   const hoy = d.citas.filter((c) => diaDe(c.inicio) === hoyISO() && !['cancelada', 'rechazada'].includes(c.estado))
   const proxima = hoy.find((c) => ['aceptada', 'en_curso'].includes(c.estado))
   const porCobrar = d.citas.filter((c) => c.estado === 'completada' && !c.pagada)
@@ -259,6 +271,8 @@ function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar }) {
     <section>
       <h1 className="pro-titulo">{fechaLarga(hoyISO()).replace(/^./, (x) => x.toUpperCase())}</h1>
       {indep && <label className="pro-switch"><input type="checkbox" checked={salon.activo} onChange={disponible} /><span>{salon.activo ? 'Disponible para solicitudes' : 'En pausa · no recibes solicitudes'}</span></label>}
+      {indep && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>Agrega tus servicios</b><small>Sin servicios activos las clientas no pueden reservarte.</small></span><Ico n="der" /></button>}
+      <Solicitudes d={d} indep={indep} cambiar={cambiar} abrir={abrir} tocada={tocada} />
       <div className="pro-kpis entra">
         <div><b>{hoy.length}</b><span>citas hoy</span></div>
         {indep ? <div><b>{porCobrar.length}</b><span>por cobrar</span></div> : <div><b>{hoy.filter((c) => c.estado === 'completada').length}</b><span>atendidas</span></div>}
@@ -286,19 +300,16 @@ function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar }) {
   )
 }
 
-// P7 · Solicitudes
+// P7 · Solicitudes: van primero en Hoy, porque la clienta está esperando respuesta
 function Solicitudes({ d, indep, cambiar, abrir, tocada }) {
   const nuevas = d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date())
+  if (!nuevas.length) return null
   if (!indep) return (
-    <section><h1 className="pro-titulo">Solicitudes</h1>
-      <p className="pro-vacio">En tu salón, recepción acepta las solicitudes y te las asigna. Las verás en Hoy y en Agenda.</p>
-      {nuevas.length > 0 && <>{nuevas.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} />)}</>}
-    </section>
+    <div className="pro-nuevas"><h2 className="pro-sub">Por confirmar en recepción</h2>{nuevas.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} />)}</div>
   )
   return (
-    <section>
-      <h1 className="pro-titulo">Solicitudes</h1>
-      <p className="nota">Responde rápido: la clienta está eligiendo. Verás la dirección exacta al aceptar.</p>
+    <div className="pro-nuevas">
+      <h2 className="pro-sub">{nuevas.length === 1 ? '1 solicitud nueva' : `${nuevas.length} solicitudes nuevas`}</h2>
       <div className={`entra ${tocada ? 'enfocando' : ''}`}>{nuevas.map((c) => (
         <div key={c.id} data-vt={`orden|cita-${c.id}`} className={`pro-solicitud ${tocada === c.id ? 'en-foco' : ''}`}>
           <button className="pro-cita-cuerpo" onClick={() => abrir(c.id)}>
@@ -311,8 +322,7 @@ function Solicitudes({ d, indep, cambiar, abrir, tocada }) {
           </div>
         </div>
       ))}</div>
-      {!nuevas.length && <p className="pro-vacio">No tienes solicitudes nuevas.</p>}
-    </section>
+    </div>
   )
 }
 
@@ -366,7 +376,9 @@ function Bloquear({ api, salon, onCerrar, onListo }) {
 }
 
 // P12 · P13 · Mi negocio y reseñas
-function Negocio({ d, indep, api, cargar, setAviso }) {
+function Negocio({ d, indep, salon, api, cargar, setAviso }) {
+  const [editar, ponerEditar] = useState(false)
+  const setEditar = (v) => mover('hoja', () => ponerEditar(v), { clave: 'hoja' })
   const [periodo, ponerPeriodo] = useState(30)
   const setPeriodo = (n) => { vibrar(5); ponerPeriodo(n) }
   const desde = sumarDias(hoyISO(), -periodo)
@@ -381,7 +393,7 @@ function Negocio({ d, indep, api, cargar, setAviso }) {
   const prom = d.resenas.length ? d.resenas.reduce((a, r) => a + r.estrellas, 0) / d.resenas.length : null
   return (
     <section>
-      <h1 className="pro-titulo">Mi negocio</h1>
+      <h1 className="pro-titulo">{indep ? 'Mi negocio' : 'Mi trabajo'}</h1>
       <Deslizante className="pro-periodo">{[[7, 'Semana'], [30, 'Mes'], [365, 'Año']].map(([n, txt]) => <button key={n} className={periodo === n ? 'sel' : ''} aria-pressed={periodo === n} onClick={() => setPeriodo(n)}>{txt}</button>)}</Deslizante>
       <div className="pro-kpis dos-col">
         {indep && <div><b><Cifra centavos={ingresos} formato={dinero} /></b><span>ingresos</span></div>}
@@ -390,9 +402,20 @@ function Negocio({ d, indep, api, cargar, setAviso }) {
         {indep && <div><b>{aceptacion == null ? '—' : `${aceptacion}%`}</b><span>aceptación</span></div>}
       </div>
       {top && <p className="nota">Lo más pedido: <b>{top[0]}</b> ({top[1]})</p>}
+      {indep && <>
+        <div className="pro-fila"><h2 className="pro-sub">Mi perfil en la app</h2><button className="boton chico" onClick={() => setEditar(true)}>Editar</button></div>
+        <ul className="pro-menu">
+          <li><span>Atiendo</span><b>{[salon.ofrece_domicilio && 'A domicilio', salon.ofrece_salon && 'En mi espacio'].filter(Boolean).join(' y ')}</b></li>
+          <li><span>Zona</span><b>{salon.zona_texto || 'Sin definir'}{salon.ofrece_domicilio && salon.radio_km ? ` · ${salon.radio_km} km` : ''}</b></li>
+          <li><span>Horario</span><b>{String(salon.hora_apertura).slice(0, 5)} a {String(salon.hora_cierre).slice(0, 5)}</b></li>
+          <li><span>Yappy</span><b>{salon.yappy || 'Sin configurar'}</b></li>
+          <li><span>Verificación</span><b>{salon.verificado ? 'Verificada ✓' : 'En revisión'}</b></li>
+        </ul>
+      </>}
       <h2 className="pro-sub">Reseñas</h2>
       {d.resenas.map((r) => <Resena key={r.id} r={r} indep={indep} api={api} cargar={cargar} setAviso={setAviso} />)}
       {!d.resenas.length && <p className="pro-vacio">Aún no tienes reseñas.</p>}
+      {editar && <EditarPerfil api={api} salon={salon} cargar={cargar} setAviso={setAviso} onCerrar={() => setEditar(false)} />}
     </section>
   )
 }
@@ -406,7 +429,7 @@ function Resena({ r, indep, api, cargar, setAviso }) {
   return (
     <div className="pro-resena">
       <div className="pro-fila"><b>{r.autora_nombre || 'Clienta'}</b><Estrellas v={r.estrellas} /></div>
-      {r.etiquetas?.length > 0 && <div className="chips">{r.etiquetas.map((e) => <span key={e} className="chip">{e}</span>)}</div>}
+      {r.etiquetas?.length > 0 && <div className="chips">{r.etiquetas.map((e) => <span key={e} className="chip">{t(e)}</span>)}</div>}
       {r.comentario && <p>{r.comentario}</p>}
       {r.respuesta_salon ? <p className="pro-respuesta">Respuesta: {r.respuesta_salon}</p>
         : indep ? <div className="pro-responder"><input value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Agradece o responde…" /><button className="boton" disabled={!txt.trim()} onClick={responder}>Responder</button></div>
@@ -416,7 +439,7 @@ function Resena({ r, indep, api, cargar, setAviso }) {
 }
 
 // P16 · P17 · Perfil
-function Perfil({ api, sesion, modo, modos, elegir, indep, salon, d, onSalir, onCambio, setAviso }) {
+function Perfil({ api, sesion, modo, modos, elegir, indep, salon, onSalir, onCambio, setAviso }) {
   const [agregar, ponerAgregar] = useState(false)
   const setAgregar = (v) => mover(v ? 'adelante' : 'atras', () => ponerAgregar(v), { scroll: 0 })
   async function salirDelSalon() {
@@ -432,16 +455,14 @@ function Perfil({ api, sesion, modo, modos, elegir, indep, salon, d, onSalir, on
         <h2 className="pro-sub">Cambiar de modo</h2>
         <div className="pro-chips">{modos.map((m) => <button key={m.clave} className={`chip ${m.clave === modo.clave ? 'sel' : ''}`} onClick={() => elegir(m.clave)}>{m.tipo === 'independiente' ? `Independiente · ${m.salon.nombre}` : `Estilista · ${m.salon.nombre}`}</button>)}</div>
       </>}
-      <h2 className="pro-sub">{indep ? 'Mi negocio' : 'Mi salón'}</h2>
-      <ul className="pro-menu">
-        <li><span>{indep ? 'Zona' : 'Salón'}</span><b>{indep ? `${salon.zona_texto}${salon.radio_km ? ` · ${salon.radio_km} km` : ''}` : salon.nombre}</b></li>
-        <li><span>Horario</span><b>{String(salon.hora_apertura).slice(0, 5)} a {String(salon.hora_cierre).slice(0, 5)}</b></li>
-        {indep && <li><span>Servicios activos</span><b>{d.servicios.filter((s) => s.activo).length}</b></li>}
-        {indep && <li><span>Cobros (Yappy)</span><b>{salon.yappy || 'Sin configurar'}</b></li>}
-        {indep && <li><span>Verificación</span><b>{salon.verificado ? 'Verificada ✓' : 'En revisión'}</b></li>}
-      </ul>
-      {indep && <p className="nota">Servicios, precios y promociones con código se editan por ahora en el <a href="/salon/" target="_blank" rel="noreferrer">panel web</a>. Pronto también desde aquí.</p>}
-      {!indep && <p className="nota">Precios, promociones, aceptación de solicitudes y cobros los maneja el salón.</p>}
+      {!indep && <>
+        <h2 className="pro-sub">Mi salón</h2>
+        <ul className="pro-menu">
+          <li><span>Salón</span><b>{salon.nombre}</b></li>
+          <li><span>Horario</span><b>{String(salon.hora_apertura).slice(0, 5)} a {String(salon.hora_cierre).slice(0, 5)}</b></li>
+        </ul>
+        <p className="nota">Servicios, precios, promociones y cobros los maneja el salón.</p>
+      </>}
       <h2 className="pro-sub">Cuenta</h2>
       <ul className="pro-menu acciones-menu">
         <li><button onClick={() => setAgregar(true)}>Agregar otra forma de trabajar</button></li>
@@ -490,17 +511,5 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar }) {
         {c.pagada && <p className="nota">Pagada · {METODOS[c.metodo_pago] ?? ''}</p>}
       </div>
     </Hoja>
-  )
-}
-
-function Hoja({ titulo, vt, onCerrar, children }) {
-  return (
-    <div className="pro-hoja-fondo" onMouseDown={onCerrar}>
-      <div className="pro-hoja" data-vt="hoja|hoja" role="dialog" aria-label={titulo} onMouseDown={(e) => e.stopPropagation()}>
-        <Asa onCerrar={onCerrar} />
-        <header><h2 data-vt={vt}>{titulo}</h2><button className="icono" aria-label="Cerrar" onClick={onCerrar}><Ico n="cerrar" /></button></header>
-        {children}
-      </div>
-    </div>
   )
 }
