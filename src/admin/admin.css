@@ -7,3 +7,8 @@
 .admin .acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .admin-lista { list-style: none; margin: 0; padding: 0; } .admin-lista li { padding: 12px 0; border-top: 1px solid #E6D9E1; } .admin-lista small { display: block; }
 .admin-vacio { padding: 32px 0; }
+.admin .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dir-fila { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.dir-foto { width: 52px; height: 52px; border-radius: 14px; flex: none; display: grid; place-items: center; color: #fff; }
+.dir-editor { margin-top: 14px; justify-items: stretch; }
+.dir-editor .fotos-editor img { max-height: none; }

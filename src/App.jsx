@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Carrusel, FotoPerfil, useGaleria } from './Fotos.jsx'
 import { Mariposa } from './Marca.jsx'
 import { IconoSalon, IconoDomicilio, IconoOcasiones, IconoZona } from './IconosInicio.jsx'
 import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
@@ -115,15 +116,17 @@ export default function App() {
 
   const cargarDatos = useCallback(async () => {
     if (!api) { setDatos((d) => ({ ...d, cargado: true })); return }
-    const [s, sv, p, e, r] = await Promise.all([
+    const [s, sv, p, e, r, fo] = await Promise.all([
       api.from('salones').select('*'),
       api.from('servicios').select('*').order('orden'),
       api.from('servicios_salon').select('*').eq('activo', true).eq('revision', 'aprobado'),
       api.from('equipo').select('*').eq('activo', true),
       api.from('resenas').select('id, salon_id, estrellas, etiquetas, comentario, autora_nombre, respuesta_salon, created_at, cita_id'),
+      api.from('fotos_salon').select('salon_id, archivo').eq('uso', 'perfil'),
     ])
+    const perfil = Object.fromEntries((fo.data ?? []).map((f) => [f.salon_id, f.archivo]))
     setDatos({
-      salones: s.data ?? [], servicios: sv.data ?? [], precios: p.data ?? [], equipo: e.data ?? [], resenas: r.data ?? [],
+      salones: (s.data ?? []).map((x) => ({ ...x, foto: perfil[x.id] })), servicios: sv.data ?? [], precios: p.data ?? [], equipo: e.data ?? [], resenas: r.data ?? [],
       cargado: true, error: s.error || sv.error,
     })
   }, [api])
@@ -601,7 +604,7 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
         {lista.map((it, i) => (
           <li key={it.salon.id} data-vt={`orden|fila-${it.salon.id}`}>
             <button className={i === 0 ? 'sel' : ''} onClick={(e) => enfocar(e, () => onAbrir(it.salon.id))}>
-              <span className="i4-ico" data-vt={`salon-${it.salon.id}|foto`}>{modalidad === 'domicilio' ? <IconoDomicilio alto={24} /> : <IconoSalon ancho={24} alto={24} />}</span>
+              <FotoPerfil src={it.salon.foto} nombre={it.salon.nombre} className="i4-ico" data-vt={`salon-${it.salon.id}|foto`}>{modalidad === 'domicilio' ? <IconoDomicilio alto={24} /> : <IconoSalon ancho={24} alto={24} />}</FotoPerfil>
               <span className="i4-txt">
                 <b data-vt={`salon-${it.salon.id}|titulo`}>{it.salon.nombre}</b>
                 <small>{it.distancia.toFixed(1)} {t('km')} · {it.prom ? `${it.prom.toFixed(1)} ★` : t('nuevo')} · {servicio.length > 1 ? `${t('total')} ${dinero(it.precioDesde)}` : `${t('desde')} ${dinero(it.precioDesde)}`}</small>
@@ -629,6 +632,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const equipo = datos.equipo.filter((e) => e.salon_id === salonId)
   const resenas = datos.resenas.filter((r) => r.salon_id === salonId).sort((a, b) => b.created_at.localeCompare(a.created_at))
   const prom = promedio(resenas)
+  const galeria = useGaleria(api, salonId)
   const [elegidos, setElegidos] = useState(() => serviciosIniciales.filter((c) => precios.some((p) => p.servicio_clave === c)))
   const [paso, ponerPaso] = useState(reprogramar ? 'agenda' : 'perfil')
   const setPaso = (p) => mover(p === 'perfil' ? 'atras' : p === 'pago' ? 'fundido' : 'adelante', () => ponerPaso(p), { scroll: 0 })
@@ -805,9 +809,12 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       <div className="portada" data-vt={`salon-${salon.id}|foto`} style={{ background: `linear-gradient(135deg, ${salon.color}, #2B1B2E)` }}>
         <button className="icon-btn volver-portada" onClick={onVolver} aria-label={t('volver')}><Icono n="atras" /></button>
         <BotonFavorito api={api} sesion={sesion} salonId={salon.id} pedirLogin={pedirLogin} setAviso={setAviso} />
-        <Mariposa size={70} color="#fff" />
+        {galeria?.length ? <Carrusel fotos={galeria} nombre={salon.nombre} /> : <Mariposa size={70} color="#fff" />}
       </div>
-      <h2 className="perfil-nombre" data-vt={`salon-${salon.id}|titulo`}>{salon.nombre}</h2>
+      <div className="perfil-cab">
+        {salon.foto && <FotoPerfil src={salon.foto} nombre={salon.nombre} className="perfil-logo" />}
+        <h2 className="perfil-nombre" data-vt={`salon-${salon.id}|titulo`}>{salon.nombre}</h2>
+      </div>
       <div className="chips-perfil">
         <button className="chip-claro" onClick={() => setPestana('resenas')}>{prom ? `${prom.toFixed(1)} ★ · ${resenas.length} ${t('resenas')}` : t('nuevo')}</button>
         <span className="chip-claro">{distancia.toFixed(1)} {t('km')}</span>

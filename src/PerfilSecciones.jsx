@@ -1,5 +1,6 @@
 // Pestaña Perfil · pantallas U6 a U12: mis datos, direcciones, favoritos, reseñas,
 // privacidad, avisos y ayuda y seguridad. Cada una lee y guarda solo los datos de la usuaria (RLS).
+import { FotoPerfil } from './Fotos.jsx'
 import { useCallback, useEffect, useState } from 'react'
 
 const P = {
@@ -176,7 +177,7 @@ export function Favoritos({ api, sesion, datos, onVolver, onAbrirSalon, pedirLog
         <ul className="lista-perfil">
           {filtrados.map((s) => (
             <li key={s.id}>
-              <button className="fila-perfil" onClick={() => onAbrirSalon(s.id)}><span className="logo-fav" data-vt={`salon-${s.id}|foto`} style={{ background: s.color || '#D9047F' }}>{s.nombre[0]}</span>
+              <button className="fila-perfil" onClick={() => onAbrirSalon(s.id)}><FotoPerfil src={s.foto} nombre={s.nombre} className="logo-fav" data-vt={`salon-${s.id}|foto`} style={{ background: s.color || '#D9047F' }}>{s.nombre[0]}</FotoPerfil>
                 <span><b data-vt={`salon-${s.id}|titulo`}>{s.nombre}</b><small>{[estrellas(s.id) && `${estrellas(s.id)} ★`, s.zona_texto, s.tipo === 'independiente' ? 'a domicilio' : null].filter(Boolean).join(' · ')}</small></span></button>
               <button className="icon-btn corazon-on" aria-label={`Quitar ${s.nombre} de favoritos`} onClick={() => quitar(s.id)}><Ic n="corazon" fill="currentColor" /></button>
             </li>

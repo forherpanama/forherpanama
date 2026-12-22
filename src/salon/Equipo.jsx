@@ -45,6 +45,7 @@ export default function Equipo({ api, d, salon, recargar, setAviso }) {
             <button key={e.id} className={`tarjeta-pro ${elegida === e.id ? 'sel' : ''} ${e.activo ? '' : 'pausada'}`} onClick={() => setElegida(e.id)}>
               <span className="avatar grande">{e.nombre[0]}</span>
               <b>{e.nombre}</b><small>{e.especialidad || ROLES[e.rol]}</small>
+              {e.relacion === 'independiente' && <span className="chip mini">Independiente</span>}
               {(d.vinculos ?? []).some((v) => v.equipo_id === e.id) && <span className="chip mini sel">For Her Pro</span>}
               <span className="chips">{(e.especialidades ?? []).slice(0, 3).map((k) => <span key={k} className="chip">{nombreServ(k)}</span>)}{(e.especialidades ?? []).length > 3 && <span className="chip">+{e.especialidades.length - 3}</span>}</span>
               <small>{!e.activo ? 'Pausada' : hoy ? `Hoy: ${hoy[0]} a ${hoy[1]} · ${n} cita${n === 1 ? '' : 's'}` : Object.keys(e.horario ?? {}).length ? 'Hoy: libre · día de descanso' : `Hoy: ${n} cita${n === 1 ? '' : 's'} · sin horario definido`}</small>
@@ -75,7 +76,7 @@ export default function Equipo({ api, d, salon, recargar, setAviso }) {
 function Ficha({ api, d, e, salon, recargar, setAviso }) {
   const [f, setF] = useState({
     nombre: e.nombre, telefono: e.telefono ?? '', especialidad: e.especialidad ?? '', especialidades: e.especialidades ?? [],
-    horario: e.horario ?? {}, descanso: e.descanso ?? '', ausencias: e.ausencias ?? '', rol: e.rol ?? 'estilista',
+    horario: e.horario ?? {}, descanso: e.descanso ?? '', ausencias: e.ausencias ?? '', rol: e.rol ?? 'estilista', relacion: e.relacion ?? 'empleada',
   })
   const mes = d.citas.filter((c) => c.profesional_id === e.id && diaDe(c.inicio) >= `${inicioMes(0)}-01`)
   const setDia = (w, i, v) => { const h = [...(rango(f.horario[w]) ?? ['09:00', '17:00'])]; h[i] = v; setF({ ...f, horario: { ...f.horario, [w]: h } }) }
@@ -118,6 +119,7 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
           <label>Ausencias<input value={f.ausencias} onChange={(x) => setF({ ...f, ausencias: x.target.value })} placeholder="Vacaciones: 2-9 enero" /></label>
           <label>Acceso al panel<select value={f.rol} onChange={(x) => setF({ ...f, rol: x.target.value })}>{Object.entries(ROLES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
         </div>
+        {salon.tipo !== 'independiente' && <label>Relación con el salón<select value={f.relacion} onChange={(x) => setF({ ...f, relacion: x.target.value })}><option value="empleada">Trabaja solo para el salón</option><option value="independiente">Profesional independiente que colabora con el salón</option></select></label>}
         <AccesoPro api={api} d={d} e={e} salon={salon} recargar={recargar} setAviso={setAviso} />
         <div className="desempeno"><b>Desempeño del mes</b><span>Citas: {mes.filter((c) => [...ACTIVAS, 'completada'].includes(c.estado)).length}</span><span>Atendidas: {mes.filter((c) => c.estado === 'completada').length}</span><span>No shows: {mes.filter((c) => c.estado === 'no_show').length}</span></div>
         <div className="acciones"><button className="boton primario" onClick={guardar}>Guardar cambios</button><button className="boton" onClick={pausar}>{e.activo ? 'Pausar colaboradora' : 'Reactivar colaboradora'}</button></div>

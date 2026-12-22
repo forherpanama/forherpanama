@@ -10,6 +10,7 @@ import { makeT } from '../i18n.js'
 import { Mariposa } from '../Marca.jsx'
 import { DosPasos } from '../salon/Acceso.jsx'
 import { Ico, dinero, nombreServ } from '../salon/comun.jsx'
+import { Directorio } from './Directorio.jsx'
 
 const t = makeT('es')
 const fecha = (x) => new Date(x).toLocaleDateString('es-PA', { timeZone: 'America/Panama', day: 'numeric', month: 'long', year: 'numeric' })
@@ -60,6 +61,7 @@ function Entrar({ api, onListo, onPasos }) {
 function Revision({ api, onSalir }) {
   const [d, setD] = useState(null)
   const [aviso, setAviso] = useState('')
+  const [vista, setVista] = useState('certificados')
   const cargar = useCallback(async () => {
     const [sv, ce, sa] = await Promise.all([
       api.from('servicios_salon').select('*').in('revision', ['en_revision', 'rechazado']),
@@ -78,6 +80,8 @@ function Revision({ api, onSalir }) {
   return (
     <main className="admin">
       <header><span className="pag-marca"><Mariposa size={34} /><span>for her</span></span><button className="boton" onClick={onSalir}>Cerrar sesión</button></header>
+      <nav className="chips" aria-label="Secciones">{[['certificados', 'Certificados'], ['directorio', 'Salones y profesionales']].map(([k, x]) => <button key={k} className={`chip ${vista === k ? 'sel' : ''}`} aria-pressed={vista === k} onClick={() => setVista(k)}>{x}</button>)}</nav>
+      {vista === 'directorio' ? <Directorio api={api} setAviso={setAviso} /> : <>
       <h1>Certificados por revisar</h1>
       <p className="nota">Al aprobar, el servicio aparece en la app al momento. Al rechazar, la profesional ve tu explicación y puede subir otro.</p>
       {!d ? <p className="nota">Cargando…</p> : <>
@@ -85,6 +89,7 @@ function Revision({ api, onSalir }) {
         {d.listos.map((s) => <Ficha key={`${s.salon_id}-${s.servicio_clave}`} {...{ api, s, cargar, setAviso }} />)}
         {d.faltan.length > 0 && <><h2>Esperando certificado</h2><ul className="admin-lista">{d.faltan.map((s) => <li key={`${s.salon_id}-${s.servicio_clave}`}><b>{nombreServ(s.servicio_clave)}</b> {s.salon?.nombre}</li>)}</ul></>}
         {d.rechazados.length > 0 && <><h2>Rechazados</h2><ul className="admin-lista">{d.rechazados.map((s) => <li key={`${s.salon_id}-${s.servicio_clave}`}><b>{nombreServ(s.servicio_clave)}</b> {s.salon?.nombre}<small>{s.revision_nota}</small></li>)}</ul></>}
+      </>}
       </>}
       {aviso && <div className="toast" role="status">{aviso}</div>}
     </main>

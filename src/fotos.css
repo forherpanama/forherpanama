@@ -1,0 +1,34 @@
+.foto-perfil { overflow: hidden; }
+.foto-perfil.con-foto { background: none !important; }
+.foto-perfil img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.carrusel { position: absolute; inset: 0; animation: carrusel-entra .35s ease both; }
+@keyframes carrusel-entra { from { opacity: 0 } }
+.carrusel-pista { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.carrusel-pista::-webkit-scrollbar { display: none; }
+.carrusel-pista img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; scroll-snap-align: start; scroll-snap-stop: always; }
+.carrusel::after { content: ''; position: absolute; inset: auto 0 0; height: 64px; background: linear-gradient(transparent, rgba(30, 10, 25, .5)); pointer-events: none; }
+.carrusel-puntos { position: absolute; bottom: 4px; left: 0; right: 0; z-index: 1; display: flex; justify-content: center; }
+.carrusel-puntos button { border: 0; background: none; padding: 10px 4px; }
+.carrusel-puntos button::before { content: ''; display: block; width: 7px; height: 7px; border-radius: 9px; background: rgba(255, 255, 255, .65); transition: width .25s, background .25s; }
+.carrusel-puntos button.sel::before { width: 20px; background: #fff; }
+.carrusel-flecha { position: absolute; z-index: 1; top: 50%; translate: 0 -50%; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: #2B1B2E; font-size: 22px; line-height: 1; display: none; place-items: center; }
+.carrusel-flecha.izq { left: 12px; } .carrusel-flecha.der { right: 12px; }
+@media (hover: hover) and (pointer: fine) { .carrusel-flecha { display: grid; } }
+
+.fotos-editor { display: grid; gap: 14px; }
+.fotos-editor small { display: block; color: #6B5D6E; }
+.fotos-perfil { display: flex; gap: 16px; align-items: center; }
+.fotos-perfil > div { display: grid; gap: 4px; justify-items: start; }
+.fotos-perfil-img { width: 92px; height: 92px; border-radius: 22px; flex: none; display: grid; place-items: center; color: #fff; font-size: 34px; }
+.fotos-editor label { position: relative; cursor: pointer; }
+.fotos-editor input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.fotos-perfil label { width: auto; margin-top: 6px; display: inline-flex; }
+.fotos-galeria { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.fotos-galeria li { display: grid; gap: 6px; align-content: start; }
+.fotos-galeria img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 12px; display: block; }
+.fotos-galeria span { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.fotos-galeria em { font-style: normal; font-weight: 700; color: #A8035F; padding: 6px 0; }
+.fotos-galeria button { border: 0; background: none; padding: 6px 0; font: inherit; color: #A8035F; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.fotos-mas label { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 2; border: 2px dashed #CDBAC5; border-radius: 12px; font-weight: 700; color: #A8035F; margin: 0; }
+.fotos-mas label:focus-within, .fotos-perfil label:focus-within { outline: 3px solid #D9047F; outline-offset: 2px; }

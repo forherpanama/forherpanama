@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { mover, vibrar } from '../movimiento.jsx'
 import { Ico, ZONAS, DIAS, ACTIVAS, dinero, nombreServ, serviciosDe, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
 import { Hoja } from './Hoja.jsx'
+import { EditorFotos } from '../Fotos.jsx'
 
 const usarHoja = () => {
   const [v, poner] = useState(null)
@@ -256,6 +257,7 @@ export function EditarPerfil({ api, salon, cargar, setAviso, onCerrar }) {
   }
   return (
     <Hoja titulo="Mi perfil" onCerrar={onCerrar}>
+      <EditorFotos api={api} salon={salon} setAviso={setAviso} />
       <form className="pro-form-hoja" onSubmit={guardar}>
         <label>Nombre de tu negocio<input value={f.nombre} onChange={(e) => set('nombre', e.target.value)} /></label>
         <label>Sobre ti<textarea rows={3} maxLength={400} value={f.descripcion} onChange={(e) => set('descripcion', e.target.value)} placeholder="Tu experiencia y lo que más te gusta hacer" /></label>

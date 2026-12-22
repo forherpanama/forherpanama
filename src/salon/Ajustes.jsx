@@ -1,5 +1,6 @@
 // Ajustes: perfil del salón que ven las clientas en la app
 import { useState } from 'react'
+import { EditorFotos } from '../Fotos.jsx'
 import { ConfigurarDosPasos } from './Acceso.jsx'
 import { Modal } from './comun.jsx'
 
@@ -36,6 +37,7 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
         <p className="nota">La verificación del salón la hace el equipo de For Her; no se edita aquí.</p>
         <div className="acciones"><button className="boton primario">Guardar cambios</button></div>
       </form>
+      <div className="tarjeta"><h2>Logo y fotos</h2><EditorFotos api={api} salon={salon} setAviso={setAviso} /></div>
       <Seguridad api={api} sesion={sesion} setAviso={setAviso} />
     </section>
   )
