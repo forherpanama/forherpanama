@@ -72,9 +72,17 @@ src/admin/           Internal review of certificates, directory and photos (/adm
 public/web/          Public website (/web)
 server/              Node server for the confirmed-appointment email (/api)
 email-templates/     Sign-in emails in ES, EN and PT
-scripts/             End-to-end test, test accounts, photo download
-docs/                Photo credits
+scripts/             End-to-end test, test accounts, photo download, image format check
+docs/                Photo credits, evidence of the AWS skill used
 ```
+
+## License
+
+Copyright (C) 2026 Norelis Castro.
+
+The code is free software under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`): anyone who offers a modified copy as an online service must publish its source.
+
+The license covers the code only. The "For Her" and "For Her Panamá" names, the butterfly logo and the demo salon logos are not licensed. Photos belong to their authors under the [Unsplash License](https://unsplash.com/license); see `docs/CREDITOS-FOTOS.md`.
 
 ---
 
@@ -83,3 +91,5 @@ docs/                Photo credits
 For Her conecta a mujeres en Panamá con salones verificados y profesionales certificadas a domicilio. La clienta elige salón o domicilio, busca por zona del cuerpo, compara en el mapa, reserva en pocos toques y paga directo al salón (Yappy o en persona). El salón gestiona solicitudes, equipo, pagos y reseñas desde su panel web y ve cuántas clientas le trajo For Her.
 
 For Her es una plataforma: no es dueña de los salones, no emplea profesionales y no fija precios.
+
+El código se publica con licencia AGPL 3.0. El nombre, el logo y las fotos quedan fuera de esa licencia.
