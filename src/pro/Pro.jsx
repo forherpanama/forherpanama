@@ -307,7 +307,7 @@ function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
 }
 
 // P6 · Hoy. Orden de lectura: disponibilidad y próxima cita, solicitudes, el resto del día, cobros pendientes y, al final, el resumen
-function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, tocada, irA, noPuedo, sinSoltar, ultimo }) {
+function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, irA, noPuedo, sinSoltar, ultimo }) {
   const hoy = d.citas.filter((c) => diaDe(c.inicio) === hoyISO() && !['cancelada', 'rechazada', 'solicitada'].includes(c.estado))
   const pendientes = d.citas.filter((c) => c.estado === 'en_curso' || (c.estado === 'aceptada' && diaDe(c.inicio) >= hoyISO())).sort((a, b) => a.inicio.localeCompare(b.inicio))
   const proxima = pendientes.find((c) => c.estado === 'en_curso') ?? pendientes[0]
@@ -337,7 +337,7 @@ function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, tocada, i
         </div>
       )}
       {indep && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>Agrega tus servicios</b><small>Sin servicios activos las clientas no pueden reservarte.</small></span><Ico n="der" /></button>}
-      <Solicitudes d={d} indep={indep} cambiar={cambiar} abrir={abrir} tocada={tocada} />
+      <Solicitudes d={d} indep={indep} abrir={abrir} />
       {resto.length > 0 && <>
         <h2 className="pro-sub">{resto.length < hoy.length ? 'Más citas de hoy' : 'Citas de hoy'}</h2>
         {resto.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} accion={proxima?.estado === 'en_curso' && c.estado === 'aceptada' ? null : <Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} />} />)}
@@ -358,28 +358,32 @@ function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, tocada, i
   )
 }
 
-// P7 · Solicitudes: van primero en Hoy, porque la clienta está esperando respuesta
-function Solicitudes({ d, indep, cambiar, abrir, tocada }) {
-  const nuevas = d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date())
+// P7 · Solicitudes: van primero en Hoy, porque la clienta está esperando respuesta.
+// Ocupan una sola línea de cajitas para no confundirse con las citas de hoy, que van una debajo de otra.
+const CAJAS = 6
+function Solicitudes({ d, indep, abrir }) {
+  const [todas, setTodas] = useState(false)
+  const nuevas = d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).sort((a, b) => a.inicio.localeCompare(b.inicio))
   if (!nuevas.length) return null
-  if (!indep) return (
-    <div className="pro-nuevas"><h2 className="pro-sub">Por confirmar en recepción</h2>{nuevas.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} />)}</div>
-  )
+  const cuando = (dia) => dia === hoyISO() ? 'Hoy' : dia === sumarDias(hoyISO(), 1) ? 'Mañana' : new Date(`${dia}T12:00:00-05:00`).toLocaleDateString('es-PA', { weekday: 'short', day: 'numeric', timeZone: 'America/Panama' }).replace(',', '').replace('.', '').replace(/^./, (x) => x.toUpperCase())
+  const visibles = todas || nuevas.length <= CAJAS ? nuevas : nuevas.slice(0, CAJAS)
   return (
     <div className="pro-nuevas">
-      <h2 className="pro-sub">{nuevas.length === 1 ? '1 solicitud nueva' : `${nuevas.length} solicitudes nuevas`}</h2>
-      <div className={`entra ${tocada ? 'enfocando' : ''}`}>{nuevas.map((c) => (
-        <div key={c.id} data-vt={`orden|cita-${c.id}`} className={`pro-solicitud ${tocada === c.id ? 'en-foco' : ''}`}>
-          <button className="pro-cita-cuerpo" onClick={() => abrir(c.id)}>
-            <span className="pro-info"><b data-vt={`cita-${c.id}|titulo`}>{nombresCita(c)}</b><small>{fechaLarga(diaDe(c.inicio))} · {horaDe(c.inicio)}</small><small>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? 'A domicilio' : 'En tu espacio'}</small></span>
-            <b className="pro-total">{dinero(c.precio_centavos)}</b>
-          </button>
-          <div className="acciones">
-            <button className="boton" onClick={() => cambiar(c, { estado: 'rechazada' }, 'Solicitud rechazada; el horario queda libre')}>Rechazar</button>
-            <button className="boton primario" onClick={() => cambiar(c, { estado: 'aceptada' }, 'Cita confirmada')}>Aceptar</button>
-          </div>
-        </div>
-      ))}</div>
+      <h2 className="pro-sub">{indep ? (nuevas.length === 1 ? '1 solicitud nueva' : `${nuevas.length} solicitudes nuevas`) : 'Por confirmar en recepción'}</h2>
+      <div className="pro-cajas entra">
+        {visibles.map((c) => {
+          const [primero, ...otros] = nombresCita(c).split(' + ')
+          return (
+            <button key={c.id} className="pro-caja" onClick={() => { vibrar(5); abrir(c.id) }} aria-label={`${indep ? 'Responder: ' : ''}${nombresCita(c)}, ${fechaLarga(diaDe(c.inicio))}, ${horaDe(c.inicio)}`}>
+              <small>{cuando(diaDe(c.inicio))}</small>
+              <b>{horaDe(c.inicio)}</b>
+              <span data-vt={`cita-${c.id}|titulo`}>{primero}{otros.length > 0 && ` +${otros.length}`}</span>
+              {c.precio_centavos != null && <em>{dinero(c.precio_centavos)}</em>}
+            </button>
+          )
+        })}
+        {visibles.length < nuevas.length && <button className="pro-caja mas" onClick={() => setTodas(true)}><b>+{nuevas.length - visibles.length}</b><span>Ver todas</span></button>}
+      </div>
     </div>
   )
 }
@@ -577,6 +581,12 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
           <div className="pro-total-det">
             {c.descuento_centavos > 0 && <span>Subtotal {dinero(c.subtotal_centavos)} · descuento −{dinero(c.descuento_centavos)}{c.codigo_promocion ? ` (${c.codigo_promocion})` : ''}</span>}
             <b>Total {dinero(c.precio_centavos)}</b>
+          </div>
+        )}
+        {indep && c.estado === 'solicitada' && (
+          <div className="pro-responder">
+            <button className="boton" onClick={async () => { if (await cambiar(c, { estado: 'rechazada' }, 'Solicitud rechazada; el horario queda libre')) onCerrar() }}>Rechazar</button>
+            <button className="boton primario" onClick={async () => { if (await cambiar(c, { estado: 'aceptada' }, 'Cita confirmada')) onCerrar() }}>Aceptar</button>
           </div>
         )}
         {verDireccion && ['aceptada', 'en_curso'].includes(c.estado) && <a className="boton" href={mapa(c, salon)} target="_blank" rel="noreferrer">Cómo llegar</a>}
