@@ -353,12 +353,15 @@ function Hola({ t, nombre, onEmpezar }) {
 }
 
 // I2A · Inicio sin cita activa
+// Marca en una línea: mariposa, barra y nombre. Va en todas las pantallas de Inicio
+const MarcaLinea = () => <span className="i2b-marca"><Mariposa size={40} /><i aria-hidden="true" /><span>for her</span></span>
+
 function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion, aviso, onVolver }) {
   return (
     <section className="i2a">
       <header className="i2a-cab">
         {onVolver && <button className="icon-btn i2a-volver" onClick={onVolver} aria-label={t('mis_citas')}><Icono n="atras" /></button>}
-        <Mariposa size={40} />
+        <MarcaLinea />
         <h2><b>{nombre ? `${t('hola')}, ${nombre},` : `${t('hola')},`}</b><span>{t('como_servicio')}</span></h2>
       </header>
       <div className="i2a-opciones" data-grupo>
@@ -396,7 +399,7 @@ function InicioConCitas({ t, lang, datos, nombre, citas, onElegir, onVerCitas })
   const visibles = citas.slice(0, 3)
   return (
     <section className="i2b">
-      <header className="i2b-cab"><span className="i2b-marca"><Mariposa size={40} /><i aria-hidden="true" /><span>for her</span></span>{corto && <span className="i2b-saludo">{t('bienvenida_corta')} <b>{corto}</b></span>}</header>
+      <header className="i2b-cab"><MarcaLinea />{corto && <span className="i2b-saludo">{t('bienvenida_corta')} <b>{corto}</b></span>}</header>
       <div className="i2b-titulo">{t('citas_activas')}</div>
       <div className="i2b-barras entra">
         {visibles.map((c) => {
@@ -470,7 +473,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
 
   return (
     <section className="i3">
-      <header className="i3-cab"><Mariposa size={40} /><ToggleModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} /></header>
+      <header className="i3-cab"><MarcaLinea /><ToggleModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} /></header>
       <h2 className="i3-pregunta">{t('zona_q')}</h2>
       <div className="i3-zonas" data-grupo>
         {ZONAS.map((z) => (
@@ -570,7 +573,7 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
 
   return (
     <section className="i4">
-      <header className="i3-cab"><Mariposa size={40} /><ToggleModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} /></header>
+      <header className="i3-cab"><MarcaLinea /><ToggleModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} /></header>
       <button className="i4-buscador" onClick={onVolver}>
         <Icono n="lupa" size={16} />{titulo} · {modalidad === 'domicilio' ? t('a_tu_domicilio') : t('cerca_de_ti')}
       </button>

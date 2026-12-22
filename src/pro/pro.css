@@ -203,4 +203,4 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-motivos label.sel { border-color: var(--fucsia); background: #FCE6F1; } .pro-motivos input { accent-color: var(--fucsia); width: 18px; height: 18px; }
 
 /* «Cómo llegar» y «No puedo atender» respiran respecto de «Iniciar» sin cambiar el tamaño de la tarjeta */
-.pro-secundarias { position: relative; top: 5px; }
+.pro-proxima .pro-secundarias { margin: 15px 0 -7px; }
