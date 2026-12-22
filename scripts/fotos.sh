@@ -3,7 +3,7 @@
 set -u
 mkdir -p public/fotos public/web/img
 b() { [ -s "$1" ] || curl -sfL -o "$1" "$2" || { rm -f "$1"; echo "FALLO $1"; }; }
-b public/web/img/hero.jpg 'https://images.unsplash.com/photo-1792488954317-91273c5b889c?w=1200&h=1500&fit=crop&crop=focalpoint&fp-x=.2915&fp-y=.353&fp-z=1.715&fm=jpg&q=78'
+b public/web/img/hero.jpg 'https://images.unsplash.com/photo-1792488954317-91273c5b889c?w=1200&h=1500&fit=crop&crop=focalpoint&fp-x=.2915&fp-y=.403&fp-z=1.715&fm=jpg&q=78'
 b public/web/img/salon.jpg 'https://images.unsplash.com/photo-1562322140-8baeececf3df?w=1200&h=900&fit=crop&crop=entropy&fm=jpg&q=78'
 b public/web/img/domicilio.jpg 'https://images.unsplash.com/photo-1602910344008-22f323cc1817?w=1200&h=900&fit=crop&crop=right&fm=jpg&q=78'
 b public/web/img/zona-cabello.jpg 'https://images.unsplash.com/photo-1678567535515-e23d231697a1?w=900&h=1200&fit=crop&crop=top&fm=jpg&q=78'
