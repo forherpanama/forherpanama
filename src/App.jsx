@@ -811,7 +811,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
         <BotonFavorito api={api} sesion={sesion} salonId={salon.id} pedirLogin={pedirLogin} setAviso={setAviso} />
         {galeria?.length ? <Carrusel fotos={galeria} nombre={salon.nombre} /> : <Mariposa size={70} color="#fff" />}
       </div>
-      <div className="perfil-cab">
+      <div className="salon-cab">
         {salon.foto && <FotoPerfil src={salon.foto} nombre={salon.nombre} className="perfil-logo" />}
         <h2 className="perfil-nombre" data-vt={`salon-${salon.id}|titulo`}>{salon.nombre}</h2>
       </div>

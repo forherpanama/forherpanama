@@ -332,5 +332,25 @@ if (SITIO) {
   await buzon.from('citas').update({ estado: 'cancelada' }).eq('id', cb.data.id)
 }
 
+console.log('\n14 · Fotos y directorio')
+{
+  const pixel = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAEBAQ=='
+  const f1 = await anon.from('fotos_salon').select('salon_id, uso').eq('salon_id', casa.id)
+  check('Visitante ve el logo y la galería', f1.data?.some((f) => f.uso === 'perfil') && f1.data.filter((f) => f.uso === 'galeria').length >= 3, `(${f1.data?.length})`)
+  const f2 = await duena.from('fotos_salon').insert({ salon_id: casa.id, uso: 'galeria', orden: 90, archivo: pixel }).select().single()
+  check('La dueña sube una foto a su salón', !!f2.data, f2.error?.message)
+  const f3 = await duena.from('fotos_salon').insert({ salon_id: valeria.id, uso: 'galeria', orden: 90, archivo: pixel }).select()
+  check('NO puede subir fotos a otro negocio', !!f3.error)
+  const f4 = await u.laura.c.from('fotos_salon').delete().eq('salon_id', casa.id).select()
+  check('Una clienta NO puede borrar fotos', !f4.data?.length)
+  const f5 = await duena.from('fotos_salon').insert({ salon_id: casa.id, uso: 'galeria', archivo: 'https://otro.sitio/foto.jpg' }).select()
+  check('NO se aceptan enlaces de otros sitios', !!f5.error)
+  if (f2.data) await duena.from('fotos_salon').delete().eq('id', f2.data.id)
+  const eq = await anon.from('equipo').select('relacion')
+  check('Equipo separado: titulares, empleadas e independientes', ['titular', 'empleada', 'independiente'].every((r) => eq.data?.some((e) => e.relacion === r)))
+  const di = await duena.rpc('directorio')
+  check('El directorio es solo para la administración', !!di.error)
+}
+
 console.log(`\nResultado: ${ok} correctas, ${fallas} fallidas`)
 process.exitCode = fallas ? 1 : 0

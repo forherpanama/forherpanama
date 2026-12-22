@@ -330,7 +330,9 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 
 /* I5 · Perfil del salón */
 .perfil-salon .portada { position: relative; margin: 0 -16px; height: 232px; border-radius: 0; overflow: hidden; }
-.perfil-cab { display: flex; align-items: center; gap: 12px; }
+.salon-cab { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.salon-cab .perfil-nombre { margin: 0; text-align: left; }
+.pestanas button::first-letter { text-transform: uppercase; }
 .perfil-logo { width: 64px; height: 64px; border-radius: 18px; flex: none; margin-top: -34px; position: relative; z-index: 1; border: 3px solid var(--fondo); box-shadow: 0 6px 18px rgba(43, 27, 46, .18); }
 .volver-portada, .favorito-portada { z-index: 2; }
 .volver-portada { position: absolute; top: 12px; left: 12px; width: 36px; height: 36px; }

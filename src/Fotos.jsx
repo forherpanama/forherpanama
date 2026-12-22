@@ -5,9 +5,9 @@ import './fotos.css'
 const cache = new Map()
 
 // Logo del salón o foto de la profesional. Si aún no tiene, se ve lo que venga en children.
-export function FotoPerfil({ src, nombre, className = '', children, ...resto }) {
+export function FotoPerfil({ src, nombre: _n, className = '', children, ...resto }) {
   const [falla, setFalla] = useState(false)
-  return <span className={`${className} foto-perfil ${src && !falla ? 'con-foto' : ''}`} {...resto}>{src && !falla ? <img src={src} alt="" title={nombre} onError={() => setFalla(true)} /> : children}</span>
+  return <span className={`${className} foto-perfil ${src && !falla ? 'con-foto' : ''}`} {...resto}>{src && !falla ? <img src={src} alt="" onError={() => setFalla(true)} /> : children}</span>
 }
 
 export function useGaleria(api, salonId) {

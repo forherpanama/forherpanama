@@ -12,6 +12,11 @@
 - **Booking in a few taps:** service, day, time, professional and (at home) address. The **server** sets the price, end time and status: the browser never decides them.
 - **Pay the salon directly** (Yappy or in person). For Her does not charge clients.
 - **Salon panel ("control tower"):** accept or decline requests, assign a professional, mark as paid, start, complete or no-show, reply to reviews, and a **value report** (new clients brought by For Her, completed bookings, revenue, average rating).
+- **For Her Pro (`/pro/`)**, a second app for professionals: independents manage requests, services, promotions, photos and payments; salon stylists link with a code and see only their own day.
+- **Photos:** salons upload a logo and a gallery (swipeable carousel); professionals upload a portrait and their work.
+- **Promotions, coupons and gift cards** with codes validated on the server.
+- **Certificates:** a new at-home service stays under review until For Her approves the professional's certificate in `/admin/`.
+- **Emails in 3 languages** (verification, password reset, confirmed appointment).
 - **5-star reviews** only for completed appointments, once per appointment.
 
 ## Architecture (AWS)
@@ -23,6 +28,7 @@
 | Sign-in | Amplify Auth (email and password; Google and Apple are next) |
 | API | Amplify Data API (PostgREST-compatible) from the browser |
 | Business rules | PostgreSQL triggers: price, end time, state machine, one booking per slot |
+| Email | Amazon SES, sent from a small Node server (`server/`) with an IAM user limited to one sender |
 | Map | Amazon Location Service (Maps API v2, Standard style) drawn with MapLibre GL JS |
 
 Security model: the browser only has the publishable key. Every table has grants, RLS and policies in `migrations/`. A client sees only her own appointments; a salon owner sees only her salon's appointments; reviews require a completed appointment.
@@ -42,18 +48,32 @@ The deploy prints the `Visit:` URL. Local development with Docker: `aws amplifyg
 
 ## Demo data
 
-`migrations/20261220170100_datos_demo.sql` adds 16 **fictitious** salons and professionals (made-up names, real Panama City neighborhoods). No reviews are pre-loaded. Pilot salons will appear with their real names only with written permission.
+`migrations/20261220170100_datos_demo.sql` and later migrations add 23 **fictitious** businesses: 12 salons and 11 independent professionals (made-up names, real Panama City neighborhoods). Their photos are licensed stock models, not real clients or professionals: see `docs/CREDITOS-FOTOS.md`. No reviews are pre-loaded. Pilot salons will appear with their real names only with written permission.
 
 To try the salon panel: create an account, open **Profile → I'm a salon**, and pick a sample salon to manage.
+
+## Tests
+
+`scripts/prueba-e2e.mjs` signs in as test users and checks the whole journey against a deployed environment: booking, double booking, permissions between accounts, promotions, certificates, photos and emails.
+
+```bash
+AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=... PRUEBA_PASSWORD=... node scripts/prueba-e2e.mjs
+```
 
 ## Repository layout
 
 ```
-amplify.jsonc        Amplify Gen 3 config (web build + backend + sign-in)
+amplify.jsonc        Amplify Gen 3 config (web build, API server, backend, sign-in)
 migrations/          PostgreSQL schema, RLS policies and demo data
-src/App.jsx          Screens: language, sign-in, salon/at-home, body zones, map, salon, booking, my appointments, reviews, salon panel
-src/i18n.js          Spanish, English and Portuguese texts
-src/backend.js       Amplify backend client
+src/                 For Her, the client app (/)
+src/salon/           Salon web panel (/salon)
+src/pro/             For Her Pro (/pro/)
+src/admin/           Internal review of certificates, directory and photos (/admin/)
+public/web/          Public website (/web)
+server/              Node server for the confirmed-appointment email (/api)
+email-templates/     Sign-in emails in ES, EN and PT
+scripts/             End-to-end test, test accounts, photo download
+docs/                Photo credits
 ```
 
 ---
