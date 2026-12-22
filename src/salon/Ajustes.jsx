@@ -1,5 +1,6 @@
 // Ajustes: perfil del salón que ven las clientas en la app
 import { useState } from 'react'
+import { ElegirIdiomas } from '../Idiomas.jsx'
 import { EditorFotos } from '../Fotos.jsx'
 import { ConfigurarDosPasos } from './Acceso.jsx'
 import { Modal } from './comun.jsx'
@@ -8,7 +9,7 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
   const [f, setF] = useState({
     nombre: salon.nombre, descripcion: salon.descripcion ?? '', direccion: salon.direccion ?? '', zona_texto: salon.zona_texto ?? '',
     telefono: salon.telefono ?? '', yappy: salon.yappy ?? '', hora_apertura: (salon.hora_apertura ?? '09:00').slice(0, 5), hora_cierre: (salon.hora_cierre ?? '18:00').slice(0, 5),
-    ofrece_salon: salon.ofrece_salon, ofrece_domicilio: salon.ofrece_domicilio, radio_km: salon.radio_km ?? 0, color: salon.color ?? '#D9047F',
+    ofrece_salon: salon.ofrece_salon, ofrece_domicilio: salon.ofrece_domicilio, radio_km: salon.radio_km ?? 0, color: salon.color ?? '#D9047F', idiomas: salon.idiomas ?? ['es'],
   })
   async function guardar(e) {
     e.preventDefault()
@@ -34,8 +35,9 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
           <label className="check"><input type="checkbox" checked={f.ofrece_domicilio} onChange={(e) => setF({ ...f, ofrece_domicilio: e.target.checked })} />Voy a domicilio</label>
           {f.ofrece_domicilio && <label>Radio (km)<input className="corto" inputMode="decimal" value={f.radio_km} onChange={(e) => setF({ ...f, radio_km: e.target.value })} /></label>}
         </div></fieldset>
+        <fieldset><legend>Idiomas en los que atiende tu equipo</legend><div className="chips"><ElegirIdiomas valor={f.idiomas} onCambio={(x) => setF({ ...f, idiomas: x })} /></div></fieldset>
         <p className="nota">La verificación del salón la hace el equipo de For Her; no se edita aquí.</p>
-        <div className="acciones"><button className="boton primario">Guardar cambios</button></div>
+        <div className="acciones"><button className="boton primario" disabled={!f.idiomas.length}>Guardar cambios</button></div>
       </form>
       <div className="tarjeta"><h2>Logo y fotos</h2><EditorFotos api={api} salon={salon} setAviso={setAviso} /></div>
       <Seguridad api={api} sesion={sesion} setAviso={setAviso} />

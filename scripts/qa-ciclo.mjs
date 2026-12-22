@@ -182,7 +182,9 @@ await paso('Salón', async () => {
   await S.goto(`${SITIO}/salon/`); await S.locator('input[type=email]').waitFor({ timeout: 20000 }); await entrar(S, DUE)
   const luego = S.getByRole('button', { name: /Ahora no/ }); await Promise.race([luego.waitFor(), S.locator('.lateral').waitFor()]); if (await luego.count()) await luego.click()
   await S.locator('.lateral').waitFor(); await S.goto(`${SITIO}/salon/#solicitudes`); await S.locator('.lateral').getByText('Solicitudes').first().click()
-  const f = S.locator('.lista-bandeja button', { hasText: hhmm(x.inicio) }).first(); await f.waitFor(); check('El salón ve la solicitud', true); await f.click()
+  const fs = S.locator('.lista-bandeja button', { hasText: hhmm(x.inicio) }); await fs.first().waitFor(); check('El salón ve la solicitud', true)
+  // Puede haber otra cita de prueba a la misma hora, ya cancelada: se abre la que todavía se puede aceptar
+  for (let i = 0; i < await fs.count(); i++) { await fs.nth(i).click(); await S.waitForTimeout(400); if (await S.locator('.detalle-bandeja').getByRole('button', { name: /Aceptar|Confirmar/ }).count()) break }
   await S.locator('.detalle-bandeja').getByRole('button', { name: /Aceptar|Confirmar/ }).first().click()
   check('Aceptar en el panel guarda «aceptada»', await espera(async () => (await due.from('citas').select('estado').eq('id', x.id).single()).data.estado === 'aceptada', 9000) > 0)
   const { data: aj } = await pro.from('citas').select('id').eq('id', x.id); check('La profesional independiente no ve citas del salón', aj.length === 0)

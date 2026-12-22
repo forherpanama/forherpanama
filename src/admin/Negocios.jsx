@@ -1,6 +1,7 @@
 // Salones y profesionales independientes: listado con sus números y ficha para administrarlos.
 import { useState } from 'react'
 import { Ico, Kpi, dinero, nombreServ } from '../salon/comun.jsx'
+import { ElegirIdiomas, listaIdiomas } from '../Idiomas.jsx'
 import { EditorFotos } from '../Fotos.jsx'
 import { TablaCitas } from './Citas.jsx'
 import { TablaPromos, TablaResenas } from './Contenido.jsx'
@@ -11,17 +12,17 @@ export function Negocios({ api, tipo }) {
   const [q, setQ] = useState('')
   const [f, setF] = useState('')
   const [d, cargar, error] = useDatos(api, 'admin_negocios', { p_tipo: tipo, p_dias: dias }, 60000)
-  const lista = (d ?? []).filter((s) => (!f || situacion(s) === f) && plano(`${s.nombre} ${s.zona_texto}`).includes(plano(q)))
+  const lista = (d ?? []).filter((s) => (!f || situacion(s) === f) && plano(`${s.nombre} ${s.zona_texto} ${listaIdiomas(s.idiomas)}`).includes(plano(q)))
   const n = (k) => (d ?? []).filter((s) => situacion(s) === k).length
   return (
     <section className="vista">
       <Cabecera titulo={tipo === 'salon' ? 'Salones' : 'Profesionales independientes'} nota="No atendidas: rechazó, canceló o no respondió a tiempo."><Periodo dias={dias} setDias={setDias} /></Cabecera>
-      <div className="herramientas izquierda"><Buscar valor={q} onCambio={setQ} txt="Nombre o zona" />
+      <div className="herramientas izquierda"><Buscar valor={q} onCambio={setQ} txt="Nombre, zona o idioma" />
         <div className="chips">{[['', 'Todos', d?.length ?? 0], ['disponible', 'Disponibles', n('disponible')], ['apagado', 'No disponibles', n('apagado')], ['suspendido', 'Suspendidos', n('suspendido')]].map(([k, x, c]) => <button key={k} className={`chip ${f === k ? 'sel' : ''}`} aria-pressed={f === k} onClick={() => setF(k)}>{x} · {c}</button>)}</div></div>
       {!d ? <Cargando error={error} reintentar={cargar} /> : !lista.length ? <div className="tarjeta vacio"><p>Nadie coincide con estos filtros.</p></div> :
         <div className="tarjeta adm-tabla"><table className="tabla"><thead><tr><th>Negocio</th><th>Estado</th><th className="num">Atendidas</th><th className="num">No atendidas</th><th className="num">Cobrado</th><th className="num">Calificación</th><th className="num">Servicios</th></tr></thead><tbody>
           {lista.map((s) => <tr key={s.id} className="clic" onClick={() => { window.location.hash = `negocio/${s.id}` }}>
-            <td><a className="adm-negocio" href={`#negocio/${s.id}`}><span className="logo-salon" style={{ background: s.color }}>{s.nombre[0]}</span><span><b>{s.nombre}</b><small>{s.zona_texto}{!s.con_cuenta && ' · sin cuenta'}{s.es_demo && ' · de prueba'}</small></span></a></td>
+            <td><a className="adm-negocio" href={`#negocio/${s.id}`}><span className="logo-salon" style={{ background: s.color }}>{s.nombre[0]}</span><span><b>{s.nombre}</b><small>{s.zona_texto} · {(s.idiomas ?? ['es']).map((x) => x.toUpperCase()).join(' ')}{!s.con_cuenta && ' · sin cuenta'}{s.es_demo && ' · de prueba'}</small></span></a></td>
             <td><Situacion s={s} /></td><td className="num">{s.cifras.atendidas}</td><td className="num">{noAtendidas(s.cifras)}</td><td className="num">{dinero(s.cifras.cobrado)}</td>
             <td className="num">{s.calificacion ? `${Number(s.calificacion).toFixed(1)} (${s.resenas})` : '—'}</td><td className="num">{s.servicios}{s.en_revision > 0 && <small>{s.en_revision} en revisión</small>}</td></tr>)}
         </tbody></table></div>}
@@ -55,6 +56,7 @@ export function Negocio(ctx) {
           <tr><th>Cuenta</th><td>{x.duena ? <>{x.duena.nombre} · {x.duena.correo}</> : 'Sin cuenta vinculada'}</td></tr>
           <tr><th>Dónde atiende</th><td>{[s.ofrece_salon && (salon ? 'En el salón' : 'En su espacio'), s.ofrece_domicilio && `A domicilio, hasta ${Number(s.radio_km)} km`].filter(Boolean).join(' · ')}</td></tr>
           <tr><th>Horario</th><td>{s.hora_apertura.slice(0, 5)} a {s.hora_cierre.slice(0, 5)}</td></tr>
+          <tr><th>Idiomas</th><td>{listaIdiomas(s.idiomas)}</td></tr>
           <tr><th>Teléfono</th><td>{s.telefono || '—'}</td></tr>{s.direccion && <tr><th>Dirección</th><td>{s.direccion}</td></tr>}
         </tbody></table></div></>}
       {tab === 'citas' && <TablaCitas api={api} args={{ p_dias: 90, p_salon: id }} sinNegocio />}
@@ -68,14 +70,14 @@ export function Negocio(ctx) {
       {tab === 'fotos' && <div className="tarjeta dir-editor"><EditorFotos api={api} salon={s} setAviso={setAviso} /></div>}
       {tab === 'promociones' && <TablaPromos lista={x.promociones} sinNegocio cambiar={(p) => hacer('promocion_activa', p.id, { valor: !p.activa }, p.activa ? 'Promoción en pausa' : 'Promoción activa')} />}
       {tab === 'resenas' && <TablaResenas lista={x.resenas} sinNegocio hacer={hacer} />}
-      {tab === 'configuracion' && <Configuracion key={s.nombre + s.hora_cierre} s={s} guardar={(f) => hacer('editar_negocio', id, f, 'Configuración guardada')} />}
+      {tab === 'configuracion' && <Configuracion key={s.nombre + s.hora_cierre} s={s} guardar={async ({ idiomas, ...f }) => { const { error: e } = await api.rpc('admin_idiomas', { p_salon: id, p_idiomas: idiomas }); if (e) { setAviso('No se pudieron guardar los idiomas'); return } await hacer('editar_negocio', id, f, 'Configuración guardada') }} />}
       {susp && <Motivo titulo={`Suspender ${s.nombre}`} texto="Dejará de aparecer en la app y no recibirá reservas nuevas. Sus citas confirmadas siguen en pie. Verá este motivo en su panel." boton="Suspender" onCerrar={() => setSusp(false)} onListo={async (motivo) => { if (await accion(ctx, 'suspender_negocio', id, { motivo }, 'Negocio suspendido')) { setSusp(false); cargar() } }} />}
     </section>
   )
 }
 
 function Configuracion({ s, guardar }) {
-  const [f, setF] = useState({ nombre: s.nombre, descripcion: s.descripcion, zona_texto: s.zona_texto, direccion: s.direccion, telefono: s.telefono ?? '', hora_apertura: s.hora_apertura.slice(0, 5), hora_cierre: s.hora_cierre.slice(0, 5), ofrece_salon: s.ofrece_salon, ofrece_domicilio: s.ofrece_domicilio, radio_km: String(s.radio_km) })
+  const [f, setF] = useState({ nombre: s.nombre, descripcion: s.descripcion, zona_texto: s.zona_texto, direccion: s.direccion, telefono: s.telefono ?? '', hora_apertura: s.hora_apertura.slice(0, 5), hora_cierre: s.hora_cierre.slice(0, 5), ofrece_salon: s.ofrece_salon, ofrece_domicilio: s.ofrece_domicilio, radio_km: String(s.radio_km), idiomas: s.idiomas ?? ['es'] })
   const [ocupado, setOcupado] = useState(false)
   const campo = (k, txt, extra = {}) => <label>{txt}<input value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...extra} /></label>
   return (
@@ -85,7 +87,8 @@ function Configuracion({ s, guardar }) {
       <label>Descripción<textarea rows={3} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} /></label>
       <div className="herramientas izquierda">{[['ofrece_salon', s.tipo === 'salon' ? 'Atiende en el salón' : 'Atiende en su espacio'], ['ofrece_domicilio', 'Atiende a domicilio']].map(([k, x]) => <label key={k} className="check"><input type="checkbox" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />{x}</label>)}
         {f.ofrece_domicilio && <label className="adm-filtro">Hasta <input className="corto" type="number" min="0" max="100" value={f.radio_km} onChange={(e) => setF({ ...f, radio_km: e.target.value })} /> km</label>}</div>
-      <div><button className="boton primario" disabled={ocupado || (!f.ofrece_salon && !f.ofrece_domicilio)}>Guardar cambios</button></div>
+      <div className="herramientas izquierda"><b>Idiomas</b><ElegirIdiomas valor={f.idiomas} onCambio={(x) => setF({ ...f, idiomas: x })} /></div>
+      <div><button className="boton primario" disabled={ocupado || !f.idiomas.length || (!f.ofrece_salon && !f.ofrece_domicilio)}>Guardar cambios</button></div>
     </form>
   )
 }

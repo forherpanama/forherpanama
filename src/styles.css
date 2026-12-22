@@ -240,6 +240,9 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 /* I2B · Inicio con citas activas */
 .contenido > section.i2b { min-height: calc(100dvh - 112px); gap: 14px; }
 .i2b-cab, .i3-cab { height: 62px; padding-top: 16px; display: flex; justify-content: space-between; align-items: center; }
+.i2b-cab { gap: 14px; }
+.i2b-marca { flex: none; display: flex; align-items: center; gap: 10px; } .i2b-marca i { width: 2px; height: 28px; border-radius: 2px; background: var(--fucsia); opacity: .35; } .i2b-marca > span { font-size: 25px; font-weight: 500; line-height: 1; letter-spacing: -.6px; color: var(--fucsia); }
+.i2b-saludo { min-width: 0; font-size: 15px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .i2b-titulo { font-size: 14px; font-weight: 700; padding-bottom: 6px; border-bottom: 2px solid var(--borde); margin-top: 18px; }
 .i2b-barras { display: flex; flex-direction: column; gap: 8px; }
 .i2b-barra { display: flex; gap: 10px; align-items: center; background: #fff; color: var(--ciruela); border: 2px solid var(--ciruela); border-radius: 16px; padding: 9px 12px; text-align: left; }

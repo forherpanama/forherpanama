@@ -16,7 +16,7 @@ function crearDatos() {
   const salon = PRO
     ? { id: 1, nombre: 'Valeria Nails', tipo: 'independiente', ofrece_salon: false, ofrece_domicilio: true, zona_texto: 'Bella Vista', direccion: '', radio_km: 10, color: '#A8035F', descripcion: 'Uñas y cejas a domicilio.' }
     : { id: 1, nombre: 'Casa Lirio', tipo: 'salon', ofrece_salon: true, ofrece_domicilio: false, zona_texto: 'Bella Vista', direccion: 'Calle 50', radio_km: 0, color: '#D9047F', descripcion: 'Cabello, uñas y maquillaje.' }
-  Object.assign(salon, { owner_id: YO, activo: true, verificado: true, lat: 8.985, lng: -79.52, hora_apertura: '08:00:00', hora_cierre: '19:00:00', telefono: '6000-0000', yappy: '@ejemplo', created_at: a(-75, '09:00') })
+  Object.assign(salon, { owner_id: YO, idiomas: ['es', 'en'], activo: true, verificado: true, lat: 8.985, lng: -79.52, hora_apertura: '08:00:00', hora_cierre: '19:00:00', telefono: '6000-0000', yappy: '@ejemplo', created_at: a(-75, '09:00') })
   const mios = PRO ? ['manicura', 'pedicura', 'diseno_unas', 'cejas'] : Object.keys(SERV).filter((k) => k !== 'masaje' && k !== 'pestanas')
   const servicios_salon = mios.map((k) => ({ salon_id: 1, servicio_clave: k, precio_centavos: SERV[k][1] * 100, duracion_min: SERV[k][2], preparacion_min: 0, activo: true, revision: PRO && k === 'cejas' ? 'en_revision' : 'aprobado', revision_nota: '', descripcion: '', en_salon: !PRO, a_domicilio: PRO, pide_anticipo: false, profesionales: [] }))
   const equipo = PRO ? [] : [[9, 'Daniela', 'Cabello', ['corte', 'secado', 'tinte', 'peinado']], [10, 'Yuli', 'Uñas', ['manicura', 'pedicura', 'diseno_unas']], [11, 'Karen', 'Maquillaje', ['maquillaje', 'cejas']]]

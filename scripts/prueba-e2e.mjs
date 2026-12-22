@@ -308,6 +308,12 @@ const revAjena = await vc.rpc('revisar_servicio', { p_salon: valeria.id, p_servi
 check('Solo For Her puede aprobar', !!revAjena.error)
 await vc.from('servicios_salon').delete().eq('salon_id', valeria.id).eq('servicio_clave', libre)
 
+const { data: idi } = await vc.from('salones').select('idiomas').eq('id', valeria.id).single()
+const idOk = await vc.from('salones').update({ idiomas: ['es', 'en'] }).eq('id', valeria.id).select('idiomas').single()
+check('La profesional guarda los idiomas que habla', idOk.data?.idiomas?.join() === 'es,en', idOk.error?.message)
+check('Solo se aceptan los idiomas de la app', !!(await vc.from('salones').update({ idiomas: ['fr'] }).eq('id', valeria.id)).error)
+await vc.from('salones').update({ idiomas: idi.idiomas }).eq('id', valeria.id)
+
 const SITIO = process.env.SITIO_URL
 if (SITIO) {
   console.log('\n13 · Correo de cita confirmada')

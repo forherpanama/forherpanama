@@ -4,6 +4,7 @@ import { Carrusel, FotoPerfil, useGaleria } from './Fotos.jsx'
 import { Mariposa } from './Marca.jsx'
 import { IconoSalon, IconoDomicilio, IconoOcasiones, IconoZona } from './IconosInicio.jsx'
 import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
+import { listaIdiomas } from './Idiomas.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion } from './backend.js'
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio } from './util.js'
 import Mapa from './Mapa.jsx'
@@ -198,7 +199,7 @@ export default function App() {
   } else if (tab === 'inicio' && verRes) {
     contenido = <Resultados {...ctx} servicio={elegidos} setElegidos={setElegidos} onVolver={() => mover('atras', () => setVerRes(false), { scroll: 0 })} onAbrir={(id) => abrirSalon(id)} />
   } else if (tab === 'inicio' && !verZonas && !nuevaCita && sesion && citasActivas.length) {
-    contenido = <InicioConCitas {...ctx} citas={citasActivas} onElegir={elegirModalidad}
+    contenido = <InicioConCitas {...ctx} nombre={nombreUsuaria} citas={citasActivas} onElegir={elegirModalidad}
       onVerCitas={(c) => mover('adelante', () => setTab('citas'), { clave: c ? `cita-${c.id}` : [], scroll: 0 })} />
   } else if (tab === 'inicio' && !verZonas) {
     return <InicioSinCita t={t} nombre={nombreUsuaria} modalidad={modalidad} onElegir={elegirModalidad}
@@ -390,11 +391,12 @@ function etiquetaCita(c, lang, t) {
 }
 
 // I2B · Inicio con cita(s) activa(s)
-function InicioConCitas({ t, lang, datos, citas, onElegir, onVerCitas }) {
+function InicioConCitas({ t, lang, datos, nombre, citas, onElegir, onVerCitas }) {
+  const corto = (nombre || '').trim().split(/\s+/)[0]
   const visibles = citas.slice(0, 3)
   return (
     <section className="i2b">
-      <header className="i2b-cab"><Mariposa size={40} /></header>
+      <header className="i2b-cab"><span className="i2b-marca"><Mariposa size={40} /><i aria-hidden="true" /><span>for her</span></span>{corto && <span className="i2b-saludo">{t('bienvenida_corta')} <b>{corto}</b></span>}</header>
       <div className="i2b-titulo">{t('citas_activas')}</div>
       <div className="i2b-barras entra">
         {visibles.map((c) => {
@@ -547,14 +549,15 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
 function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicacion, servicio, setElegidos, onVolver, onAbrir }) {
   const [sel, setSel] = useState(null)
   const [orden, setOrden] = useState('disponibilidad')
+  const [habla, setHabla] = useState('')
   const [reordenada, setReordenada] = useState(false) // la entrada escalonada solo se ve la primera vez
   const radio = modalidad === 'domicilio' ? 12 : 8
 
   const otra = modalidad === 'domicilio' ? 'salon' : 'domicilio'
-  const { completos, parciales } = useMemo(() => buscarNegocios({ datos, modalidad, servicio, ubic, orden }), [datos, modalidad, servicio, ubic, orden])
+  const { completos, parciales } = useMemo(() => buscarNegocios({ datos, modalidad, servicio, ubic, orden, habla, lang }), [datos, modalidad, servicio, ubic, orden, habla, lang])
   // Si nadie tiene todo, se muestran los que cubren más y se avisa si en la otra modalidad sí hay
   const items = completos.length ? completos : parciales
-  const enOtra = useMemo(() => (completos.length || !servicio.length ? 0 : buscarNegocios({ datos, modalidad: otra, servicio, ubic }).completos.length), [datos, otra, servicio, ubic, completos.length])
+  const enOtra = useMemo(() => (completos.length || !servicio.length ? 0 : buscarNegocios({ datos, modalidad: otra, servicio, ubic, habla }).completos.length), [datos, otra, servicio, ubic, habla, completos.length])
   // Lo que se toca en el mapa va primero en la lista, sea cual sea el orden elegido
   const elegido = items.find((it) => it.salon.id === sel)
   const lista = elegido ? [elegido, ...items.filter((it) => it !== elegido)] : items
@@ -593,6 +596,10 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
           ))}
         </div>
       </div>
+      <div className="i4-orden i4-habla">
+        <b id="que-hable">{t('que_hable')}</b>
+        <div role="group" aria-labelledby="que-hable">{IDIOMAS.map((i) => <button key={i.code} className={habla === i.code ? 'chip-oscuro' : 'chip-claro'} aria-pressed={habla === i.code} onClick={() => reordenar(() => setHabla(habla === i.code ? '' : i.code))}>{i.nombre}</button>)}</div>
+      </div>
       {!datos.cargado && <Esqueleto n={4} alto={62} />}
       {!completos.length && datos.cargado && (
         <div className="i4-aviso" role="status">
@@ -609,6 +616,7 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
                 <b data-vt={`salon-${it.salon.id}|titulo`}>{it.salon.nombre}</b>
                 <small>{it.distancia.toFixed(1)} {t('km')} · {it.prom ? `${it.prom.toFixed(1)} ★` : t('nuevo')} · {servicio.length > 1 ? `${t('total')} ${dinero(it.precioDesde)}` : `${t('desde')} ${dinero(it.precioDesde)}`}</small>
                 {it.faltan.length > 0 && <span className="i4-falta"><b>{t('n_de_m').replace('{n}', servicio.length - it.faltan.length).replace('{m}', servicio.length)}</b> · {t('falta')} {it.faltan.map((c) => servicioNombre(c, lang)).join(', ')}</span>}
+                <small>{t('habla')} {listaIdiomas(it.salon.idiomas)}</small>
                 <span>{t('abierto')} · {hhmm(it.salon.hora_apertura)}–{hhmm(it.salon.hora_cierre)}</span>
               </span>
             </button>
@@ -826,6 +834,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
         <button className="chip-claro" onClick={() => setPestana('resenas')}>{prom ? `${prom.toFixed(1)} ★ · ${resenas.length} ${t('resenas')}` : t('nuevo')}</button>
         <span className="chip-claro">{distancia.toFixed(1)} {t('km')}</span>
         {salon.verificado && <span className="chip-claro">✓ {t('verificado')}</span>}
+        <span className="chip-claro">{t('habla')} {listaIdiomas(salon.idiomas)}</span>
       </div>
       <Deslizante className="pestanas" role="tablist">
         {['servicios', 'equipo', 'resenas', 'info'].map((k) => (

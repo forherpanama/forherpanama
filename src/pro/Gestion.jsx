@@ -1,5 +1,6 @@
 // For Her Pro · lo que la profesional independiente maneja sola: servicios, promociones y su perfil.
 // Usa las mismas tablas y reglas que el panel web del salón.
+import { ElegirIdiomas } from '../Idiomas.jsx'
 import { useEffect, useState } from 'react'
 import { mover, vibrar } from '../movimiento.jsx'
 import { Ico, ZONAS, DIAS, ACTIVAS, dinero, nombreServ, serviciosDe, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
@@ -242,7 +243,7 @@ function EditarPromo({ api, d, salon, cargar, setAviso, p, onCerrar }) {
 
 // P22 · Mi perfil: lo que ven las clientas
 export function EditarPerfil({ api, salon, cargar, setAviso, onCerrar }) {
-  const [f, setF] = useState({ nombre: salon.nombre, descripcion: salon.descripcion ?? '', zona_texto: salon.zona_texto ?? '', radio_km: String(salon.radio_km ?? 5), yappy: salon.yappy ?? '', hora_apertura: String(salon.hora_apertura ?? '09:00').slice(0, 5), hora_cierre: String(salon.hora_cierre ?? '18:00').slice(0, 5), ofrece_domicilio: !!salon.ofrece_domicilio, ofrece_salon: !!salon.ofrece_salon })
+  const [f, setF] = useState({ nombre: salon.nombre, descripcion: salon.descripcion ?? '', zona_texto: salon.zona_texto ?? '', radio_km: String(salon.radio_km ?? 5), yappy: salon.yappy ?? '', hora_apertura: String(salon.hora_apertura ?? '09:00').slice(0, 5), hora_cierre: String(salon.hora_cierre ?? '18:00').slice(0, 5), ofrece_domicilio: !!salon.ofrece_domicilio, ofrece_salon: !!salon.ofrece_salon, idiomas: salon.idiomas ?? ['es'] })
   const [error, setError] = useState('')
   const set = (k, v) => setF({ ...f, [k]: v })
   async function guardar(e) {
@@ -250,6 +251,7 @@ export function EditarPerfil({ api, salon, cargar, setAviso, onCerrar }) {
     if (!f.nombre.trim()) { setError('Escribe el nombre de tu negocio.'); return }
     if (f.hora_cierre <= f.hora_apertura) { setError('La hora de cierre debe ser después de la de inicio.'); return }
     if (!f.ofrece_domicilio && !f.ofrece_salon) { setError('Marca al menos un lugar donde atiendes.'); return }
+    if (!f.idiomas.length) { setError('Marca al menos un idioma.'); return }
     const fila = { ...f, nombre: f.nombre.trim(), radio_km: Number(String(f.radio_km).replace(',', '.')) || 0 }
     const { error: er } = await api.from('salones').update(fila).eq('id', salon.id)
     if (er) { setError('No se pudo guardar. Intenta de nuevo.'); return }
@@ -264,6 +266,8 @@ export function EditarPerfil({ api, salon, cargar, setAviso, onCerrar }) {
         <fieldset><legend>Dónde atiendes</legend>
           <label className="pro-check"><input type="checkbox" checked={f.ofrece_domicilio} onChange={(e) => set('ofrece_domicilio', e.target.checked)} />A domicilio</label>
           <label className="pro-check"><input type="checkbox" checked={f.ofrece_salon} onChange={(e) => set('ofrece_salon', e.target.checked)} />En mi espacio</label></fieldset>
+        <fieldset><legend>Idiomas en los que atiendes</legend><ElegirIdiomas className="pro-check" valor={f.idiomas} onCambio={(x) => set('idiomas', x)} />
+          <small>Marca solo los que puedes conversar con una clienta.</small></fieldset>
         <div className="dos"><label>Zona<input value={f.zona_texto} onChange={(e) => set('zona_texto', e.target.value)} placeholder="Bella Vista" /></label><label>Hasta (km)<input inputMode="decimal" value={f.radio_km} onChange={(e) => set('radio_km', e.target.value)} /></label></div>
         <div className="dos"><label>Empiezas<input type="time" value={f.hora_apertura} onChange={(e) => set('hora_apertura', e.target.value)} /></label><label>Terminas<input type="time" value={f.hora_cierre} onChange={(e) => set('hora_cierre', e.target.value)} /></label></div>
         <label>Tu Yappy para cobrar<input value={f.yappy} onChange={(e) => set('yappy', e.target.value)} placeholder="@tunegocio o celular" /></label>

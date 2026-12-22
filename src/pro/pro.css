@@ -84,9 +84,11 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-proxima small { color: #ffd6ea; text-transform: uppercase; letter-spacing: 1px; font-size: 11px; font-weight: 700; }
 .pro-proxima b { font-size: 18px; }
 .pro-principal { display: flex; justify-content: center; margin: 4px 0 6px; }
-.pro-secundarias { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.pro-secundarias { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .pro-principal .boton { width: 100%; max-width: 300px; min-height: 58px; justify-content: center; font-size: 19px; font-weight: 700; }
-.pro-secundarias .boton { font-size: 13px; padding: 0 11px; min-height: 40px; }
+.pro-secundarias .boton { position: relative; font-size: 13px; line-height: 1; padding: 0 9px; min-height: 28px; height: 28px; }
+/* El botón se ve plano, pero el área que se toca mide 44 px */
+.pro-secundarias .boton::after { content: ''; position: absolute; inset: -8px 0; }
 .pro-proxima .boton { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.4); color: #fff; }
 .pro-proxima .boton.primario, .pro-proxima .boton.primario:is(:hover, :focus, :active) { background: #fff; color: var(--fucsia-osc); border-color: #fff; }
 .pro-proxima .boton:not(.primario):is(:hover, :focus, :active) { background: rgba(255,255,255,.24); border-color: #fff; color: #fff; }
@@ -193,7 +195,8 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-promo footer code { white-space: normal; min-width: 0; } .pro-promo footer > :not(code) { flex: none; }
 
 /* No puedo atender */
-.pro-proxima .pro-no-puedo { border: 0; background: none; color: #fff; font: inherit; font-size: 13px; line-height: 1.25; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0 2px; text-align: right; cursor: pointer; }
+.pro-proxima .pro-no-puedo { border: 0; background: none; color: #fff; font: inherit; font-size: 13px; line-height: 1; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0; text-align: right; cursor: pointer; }
+@media (max-width: 379px) { .pro-secundarias .boton, .pro-proxima .pro-no-puedo { font-size: 12px; } .pro-secundarias .boton { padding: 0 7px; } }
 .pro-proxima .pro-no-puedo:focus-visible { outline: 2px solid #fff; border-radius: 8px; }
 .pro-motivos { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; } .pro-motivos legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
 .pro-motivos label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid #CDBBC7; border-radius: 12px; cursor: pointer; }

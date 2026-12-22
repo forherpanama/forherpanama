@@ -3,6 +3,7 @@
 //  - Independiente: es dueña de su "salón" tipo independiente (reglas de dueña).
 //  - Estilista: vinculada a una ficha del equipo con el código del salón (vinculos_pro).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { listaIdiomas } from '../Idiomas.jsx'
 import { Suspendido } from '../salon/Suspendido.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from '../backend.js'
 import { makeT } from '../i18n.js'
@@ -465,6 +466,7 @@ function Negocio({ d, indep, salon, api, cargar, setAviso }) {
           <li><span>Atiendo</span><b>{[salon.ofrece_domicilio && 'A domicilio', salon.ofrece_salon && 'En mi espacio'].filter(Boolean).join(' y ')}</b></li>
           <li><span>Zona</span><b>{salon.zona_texto || 'Sin definir'}{salon.ofrece_domicilio && salon.radio_km ? ` · ${salon.radio_km} km` : ''}</b></li>
           <li><span>Horario</span><b>{String(salon.hora_apertura).slice(0, 5)} a {String(salon.hora_cierre).slice(0, 5)}</b></li>
+          <li><span>Idiomas</span><b>{listaIdiomas(salon.idiomas)}</b></li>
           <li><span>Yappy</span><b>{salon.yappy || 'Sin configurar'}</b></li>
           <li><span>Verificación</span><b>{salon.verificado ? 'Verificada ✓' : 'Suspendida'}</b></li>
         </ul>
