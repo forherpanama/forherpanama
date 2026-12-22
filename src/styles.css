@@ -555,4 +555,4 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .i4-aviso p { margin: 0; } .i4-aviso .btn.link { color: var(--fucsia-osc); text-decoration: underline; justify-content: flex-start; padding: 8px 0 0; min-height: 0; text-align: left; font-weight: 700; }
 .i4-falta { color: var(--fucsia-osc); }
 .i2a-cab { position: relative; }
-.i2a-volver { position: absolute; left: 0; top: 0; }
+.i2a-volver { position: absolute; left: 16px; top: 18px; }
