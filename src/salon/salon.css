@@ -17,9 +17,10 @@ small { color: var(--gris); }
 
 /* Botones */
 .boton { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--borde); background: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
-.boton:hover { border-color: var(--ciruela); }
+/* En pantallas táctiles :hover se queda pegado después de tocar: solo aplica con ratón */
+@media (hover: hover) { .boton:hover { border-color: var(--ciruela); } }
 .boton.primario { background: var(--fucsia); border-color: var(--fucsia); color: #fff; }
-.boton.primario:hover { background: var(--fucsia-osc); }
+@media (hover: hover) { .boton.primario:hover { background: var(--fucsia-osc); } }
 .boton.texto { border-color: transparent; background: none; color: var(--fucsia); padding-left: 4px; padding-right: 4px; }
 .boton.chico { padding: 5px 10px; font-size: 13px; }
 .boton:disabled { opacity: .45; cursor: not-allowed; }
