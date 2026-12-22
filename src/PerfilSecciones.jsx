@@ -267,6 +267,7 @@ export function Avisos({ api, sesion, onVolver, setAviso, pedirLogin }) {
       <Interruptor label="Recordatorio 24 horas antes" on={!!a.recordatorio_24h} onChange={cambiar('recordatorio_24h')} />
       <Interruptor label="Recordatorio 2 horas antes" on={!!a.recordatorio_2h} onChange={cambiar('recordatorio_2h')} />
       <Interruptor label="Profesional en camino" sub="Solo en citas a domicilio" on={!!a.en_camino} onChange={cambiar('en_camino')} />
+      <p className="nota">Hoy enviamos por correo la confirmación y la cancelación de tu cita. Los recordatorios se activarán pronto: ya puedes dejar elegido cuáles quieres.</p>
       <h2 className="sub-perfil">Promociones</h2>
       {!perfil.perm_promociones && <p className="nota">Para recibir promociones activa el permiso en Mis datos y privacidad.</p>}
       <Interruptor label="Ofertas de mis favoritos" on={!!a.ofertas_favoritos && perfil.perm_promociones} bloqueado={!perfil.perm_promociones} onChange={cambiar('ofertas_favoritos')} />
@@ -289,12 +290,12 @@ export function Privacidad({ api, sesion, onVolver, onMisDatos, setAviso, pedirL
   const cambiar = (k) => async (v) => { const err = await guardar({ [k]: v }); setAviso(err ? 'No se pudo guardar' : 'Permiso actualizado') }
   async function descargar() {
     const uid = sesion.user.id
-    const [pf, d, f, c, r, rp, ev] = await Promise.all([
+    const [pf, d, f, c, r, rp, ev, ac] = await Promise.all([
       api.from('perfiles').select('*').eq('usuario_id', uid), api.from('direcciones').select('*').eq('usuario_id', uid),
       api.from('favoritos').select('*').eq('usuario_id', uid), api.from('citas').select('*').eq('clienta_id', uid),
-      api.from('resenas').select('*').eq('autora_id', uid), api.from('reportes').select('*').eq('usuario_id', uid), api.from('solicitudes_evento').select('*').eq('clienta_id', uid),
+      api.from('resenas').select('*').eq('autora_id', uid), api.from('reportes').select('*').eq('usuario_id', uid), api.from('solicitudes_evento').select('*').eq('clienta_id', uid), api.from('aceptaciones').select('*').eq('usuario_id', uid),
     ])
-    const todo = { cuenta: { correo: sesion.user.email, creada: sesion.user.created_at }, perfil: pf.data, direcciones: d.data, favoritos: f.data, citas: c.data, resenas: r.data, reportes: rp.data, eventos: ev.data, generado: new Date().toISOString() }
+    const todo = { cuenta: { correo: sesion.user.email, creada: sesion.user.created_at }, perfil: pf.data, direcciones: d.data, favoritos: f.data, citas: c.data, resenas: r.data, reportes: rp.data, eventos: ev.data, aceptaciones: ac.data, generado: new Date().toISOString() }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(todo, null, 2)], { type: 'application/json' })); a.download = 'mis-datos-for-her.json'; a.click()
     setAviso('Descargamos tus datos')
   }
@@ -317,7 +318,7 @@ export function Privacidad({ api, sesion, onVolver, onMisDatos, setAviso, pedirL
       </ul>
       {borrar && <div className="confirmar"><p>¿Seguro? Se cancelarán tus citas futuras y perderás cupones y reseñas. Te escribiremos al correo para confirmar.</p>
         <div className="dos"><button className="btn primario" onClick={pedirBorrado}>Sí, solicitar borrado</button><button className="btn secundario" onClick={() => setBorrar(false)}>Cancelar</button></div></div>}
-      <p className="nota">Respondemos las solicitudes en el plazo publicado en la Política de privacidad.</p>
+      <p className="nota">Lee los <a href="/web/terminos/" target="_blank" rel="noreferrer">Términos de servicio</a> y la <a href="/web/privacidad/" target="_blank" rel="noreferrer">Política de privacidad</a>. Ahí están los plazos de respuesta.</p>
     </section>
   )
 }

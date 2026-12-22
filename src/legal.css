@@ -1,0 +1,9 @@
+.legal-espera { min-height: 60dvh; display: grid; place-items: center; }
+.legal-puerta { box-sizing: border-box; width: 100%; max-width: 520px; min-height: 100dvh; margin: 0 auto; padding: 32px 20px; display: flex; flex-direction: column; justify-content: center; gap: 14px; color: #2B1B2E; background: #fff; }
+.legal-puerta h1 { font-size: 26px; margin: 0; } .legal-puerta p { margin: 0; line-height: 1.45; } .legal-puerta small { color: #6B5D6E; }
+.legal-puntos { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; } .legal-puntos li { padding-left: 28px; position: relative; line-height: 1.4; } .legal-puntos li::before { content: '✓'; position: absolute; left: 2px; color: #D9047F; font-weight: 700; }
+.legal-docs { margin: 0; padding: 0; list-style: none; border: 1px solid #EADDE5; border-radius: 16px; overflow: hidden; } .legal-docs li + li { border-top: 1px solid #EADDE5; }
+.legal-docs a { display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 16px; color: #A8035F; font-weight: 500; text-decoration: none; }
+.legal-puerta form { display: grid; gap: 10px; } .legal-puerta label { display: flex; flex-direction: row; gap: 12px; align-items: flex-start; line-height: 1.4; font-weight: 400; font-size: 16px; } .legal-puerta input[type=checkbox] { width: 22px; height: 22px; margin: 0; padding: 0; accent-color: #D9047F; flex: none; }
+.legal-si, .legal-no { min-height: 50px; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer; border: 0; } .legal-si { background: #D9047F; color: #fff; } .legal-no { background: none; color: #6B5D6E; font-weight: 500; }
+.legal-puerta .error { color: #A81B1A; }

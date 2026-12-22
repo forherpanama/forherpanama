@@ -181,10 +181,10 @@ function Privacidad({ api, sesion, salon, indep, d, setAviso }) {
   const [borrar, setBorrar] = useState(false)
   async function descargar() {
     const uid = sesion.user.id
-    const [pf, rp] = await Promise.all([api.from('perfiles').select('*').eq('usuario_id', uid), api.from('reportes').select('*').eq('usuario_id', uid)])
+    const [pf, rp, ac] = await Promise.all([api.from('perfiles').select('*').eq('usuario_id', uid), api.from('reportes').select('*').eq('usuario_id', uid), api.from('aceptaciones').select('*').eq('usuario_id', uid)])
     // Las citas van sin nombre ni dirección: esos datos son de la clienta
     const citas = d.citas.map(({ id, inicio, estado, servicios, precio_centavos, pagada, metodo_pago }) => ({ id, inicio, estado, servicios, precio_centavos, pagada, metodo_pago }))
-    const todo = { cuenta: { correo: sesion.user.email, nombre: sesion.user.name }, perfil: pf.data, reportes: rp.data, citas_60_dias: citas, ...(indep ? { negocio: salon, servicios: d.servicios, resenas: d.resenas.map(({ estrellas, comentario, respuesta_salon, created_at }) => ({ estrellas, comentario, respuesta_salon, created_at })) } : {}), generado: new Date().toISOString() }
+    const todo = { cuenta: { correo: sesion.user.email, nombre: sesion.user.name }, perfil: pf.data, reportes: rp.data, aceptaciones: ac.data, citas_60_dias: citas, ...(indep ? { negocio: salon, servicios: d.servicios, resenas: d.resenas.map(({ estrellas, comentario, respuesta_salon, created_at }) => ({ estrellas, comentario, respuesta_salon, created_at })) } : {}), generado: new Date().toISOString() }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(todo, null, 2)], { type: 'application/json' })); a.download = 'mis-datos-for-her-pro.json'; a.click(); setAviso('Descargamos tus datos')
   }
   async function pedir() {
@@ -195,5 +195,5 @@ function Privacidad({ api, sesion, salon, indep, d, setAviso }) {
     <button type="button" className="boton grande" onClick={descargar}>Descargar mis datos</button>
     <button type="button" className="boton grande" onClick={() => setBorrar(true)}>Cerrar mi cuenta</button>
     {borrar && <div className="pro-tip" role="alertdialog"><p><b>¿Seguro que quieres cerrar tu cuenta?</b></p><p>Atiende o cancela primero tus citas confirmadas. Te escribiremos al correo antes de borrar algo.</p><div className="dos" style={{ marginTop: 10 }}><button type="button" className="boton primario" onClick={pedir}>Sí, solicitarlo</button><button type="button" className="boton" onClick={() => setBorrar(false)}>No</button></div></div>}
-    <p className="nota"><a href="/web/privacidad/">Política de privacidad</a> · <a href="/web/terminos/">Términos</a></p></div>
+    <p className="nota"><a href="/web/privacidad/">Política de privacidad</a> · <a href={indep ? '/web/contrato-profesional/' : '/web/terminos/'}>{indep ? 'Mi contrato con For Her' : 'Términos'}</a></p></div>
 }

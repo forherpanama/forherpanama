@@ -11,6 +11,8 @@ import Mapa from './Mapa.jsx'
 import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
 import { PedirEvento, ListaEventos, DetalleEvento, BarrasEventos, useEventos, eventoVivo } from './Eventos.jsx'
 import './eventos.css'
+import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
+import { ruta } from './legal.js'
 import Promociones, { MisCupones } from './Promos.jsx'
 import { MisDatos, MisDirecciones, Favoritos, MisResenas, Avisos, Privacidad, Ayuda, BotonFavorito } from './PerfilSecciones.jsx'
 
@@ -97,6 +99,7 @@ export default function App() {
   const [verZonas, setVerZonas] = useState(false) // true: inicio por zonas (I3A/I3B)
   const [nuevaCita, setNuevaCita] = useState(false) // true: «Agendar nueva cita» abre salón / domicilio / ocasiones aunque haya citas activas
   const [citasActivas, setCitasActivas] = useState([])
+  const [legalOk, setLegalOk] = useState(null) // cuenta que ya aceptó los términos vigentes
   const [cotizando, setCotizando] = useState(false) // pedir cotizaciones para un evento
   const [eventoId, setEventoId] = useState(null) // evento abierto en Mis citas
   const [pestanaCitas, setPestanaCitas] = useState('proximas')
@@ -178,6 +181,8 @@ export default function App() {
         onListo={async () => { await cargarSesion(); mover('fundido', () => setPantalla('hola')) }} />
     return <Bienvenida t={t} onCrear={() => irLogin('registro')} onEntrar={() => irLogin()} onExplorar={entrarApp} />
   }
+  if (sesion && legalOk !== sesion.user.id) return <PuertaLegal key={sesion.user.id} api={api} sesion={sesion} quien="clienta" lang={lang} onListo={() => setLegalOk(sesion.user.id)}
+    onSalir={async () => { await api.auth.signOut(); setSesion(null); setPantalla('bienvenida') }} />
   if (pantalla === 'hola') return <Hola t={t} nombre={primerNombre} onEmpezar={entrarApp} />
 
   const elegirModalidad = (m) => { vibrar(); mover('adelante', () => { setModalidad(m); setVerZonas(true); setNuevaCita(false) }, { clave: 'marca', scroll: 0 }); pedirUbicacion() }
@@ -321,6 +326,7 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
       if (registro) {
         const r = await api.auth.signUp.email({ email: f.correo.trim(), password: f.pass, name: f.nombre.trim() || f.correo.split('@')[0], callbackURL: `${window.location.origin}/` })
         if (r.error) { setError(errorSesion(r.error, t)); return }
+        recordarAceptacion()
         if (!r.data?.session) { setInfo(t('revisa_correo')); setModo('login'); return }
       } else {
         const r = await api.auth.signIn.email({ email: f.correo.trim(), password: f.pass })
@@ -341,7 +347,7 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
         {registro && <label>{t('nombre')}<input autoComplete="given-name" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></label>}
         <label>{t('contrasena')}<input type="password" autoComplete={registro ? 'new-password' : 'current-password'} required minLength={8}
           value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} /><small>{t('contrasena_ayuda')}</small></label>
-        {registro && <label className="check"><input type="checkbox" checked={f.acepto} onChange={(e) => setF({ ...f, acepto: e.target.checked })} />{t('acepto')}</label>}
+        {registro && <label className="check"><input type="checkbox" checked={f.acepto} onChange={(e) => setF({ ...f, acepto: e.target.checked })} /><span>{t('acepto_1')} <a href={ruta('terminos', localStorage.getItem('fh_lang'))} target="_blank" rel="noreferrer">{t('acepto_t')}</a> {t('acepto_2')} <a href={ruta('privacidad', localStorage.getItem('fh_lang'))} target="_blank" rel="noreferrer">{t('acepto_p')}</a>.</span></label>}
         {!registro && <a className="btn link olvide" href="/clave/">{t('olvide_clave')}</a>}
         {error && <p className="error" role="alert">{error}</p>}
         {info && <p className="info" role="status">{info}</p>}

@@ -12,6 +12,7 @@ import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto } from
 import { DosPasos } from '../salon/Acceso.jsx'
 import { Hoja } from './Hoja.jsx'
 import { Servicios, Promociones } from './Gestion.jsx'
+import { PuertaLegal } from '../PuertaLegal.jsx'
 import { Cuenta, ABRE_EN } from './Cuenta.jsx'
 import { FotoPerfil } from '../Fotos.jsx'
 import { Cotizador, ESTADO_EVENTO, tituloEvento } from '../salon/Cotizador.jsx'
@@ -72,8 +73,10 @@ export default function Pro() {
   if (!modos.length) return <ComoTrabajas api={api} sesion={sesion} onListo={cargarModos} onSalir={salir} />
 
   const modo = modos.find((m) => m.clave === elegido) ?? modos[0]
-  return <App key={modo.clave} api={api} sesion={sesion} modo={modo} modos={modos} onSalir={salir}
+  const app = <App key={modo.clave} api={api} sesion={sesion} modo={modo} modos={modos} onSalir={salir}
     elegir={(k) => { localStorage.setItem('fh-pro-modo', k); mover('fundido', () => setElegido(k), { scroll: 0 }) }} onCambio={cargarModos} />
+  // La estilista de un salón trabaja bajo el contrato de su salón
+  return modo.tipo === 'independiente' ? <PuertaLegal key={modo.clave} api={api} sesion={sesion} quien="pro" salonId={modo.salon.id} onSalir={salir}>{app}</PuertaLegal> : app
 }
 
 function Centro({ children }) { return <div className="pro-centro">{children}</div> }

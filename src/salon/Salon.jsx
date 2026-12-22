@@ -1,6 +1,7 @@
 // For Her para salones · plataforma web del salón (CRM / SaaS)
 // Mismo backend y mismas cuentas que la app de la clienta; las reglas RLS
 // hacen que cada dueña vea y opere solo su salón.
+import { PuertaLegal } from '../PuertaLegal.jsx'
 import { Suspendido } from './Suspendido.jsx'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { backend, backendDisponible } from '../backend.js'
@@ -73,11 +74,12 @@ export default function Salon() {
   if (!salones.length) return <Reclamar api={api} sesion={sesion} onListo={cargarSalones} onSalir={async () => { await api.auth.signOut(); setSesion(null) }} />
 
   const salon = salones.find((s) => s.id === salonId) ?? salones[0]
+  const salir = async () => { await api.auth.signOut(); setSesion(null); setSalones(null) }
   return (
-    <Panel key={salon.id} api={api} sesion={sesion} salon={salon} salones={salones} seccion={seccion} ir={ir}
+    <PuertaLegal key={salon.id} api={api} sesion={sesion} quien="salon" salonId={salon.id} onSalir={salir}><Panel key={salon.id} api={api} sesion={sesion} salon={salon} salones={salones} seccion={seccion} ir={ir}
       elegirSalon={(id) => { localStorage.setItem('fh-salon', id); setSalonId(id) }}
       onSalonCambiado={cargarSalones} aviso={aviso} setAviso={setAviso}
-      onSalir={async () => { await api.auth.signOut(); setSesion(null); setSalones(null) }} />
+      onSalir={salir} /></PuertaLegal>
   )
 }
 

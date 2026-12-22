@@ -391,6 +391,24 @@ console.log('\n14 · Fotos y directorio')
   check('El directorio es solo para la administración', !!di.error)
 }
 
+console.log('\n· Términos y contratos: la aceptación queda registrada')
+{
+  const V = (await import('../src/legal.js')).VERSION_LEGAL, sofia = u.sofia, laura = u.laura, duena = u['duena-salon'], pro = u['duena-domicilio']
+  const poner = async (c, fila) => { const r = await c.from('aceptaciones').insert(fila); return !r.error || /unique|duplicate|CONFLICT/i.test(`${r.error.code} ${r.error.message}`) }
+  for (const x of Object.values(u)) await poner(x.c, [{ documento: 'terminos', version: V }, { documento: 'privacidad', version: V }])
+  const { data: mio } = await duena.c.from('salones').select('id').eq('owner_id', duena.id), { data: suyo } = await pro.c.from('salones').select('id, tipo').eq('owner_id', pro.id)
+  for (const s of mio) await poner(duena.c, { documento: 'contrato-salon', version: V, salon_id: s.id })
+  for (const s of suyo) await poner(pro.c, { documento: s.tipo === 'independiente' ? 'contrato-profesional' : 'contrato-salon', version: V, salon_id: s.id })
+  const { data: a } = await sofia.c.from('aceptaciones').select('*')
+  check('La clienta tiene registrada su aceptación con versión y fecha', a?.length >= 2 && a.every((x) => x.usuario_id === sofia.id && x.aceptado_en), a?.length)
+  check('La dueña tiene registrado el contrato de su salón', (await duena.c.from('aceptaciones').select('*').eq('documento', 'contrato-salon')).data?.length >= 1)
+  check('Una clienta NO puede aceptar el contrato de un salón ajeno', !!(await laura.c.from('aceptaciones').insert({ documento: 'contrato-salon', version: V, salon_id: mio[0].id })).error)
+  check('NO se acepta a nombre de otra persona', !!(await laura.c.from('aceptaciones').insert({ documento: 'terminos', version: '0.1', usuario_id: sofia.id })).error)
+  check('NO se puede cambiar la fecha', !!(await laura.c.from('aceptaciones').insert({ documento: 'terminos', version: '0.1', aceptado_en: '2020-01-01' })).error)
+  const b = await sofia.c.from('aceptaciones').delete().eq('usuario_id', sofia.id).select()
+  check('NO se puede borrar la prueba', !b.data?.length && (await sofia.c.from('aceptaciones').select('id')).data?.length === a?.length)
+}
+
 if (process.env.SITIO_URL) {
   const r = await fetch(`${process.env.SITIO_URL}/api/resenas`), d = await r.json().catch(() => null)
   const { data: demo } = await anon.from('salones').select('nombre').eq('es_demo', true)

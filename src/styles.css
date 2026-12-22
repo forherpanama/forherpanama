@@ -553,3 +553,5 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .c1-mapa .mapa { height: 132px; border-radius: 10px; }
 .c1-estrellas { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--gris); }
 @media (max-height: 700px) { .i2a-cab { padding: 14px 16px 10px; gap: 12px; } .i2a-cab h2 { font-size: 25px; gap: 5px; } }
+
+.check a { color: var(--fucsia); }

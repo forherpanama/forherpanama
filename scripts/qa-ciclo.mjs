@@ -26,6 +26,11 @@ for (const e of ['solicitada', 'aceptada']) await cli.from('citas').update({ est
 for (const c of (await pro.from('citas').select('id').eq('salon_id', val.id).eq('estado', 'en_curso')).data) await pro.from('citas').update({ estado: 'completada', pagada: true, metodo_pago: 'efectivo' }).eq('id', c.id)
 await pro.from('salones').update({ activo: true }).eq('id', val.id)
 
+// Los términos y contratos ya aceptados: el ciclo prueba la operación (la aceptación se prueba en prueba-e2e.mjs)
+{ const { VERSION_LEGAL: version } = await import('../src/legal.js'), v = async (c, f) => { await c.from('aceptaciones').insert(f) }
+  for (const c of [cli, pro, due]) for (const documento of ['terminos', 'privacidad']) await v(c, { documento, version })
+  await v(pro, { documento: 'contrato-profesional', version, salon_id: val.id }); await v(due, { documento: 'contrato-salon', version, salon_id: casa.id }) }
+
 const nav = await chromium.launch()
 const errores = []
 async function pagina(quien, ancho = 390, alto = 844) {
