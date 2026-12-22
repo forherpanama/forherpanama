@@ -142,7 +142,7 @@ await paso('Cobrar', async () => {
   const cob = h.filter((x) => x.pagada_en && new Date(x.pagada_en).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) === hoy).reduce((n, x) => n + x.precio_centavos, 0)
   const k = (await P.locator('.pro-kpis').innerText()).replace(/\n/g, ' ')
   check(`El resumen muestra lo cobrado hoy y coincide con la base de datos ($${cob / 100})`, /cobrado hoy/i.test(k) && k.replace(/,/g, '').includes(String(cob / 100)), k)
-  await menu(P, 'Mi negocio'); check('Mi negocio suma el servicio', /servicios? hechos?/i.test(await P.locator('.pro-kpis').innerText())); await menu(P, 'Hoy')
+  await menu(P, 'Mi negocio'); await P.getByText(/servicios? hechos?/i).first().waitFor({ timeout: 8000 }).catch(() => {}); check('Mi negocio suma el servicio', /servicios? hechos?/i.test(await P.locator('.pro-kpis').innerText())); await menu(P, 'Hoy')
 })
 
 console.log('\n6 · Reseña de la clienta')
