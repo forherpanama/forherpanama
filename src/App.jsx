@@ -154,6 +154,7 @@ export default function App() {
   }
 
   const nombreUsuaria = sesion?.user?.name || sesion?.user?.email?.split('@')[0] || ''
+  const primerNombre = nombreUsuaria.trim().split(/\s+/)[0]
 
   const irLogin = (m = 'login') => mover('adelante', () => setPantalla(m), { scroll: 0 })
   const entrarApp = () => mover('splash', () => setPantalla('app'), { clave: 'marca', scroll: 0 })
@@ -169,7 +170,7 @@ export default function App() {
         onListo={async () => { await cargarSesion(); mover('fundido', () => setPantalla('hola')) }} />
     return <Bienvenida t={t} onCrear={() => irLogin('registro')} onEntrar={() => irLogin()} onExplorar={entrarApp} />
   }
-  if (pantalla === 'hola') return <Hola t={t} nombre={nombreUsuaria} onEmpezar={entrarApp} />
+  if (pantalla === 'hola') return <Hola t={t} nombre={primerNombre} onEmpezar={entrarApp} />
 
   const elegirModalidad = (m) => { vibrar(); mover('adelante', () => { setModalidad(m); setVerZonas(true); setNuevaCita(false) }, { clave: 'marca', scroll: 0 }); pedirUbicacion() }
   // Abrir un salón: el ícono y el nombre de la tarjeta viajan hasta la portada, y al volver regresan a su sitio
@@ -199,10 +200,10 @@ export default function App() {
   } else if (tab === 'inicio' && verRes) {
     contenido = <Resultados {...ctx} servicio={elegidos} setElegidos={setElegidos} onVolver={() => mover('atras', () => setVerRes(false), { scroll: 0 })} onAbrir={(id) => abrirSalon(id)} />
   } else if (tab === 'inicio' && !verZonas && !nuevaCita && sesion && citasActivas.length) {
-    contenido = <InicioConCitas {...ctx} nombre={nombreUsuaria} citas={citasActivas} onElegir={elegirModalidad}
+    contenido = <InicioConCitas {...ctx} nombre={primerNombre} citas={citasActivas} onElegir={elegirModalidad}
       onVerCitas={(c) => mover('adelante', () => setTab('citas'), { clave: c ? `cita-${c.id}` : [], scroll: 0 })} />
   } else if (tab === 'inicio' && !verZonas) {
-    return <InicioSinCita t={t} nombre={nombreUsuaria} modalidad={modalidad} onElegir={elegirModalidad}
+    return <InicioSinCita t={t} nombre={primerNombre} modalidad={modalidad} onElegir={elegirModalidad}
       onOcasion={() => setAviso(t('ocasiones_pronto'))} aviso={aviso}
       onVolver={nuevaCita ? () => mover('atras', () => { setNuevaCita(false); setTab('citas') }, { scroll: 0 }) : null} />
   } else if (tab === 'inicio') {
