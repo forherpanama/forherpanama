@@ -261,20 +261,43 @@ function Avanzar({ c, indep, cambiar, abrir }) {
   return null
 }
 
+// Encendido: la independiente prende o apaga la app para recibir solicitudes nuevas
+function Encendido({ on, ocupado, onCambio }) {
+  return (
+    <div className={`pro-encendido ${on ? 'on' : 'off'}`}>
+      <button type="button" role="switch" aria-checked={on} aria-busy={ocupado} aria-label="Disponible para solicitudes nuevas" onClick={onCambio}>
+        <span className="pro-aro" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 3.2v8.3M7.1 6.4a7.6 7.6 0 1 0 9.8 0" /></svg>
+        </span>
+      </button>
+      <div role="status">
+        <b>{on ? 'Disponible' : 'No disponible'}</b>
+        <small>{on ? 'Las clientas te ven y pueden pedirte citas.' : 'No recibes solicitudes nuevas. Tus citas confirmadas siguen igual.'}</small>
+        <small className="pro-pista">{on ? 'Toca para apagar' : 'Toca para encender'}</small>
+      </div>
+    </div>
+  )
+}
+
 // P6 · Hoy
 function Hoy({ d, indep, salon, cambiar, abrir, setAviso, api, cargar, tocada, irA }) {
   const hoy = d.citas.filter((c) => diaDe(c.inicio) === hoyISO() && !['cancelada', 'rechazada'].includes(c.estado))
   const proxima = hoy.find((c) => ['aceptada', 'en_curso'].includes(c.estado))
   const porCobrar = d.citas.filter((c) => c.estado === 'completada' && !c.pagada)
   const prom = d.resenas.length ? d.resenas.reduce((a, r) => a + r.estrellas, 0) / d.resenas.length : null
+  const [cambiando, setCambiando] = useState(false)
   async function disponible() {
+    if (cambiando) return
+    vibrar(14); setCambiando(true)
     const { error } = await api.from('salones').update({ activo: !salon.activo }).eq('id', salon.id)
-    if (!error) { salon.activo = !salon.activo; setAviso(salon.activo ? 'Disponible: las clientas te ven en la app' : 'Pausada: no recibes solicitudes nuevas'); cargar() }
+    setCambiando(false)
+    if (error) { setAviso('No se pudo cambiar. Revisa tu conexión e intenta otra vez.'); return }
+    salon.activo = !salon.activo; cargar()
   }
   return (
     <section>
       <h1 className="pro-titulo">{fechaLarga(hoyISO()).replace(/^./, (x) => x.toUpperCase())}</h1>
-      {indep && <label className="pro-switch"><input type="checkbox" checked={salon.activo} onChange={disponible} /><span>{salon.activo ? 'Disponible para solicitudes' : 'En pausa · no recibes solicitudes'}</span></label>}
+      {indep && <Encendido on={salon.activo} ocupado={cambiando} onCambio={disponible} />}
       {indep && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>Agrega tus servicios</b><small>Sin servicios activos las clientas no pueden reservarte.</small></span><Ico n="der" /></button>}
       <Solicitudes d={d} indep={indep} cambiar={cambiar} abrir={abrir} tocada={tocada} />
       <div className="pro-kpis entra">
