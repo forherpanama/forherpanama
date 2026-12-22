@@ -82,6 +82,10 @@ export function sugerencias(d, salon) {
   return out.slice(0, 3)
 }
 
+// Periodo sin comisión: 6 meses para las fundadoras (cuentas creadas antes del lanzamiento) y 3 para las demás.
+const LANZAMIENTO = '2027-04-01T00:00:00-05:00'
+const mesesGratis = (salon) => (new Date(salon.created_at) < new Date(LANZAMIENTO) ? 6 : 3)
+
 const PERIODOS = [['mes', 'Este mes'], ['anterior', 'Mes anterior'], ['seis', 'Últimos 6 meses'], ['todo', 'Todo el tiempo']]
 
 export default function Valor({ d, salon, setAviso, ir }) {
@@ -99,7 +103,8 @@ export default function Valor({ d, salon, setAviso, ir }) {
   })
   const max = Math.max(1, ...meses.map((x) => x.n))
   const mesTxt = (m) => new Date(`${m}-15T12:00:00-05:00`).toLocaleDateString('es-PA', { month: 'short' })
-  const mesPlan = Math.min(6, Math.max(1, (() => { const a = new Date(salon.created_at); const h = new Date(); return (h.getFullYear() - a.getFullYear()) * 12 + h.getMonth() - a.getMonth() + 1 })()))
+  const gratis = mesesGratis(salon)
+  const mesPlan = Math.max(1, (() => { const a = new Date(salon.created_at); const h = new Date(); return (h.getFullYear() - a.getFullYear()) * 12 + h.getMonth() - a.getMonth() + 1 })())
   const sugs = sugerencias(d, salon)
 
   function compartir() {
@@ -169,8 +174,8 @@ export default function Valor({ d, salon, setAviso, ir }) {
         </div>
         <div className="tarjeta plan">
           <h2>Tu plan y el resultado</h2>
-          <p><b>Plan Básico · $0</b></p>
-          <p>Mes {mesPlan} de 6 sin costo. Desde el mes 6 solo se cobra si For Her te trajo clientas.</p>
+          <p><b>Plan Básico · $0 para siempre</b></p>
+          <p>{mesPlan <= gratis ? `Mes ${mesPlan} de ${gratis} sin comisión.` : `Terminaron tus ${gratis} meses sin comisión.`} Desde el mes {gratis + 1} solo se cobra la primera cita de cada clienta nueva que For Her te trae: 12 %, una sola vez y con un máximo de $10.</p>
           <p>Clientas nuevas que llegaron por For Her en este periodo: <b>{v.nuevas}</b></p>
           <p className="nota">Comparación con tu zona: se mostrará cuando haya al menos 10 salones similares, con datos agregados.</p>
         </div>
