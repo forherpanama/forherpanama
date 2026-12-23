@@ -51,7 +51,7 @@
       "emailAndPassword": {
         "enabled": true,
         "requireEmailVerification": true,
-        "minPasswordLength": 8
+        "minPasswordLength": 10
       },
       "plugins": {
         "twoFactor": { "enabled": true }

@@ -8,7 +8,7 @@ import './admin.css'
 import { backend, errorSesion } from '../backend.js'
 import { makeT } from '../i18n.js'
 import { Mariposa } from '../Marca.jsx'
-import { DosPasos } from '../salon/Acceso.jsx'
+import { ConfigurarDosPasos, DosPasos } from '../salon/Acceso.jsx'
 import { Ico } from '../salon/comun.jsx'
 import { useDatos } from './comun.jsx'
 import { FranjaPrueba } from '../BarraDemo.jsx'
@@ -28,10 +28,19 @@ function Admin() {
   const [sesion, setSesion] = useState(undefined)
   const [permiso, setPermiso] = useState(null)
   const [pasos, setPasos] = useState(null)
+  const [faltan, setFaltan] = useState(false)
   const leer = useCallback(async () => {
     const { data } = await api.auth.getSession().catch(() => ({ data: null }))
     const s = data?.session ?? null
-    if (s) { const r = await api.from('administradoras').select('usuario_id').eq('usuario_id', s.user.id).maybeSingle(); setPermiso(!!r.data) }
+    if (s) {
+      const r = await api.from('administradoras').select('usuario_id, dos_pasos_en').eq('usuario_id', s.user.id).maybeSingle()
+      let falta = false
+      if (r.data) {   // el servidor confirma la verificación en 2 pasos; en el ambiente de prueba no se exige
+        const exige = (await api.rpc('admin_exige_dos_pasos')).data !== false
+        if (exige) { const x = await fetch('/api/admin/dos-pasos', { method: 'POST', headers: { authorization: `Bearer ${s.access_token}` } }).then((y) => y.json()).catch(() => null); falta = x?.resultado !== 'activa' }
+      }
+      setFaltan(falta); setPermiso(!!r.data)
+    }
     setPasos(null); setSesion(s)
   }, [api])
   useEffect(() => { leer() }, [leer])
@@ -41,6 +50,7 @@ function Admin() {
   if (pasos) return <DosPasos api={api} metodos={pasos} onListo={leer} onVolver={() => setPasos(null)} />
   if (!sesion) return <Entrar api={api} onListo={leer} onPasos={setPasos} />
   if (!permiso) return <main className="pag-clave"><div className="caja-acceso"><div><h1>Esta cuenta no es de administración</h1><p className="nota">Entraste como {sesion.user.email}. Usa la cuenta autorizada de For Her.</p><button className="boton primario grande" onClick={salir}>Cambiar de cuenta</button></div></div></main>
+  if (faltan) return <main className="pag-clave"><p className="nota">La administración ve datos de todas las clientas y negocios. Por eso pide verificación en 2 pasos.</p>{sesion.user.twoFactorEnabled ? <button className="boton primario" onClick={leer}>Volver a comprobar</button> : <ConfigurarDosPasos api={api} onListo={leer} onOmitir={salir} omitir="Cerrar sesión" listo="Entrar a administración" />}</main>
   return <Plataforma api={api} sesion={sesion} onSalir={salir} />
 }
 

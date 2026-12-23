@@ -5,7 +5,7 @@ import { buscarNegocios } from '../src/buscar.js'
 
 const api = createClient(process.env.AMPLIFY_BACKEND_URL, process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY)
 const [s, sv, p, r] = await Promise.all([
-  api.from('salones').select('*'), api.from('servicios').select('*').order('orden'),
+  api.from('salones').select('id, nombre, tipo, owner_id'), api.from('servicios').select('*').order('orden'),
   api.from('servicios_salon').select('*').eq('activo', true).eq('revision', 'aprobado'), api.from('resenas').select('salon_id, estrellas'),
 ])
 const datos = { salones: s.data ?? [], precios: p.data ?? [], resenas: r.data ?? [] }

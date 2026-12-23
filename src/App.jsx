@@ -11,6 +11,7 @@ import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instan
 import Mapa from './Mapa.jsx'
 import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
 import { PedirEvento, ListaEventos, DetalleEvento, BarrasEventos, useEventos, eventoVivo } from './Eventos.jsx'
+import { PUBLICO, contactos, conContacto } from './negocio.js'
 import './eventos.css'
 import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
 import { ruta } from './legal.js'
@@ -128,10 +129,11 @@ export default function App() {
     return () => clearTimeout(id)
   }, [sesionLista])
 
+  const contacto = useRef(new Map())
   const cargarDatos = useCallback(async () => {
     if (!api) { setDatos((d) => ({ ...d, cargado: true })); return }
     const [s, sv, p, e, r, fo] = await Promise.all([
-      api.from('salones').select('*'),
+      api.from('salones').select(PUBLICO),
       api.from('servicios').select('*').order('orden'),
       api.from('servicios_salon').select('*').eq('activo', true).eq('revision', 'aprobado'),
       api.from('equipo').select('*').eq('activo', true),
@@ -140,7 +142,7 @@ export default function App() {
     ])
     const perfil = Object.fromEntries((fo.data ?? []).map((f) => [f.salon_id, f.archivo]))
     setDatos({
-      salones: (s.data ?? []).map((x) => ({ ...x, foto: perfil[x.id] })), servicios: sv.data ?? [], precios: p.data ?? [], equipo: e.data ?? [], resenas: r.data ?? [],
+      salones: conContacto((s.data ?? []).map((x) => ({ ...x, foto: perfil[x.id] })), contacto.current), servicios: sv.data ?? [], precios: p.data ?? [], equipo: e.data ?? [], resenas: r.data ?? [],
       cargado: true, error: s.error || sv.error,
     })
   }, [api])
@@ -150,7 +152,11 @@ export default function App() {
     if (!api || !sesion) { setCitasActivas([]); return }
     const { data } = await api.from('citas').select('*').eq('clienta_id', sesion.user.id)
       .in('estado', ['solicitada', 'aceptada', 'en_curso']).order('inicio', { ascending: true })
-    setCitasActivas(data ?? [])
+    // La dirección exacta la guarda la base aparte: aquí la ve solo su dueña, la clienta
+    const suyas = await conDireccion(api, data ?? [])
+    setCitasActivas(suyas)
+    contacto.current = await contactos(api)
+    if (contacto.current.size) setDatos((d) => ({ ...d, salones: conContacto(d.salones, contacto.current) }))
   }, [api, sesion])
   useEffect(() => { cargarCitasActivas() }, [cargarCitasActivas])
   useEffect(() => { if (tab === 'inicio') cargarCitasActivas() }, [tab, cargarCitasActivas])
@@ -350,7 +356,7 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
         <div className="separador"><span>{t('o_con_correo')}</span></div>
         <label>{t('correo')}<input type="email" autoComplete="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} placeholder="nombre@correo.com" /></label>
         {registro && <label>{t('nombre')}<input autoComplete="given-name" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></label>}
-        <label>{t('contrasena')}<input type="password" autoComplete={registro ? 'new-password' : 'current-password'} required minLength={8}
+        <label>{t('contrasena')}<input type="password" autoComplete={registro ? 'new-password' : 'current-password'} required minLength={registro ? 10 : 1}
           value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} /><small>{t('contrasena_ayuda')}</small></label>
         {registro && <label className="check"><input type="checkbox" checked={f.acepto} onChange={(e) => setF({ ...f, acepto: e.target.checked })} /><span>{t('acepto_1')} <a href={ruta('terminos', localStorage.getItem('fh_lang'))} target="_blank" rel="noreferrer">{t('acepto_t')}</a> {t('acepto_2')} <a href={ruta('privacidad', localStorage.getItem('fh_lang'))} target="_blank" rel="noreferrer">{t('acepto_p')}</a>.</span></label>}
         {!registro && <a className="btn link olvide" href="/clave/">{t('olvide_clave')}</a>}
@@ -385,8 +391,14 @@ function Hola({ t, nombre, onEmpezar }) {
 
 // I2A · Inicio sin cita activa
 // Marca en una línea: mariposa, barra y nombre. Va en todas las pantallas de Inicio
-// Al bajar, el encabezado fijo muestra una línea que lo separa del contenido
-if (typeof window !== 'undefined') window.addEventListener('scroll', () => document.documentElement.toggleAttribute('data-bajo', window.scrollY > 6), { passive: true })
+const paraWa = (t) => { const n = String(t).replace(/\D/g, ''); return n.length === 8 ? `507${n}` : n }
+async function conDireccion(api, citas) {
+  const ids = citas.filter((c) => c.modalidad === 'domicilio').map((c) => c.id)
+  if (!ids.length) return citas
+  const { data } = await api.from('citas_direccion').select('cita_id, direccion').in('cita_id', ids)
+  const m = new Map((data ?? []).map((x) => [x.cita_id, x.direccion]))
+  return citas.map((c) => (m.has(c.id) ? { ...c, direccion_servicio: m.get(c.id) } : c))
+}
 const MarcaLinea = () => <span className="i2b-marca"><Mariposa size={40} /><i aria-hidden="true" /><span>for her</span></span>
 
 function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion, aviso, onVolver }) {
@@ -780,9 +792,10 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       <p className="nota">{t('pagas_directo')}</p>
       <fieldset className="metodos">
         <legend>{t('metodo')}</legend>
-        {salon.yappy && <label className={metodo === 'yappy' ? 'sel' : ''}><input type="radio" name="metodo" checked={metodo === 'yappy'} onChange={() => setMetodo('yappy')} />{t('yappy_salon')}</label>}
-        <label className={metodo === 'persona' || !salon.yappy ? 'sel' : ''}><input type="radio" name="metodo" checked={metodo === 'persona' || !salon.yappy} onChange={() => setMetodo('persona')} />{t('en_persona')}</label>
+        {salon.acepta_yappy && <label className={metodo === 'yappy' ? 'sel' : ''}><input type="radio" name="metodo" checked={metodo === 'yappy'} onChange={() => setMetodo('yappy')} />{t('yappy_salon')}</label>}
+        <label className={metodo === 'persona' || !salon.acepta_yappy ? 'sel' : ''}><input type="radio" name="metodo" checked={metodo === 'persona' || !salon.acepta_yappy} onChange={() => setMetodo('persona')} />{t('en_persona')}</label>
       </fieldset>
+      {salon.acepta_yappy && !salon.yappy && <p className="nota">{t('yappy_luego')}</p>}
       {salon.yappy && (
         <div className="caja">
           <b>{t('anticipo')}</b>
@@ -973,7 +986,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
   const cargar = useCallback(async () => {
     if (!api || !sesion) { setCitas([]); return }
     const { data } = await api.from('citas').select('*').eq('clienta_id', sesion.user.id).order('inicio', { ascending: false })
-    setCitas(data ?? []); setCompleto(true)
+    setCitas(await conDireccion(api, data ?? [])); setCompleto(true)
   }, [api, sesion])
   useEffect(() => { cargar(); const id = setInterval(cargar, 25000); return () => clearInterval(id) }, [cargar])
 
@@ -1027,6 +1040,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
                 <span className={`chip-estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span>
               </div>
               <p className="c1-lugar">{s?.nombre}{c.modalidad === 'domicilio' ? ` · ${t('a_domicilio')}${c.direccion_servicio ? `: ${c.direccion_servicio}` : ''}` : ` · ${t('en_salon')}`}{pro ? ` · ${pro.nombre}` : ''}</p>
+              {proxima && ['aceptada', 'en_curso'].includes(c.estado) && (s?.telefono || s?.yappy) && <p className="c1-contacto">{s.telefono && <a href={`https://wa.me/${paraWa(s.telefono)}`} target="_blank" rel="noreferrer">WhatsApp {s.telefono}</a>}{s.yappy && <span>Yappy {s.yappy}</span>}</p>}
               {s && <div className="c1-estrellas">{prom ? <><Estrellas valor={prom} size={15} /><span>{prom.toFixed(1)} · {notas.length} {t('resenas')}</span></> : <span>{t('nuevo')}</span>}</div>}
               {c.estado === 'cancelada' && c.cancelada_por === 'negocio' && <p className="i4-aviso" role="status">{t(`cancelo_${c.motivo_cancelacion ?? 'negocio'}`).replace('{n}', s?.nombre ?? '')}</p>}
               {proxima && s && c.estado !== 'cancelada' && (

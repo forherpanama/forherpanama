@@ -107,8 +107,8 @@ export function Entrar({ api, onListo, onDosPasos }) {
           <div className="separador"><span>o con tu correo</span></div>
           {modo === 'registro' && <label>Nombre<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} autoComplete="name" /></label>}
           <label>Correo<input type="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} autoComplete="email" autoFocus /></label>
-          <label>Contraseña<input type="password" required minLength={8} value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} autoComplete={modo === 'registro' ? 'new-password' : 'current-password'} /></label>
-          {modo === 'registro' && <p className="nota">Mínimo 8 caracteres. Después te pediremos activar la verificación en 2 pasos.</p>}
+          <label>Contraseña<input type="password" required minLength={modo === 'registro' ? 10 : 1} value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} autoComplete={modo === 'registro' ? 'new-password' : 'current-password'} /></label>
+          {modo === 'registro' && <p className="nota">Mínimo 10 caracteres. Después te pediremos activar la verificación en 2 pasos.</p>}
           {error && <p className="error" role="alert">{error}</p>}
           {info && <p className="info" role="status">{info}</p>}
           <button className="boton primario grande" disabled={enviando}>{enviando ? 'Un momento…' : modo === 'registro' ? 'Crear cuenta' : 'Continuar'}</button>
@@ -203,7 +203,7 @@ export function DosPasos({ api, metodos, onListo, onVolver }) {
 }
 
 // Activar la verificación en 2 pasos (primera vez o desde Ajustes › Seguridad)
-export function ConfigurarDosPasos({ api, passInicial = '', onListo, onOmitir, enPanel }) {
+export function ConfigurarDosPasos({ api, passInicial = '', onListo, onOmitir, enPanel, omitir, listo }) {
   const [paso, setPaso] = useState(passInicial ? 'cargando' : 'clave')
   const [pass, setPass] = useState(passInicial)
   const [datos, setDatos] = useState(null)
@@ -277,12 +277,12 @@ export function ConfigurarDosPasos({ api, passInicial = '', onListo, onOmitir, e
           <div className="acciones">
             <button type="button" className="boton" onClick={descargar}>Descargar (.txt)</button>
             <button type="button" className="boton" onClick={() => navigator.clipboard?.writeText(datos.backupCodes.join('\n')).then(() => setGuardados(true))}>Copiar</button>
-            <button type="button" className="boton primario" disabled={!guardados} onClick={onListo}>{enPanel ? 'Listo' : 'Entrar a mi panel'}</button>
+            <button type="button" className="boton primario" disabled={!guardados} onClick={onListo}>{listo ?? (enPanel ? 'Listo' : 'Entrar a mi panel')}</button>
           </div>
           {!guardados && <p className="nota">Descarga o copia los códigos para continuar.</p>}
         </div>
       )}
-      {onOmitir && paso !== 'respaldo' && <button type="button" className="boton texto" onClick={onOmitir}>{VERIFICACION_OBLIGATORIA ? 'Cerrar sesión' : 'Ahora no (te lo recordaremos)'}</button>}
+      {onOmitir && paso !== 'respaldo' && <button type="button" className="boton texto" onClick={onOmitir}>{omitir ? omitir : VERIFICACION_OBLIGATORIA ? 'Cerrar sesión' : 'Ahora no (te lo recordaremos)'}</button>}
     </div>
   )
   if (enPanel) return cuerpo

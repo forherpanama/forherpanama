@@ -22,6 +22,7 @@ import Valor from './Valor.jsx'
 import Ajustes from './Ajustes.jsx'
 import Nps from './Nps.jsx'
 import Promociones from './Promociones.jsx'
+import { PUBLICO, contactos, conContacto } from '../negocio.js'
 import { Splash, Entrar, DosPasos, ConfigurarDosPasos, VERIFICACION_OBLIGATORIA } from './Acceso.jsx'
 
 const SECCIONES = [
@@ -60,8 +61,8 @@ export default function Salon() {
 
   const cargarSalones = useCallback(async () => {
     if (!api || !sesion) return
-    const { data } = await api.from('salones').select('*').eq('owner_id', sesion.user.id).order('nombre')
-    setSalones(data ?? [])
+    const [{ data }, ct] = await Promise.all([api.from('salones').select(PUBLICO).eq('owner_id', sesion.user.id).order('nombre'), contactos(api)])
+    setSalones(conContacto(data ?? [], ct))
   }, [api, sesion])
   useEffect(() => { cargarSalones() }, [cargarSalones])
 
@@ -95,7 +96,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
     const [cat, ss, eq, ci, re, ca, ev, bl, vi, np, pr, cj, vp, ip] = await Promise.all([
       api.from('servicios').select('*').order('orden'),
       api.from('servicios_salon').select('*').eq('salon_id', salon.id),
-      api.from('equipo').select('*').eq('salon_id', salon.id).order('id'),
+      api.from('equipo').select('*').eq('salon_id', salon.id).order('id').then(async (r) => { if (r.error || !r.data) return r; const { data: pv } = await api.from('equipo_privado').select('*').in('equipo_id', r.data.map((e) => e.id)); const m = new Map((pv ?? []).map((x) => [x.equipo_id, x])); return { ...r, data: r.data.map((e) => ({ ...e, telefono: m.get(e.id)?.telefono ?? '', ausencias: m.get(e.id)?.ausencias ?? '' })) } }),
       api.from('citas').select('*').eq('salon_id', salon.id).gte('inicio', desde).order('inicio'),
       api.from('resenas').select('*').eq('salon_id', salon.id).order('created_at', { ascending: false }),
       api.from('calificaciones_clienta').select('*').eq('salon_id', salon.id),
@@ -175,9 +176,9 @@ function Centro({ children }) {
 // Cuenta sin salón: lo registra aquí. En la vista previa también puede tomar uno de ejemplo.
 function Reclamar({ api, sesion, onListo, onSalir }) {
   const [libres, setLibres] = useState([])
-  useEffect(() => { api.rpc('tomar_ejemplos').then(({ data: si }) => { if (si === true) api.from('salones').select('*').eq('es_demo', true).is('owner_id', null).order('nombre').then(({ data }) => setLibres(data ?? [])) }) }, [api])
+  useEffect(() => { api.rpc('tomar_ejemplos').then(({ data: si }) => { if (si === true) api.from('salones').select(PUBLICO).eq('es_demo', true).is('owner_id', null).order('nombre').then(({ data }) => setLibres(data ?? [])) }) }, [api])
   async function tomar(s) {
-    const { error } = await api.from('salones').update({ owner_id: sesion.user.id }).eq('id', s.id).is('owner_id', null).select()
+    const { error } = await api.from('salones').update({ owner_id: sesion.user.id }).eq('id', s.id).is('owner_id', null).select('id')
     if (!error) onListo()
   }
   return (

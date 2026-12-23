@@ -74,6 +74,7 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
     if (error) { console.error('avisos', error.code, error.message); return [502, 'bandeja'] }
     const r = await Promise.allSettled((data ?? []).map((n) => entregar(bd, n)))
     r.filter((x) => x.status === 'rejected').forEach((x) => console.error('aviso', x.reason?.message))
+    await bd.rpc('vencer_direcciones')   // borra direcciones de citas con más de 7 días
     return [200, `entregados_${r.filter((x) => x.value).length}`]
   }
 

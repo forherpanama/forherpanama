@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '../salon/salon.css'
 import './pro.css'
 import '../movimiento.css'
+import '../barraSuperior.js'
 import Pro from './Pro.jsx'
 import { BarraDemo, FranjaPrueba } from '../BarraDemo.jsx'
 

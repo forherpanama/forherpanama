@@ -38,7 +38,7 @@ for (const s of libres) {
   if (r.error?.code?.startsWith('USER_ALREADY_EXISTS')) r = await c.auth.signIn.email({ email, password: PASS })
   else if (!r.error) r = await c.auth.signIn.email({ email, password: PASS })
   if (r.error) { filas.push([s.nombre, tipo, email, `error: ${r.error.message}`]); continue }
-  const { data: tomado, error: e2 } = await c.from('salones').update({ owner_id: (await c.auth.getSession()).data.session.user.id }).eq('id', s.id).is('owner_id', null).select()
+  const { data: tomado, error: e2 } = await c.from('salones').update({ owner_id: (await c.auth.getSession()).data.session.user.id }).eq('id', s.id).is('owner_id', null).select('id')
   filas.push([s.nombre, tipo, email, e2 ? `error: ${e2.message}` : tomado?.length ? 'creada y asignada' : 'no se pudo asignar'])
   await c.auth.signOut()
 }

@@ -83,7 +83,9 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
   const alternarDia = (w) => setF({ ...f, horario: { ...f.horario, [w]: rango(f.horario[w]) ? null : ['09:00', '17:00'] } })
 
   async function guardar() {
-    const { error } = await api.from('equipo').update(f).eq('id', e.id)
+    const { telefono, ausencias, ...ficha } = f
+    let { error } = await api.from('equipo').update(ficha).eq('id', e.id)
+    if (!error && (telefono !== (e.telefono ?? '') || ausencias !== (e.ausencias ?? ''))) ({ error } = await api.from('equipo_privado').upsert({ equipo_id: e.id, telefono: telefono.trim(), ausencias: ausencias.trim() }, { onConflict: 'equipo_id' }))
     if (error) { setAviso('No se pudo guardar: ' + (error.message ?? '')); return }
     setAviso('Ficha guardada'); recargar()
   }
@@ -98,7 +100,7 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
       <div className="formulario">
         <div className="tres">
           <label>Nombre para la app<input value={f.nombre} onChange={(x) => setF({ ...f, nombre: x.target.value })} /></label>
-          <label>Contacto (WhatsApp)<input value={f.telefono} onChange={(x) => setF({ ...f, telefono: x.target.value })} placeholder="6000-0000" /></label>
+          <label>Contacto (WhatsApp)<input value={f.telefono} maxLength={20} onChange={(x) => setF({ ...f, telefono: x.target.value })} placeholder="6000-0000" /></label>
           <label>Título<input value={f.especialidad} onChange={(x) => setF({ ...f, especialidad: x.target.value })} placeholder="Estilista · corte y peinado" /></label>
         </div>
         <fieldset><legend>Especialidades (servicios que puede hacer)</legend>
@@ -116,7 +118,7 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
         </fieldset>
         <div className="tres">
           <label>Descanso<input value={f.descanso} onChange={(x) => setF({ ...f, descanso: x.target.value })} placeholder="13:00-14:00" /></label>
-          <label>Ausencias<input value={f.ausencias} onChange={(x) => setF({ ...f, ausencias: x.target.value })} placeholder="Vacaciones: 2-9 enero" /></label>
+          <label>Ausencias<input value={f.ausencias} maxLength={300} onChange={(x) => setF({ ...f, ausencias: x.target.value })} placeholder="Vacaciones: 2-9 enero" /></label>
           <label>Acceso al panel<select value={f.rol} onChange={(x) => setF({ ...f, rol: x.target.value })}>{Object.entries(ROLES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
         </div>
         {salon.tipo !== 'independiente' && <label>Relación con el salón<select value={f.relacion} onChange={(x) => setF({ ...f, relacion: x.target.value })}><option value="empleada">Trabaja solo para el salón</option><option value="independiente">Profesional independiente que colabora con el salón</option></select></label>}

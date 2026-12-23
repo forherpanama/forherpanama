@@ -10,6 +10,7 @@ import { createServerAdmin } from '@aws-amplifygen3/auth-js/server'
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import { correoCita, SITIO } from './correo.mjs'
 import { crearAvisos } from './avisos.mjs'
+import { PUBLICO, contactos, conContacto } from '../src/negocio.js'
 import { VERSION } from '../src/version.js'
 
 const URL_BD = process.env.AMPLIFY_BACKEND_URL
@@ -52,6 +53,24 @@ async function estado(req) {
     correos: Boolean(e.CITAS_SMTP_HOST && e.CITAS_SMTP_CLAVE), push: Boolean(e.AVISOS_PUBLICA && e.AVISOS_PRIVADA) }]
 }
 
+// Administración: anota que la cuenta tiene la verificación en 2 pasos, preguntándole al servicio de cuentas (nunca al navegador).
+// Si la apagó, se borra la fecha y la base de datos le cierra la administración.
+async function dosPasos(req) {
+  const jwt = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
+  if (!jwt) return [401, 'sin_sesion']
+  const { data: a, error } = await createClient(URL_BD, CLAVE, { webTokenProvider: () => jwt }).from('administradoras').select('usuario_id, dos_pasos_en').limit(1)
+  if (error || !a?.length) return [403, 'solo_administracion']
+  const { data, error: e2 } = await createServerAdmin({ baseUrl: `${URL_BD}/auth` }).getUser({ id: a[0].usuario_id })
+  const u = data?.user ?? data
+  if (e2 || !u) return [502, 'cuenta']
+  const activa = u.twoFactorEnabled === true
+  if (activa !== Boolean(a[0].dos_pasos_en)) {
+    const { error: e3 } = await createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() }).from('administradoras').update({ dos_pasos_en: activa ? new Date().toISOString() : null }).eq('usuario_id', a[0].usuario_id)
+    if (e3) return [502, 'registro']
+  }
+  return [200, activa ? 'activa' : 'inactiva']
+}
+
 // Avisa al equipo de For Her que hay un negocio o un certificado por revisar. Un correo por negocio, motivo y día.
 async function revision(req) {
   const jwt = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
@@ -87,7 +106,8 @@ async function correoDeCita(req, tipo) {
   const { data: cita, error } = await suya.from('citas').select('*').eq('id', id).maybeSingle()
   if (error) return [error.status === 401 ? 401 : 502, 'lectura']
   if (!cita) return [404, 'cita']
-  const { data: salon } = await suya.from('salones').select('*').eq('id', cita.salon_id).maybeSingle()
+  const { data: publico } = await suya.from('salones').select(PUBLICO).eq('id', cita.salon_id).maybeSingle()
+  const salon = publico && conContacto([publico], await contactos(suya))[0]
   // La base ya validó la firma del token en las dos lecturas de arriba.
   const yo = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).sub
   if (!salon || !yo || salon.owner_id !== yo) return [403, 'no_es_tuya']
@@ -137,12 +157,14 @@ async function resenas() {
 }
 
 createServer(async (req, res) => {
+  for (const [k, v] of Object.entries({ 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'" })) res.setHeader(k, v)
   let r = [404, 'no_existe']
   try {
     const ruta = req.url.split('?')[0]
     if (ruta === '/api/cita-confirmada') r = req.method === 'POST' ? await correoDeCita(req, 'confirmada') : [405, 'metodo']
     if (ruta === '/api/cita-cancelada') r = req.method === 'POST' ? await correoDeCita(req, 'cancelada') : [405, 'metodo']
     if (ruta === '/api/revision') r = req.method === 'POST' ? await revision(req) : [405, 'metodo']
+    if (ruta === '/api/admin/dos-pasos') r = req.method === 'POST' ? await dosPasos(req) : [405, 'metodo']
     if (ruta === '/api/estado' && req.method === 'GET') r = await estado(req)
     if (ruta.startsWith('/api/avisos/')) r = await avisos(ruta, req)
     if (ruta === '/api/resenas' && req.method === 'GET') {

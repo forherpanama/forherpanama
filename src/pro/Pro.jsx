@@ -10,6 +10,7 @@ import { makeT } from '../i18n.js'
 import { Mariposa } from '../Marca.jsx'
 import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto } from '../movimiento.jsx'
 import { DosPasos } from '../salon/Acceso.jsx'
+import { PUBLICO, contactos, conContacto } from '../negocio.js'
 import { Hoja } from './Hoja.jsx'
 import { Servicios, Promociones } from './Gestion.jsx'
 import { PuertaLegal } from '../PuertaLegal.jsx'
@@ -54,13 +55,14 @@ export default function Pro() {
 
   const cargarModos = useCallback(async () => {
     if (!api || !sesion) return
-    const [ind, vin] = await Promise.all([
-      api.from('salones').select('*').eq('owner_id', sesion.user.id).eq('tipo', 'independiente').order('nombre'),
-      api.from('vinculos_pro').select('*, equipo(nombre, especialidad), salones(*)').eq('usuario_id', sesion.user.id),
+    const [ind, vin, ct] = await Promise.all([
+      api.from('salones').select(PUBLICO).eq('owner_id', sesion.user.id).eq('tipo', 'independiente').order('nombre'),
+      api.from('vinculos_pro').select(`*, equipo(nombre, especialidad), salones(${PUBLICO})`).eq('usuario_id', sesion.user.id),
+      contactos(api),
     ])
     const lista = [
-      ...(ind.data ?? []).map((s) => ({ clave: `i${s.id}`, tipo: 'independiente', salon: s, nombre: s.nombre })),
-      ...(vin.data ?? []).map((v) => ({ clave: `e${v.equipo_id}`, tipo: 'estilista', salon: v.salones, equipo_id: v.equipo_id, nombre: v.equipo?.nombre ?? '' })),
+      ...conContacto(ind.data ?? [], ct).map((s) => ({ clave: `i${s.id}`, tipo: 'independiente', salon: s, nombre: s.nombre })),
+      ...(vin.data ?? []).map((v) => ({ clave: `e${v.equipo_id}`, tipo: 'estilista', salon: { ...v.salones, ...ct.get(v.salones?.id) }, equipo_id: v.equipo_id, nombre: v.equipo?.nombre ?? '' })),
     ]
     mover('splash', () => setModos(lista), { clave: 'marca' })
   }, [api, sesion])
@@ -119,7 +121,7 @@ function Entrar({ api, onListo, onDosPasos }) {
         <p className="nota">{registro ? 'Para profesionales independientes y estilistas de salón.' : 'Entra con la misma cuenta que usas en For Her.'}</p>
         {registro && <label>Nombre<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} autoComplete="name" /></label>}
         <label>Correo<input type="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} autoComplete="email" /></label>
-        <label>Contraseña<input type="password" required minLength={8} value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} autoComplete={registro ? 'new-password' : 'current-password'} /></label>
+        <label>Contraseña<input type="password" required minLength={registro ? 10 : 1} value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} autoComplete={registro ? 'new-password' : 'current-password'} /></label>
         {error && <p className="error" role="alert">{error}</p>}
         {info && <p className="info" role="status">{info}</p>}
         <button className="boton primario grande" disabled={enviando}>{enviando ? 'Un momento…' : registro ? 'Crear cuenta' : 'Entrar'}</button>
@@ -153,11 +155,11 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
     setPaso('independiente')
     const { data: si } = await api.rpc('tomar_ejemplos') // solo en la vista previa
     if (si !== true) return
-    const { data } = await api.from('salones').select('*').eq('es_demo', true).eq('tipo', 'independiente').is('owner_id', null).order('nombre')
+    const { data } = await api.from('salones').select(PUBLICO).eq('es_demo', true).eq('tipo', 'independiente').is('owner_id', null).order('nombre')
     setLibres(data ?? [])
   }
   async function tomar(s) {
-    const { error: er } = await api.from('salones').update({ owner_id: sesion.user.id }).eq('id', s.id).is('owner_id', null).select()
+    const { error: er } = await api.from('salones').update({ owner_id: sesion.user.id }).eq('id', s.id).is('owner_id', null).select('id')
     if (!er) { localStorage.setItem('fh-pro-modo', `i${s.id}`); onListo() }
   }
 
@@ -223,7 +225,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       indep ? api.from('servicios').select('*').order('orden') : nada,
       indep ? api.from('promociones').select('*').eq('salon_id', salon.id) : nada,
       indep ? api.from('canjes').select('*').eq('salon_id', salon.id) : nada,
-      indep ? api.from('salones').select('*').eq('id', salon.id).maybeSingle() : nada,
+      indep ? api.from('salones').select(PUBLICO).eq('id', salon.id).maybeSingle() : nada,
       indep ? api.from('eventos').select('*').eq('salon_id', salon.id).order('fecha') : nada,
       indep ? api.from('fotos_salon').select('archivo').eq('salon_id', salon.id).eq('uso', 'perfil') : nada,
       indep && salon.alta === 'en_revision' ? api.from('certificados').select('servicio_clave').eq('salon_id', salon.id) : nada,
@@ -608,7 +610,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
         <Estado e={c.estado} />
         <p><b>{fechaLarga(diaDe(c.inicio))}</b> · {horaDe(c.inicio)}{c.fin ? ` a ${horaDe(c.fin)}` : ''}</p>
         <p>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? 'A domicilio' : 'En salón'}</p>
-        {c.modalidad === 'domicilio' && <p>{verDireccion ? (c.direccion_servicio || 'Dirección por confirmar') : 'Zona aproximada; verás la dirección exacta al aceptar.'}</p>}
+        {c.modalidad === 'domicilio' && <p>{verDireccion ? (c.direccion_servicio || 'Dirección por confirmar') : `${c.direccion_servicio || 'A domicilio'} · verás la dirección exacta al aceptar.`}</p>}
         {c.nota && <p className="nota">Nota: {c.nota}</p>}
         {(indep || c.precio_centavos != null) && (
           <div className="pro-total-det">

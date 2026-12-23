@@ -7,6 +7,7 @@
 // Uso (en la carpeta del proyecto):
 //   export AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=...
 //   PRUEBA_PASSWORD="$(openssl rand -base64 18)" node scripts/prueba-e2e.mjs
+import { PUBLICO } from '../src/negocio.js'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 
 const URL = process.env.AMPLIFY_BACKEND_URL
@@ -44,7 +45,7 @@ for (const x of USUARIAS) {
 }
 
 const anon = nuevo()
-const { data: salones } = await anon.from('salones').select('*')
+const { data: salones } = await anon.from('salones').select(PUBLICO)
 const { data: precios } = await anon.from('servicios_salon').select('*')
 check('Visitante sin cuenta ve los salones de ejemplo', salones?.length >= 16, `(${salones?.length})`)
 const casa = salones.find((s) => s.nombre === 'Casa Lirio')
@@ -60,11 +61,11 @@ for (const [k, s] of [['duena-salon', casa], ['duena-domicilio', valeria]]) {
   if (actual?.owner_id && actual.owner_id !== u[k].id) {
     check(`${s.nombre} ya tenía otra dueña (se usa igual para leer)`, false)
   } else if (!actual?.owner_id) {
-    const { error } = await u[k].c.from('salones').update({ owner_id: u[k].id }).eq('id', s.id).is('owner_id', null).select()
+    const { error } = await u[k].c.from('salones').update({ owner_id: u[k].id }).eq('id', s.id).is('owner_id', null).select('id')
     check(`${u[k].nombre} administra "${s.nombre}"`, !error, error?.message)
   } else check(`${u[k].nombre} ya administraba "${s.nombre}"`, true)
 }
-const { error: robo } = await u.laura.c.from('salones').update({ owner_id: u.laura.id }).eq('id', casa.id).select()
+const { error: robo } = await u.laura.c.from('salones').update({ owner_id: u.laura.id }).eq('id', casa.id).select('id')
 const { data: casaDespues } = await anon.from('salones').select('owner_id').eq('id', casa.id).single()
 check('Una clienta NO puede quitarle el salón a su dueña', !robo && casaDespues.owner_id === u['duena-salon'].id)
 
@@ -455,5 +456,15 @@ console.log('\nInventario de administración')
   }
 }
 
+console.log('\nDatos personales y seguridad')
+for (const [t, c] of [['salones', 'telefono'], ['salones', 'yappy'], ['salones', 'direccion'], ['salones', 'lat'], ['resenas', 'autora_id']]) check(`Sin sesión no se lee ${t}.${c}`, !!(await anon.from(t).select(c).limit(1)).error)
+for (const t of ['perfiles', 'direcciones', 'equipo_privado', 'citas_direccion', 'citas', 'certificados', 'notificaciones', 'administradoras']) { const r = await anon.from(t).select('*').limit(1); check(`Sin sesión, ${t} no entrega nada`, !!r.error || r.data.length === 0) }
+for (const t of ['perfiles', 'direcciones', 'citas_direccion']) { const { data } = await duena.from(t).select('*'); check(`Una dueña no lee ${t} de sus clientas`, !(data ?? []).some((x) => (x.usuario_id ?? '') !== '' && x.usuario_id === u.mariana.id) && (t !== 'citas_direccion' || !(data ?? []).length)) }
+check('El teléfono del equipo solo lo lee la dueña', !((await u.laura.c.from('equipo_privado').select('*')).data ?? []).length)
+if (process.env.SITIO_URL) {
+  for (const r of ['/', '/pro/', '/salon/', '/admin/', '/clave/', '/web/']) { const h = await (await fetch(process.env.SITIO_URL + r)).text(); check(`${r} lleva política de contenido`, h.includes('Content-Security-Policy') && h.includes("object-src 'none'")) }
+  const x = await fetch(`${process.env.SITIO_URL}/api/admin/dos-pasos`, { method: 'POST' })
+  check('La API responde con encabezados de seguridad y exige sesión', x.status === 401 && x.headers.get('x-frame-options') === 'DENY' && x.headers.get('x-content-type-options') === 'nosniff')
+}
 console.log(`\nResultado: ${ok} correctas, ${fallas} fallidas`)
 process.exitCode = fallas ? 1 : 0

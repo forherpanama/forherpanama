@@ -1,6 +1,7 @@
 // Ciclo completo con navegadores reales: clienta (/), profesional (/pro/), salón (/salon/) y administración (/admin/),
 // comprobando cada paso en la base de datos. Solo para la vista previa y con cuentas de prueba.
 //   SITIO_URL=... AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=... PRUEBA_PASSWORD=... PLAYWRIGHT=/tmp/pw/node_modules/playwright/index.mjs node scripts/qa-ciclo.mjs
+import { PUBLICO } from '../src/negocio.js'
 import { execFileSync } from 'node:child_process'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright')
@@ -18,8 +19,8 @@ const espera = async (f, ms = 40000) => { const t = Date.now(); for (;;) { const
 
 const CLI = 'prueba-mariana@example.com', PRO = 'prueba-duena-domicilio@example.com', DUE = 'prueba-duena-salon@example.com'
 const cli = await api(CLI), pro = await api(PRO), due = await api(DUE), anon = createClient(URL_, KEY)
-const { data: [val] } = await pro.from('salones').select('*').eq('owner_id', pro.uid).eq('tipo', 'independiente')
-const { data: [casa] } = await due.from('salones').select('*').eq('owner_id', due.uid)
+const { data: [val] } = await pro.from('salones').select(PUBLICO).eq('owner_id', pro.uid).eq('tipo', 'independiente')
+const { data: [casa] } = await due.from('salones').select(PUBLICO).eq('owner_id', due.uid)
 const NOMBRE = val.nombre
 // Punto de partida limpio: sin citas de prueba abiertas y con la profesional disponible
 for (const e of ['solicitada', 'aceptada']) await cli.from('citas').update({ estado: 'cancelada' }).eq('clienta_id', cli.uid).eq('estado', e)
@@ -83,7 +84,10 @@ await paso('Reserva', async () => {
   a = await reservar(0)
   check(`La clienta reserva manicura a domicilio hoy a las ${a.hora}`, a.c.estado === 'solicitada' && hhmm(a.c.inicio) === a.hora, JSON.stringify([a.c.estado, a.c.inicio]))
   const { data: pr } = await anon.from('servicios_salon').select('precio_centavos').eq('salon_id', val.id).eq('servicio_clave', 'manicura').single()
-  check('Precio, dirección y origen quedan guardados', a.c.precio_centavos === pr.precio_centavos && /4B/.test(a.c.direccion_servicio) && a.c.origen === 'app')
+  check('Precio, dirección y origen quedan guardados', a.c.precio_centavos === pr.precio_centavos && a.c.direccion_servicio === 'Costa del Este' && a.c.origen === 'app')
+  const exacta = async (x) => (await x.from('citas_direccion').select('direccion').eq('cita_id', a.c.id)).data?.[0]?.direccion ?? ''
+  check('La dirección exacta la lee la clienta y no el negocio', /4B/.test(await exacta(cli)) && !(await exacta(pro)))
+  check('Nadie lee el teléfono ni el Yappy desde la tabla de negocios', !!(await cli.from('salones').select('telefono, yappy').limit(1)).error && !!(await anon.from('salones').select('telefono, yappy').limit(1)).error)
   const s = await espera(async () => await P.locator('.pro-caja', { hasText: a.hora }).count() > 0)
   check(`La solicitud aparece en For Her Pro sin recargar (${s} s)`, s > 0)
 })
@@ -91,6 +95,8 @@ console.log('\n3 · Aceptar y rechazar')
 await paso('Aceptar', async () => {
   await responder(a.hora, 'Aceptar')
   check('Aceptar guarda «aceptada»', await espera(async () => (await cita(a.c.id)).estado === 'aceptada', 9000) > 0)
+  check('Al aceptar, el negocio recibe la dirección exacta', /4B/.test((await cita(a.c.id)).direccion_servicio))
+  check('Al aceptar, la clienta recibe el contacto', (await cli.rpc('contactos_negocio')).data?.some((x) => x.salon_id === val.id))
   check('Pasa a «Tu próxima cita»', await espera(async () => (await P.locator('.pro-proxima').innerText()).includes(a.hora), 9000) > 0, await P.locator('.pro-proxima').innerText().catch(() => 'no hay tarjeta'))
   await menu(C, 'Mis citas')
   const s = await espera(async () => await C.locator('.c1-cita', { hasText: a.hora }).locator('.e-aceptada').count() > 0)

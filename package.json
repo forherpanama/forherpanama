@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview"
   },
+  "engines": { "node": ">=22.12" },
   "license": "AGPL-3.0-only",
   "dependencies": {
     "@aws-amplifygen3/backend-client-js": "^1.0.0",
