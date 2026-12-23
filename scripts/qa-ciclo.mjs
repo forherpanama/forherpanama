@@ -24,7 +24,8 @@ const NOMBRE = val.nombre
 // Punto de partida limpio: sin citas de prueba abiertas y con la profesional disponible
 for (const e of ['solicitada', 'aceptada']) await cli.from('citas').update({ estado: 'cancelada' }).eq('clienta_id', cli.uid).eq('estado', e)
 for (const c of (await pro.from('citas').select('id').eq('salon_id', val.id).eq('estado', 'en_curso')).data) await pro.from('citas').update({ estado: 'completada', pagada: true, metodo_pago: 'efectivo' }).eq('id', c.id)
-await pro.from('salones').update({ activo: true }).eq('id', val.id)
+// El ciclo reserva para hoy: de noche ya no hay horarios, así que el cierre se extiende mientras dura la prueba y al final se devuelve
+await pro.from('salones').update({ activo: true, hora_cierre: '23:45' }).eq('id', val.id)
 
 // Los términos y contratos ya aceptados: el ciclo prueba la operación (la aceptación se prueba en prueba-e2e.mjs)
 { const { VERSION_LEGAL: version } = await import('../src/legal.js'), v = async (c, f) => { await c.from('aceptaciones').insert(f) }
@@ -232,6 +233,7 @@ await paso('Administración', async () => {
 })
 
 check('Ninguna pantalla tuvo errores', errores.length === 0, errores.slice(0, 3).join(' · '))
+await pro.from('salones').update({ hora_cierre: val.hora_cierre }).eq('id', val.id)
 await nav.close()
 console.log(`\nResultado del ciclo: ${ok} correctas, ${mal} fallidas`)
 process.exitCode = mal ? 1 : 0
