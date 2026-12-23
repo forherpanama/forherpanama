@@ -1,5 +1,6 @@
 // Entrada al panel del salón (escritorio): bienvenida → inicio de sesión (Google o correo)
 // → verificación en 2 pasos (app autenticadora o código de respaldo) → panel.
+import { ConfirmaCorreo, TEXTO_CONFIRMA } from '../alta/Alta.jsx'
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { errorSesion } from '../backend.js'
@@ -63,6 +64,7 @@ export function Entrar({ api, onListo, onDosPasos }) {
     else if (r?.error) setError('Para entrar con verificación en 2 pasos usa tu correo y contraseña.')
   }, [api, onDosPasos])
 
+  const [confirmar, setConfirmar] = useState(false)
   async function conGoogle() {
     setError(''); setInfo('')
     if (!google) { setInfo('El acceso con Google se activa cuando For Her conecte su cuenta de Google. Mientras tanto entra con tu correo y contraseña.'); return }
@@ -79,17 +81,20 @@ export function Entrar({ api, onListo, onDosPasos }) {
       if (modo === 'registro') {
         const r = await api.auth.signUp.email({ email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0], callbackURL: `${window.location.origin}/salon/` })
         if (r.error) { setError(errorSesion(r.error, t)); return }
-        if (!r.data?.session) { setModo('login'); setInfo(t('revisa_correo')); return }
+        if (!r.data?.session) { setConfirmar(true); return }
         await onListo({ nueva: true, pass: f.pass })
         return
       }
       const r = await api.auth.signIn.email({ email: correo, password: f.pass })
+      if (r.error?.code === 'EMAIL_NOT_VERIFIED') { setConfirmar(true); return }
       if (r.error) { setError(errorSesion(r.error, t)); return }
       if (r.data?.twoFactorRedirect) { onDosPasos(r.data.twoFactorMethods ?? ['totp']); return }
       await onListo({ pass: f.pass })
     } finally { setEnviando(false) }
   }
 
+  if (confirmar) return <div className="acceso"><Marca /><main className="acceso-form"><div className="caja-acceso"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={`${window.location.origin}/salon/`} x={TEXTO_CONFIRMA.es}
+    onEntrar={(r) => (r.data?.twoFactorRedirect ? onDosPasos(r.data.twoFactorMethods ?? ['totp']) : onListo({ pass: f.pass }))} onVolver={() => { setConfirmar(false); setModo('registro') }} /></div></main></div>
   return (
     <div className="acceso">
       <Marca />

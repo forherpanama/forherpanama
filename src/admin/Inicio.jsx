@@ -2,11 +2,13 @@
 import { Ico, Kpi, dinero } from '../salon/comun.jsx'
 import { Cabecera, Cargando, METODOS, Periodo } from './comun.jsx'
 
-export function Inicio({ inicio: [o, cargar, error], dias, setDias }) {
+export function Inicio({ altas, inicio: [o, cargar, error], dias, setDias }) {
   if (!o) return <Cargando error={error} reintentar={cargar} />
   const a = o.atender, n = (...k) => k.reduce((s, x) => s + (o.estados[x] ?? 0), 0)
   const total = Object.values(o.estados).reduce((s, x) => s + x, 0)
+  const nuevos = altas?.[0]?.length ?? 0
   const tareas = [
+    [nuevos, 'altas', nuevos === 1 ? 'negocio nuevo por aprobar' : 'negocios nuevos por aprobar', ''],
     [a.reportes, 'reportes', a.reportes === 1 ? 'reporte de ayuda abierto' : 'reportes de ayuda abiertos', a.seguridad ? `${a.seguridad} de seguridad` : ''],
     [a.certificados, 'certificados', a.certificados === 1 ? 'certificado por revisar' : 'certificados por revisar', ''],
     [a.esperando, 'citas/solicitada', a.esperando === 1 ? 'solicitud espera respuesta hace más de 12 horas' : 'solicitudes esperan respuesta hace más de 12 horas', ''],

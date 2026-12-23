@@ -3,7 +3,7 @@ import { servicioNombre } from './i18n.js'
 
 const Z = { timeZone: 'America/Panama' }
 const EVENTOS = { boda: 'boda', quince: '15 años', comunion: 'comunión', graduacion: 'graduación', cumple: 'cumpleaños', cumpleanos: 'cumpleaños' }
-export const CON_CORREO = ['solicitud', 'cancelo_clienta', 'evento_nuevo', 'evento_elegido', 'evento_cancelado']
+export const CON_CORREO = ['solicitud', 'cancelo_clienta', 'evento_nuevo', 'evento_elegido', 'evento_cancelado', 'alta_aprobada', 'servicio_aprobado', 'servicio_rechazado']
 export const URGENTES = ['solicitud', 'recordatorio', 'evento_nuevo']
 
 export function textoAviso(n) {
@@ -25,6 +25,9 @@ export function textoAviso(n) {
     case 'evento_elegido': return { titulo: '¡Te eligieron para un evento!', texto: evento, boton: 'Ver el evento' }
     case 'evento_cancelado': return { titulo: 'La clienta canceló el evento', texto: evento, boton: 'Ver eventos' }
     case 'resena': return { titulo: `Reseña nueva: ${'★'.repeat(d.estrellas ?? 0)}`, texto: `${quien} dejó su opinión.`, boton: 'Ver reseña' }
+    case 'alta_aprobada': return { titulo: '¡Ya apareces en For Her!', texto: `${d.negocio || 'Tu negocio'} está publicado. Las clientas ya pueden pedirte citas.`, boton: 'Abrir mi agenda' }
+    case 'servicio_aprobado': return { titulo: `Aprobado: ${servicios}`, texto: 'Las clientas ya pueden reservarlo.', boton: 'Ver mis servicios' }
+    case 'servicio_rechazado': return { titulo: `Falta corregir: ${servicios}`, texto: d.nota || 'Revisa el certificado y súbelo otra vez.', boton: 'Corregirlo' }
     default: return { titulo: 'For Her', texto: '', boton: 'Abrir' }
   }
 }
@@ -32,7 +35,7 @@ export function textoAviso(n) {
 // A dónde lleva el aviso en cada aplicación
 export function enlaceAviso(n, app) {
   if (app === 'salon') {
-    const sec = n.tipo === 'resena' ? 'resenas' : n.evento_id ? 'eventos' : ['solicitud', 'recordatorio'].includes(n.tipo) ? 'solicitudes' : 'agenda'
+    const sec = n.tipo === 'resena' ? 'resenas' : n.evento_id ? 'eventos' : n.tipo.startsWith('servicio_') ? 'servicios' : ['solicitud', 'recordatorio'].includes(n.tipo) ? 'solicitudes' : 'agenda'
     return `/salon/#${sec}`
   }
   return n.evento_id ? `/pro/?evento=${n.evento_id}` : n.cita_id && n.tipo !== 'resena' ? `/pro/?cita=${n.cita_id}` : '/pro/'

@@ -6,6 +6,7 @@ import { enlaceAviso } from '../avisosTexto.js'
 import { quitarPush } from '../avisosCliente.js'
 import { PuertaLegal } from '../PuertaLegal.jsx'
 import { Suspendido } from './Suspendido.jsx'
+import { Alta } from '../alta/Alta.jsx'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { backend, backendDisponible } from '../backend.js'
 import { Mariposa } from '../Marca.jsx'
@@ -171,10 +172,10 @@ function Centro({ children }) {
   return <div className="centro"><div className="tarjeta-centro"><Mariposa size={56} />{children}</div></div>
 }
 
-// Sin salón propio: en la demo, la dueña toma uno de los salones de ejemplo.
+// Cuenta sin salón: lo registra aquí. En la vista previa también puede tomar uno de ejemplo.
 function Reclamar({ api, sesion, onListo, onSalir }) {
   const [libres, setLibres] = useState([])
-  useEffect(() => { api.from('salones').select('*').eq('es_demo', true).is('owner_id', null).order('nombre').then(({ data }) => setLibres(data ?? [])) }, [api])
+  useEffect(() => { api.rpc('tomar_ejemplos').then(({ data: si }) => { if (si === true) api.from('salones').select('*').eq('es_demo', true).is('owner_id', null).order('nombre').then(({ data }) => setLibres(data ?? [])) }) }, [api])
   async function tomar(s) {
     const { error } = await api.from('salones').update({ owner_id: sesion.user.id }).eq('id', s.id).is('owner_id', null).select()
     if (!error) onListo()
@@ -183,15 +184,12 @@ function Reclamar({ api, sesion, onListo, onSalir }) {
     <div className="centro">
       <div className="tarjeta-centro ancha">
         <Mariposa size={48} />
-        <h1>Elige tu salón</h1>
-        <p className="nota">Tu cuenta todavía no administra ningún salón. En esta demo puedes tomar uno de los salones de ejemplo para probar el panel.</p>
-        <ul className="lista-elegir">
+        <Alta api={api} tipo="salon" sesion={sesion} onListo={onListo} />
+        {libres.length > 0 && <details><summary>Usar un salón de ejemplo (solo en la versión de prueba)</summary><ul className="lista-elegir">
           {libres.map((s) => (
             <li key={s.id}><button onClick={() => tomar(s)}><span className="logo-salon" style={{ background: s.color }}>{s.nombre[0]}</span>
               <span><b>{s.nombre}</b><small>{s.zona_texto} · {s.tipo === 'independiente' ? 'Profesional a domicilio' : 'Salón'}</small></span><Ico n="der" /></button></li>
-          ))}
-          {!libres.length && <li className="nota">No quedan salones de ejemplo libres.</li>}
-        </ul>
+          ))}</ul></details>}
         <button className="boton texto" onClick={onSalir}>Cerrar sesión</button>
       </div>
     </div>

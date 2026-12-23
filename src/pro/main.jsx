@@ -4,6 +4,6 @@ import '../salon/salon.css'
 import './pro.css'
 import '../movimiento.css'
 import Pro from './Pro.jsx'
-import { BarraDemo } from '../BarraDemo.jsx'
+import { BarraDemo, FranjaPrueba } from '../BarraDemo.jsx'
 
-createRoot(document.getElementById('root')).render(<StrictMode><BarraDemo unirme="/pro/?unirme" texto="Unirme" /><Pro /></StrictMode>)
+createRoot(document.getElementById('root')).render(<StrictMode><FranjaPrueba /><BarraDemo unirme="/pro/?unirme" texto="Unirme" /><Pro /></StrictMode>)

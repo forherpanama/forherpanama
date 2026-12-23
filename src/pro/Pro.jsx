@@ -13,6 +13,7 @@ import { DosPasos } from '../salon/Acceso.jsx'
 import { Hoja } from './Hoja.jsx'
 import { Servicios, Promociones } from './Gestion.jsx'
 import { PuertaLegal } from '../PuertaLegal.jsx'
+import { Alta, ConfirmaCorreo, TEXTO_CONFIRMA } from '../alta/Alta.jsx'
 import { Cuenta, ABRE_EN } from './Cuenta.jsx'
 import { useAvisos, Franja, InvitarAvisos, Bandeja, Campanita } from '../Avisos.jsx'
 import { FotoPerfil } from '../Fotos.jsx'
@@ -90,6 +91,7 @@ function Entrar({ api, onListo, onDosPasos }) {
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [confirmar, setConfirmar] = useState(false)
   async function enviar(e) {
     e.preventDefault(); setError(''); setInfo(''); setEnviando(true)
     try {
@@ -97,15 +99,18 @@ function Entrar({ api, onListo, onDosPasos }) {
       if (registro) {
         const r = await api.auth.signUp.email({ email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0], callbackURL: `${window.location.origin}/pro/` })
         if (r.error) { setError(errorSesion(r.error, t)); return }
-        if (!r.data?.session) { setRegistro(false); setInfo(t('revisa_correo')); return }
+        if (!r.data?.session) { setConfirmar(true); return }
         await onListo(); return
       }
       const r = await api.auth.signIn.email({ email: correo, password: f.pass })
+      if (r.error?.code === 'EMAIL_NOT_VERIFIED') { setConfirmar(true); return }
       if (r.error) { setError(errorSesion(r.error, t)); return }
       if (r.data?.twoFactorRedirect) { onDosPasos(r.data.twoFactorMethods ?? ['totp']); return }
       await onListo()
     } finally { setEnviando(false) }
   }
+  if (confirmar) return <div className="pro-acceso"><div className="pro-marca"><Mariposa size={44} color="#F2B8D8" /><b>For Her <span>Pro</span></b></div><div className="pro-form"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={`${window.location.origin}/pro/`} x={TEXTO_CONFIRMA.es}
+    onEntrar={(r) => (r.data?.twoFactorRedirect ? onDosPasos(r.data.twoFactorMethods ?? ['totp']) : onListo())} onVolver={() => { setConfirmar(false); setRegistro(true) }} /></div></div>
   return (
     <div className="pro-acceso">
       <div className="pro-marca"><Mariposa size={56} color="#F2B8D8" /><b>For Her <span>Pro</span></b><small>Tu agenda, tus clientas y tu negocio</small></div>
@@ -146,6 +151,8 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
   }
   async function porMiCuenta() {
     setPaso('independiente')
+    const { data: si } = await api.rpc('tomar_ejemplos') // solo en la vista previa
+    if (si !== true) return
     const { data } = await api.from('salones').select('*').eq('es_demo', true).eq('tipo', 'independiente').is('owner_id', null).order('nombre')
     setLibres(data ?? [])
   }
@@ -174,13 +181,9 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
           <button type="button" className="boton texto" onClick={() => setPaso('elegir')}>Volver</button>
         </form>}
         {paso === 'independiente' && <>
-          <h1>Tu negocio</h1>
-          <p className="nota">En la versión final completarás tu alta (servicios, zona, documentos) y For Her verificará tu perfil antes de recibir solicitudes. En esta demo puedes tomar un perfil de ejemplo libre:</p>
-          <ul className="pro-lista entra">
-            {libres.map((s) => <li key={s.id}><button onClick={() => tomar(s)}><span className="logo-salon" style={{ background: s.color }}>{s.nombre[0]}</span><span><b>{s.nombre}</b><small>{s.zona_texto}</small></span><Ico n="der" /></button></li>)}
-            {!libres.length && <li className="nota">No quedan perfiles de ejemplo libres.</li>}
-          </ul>
-          <button className="boton texto" onClick={() => setPaso('elegir')}>Volver</button>
+          <Alta api={api} tipo="independiente" sesion={sesion} onVolver={() => setPaso('elegir')} onListo={(id) => { localStorage.setItem('fh-pro-modo', `i${id}`); onListo() }} />
+          {libres.length > 0 && <details><summary>Usar un perfil de ejemplo (solo en la versión de prueba)</summary><ul className="pro-lista">
+            {libres.map((s) => <li key={s.id}><button onClick={() => tomar(s)}><span className="logo-salon" style={{ background: s.color }}>{s.nombre[0]}</span><span><b>{s.nombre}</b><small>{s.zona_texto}</small></span><Ico n="der" /></button></li>)}</ul></details>}
         </>}
         <button className="boton texto" onClick={onSalir}>Cerrar sesión ({sesion.user.email})</button>
       </div>
@@ -212,7 +215,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     let q = api.from('citas').select('*').eq('salon_id', salon.id).gte('inicio', desde).order('inicio')
     if (!indep) q = q.eq('profesional_id', modo.equipo_id)
     const nada = Promise.resolve({ data: [] })
-    const [ci, re, bl, sv, cat, pm, cj, sa, ev, ft] = await Promise.all([
+    const [ci, re, bl, sv, cat, pm, cj, sa, ev, ft, ce] = await Promise.all([
       q,
       api.from('resenas').select('*').eq('salon_id', salon.id).order('created_at', { ascending: false }),
       api.from('bloqueos').select('*').eq('salon_id', salon.id).gte('fin', new Date().toISOString()).order('inicio'),
@@ -223,13 +226,14 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       indep ? api.from('salones').select('*').eq('id', salon.id).maybeSingle() : nada,
       indep ? api.from('eventos').select('*').eq('salon_id', salon.id).order('fecha') : nada,
       indep ? api.from('fotos_salon').select('archivo').eq('salon_id', salon.id).eq('uso', 'perfil') : nada,
+      indep && salon.alta === 'en_revision' ? api.from('certificados').select('servicio_clave').eq('salon_id', salon.id) : nada,
     ])
     // La disponibilidad es la de la base de datos, también si se cambió desde otro teléfono
     if (typeof sa.data?.activo === 'boolean' && !sinSoltar.current) salon.activo = sa.data.activo
-    if (typeof sa.data?.verificado === 'boolean') salon.verificado = sa.data.verificado
+    if (typeof sa.data?.verificado === 'boolean') { salon.verificado = sa.data.verificado; salon.alta = sa.data.alta }
     const citas = ci.data ?? []
     const ids = new Set(citas.map((c) => c.id))
-    const nuevo = { foto: ft.data?.[0]?.archivo ?? null, eventos: (ev.data ?? []).filter((x) => x.solicitud_id), citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [] }
+    const nuevo = { foto: ft.data?.[0]?.archivo ?? null, eventos: (ev.data ?? []).filter((x) => x.solicitud_id), citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [], certificados: ce.data ?? [] }
     if (animar || primera.current) mover(primera.current ? 'fundido' : 'orden', () => { setD(nuevo); setTocada(null) }, { clave: 'orden' })
     else setD(nuevo)
     primera.current = false
@@ -241,7 +245,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const [bandeja, setBandeja] = useState(false)
   const irAEnlace = (cita, ev) => { setBandeja(false); if (cita) { ponerEvento(null); ponerAbierta(Number(cita)) } else if (ev) { ponerAbierta(null); ponerEvento(Number(ev)) } }
   const avisos = useAvisos({ api, sesion, salonId: salon.id, rol: indep ? 'negocio' : 'estilista', onNuevo: () => cargar(), onAbrir: (url) => { cargar(); irAEnlace(url.searchParams.get('cita'), url.searchParams.get('evento')) } })
-  const verAviso = (n) => { if (n.tipo === 'resena') { setBandeja(false); setTab('negocio') } else irAEnlace(n.cita_id, n.evento_id) }
+  const verAviso = (n) => { if (n.tipo === 'resena') { setBandeja(false); setTab('negocio') } else if (n.tipo.startsWith('servicio_')) { setBandeja(false); setTab('servicios') } else if (n.tipo === 'alta_aprobada') { setBandeja(false); setTab('hoy') } else irAEnlace(n.cita_id, n.evento_id) }
   useEffect(() => { const p = new URLSearchParams(window.location.search); if (p.has('cita') || p.has('evento')) { irAEnlace(p.get('cita'), p.get('evento')); p.delete('cita'); p.delete('evento'); window.history.replaceState(null, '', `${window.location.pathname}${p.size ? `?${p}` : ''}`) } }, [])
 
   async function cambiar(c, cambios, ok) {
@@ -343,7 +347,7 @@ function Hoy({ abrirEvento, d, indep, salon, cambiar, abrir, setAviso, api, carg
   const cobradas = d.citas.filter((c) => c.pagada && c.pagada_en && diaDe(c.pagada_en) === hoyISO())
   const [cambiando, setCambiando] = useState(false)
   async function disponible() {
-    if (salon.verificado === false) { setAviso('Tu negocio está suspendido'); return }
+    if (salon.verificado === false) { setAviso(salon.alta === 'en_revision' ? 'Tu perfil se publica cuando For Her apruebe tu primer certificado' : 'Tu negocio está suspendido'); return }
     if (cambiando || Date.now() - ultimo.current < 900) return
     vibrar(14); setCambiando(true); sinSoltar.current = true
     const { error } = await api.from('salones').update({ activo: !salon.activo }).eq('id', salon.id)
@@ -356,13 +360,14 @@ function Hoy({ abrirEvento, d, indep, salon, cambiar, abrir, setAviso, api, carg
     <section>
       <h1 className="pro-titulo">{fechaLarga(hoyISO()).replace(/^./, (x) => x.toUpperCase())}</h1>
       {indep && <Suspendido api={api} salon={salon} />}
-      {(indep || proxima) && (
+      {indep && salon.alta === 'en_revision' && <Pasos {...{ d, salon, irA }} />}
+      {((indep && salon.alta !== 'en_revision') || proxima) && (
         <div className={`pro-mando ${indep && proxima ? 'par' : ''}`}>
-          {indep && <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} onCambio={disponible} />}
+          {indep && salon.alta !== 'en_revision' && <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} onCambio={disponible} />}
           {proxima && <Proxima {...{ c: proxima, indep, salon, cambiar, abrir, noPuedo }} />}
         </div>
       )}
-      {indep && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>Agrega tus servicios</b><small>Sin servicios activos las clientas no pueden reservarte.</small></span><Ico n="der" /></button>}
+      {indep && salon.alta !== 'en_revision' && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>Agrega tus servicios</b><small>Sin servicios activos las clientas no pueden reservarte.</small></span><Ico n="der" /></button>}
       <Solicitudes d={d} indep={indep} abrir={abrir} />
       <EventosPro d={d} abrir={abrirEvento} />
       {resto.length > 0 && <>
@@ -383,6 +388,18 @@ function Hoy({ abrirEvento, d, indep, salon, cambiar, abrir, setAviso, api, carg
       </div>
     </section>
   )
+}
+
+// Lo que falta para recibir la primera cita
+function Pasos({ d, salon, irA }) {
+  const con = d.certificados?.length ?? 0
+  const pasos = [
+    [true, 'Cuenta y perfil creados'],
+    [d.servicios.length > 0, 'Agrega tus servicios y precios', () => irA('servicios')],
+    [con > 0, 'Sube el certificado de al menos un servicio', () => irA('servicios')],
+    [false, con > 0 ? 'For Her está revisando tu certificado. Te avisamos.' : 'For Her revisa tu certificado y publica tu perfil'],
+  ]
+  return <div className="pro-tip" role="status"><b>{salon.nombre}, te falta poco para recibir citas</b><ul className="alta-lista">{pasos.map(([ok, txt, ir]) => <li key={txt} className={ok ? 'si' : ''}><i aria-label={ok ? 'Listo' : 'Pendiente'}>{ok ? '✓' : ''}</i>{!ok && ir ? <button onClick={ir}>{txt}</button> : <span>{txt}</span>}</li>)}</ul></div>
 }
 
 // P7 · Solicitudes: van primero en Hoy, porque la clienta está esperando respuesta.
@@ -512,7 +529,7 @@ function Negocio({ d, indep, salon, api, cargar, setAviso, irA }) {
           <li><span>Horario</span><b>{String(salon.hora_apertura).slice(0, 5)} a {String(salon.hora_cierre).slice(0, 5)}</b></li>
           <li><span>Idiomas</span><b>{listaIdiomas(salon.idiomas)}</b></li>
           <li><span>Yappy</span><b>{salon.yappy || 'Sin configurar'}</b></li>
-          <li><span>Verificación</span><b>{salon.verificado ? 'Verificada ✓' : 'Suspendida'}</b></li>
+          <li><span>Verificación</span><b>{salon.verificado ? 'Verificada ✓' : salon.alta === 'en_revision' ? 'En revisión' : 'Suspendida'}</b></li>
         </ul>
       </>}
       <h2 className="pro-sub">Reseñas</h2>

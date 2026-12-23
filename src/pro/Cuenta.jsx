@@ -7,6 +7,8 @@ import { usePerfil } from '../PerfilSecciones.jsx'
 import { mover, vibrar, vibracionActiva, ponerVibracion } from '../movimiento.jsx'
 import { Servicios } from './Gestion.jsx'
 import { Bandeja } from '../Avisos.jsx'
+import { ElegirLugar } from '../alta/Alta.jsx'
+import { lugar } from '../zonas.js'
 import { Ico, dinero, nombreServ } from '../salon/comun.jsx'
 
 export const ABRE_EN = 'fh-pro-abre'
@@ -34,7 +36,7 @@ export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto
         <Fila k="fotos" ico="app" sub="Tu foto y tus trabajos" />
         <Fila k="atencion" ico="reloj" sub={`${salon.ofrece_domicilio ? `A domicilio${salon.ofrece_salon ? ' y en mi espacio' : ''}` : 'En mi espacio'} · ${hhmm(salon.hora_apertura, '09:00')} a ${hhmm(salon.hora_cierre, '18:00')}`} />
         <Fila k="cobros" ico="valor" sub={salon.yappy ? `Yappy: ${salon.yappy}` : 'Agrega tu Yappy'} />
-        <Fila k="certificados" ico="check" sub={enRevision ? `${enRevision} en revisión` : salon.verificado ? 'Perfil verificado' : 'Perfil suspendido'} >Verificación y certificados</Fila>
+        <Fila k="certificados" ico="check" sub={enRevision ? `${enRevision} en revisión` : salon.verificado ? 'Perfil verificado' : salon.alta === 'en_revision' ? 'Falta tu primer certificado' : 'Perfil suspendido'} >Verificación y certificados</Fila>
         <Fila k="vista" ico="buscar" sub="Revisa tu perfil antes de compartirlo" />
       </ul></> : <><h2 className="pro-sub">Mi salón</h2><ul className="pro-menu"><li><span>Salón</span><b>{salon.nombre}</b></li><li><span>Horario</span><b>{hhmm(salon.hora_apertura)} a {hhmm(salon.hora_cierre)}</b></li></ul><p className="nota">Servicios, precios, promociones y cobros los maneja el salón.</p></>}
       <h2 className="pro-sub">Tu cuenta</h2><ul className="pro-opciones">
@@ -86,12 +88,13 @@ function Fotos({ api, salon, setAviso, cargar }) {
 function Atencion(p) {
   const s = p.salon
   const { f, set, guardar, ...x } = useNegocio(p, { ofrece_domicilio: !!s.ofrece_domicilio, ofrece_salon: !!s.ofrece_salon, zona_texto: s.zona_texto ?? '', radio_km: String(s.radio_km ?? 5), direccion: s.direccion ?? '', hora_apertura: hhmm(s.hora_apertura, '09:00'), hora_cierre: hhmm(s.hora_cierre, '18:00') })
+  const [punto, setPunto] = useState(null)
   const km = Number(String(f.radio_km).replace(',', '.'))
-  return <form className="pro-form-hoja" onSubmit={(e) => guardar(e, () => (!f.ofrece_domicilio && !f.ofrece_salon ? 'Marca al menos un lugar donde atiendes.' : f.ofrece_domicilio && !(km > 0 && km <= 60) ? 'Escribe hasta cuántos kilómetros llegas (de 1 a 60).' : f.ofrece_salon && f.direccion.trim().length < 3 ? 'Escribe la dirección de tu espacio.' : f.hora_cierre <= f.hora_apertura ? 'La hora de cierre debe ser después de la de inicio.' : ''), { ...f, radio_km: km > 0 && km <= 60 ? km : s.radio_km ?? 0, direccion: f.direccion.trim(), zona_texto: f.zona_texto.trim() })}>
+  return <form className="pro-form-hoja" onSubmit={(e) => guardar(e, () => (!f.ofrece_domicilio && !f.ofrece_salon ? 'Marca al menos un lugar donde atiendes.' : f.ofrece_domicilio && !(km > 0 && km <= 60) ? 'Escribe hasta cuántos kilómetros llegas (de 1 a 60).' : f.ofrece_salon && f.direccion.trim().length < 3 ? 'Escribe la dirección de tu espacio.' : f.hora_cierre <= f.hora_apertura ? 'La hora de cierre debe ser después de la de inicio.' : ''), { ...f, radio_km: km > 0 && km <= 60 ? km : s.radio_km ?? 0, direccion: f.direccion.trim(), zona_texto: f.zona_texto.trim(), ...(punto && f.ofrece_salon ? punto : f.zona_texto !== s.zona_texto ? lugar(f.zona_texto) ?? {} : {}) })}>
     <fieldset><legend>Dónde atiendes</legend>
       <label className="pro-check"><input type="checkbox" checked={f.ofrece_domicilio} onChange={(e) => set('ofrece_domicilio', e.target.checked)} />A domicilio</label>
       <label className="pro-check"><input type="checkbox" checked={f.ofrece_salon} onChange={(e) => set('ofrece_salon', e.target.checked)} />En mi espacio</label></fieldset>
-    <label>Zona o barrio<input value={f.zona_texto} maxLength={60} onChange={(e) => set('zona_texto', e.target.value)} placeholder="Bella Vista" /></label>
+    <ElegirLugar valor={f.zona_texto} onCambio={(v) => set('zona_texto', v)} punto={punto} onPunto={setPunto} conPunto={f.ofrece_salon} />
     {f.ofrece_domicilio && <label>Voy hasta (km)<input inputMode="decimal" value={f.radio_km} onChange={(e) => set('radio_km', e.target.value)} /></label>}
     {f.ofrece_salon && <label>Dirección de mi espacio<input value={f.direccion} maxLength={160} onChange={(e) => set('direccion', e.target.value)} /><small>La ven todas las clientas en tu perfil.</small></label>}
     <div className="dos"><label>Empiezas<input type="time" value={f.hora_apertura} onChange={(e) => set('hora_apertura', e.target.value)} /></label><label>Terminas<input type="time" value={f.hora_cierre} onChange={(e) => set('hora_cierre', e.target.value)} /></label></div>

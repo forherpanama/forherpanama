@@ -14,6 +14,7 @@ import { PedirEvento, ListaEventos, DetalleEvento, BarrasEventos, useEventos, ev
 import './eventos.css'
 import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
 import { ruta } from './legal.js'
+import { ConfirmaCorreo, TEXTO_CONFIRMA } from './alta/Alta.jsx'
 import Promociones, { MisCupones } from './Promos.jsx'
 import { MisDatos, MisDirecciones, Favoritos, MisResenas, Avisos, Privacidad, Ayuda, BotonFavorito } from './PerfilSecciones.jsx'
 
@@ -316,6 +317,7 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [confirmar, setConfirmar] = useState(false)
 
   async function enviar(e) {
     e.preventDefault()
@@ -328,15 +330,17 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
         const r = await api.auth.signUp.email({ email: f.correo.trim(), password: f.pass, name: f.nombre.trim() || f.correo.split('@')[0], callbackURL: `${window.location.origin}/` })
         if (r.error) { setError(errorSesion(r.error, t)); return }
         recordarAceptacion()
-        if (!r.data?.session) { setInfo(t('revisa_correo')); setModo('login'); return }
+        if (!r.data?.session) { setConfirmar(true); return }
       } else {
         const r = await api.auth.signIn.email({ email: f.correo.trim(), password: f.pass })
+        if (r.error?.code === 'EMAIL_NOT_VERIFIED') { setConfirmar(true); return }
         if (r.error) { setError(errorSesion(r.error, t)); return }
       }
       await onListo()
     } finally { setEnviando(false) }
   }
 
+  if (confirmar) return <section className="pantalla"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={`${window.location.origin}/`} x={TEXTO_CONFIRMA[localStorage.getItem('fh_lang')] ?? TEXTO_CONFIRMA.es} onEntrar={() => onListo()} onVolver={() => { setConfirmar(false); setModo('registro') }} /></section>
   return (
     <section className="pantalla">
       <Cabecera titulo={registro ? t('crea_tu_cuenta') : t('inicia_sesion')} onVolver={onVolver} />
@@ -350,6 +354,7 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
           value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} /><small>{t('contrasena_ayuda')}</small></label>
         {registro && <label className="check"><input type="checkbox" checked={f.acepto} onChange={(e) => setF({ ...f, acepto: e.target.checked })} /><span>{t('acepto_1')} <a href={ruta('terminos', localStorage.getItem('fh_lang'))} target="_blank" rel="noreferrer">{t('acepto_t')}</a> {t('acepto_2')} <a href={ruta('privacidad', localStorage.getItem('fh_lang'))} target="_blank" rel="noreferrer">{t('acepto_p')}</a>.</span></label>}
         {!registro && <a className="btn link olvide" href="/clave/">{t('olvide_clave')}</a>}
+        {!registro && <p className="nota">{t('misma_cuenta')}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         {info && <p className="info" role="status">{info}</p>}
         <button className="btn primario" disabled={enviando}>{enviando ? t('cargando') : registro ? t('registrarme') : t('entrar')}</button>

@@ -45,8 +45,9 @@ export function Negocio(ctx) {
     <section className="vista">
       <a className="enlace adm-volver" href={salon ? '#salones' : '#profesionales'}><Ico n="izq" />{salon ? 'Salones' : 'Profesionales'}</a>
       <div className="vista-cab"><div className="ficha-cab"><span className="logo-salon" style={{ background: s.color }}>{s.nombre[0]}</span><div><h1>{s.nombre}</h1><p className="nota">{s.zona_texto} · desde el {fecha(s.created_at)}</p></div><Situacion s={s} /></div>
-        <div className="herramientas">{s.verificado ? <button className="boton" onClick={() => setSusp(true)}>Suspender</button> : <button className="boton primario" onClick={() => hacer('reactivar_negocio', id, {}, 'Reactivado: vuelve a aparecer en la app')}>Reactivar</button>}</div></div>
-      {!s.verificado && <div className="tarjeta alerta"><b>Suspendido{x.suspension ? ` el ${fecha(x.suspension.desde)}` : ''}</b><p>{x.suspension?.motivo ?? 'Sin motivo registrado.'}</p></div>}
+        <div className="herramientas">{s.alta === 'en_revision' ? null : s.verificado ? <button className="boton" onClick={() => setSusp(true)}>Suspender</button> : <button className="boton primario" onClick={() => hacer('reactivar_negocio', id, {}, 'Reactivado: vuelve a aparecer en la app')}>Reactivar</button>}</div></div>
+      {s.alta === 'en_revision' && <div className="tarjeta alerta"><b>Negocio nuevo por aprobar</b><p><a className="enlace" href="#altas">Revisarlo en Negocios por aprobar</a></p></div>}
+      {!s.verificado && s.alta !== 'en_revision' && <div className="tarjeta alerta"><b>Suspendido{x.suspension ? ` el ${fecha(x.suspension.desde)}` : ''}</b><p>{x.suspension?.motivo ?? 'Sin motivo registrado.'}</p></div>}
       <div className="chips adm-tabs" role="tablist">{TABS.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} className={`chip ${tab === k ? 'sel' : ''}`} onClick={() => setTab(k)}>{t}</button>)}</div>
 
       {tab === 'resumen' && <>

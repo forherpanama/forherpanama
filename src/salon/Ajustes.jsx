@@ -4,6 +4,8 @@ import { ElegirIdiomas } from '../Idiomas.jsx'
 import { EditorFotos } from '../Fotos.jsx'
 import { ConfigurarDosPasos } from './Acceso.jsx'
 import { Modal } from './comun.jsx'
+import { ElegirLugar } from '../alta/Alta.jsx'
+import { lugar } from '../zonas.js'
 
 export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion }) {
   const [f, setF] = useState({
@@ -11,9 +13,10 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
     telefono: salon.telefono ?? '', yappy: salon.yappy ?? '', hora_apertura: (salon.hora_apertura ?? '09:00').slice(0, 5), hora_cierre: (salon.hora_cierre ?? '18:00').slice(0, 5),
     ofrece_salon: salon.ofrece_salon, ofrece_domicilio: salon.ofrece_domicilio, radio_km: salon.radio_km ?? 0, color: salon.color ?? '#D9047F', idiomas: salon.idiomas ?? ['es'],
   })
+  const [punto, setPunto] = useState(null)
   async function guardar(e) {
     e.preventDefault()
-    const { error } = await api.from('salones').update({ ...f, radio_km: Number(f.radio_km) || 0 }).eq('id', salon.id)
+    const { error } = await api.from('salones').update({ ...f, radio_km: Number(f.radio_km) || 0, ...(punto ?? (f.zona_texto !== salon.zona_texto ? lugar(f.zona_texto) ?? {} : {})) }).eq('id', salon.id)
     if (error) { setAviso('No se pudo guardar: ' + (error.message ?? '')); return }
     setAviso('Perfil actualizado: ya se ve así en la app'); onSalonCambiado()
   }
@@ -25,7 +28,7 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
           <label>Color de portada<input type="color" value={f.color} onChange={(e) => setF({ ...f, color: e.target.value })} /></label></div>
         <label>Descripción<textarea rows={3} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} maxLength={400} /></label>
         <div className="dos"><label>Dirección<input value={f.direccion} onChange={(e) => setF({ ...f, direccion: e.target.value })} /></label>
-          <label>Zona o barrio<input value={f.zona_texto} onChange={(e) => setF({ ...f, zona_texto: e.target.value })} /></label></div>
+          <div><ElegirLugar valor={f.zona_texto} onCambio={(v) => setF({ ...f, zona_texto: v })} punto={punto} onPunto={setPunto} conPunto /></div></div>
         <div className="cuatro"><label>Teléfono<input value={f.telefono} onChange={(e) => setF({ ...f, telefono: e.target.value })} /></label>
           <label>Yappy<input value={f.yappy} onChange={(e) => setF({ ...f, yappy: e.target.value })} /></label>
           <label>Abre<input type="time" value={f.hora_apertura} onChange={(e) => setF({ ...f, hora_apertura: e.target.value })} /></label>

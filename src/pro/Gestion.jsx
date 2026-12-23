@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { mover, vibrar } from '../movimiento.jsx'
 import { Ico, ZONAS, DIAS, ACTIVAS, dinero, nombreServ, serviciosDe, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
 import { Hoja } from './Hoja.jsx'
+import { avisarEquipo } from '../alta/Alta.jsx'
 
 const usarHoja = () => {
   const [v, poner] = useState(null)
@@ -46,7 +47,7 @@ export function Servicios({ api, d, salon, cargar, setAviso, certificados = fals
 
   return (
     <section>
-      <div className="pro-fila">{certificados ? <p className="nota">{salon.verificado ? '✓ Tu perfil está verificado.' : 'Tu perfil está suspendido.'} Toca un servicio para ver o subir su certificado.</p> : <h1 className="pro-titulo">Mis servicios</h1>}{faltan.length > 0 && d.servicios.length > 0 && <button className="boton primario" onClick={() => setHoja({ nuevo: true })}><Ico n="mas" />Agregar</button>}</div>
+      <div className="pro-fila">{certificados ? <p className="nota">{salon.verificado ? '✓ Tu perfil está verificado.' : salon.alta === 'en_revision' ? 'Tu perfil se publica con el primer certificado aprobado.' : 'Tu perfil está suspendido.'} Toca un servicio para ver o subir su certificado.</p> : <h1 className="pro-titulo">Mis servicios</h1>}{faltan.length > 0 && d.servicios.length > 0 && <button className="boton primario" onClick={() => setHoja({ nuevo: true })}><Ico n="mas" />Agregar</button>}</div>
       {!d.servicios.length ? (
         <div className="pro-inicio">
           <Ico n="servicios" size={34} />
@@ -105,6 +106,7 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
       if (subido) await api.from('certificados').delete().eq('salon_id', salon.id).eq('servicio_clave', clave)
       const r = await api.from('certificados').insert({ salon_id: salon.id, servicio_clave: clave, nombre: archivo.name.slice(0, 120), archivo: datos })
       sinCert = !!r.error
+      if (!r.error) avisarEquipo(api, salon.id, 'certificado')
     }
     setEnviando(false); vibrar([10, 40, 16])
     setAviso(sinCert ? 'Servicio guardado, pero el certificado no subió. Ábrelo y súbelo de nuevo.' : datos ? `${nombreServ(clave)}: certificado enviado a For Her` : s.nuevo ? `${nombreServ(clave)} guardado: sube tu certificado para publicarlo` : 'Servicio guardado')

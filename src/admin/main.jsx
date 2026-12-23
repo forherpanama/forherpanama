@@ -11,6 +11,8 @@ import { Mariposa } from '../Marca.jsx'
 import { DosPasos } from '../salon/Acceso.jsx'
 import { Ico } from '../salon/comun.jsx'
 import { useDatos } from './comun.jsx'
+import { FranjaPrueba } from '../BarraDemo.jsx'
+import { Altas } from './Altas.jsx'
 import { Inicio } from './Inicio.jsx'
 import { Eventos } from './Eventos.jsx'
 import { Citas } from './Citas.jsx'
@@ -64,7 +66,7 @@ function Entrar({ api, onListo, onPasos }) {
   )
 }
 
-const SECCIONES = [['inicio', 'Inicio', 'valor'], ['citas', 'Citas', 'agenda'], ['eventos', 'Eventos', 'eventos'], ['salones', 'Salones', 'equipo'], ['profesionales', 'Profesionales', 'servicios'], ['cuentas', 'Cuentas', 'clientas'], ['certificados', 'Certificados', 'check'], ['promociones', 'Promociones', 'promociones'], ['resenas', 'Reseñas', 'resenas'], ['reportes', 'Reportes', 'alerta'], ['actividad', 'Actividad', 'reloj'], ['inventario', 'Inventario (CMDB)', 'inventario']]
+const SECCIONES = [['inicio', 'Inicio', 'valor'], ['citas', 'Citas', 'agenda'], ['eventos', 'Eventos', 'eventos'], ['altas', 'Negocios por aprobar', 'solicitudes'], ['salones', 'Salones', 'equipo'], ['profesionales', 'Profesionales', 'servicios'], ['cuentas', 'Cuentas', 'clientas'], ['certificados', 'Certificados', 'check'], ['promociones', 'Promociones', 'promociones'], ['resenas', 'Reseñas', 'resenas'], ['reportes', 'Reportes', 'alerta'], ['actividad', 'Actividad', 'reloj'], ['inventario', 'Inventario (CMDB)', 'inventario']]
 const leerHash = () => { const [k, ...r] = window.location.hash.slice(1).split('/'); return { k: SECCIONES.some(([x]) => x === k) || k === 'negocio' ? k : 'inicio', detalle: r.join('/') } }
 
 function Plataforma({ api, sesion, onSalir }) {
@@ -75,9 +77,10 @@ function Plataforma({ api, sesion, onSalir }) {
   const inicio = useDatos(api, 'admin_inicio', { p_dias: dias }, 30000)
   useEffect(() => { const f = () => { setRuta(leerHash()); setMenu(false); window.scrollTo(0, 0) }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f) }, [])
   useEffect(() => { if (aviso) { const id = setTimeout(() => setAviso(''), 4500); return () => clearTimeout(id) } }, [aviso])
+  const altas = useDatos(api, 'admin_altas', {}, 30000)
   const a = inicio[0]?.atender
-  const insignias = { reportes: a?.reportes, certificados: a?.certificados }
-  const ctx = { api, setAviso, detalle: ruta.detalle, inicio, dias, setDias }
+  const insignias = { altas: altas[0]?.length, reportes: a?.reportes, certificados: a?.certificados }
+  const ctx = { api, setAviso, altas, detalle: ruta.detalle, inicio, dias, setDias }
   const activa = (k) => ruta.k === k
   return (
     <div className="shell adm">
@@ -89,7 +92,7 @@ function Plataforma({ api, sesion, onSalir }) {
       </aside>
       <main className="principal">
         {activa('inicio') && <Inicio {...ctx} />}{activa('citas') && <Citas {...ctx} />}{activa('eventos') && <Eventos api={api} />}
-        {activa('salones') && <Negocios key="s" api={api} tipo="salon" />}{activa('profesionales') && <Negocios key="i" api={api} tipo="independiente" />}
+        {activa('altas') && <Altas {...ctx} />}{activa('salones') && <Negocios key="s" api={api} tipo="salon" />}{activa('profesionales') && <Negocios key="i" api={api} tipo="independiente" />}
         {activa('negocio') && <Negocio key={ruta.detalle} {...ctx} />}{activa('cuentas') && <Cuentas {...ctx} />}
         {activa('certificados') && <Certificados {...ctx} />}{activa('promociones') && <Promociones {...ctx} />}{activa('resenas') && <Resenas {...ctx} />}
         {activa('reportes') && <Reportes {...ctx} />}{activa('actividad') && <Actividad api={api} />}{activa('inventario') && <Inventario {...ctx} />}
@@ -98,4 +101,4 @@ function Plataforma({ api, sesion, onSalir }) {
     </div>
   )
 }
-createRoot(document.getElementById('root')).render(<StrictMode><Admin /></StrictMode>)
+createRoot(document.getElementById('root')).render(<StrictMode><FranjaPrueba /><Admin /></StrictMode>)
