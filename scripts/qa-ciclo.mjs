@@ -118,7 +118,7 @@ console.log('\n4 · Apagar y prender')
 await paso('Apagar', async () => {
   await P.getByRole('switch').click()
   check('Apagar guarda «no disponible»', await espera(async () => (await pro.from('salones').select('activo').eq('id', val.id).single()).data.activo === false, 9000) > 0)
-  check('La placa dice «No disponible»', (await P.locator('.pro-placa').innerText()).includes('No disponible'))
+  check('La placa dice «No disponible»', await espera(async () => (await P.locator('.pro-placa').innerText()).includes('No disponible'), 6000) > 0)
   const { data: v } = await anon.from('salones').select('id').eq('id', val.id)
   check('Una clienta nueva ya no la encuentra', v.length === 0)
   const r = await cli.from('citas').insert({ salon_id: val.id, servicio_clave: 'manicura', inicio: new Date(Date.now() + 5 * 864e5).toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba' }).select()
