@@ -107,7 +107,7 @@ async function correoDeCita(req, tipo) {
   const { data: cita, error } = await suya.from('citas').select('*').eq('id', id).maybeSingle()
   if (error) return [error.status === 401 ? 401 : 502, 'lectura']
   if (!cita) return [404, 'cita']
-  const { data: publico } = await suya.from('salones').select(PUBLICO).eq('id', cita.salon_id).maybeSingle()
+  const { data: publico } = await suya.from('salones').select(`${PUBLICO}, owner_id`).eq('id', cita.salon_id).maybeSingle()
   const salon = publico && conContacto([publico], await contactos(suya))[0]
   // La base ya validó la firma del token en las dos lecturas de arriba.
   const yo = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).sub

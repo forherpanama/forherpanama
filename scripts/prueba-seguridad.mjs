@@ -55,6 +55,7 @@ for (const p of PAGINAS) { const r = await ir(S + p), h = await r.text(); const 
 
 P('12 Límite de peticiones')
 { const rs = await Promise.all(Array.from({ length: 90 }, () => ir(`${S}/api/estado`))); const n = rs.filter((r) => r.status === 429).length; check('90 llamadas seguidas a la API terminan en «espera» (429)', n > 0, `${n} de 90`); const r = rs.find((x) => x.status === 429); if (r) check('La respuesta dice cuánto esperar', Number(r.headers.get('retry-after')) > 0) }
+await new Promise((r) => setTimeout(r, 65000))   // el bloqueo dura un minuto; sin esperar, lo que sigue también saldría en 429
 
 P('13 y 16 CORS y CSRF')
 { const r = await ir(`${B}/auth/sign-in/email`, { method: 'OPTIONS', headers: { origin: MALO, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type,apikey' } }); const a = r.headers.get('access-control-allow-origin'); check('Otro sitio no puede iniciar sesión desde el navegador', a !== MALO && !(a === '*' && r.headers.get('access-control-allow-credentials') === 'true'), a) }
