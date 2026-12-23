@@ -166,7 +166,7 @@ await paso('Reseña', async () => {
   check('La clienta la ve completada y pagada', await espera(async () => await t.count() > 0) > 0)
   await t.getByRole('button', { name: 'Calificar' }).click(); await C.getByRole('radio', { name: '5' }).click()
   const txt = `Ciclo de prueba ${a.c.id}`; await C.locator('.hoja textarea').fill(txt); await C.getByRole('button', { name: 'Enviar' }).click()
-  const { data: r } = await (await espera(async () => (await anon.from('resenas').select('id').eq('cita_id', a.c.id)).data.length > 0, 9000), anon.from('resenas').select('*').eq('cita_id', a.c.id))
+  const { data: r } = await (await espera(async () => (await anon.from('resenas').select('id').eq('cita_id', a.c.id)).data.length > 0, 9000), anon.from('resenas').select('id, estrellas, salon_id, cita_id').eq('cita_id', a.c.id))
   check('La reseña queda ligada a esa cita, con 5 estrellas', r?.length === 1 && r[0].estrellas === 5 && r[0].salon_id === val.id)
   await menu(P, 'Mi negocio'); const s = await espera(async () => (await P.locator('.pro-main').innerText()).includes(txt)); check(`La profesional la recibe sin recargar (${s} s)`, s > 0)
 })
