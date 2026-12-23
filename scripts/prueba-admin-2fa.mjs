@@ -1,5 +1,5 @@
 // Prueba, solo en la vista previa, que Administración exige los 2 pasos y que activarlos deja entrar.
-// Usa una cuenta desechable, que se borra al final, y devuelve el ajuste a como estaba.
+// Usa una cuenta de prueba nueva, le quita el permiso al final y devuelve el ajuste a como estaba.
 import { createHmac, randomBytes } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
@@ -19,10 +19,9 @@ const entra = async (c) => { const r = await c.rpc('admin_cuentas', {}); return 
 const antes = /\bt\b/.test(sql("select valor from ajustes_plataforma where clave='admin_dos_pasos'"))
 try {
   const a = cliente()
-  const alta = await a.auth.signUp.email({ email: correo, password: pass, name: 'Prueba administración' })
-  check('Se crea la cuenta desechable', !alta.error, JSON.stringify(alta.error))
-  sql(`update auth."user" set "emailVerified"=true where email='${correo}'`)
-  await a.auth.signIn.email({ email: correo, password: pass })
+  execFileSync('aws', ['amplifygen3', 'backend', 'user', 'create', '--env', 'preview', '--email', correo, '--name', 'Prueba administración', '--email-verified'], { input: pass, stdio: ['pipe', 'pipe', 'pipe'] })
+  const alta = await a.auth.signIn.email({ email: correo, password: pass })
+  check('Entra la cuenta de prueba', !alta.error, JSON.stringify(alta.error))
   check('Una cuenta común no es administradora', (await estado(a)) === '403 solo_administracion', await estado(a))
   sql(`insert into administradoras (usuario_id) select id from auth."user" where email='${correo}'`)
   sql("update ajustes_plataforma set valor=true where clave='admin_dos_pasos'")
@@ -44,7 +43,6 @@ try {
 } catch (e) { check('Sin errores inesperados', false, e.message.slice(0, 300)) } finally {
   sql(`update ajustes_plataforma set valor=${antes} where clave='admin_dos_pasos'`)
   sql(`delete from administradoras where usuario_id in (select id from auth."user" where email='${correo}')`)
-  sql(`delete from auth."user" where email='${correo}'`)
 }
 console.log(`Resultado admin 2FA: ${ok} correctas, ${fallas} fallidas`)
 process.exitCode = fallas ? 1 : 0
