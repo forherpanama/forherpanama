@@ -1,7 +1,8 @@
 // Guardia de /api: límite de llamadas, envíos desde otros sitios y registro de lo sospechoso.
 // Los contadores viven en memoria: si hay varias copias del servidor, cada una lleva el suyo.
 const MINUTO = 60000
-const TOPE = { sin: 60, con: 240, envios: 90, todo: 3000 }   // llamadas por minuto: sin sesión, con sesión, envíos (POST) y total del servidor
+// Por minuto y por copia del servidor: sin sesión, con sesión, envíos (POST), intentos negados, página pública y total
+const TOPE = { sin: 30, con: 240, envios: 60, negados: 15, publica: 240, todo: 3000 }
 const cuentas = new Map()
 let limpieza = 0
 
@@ -24,8 +25,10 @@ function sumar(clave, tope, ahora) {
 /** Devuelve null si la llamada puede seguir, o [estado, motivo, cabeceras]. */
 export function revisar(req, sitios, ahora = Date.now()) {
   if (ahora > limpieza) { for (const [k, c] of cuentas) if (c.hasta <= ahora) cuentas.delete(k); limpieza = ahora + MINUTO }
-  const ip = ipDe(req), sesion = /^Bearer ./.test(req.headers.authorization ?? '')
-  const espera = sumar('*', TOPE.todo, ahora) || sumar(`${sesion ? 'c' : 's'}:${ip}`, sesion ? TOPE.con : TOPE.sin, ahora) || (req.method !== 'GET' && sumar(`p:${ip}`, TOPE.envios, ahora))
+  const ip = ipDe(req), sesion = /^Bearer ./.test(req.headers.authorization ?? ''), publica = req.method === 'GET' && /^\/api\/(resenas|avisos\/clave)(\?|$)/.test(req.url)
+  const negados = cuentas.get(`n:${ip}`)
+  if (!publica && negados?.hasta > ahora && negados.n >= TOPE.negados) return [429, 'espera', { 'retry-after': String(Math.max(1, Math.ceil((negados.hasta - ahora) / 1000))) }]
+  const espera = sumar('*', TOPE.todo, ahora) || sumar(`${publica ? 'p' : sesion ? 'c' : 's'}:${ip}`, publica ? TOPE.publica : sesion ? TOPE.con : TOPE.sin, ahora) || (req.method !== 'GET' && sumar(`e:${ip}`, TOPE.envios, ahora))
   if (espera) return [429, 'espera', { 'retry-after': String(espera) }]
   if (!['GET', 'POST'].includes(req.method)) return [405, 'metodo']
   if (req.method === 'POST') {
@@ -45,6 +48,7 @@ let reloj = null
 export function anotar(req, estado, motivo, guardar) {
   const tipo = motivo === 'otro_sitio' ? 'otro_sitio' : motivo === 'clave' ? 'clave_interna' : TIPO[estado]
   if (!tipo) return
+  if (estado === 401 || estado === 403) sumar(`n:${ipDe(req)}`, 0, Date.now())
   const ruta = req.url.split('?')[0].replace(/[^\w/.-]/g, '').slice(0, 80), origen = red(ipDe(req)), k = `${tipo}|${ruta}|${origen}`
   const p = pendientes.get(k)
   if (p) p.veces++; else if (pendientes.size < 200) pendientes.set(k, { tipo, ruta, origen, veces: 1 })

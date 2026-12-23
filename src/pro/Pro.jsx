@@ -178,9 +178,9 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
         {paso === 'codigo' && <form onSubmit={vincular}>
           <h1>Vincúlate a tu salón</h1>
           <p className="nota">La dueña genera tu código en el panel web › Equipo › <b>Invitar a For Her Pro</b>. Vale 7 días y una sola vez.</p>
-          <label>Código de invitación<input className="pro-codigo" value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase().slice(0, 6))} placeholder="A1B2C3" autoCapitalize="characters" autoComplete="off" required minLength={6} /></label>
+          <label>Código de invitación<input className="pro-codigo" value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase().slice(0, 8))} placeholder="A1B2C3D4" autoCapitalize="characters" autoComplete="off" required minLength={8} /></label>
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="boton primario grande" disabled={enviando || codigo.length < 6}>{enviando ? 'Vinculando…' : 'Vincularme'}</button>
+          <button className="boton primario grande" disabled={enviando || codigo.length < 8}>{enviando ? 'Vinculando…' : 'Vincularme'}</button>
           <button type="button" className="boton texto" onClick={() => setPaso('elegir')}>Volver</button>
         </form>}
         {paso === 'independiente' && <>
