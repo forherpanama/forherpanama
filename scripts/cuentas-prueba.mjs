@@ -11,7 +11,7 @@ const nuevo = () => createClient(URL, KEY, { auth: { sessionStore: 'memory' } })
 const slug = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30)
 
 const anon = nuevo()
-const { data: salones, error } = await anon.from('salones').select('id, nombre, tipo, zona_texto, owner_id, es_demo').order('nombre')
+const { data: salones, error } = await anon.from('salones').select('id, nombre, tipo, zona_texto, es_demo').order('nombre')
 if (error) { console.error(error.message); process.exit(1) }
 
 // Cuentas que ya existían (las de la prueba automática)

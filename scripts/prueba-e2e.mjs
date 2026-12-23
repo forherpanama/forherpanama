@@ -66,7 +66,7 @@ for (const [k, s] of [['duena-salon', casa], ['duena-domicilio', valeria]]) {
   } else check(`${u[k].nombre} ya administraba "${s.nombre}"`, true)
 }
 const { error: robo } = await u.laura.c.from('salones').update({ owner_id: u.laura.id }).eq('id', casa.id).select('id')
-const { data: casaDespues } = await anon.from('salones').select('owner_id').eq('id', casa.id).single()
+const { data: casaDespues } = await u["duena-salon"].c.from('salones').select('owner_id').eq('id', casa.id).single()
 check('Una clienta NO puede quitarle el salón a su dueña', !robo && casaDespues.owner_id === u['duena-salon'].id)
 
 console.log('\n3 · Reservas')
