@@ -19,7 +19,7 @@ import { Citas } from './Citas.jsx'
 import { Negocio, Negocios } from './Negocios.jsx'
 import { Cuentas } from './Cuentas.jsx'
 import { Inventario } from './Inventario.jsx'
-import { Actividad, Certificados, Promociones, Reportes, Resenas } from './Contenido.jsx'
+import { Actividad, Certificados, Promociones, Reportes, Resenas, Seguridad } from './Contenido.jsx'
 
 const t = makeT('es')
 
@@ -45,6 +45,16 @@ function Admin() {
   }, [api])
   useEffect(() => { leer() }, [leer])
   const salir = async () => { await api.auth.signOut(); setSesion(null); setPermiso(null) }
+  // Sin uso durante 20 minutos, la administración se cierra sola
+  useEffect(() => {
+    if (!sesion) return
+    const YA = 'fh-admin-inactiva', LIMITE = 20 * 60000
+    let ultimo = Date.now()
+    const vivo = () => { ultimo = Date.now() }, EV = ['pointerdown', 'keydown', 'scroll', 'touchstart']
+    const mirar = async () => { if (Date.now() - ultimo < LIMITE) return; sessionStorage.setItem(YA, '1'); await api.auth.signOut().catch(() => {}); setSesion(null); setPermiso(null) }
+    EV.forEach((x) => window.addEventListener(x, vivo, { passive: true })); document.addEventListener('visibilitychange', mirar); const id = setInterval(mirar, 15000)
+    return () => { EV.forEach((x) => window.removeEventListener(x, vivo)); document.removeEventListener('visibilitychange', mirar); clearInterval(id) }
+  }, [api, sesion])
 
   if (sesion === undefined) return <main className="pag-clave"><Mariposa size={80} gira /></main>
   if (pasos) return <DosPasos api={api} metodos={pasos} onListo={leer} onVolver={() => setPasos(null)} />
@@ -55,6 +65,7 @@ function Admin() {
 }
 
 function Entrar({ api, onListo, onPasos }) {
+  const [cerrada] = useState(() => { const x = sessionStorage.getItem('fh-admin-inactiva'); sessionStorage.removeItem('fh-admin-inactiva'); return x })
   const [f, setF] = useState({ correo: '', pass: '' })
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -67,7 +78,7 @@ function Entrar({ api, onListo, onPasos }) {
   }
   return (
     <main className="pag-clave"><span className="pag-marca"><Mariposa size={44} /><span>for her</span></span>
-      <div className="caja-acceso"><form onSubmit={enviar}><h1>Administración</h1><p className="nota">Uso interno de For Her.</p>
+      <div className="caja-acceso"><form onSubmit={enviar}><h1>Administración</h1><p className="nota">{cerrada ? 'Cerramos la sesión por 20 minutos sin uso. Entra de nuevo.' : 'Uso interno de For Her.'}</p>
         <label>Correo<input type="email" required autoComplete="email" value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} /></label>
         <label>Contraseña<input type="password" required autoComplete="current-password" value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} /></label>
         {error && <p className="error" role="alert">{error}</p>}
@@ -76,7 +87,7 @@ function Entrar({ api, onListo, onPasos }) {
   )
 }
 
-const SECCIONES = [['inicio', 'Inicio', 'valor'], ['citas', 'Citas', 'agenda'], ['eventos', 'Eventos', 'eventos'], ['altas', 'Negocios por aprobar', 'solicitudes'], ['salones', 'Salones', 'equipo'], ['profesionales', 'Profesionales', 'servicios'], ['cuentas', 'Cuentas', 'clientas'], ['certificados', 'Certificados', 'check'], ['promociones', 'Promociones', 'promociones'], ['resenas', 'Reseñas', 'resenas'], ['reportes', 'Reportes', 'alerta'], ['actividad', 'Actividad', 'reloj'], ['inventario', 'Inventario (CMDB)', 'inventario']]
+const SECCIONES = [['inicio', 'Inicio', 'valor'], ['citas', 'Citas', 'agenda'], ['eventos', 'Eventos', 'eventos'], ['altas', 'Negocios por aprobar', 'solicitudes'], ['salones', 'Salones', 'equipo'], ['profesionales', 'Profesionales', 'servicios'], ['cuentas', 'Cuentas', 'clientas'], ['certificados', 'Certificados', 'check'], ['promociones', 'Promociones', 'promociones'], ['resenas', 'Reseñas', 'resenas'], ['reportes', 'Reportes', 'alerta'], ['actividad', 'Actividad', 'reloj'], ['seguridad', 'Seguridad', 'candado'], ['inventario', 'Inventario (CMDB)', 'inventario']]
 const leerHash = () => { const [k, ...r] = window.location.hash.slice(1).split('/'); return { k: SECCIONES.some(([x]) => x === k) || k === 'negocio' ? k : 'inicio', detalle: r.join('/') } }
 
 function Plataforma({ api, sesion, onSalir }) {
@@ -105,7 +116,7 @@ function Plataforma({ api, sesion, onSalir }) {
         {activa('altas') && <Altas {...ctx} />}{activa('salones') && <Negocios key="s" api={api} tipo="salon" />}{activa('profesionales') && <Negocios key="i" api={api} tipo="independiente" />}
         {activa('negocio') && <Negocio key={ruta.detalle} {...ctx} />}{activa('cuentas') && <Cuentas {...ctx} />}
         {activa('certificados') && <Certificados {...ctx} />}{activa('promociones') && <Promociones {...ctx} />}{activa('resenas') && <Resenas {...ctx} />}
-        {activa('reportes') && <Reportes {...ctx} />}{activa('actividad') && <Actividad api={api} />}{activa('inventario') && <Inventario {...ctx} />}
+        {activa('reportes') && <Reportes {...ctx} />}{activa('actividad') && <Actividad api={api} />}{activa('seguridad') && <Seguridad api={api} />}{activa('inventario') && <Inventario {...ctx} />}
       </main>
       {aviso && <div className="toast" role="status">{aviso}</div>}
     </div>

@@ -78,6 +78,20 @@ export function Actividad({ api }) {
   </section>
 }
 
+// Lo sospechoso que frenó el servidor y el estado de las protecciones
+const SOSPECHA = { limite: 'Demasiadas llamadas seguidas', otro_sitio: 'Envío desde otro sitio', sin_permiso: 'Intentos sin permiso', clave_interna: 'Clave interna equivocada' }
+export function Seguridad({ api }) {
+  const [d, cargar, error] = useDatos(api, 'admin_seguridad', {}, 60000)
+  const n = d?.eventos.reduce((a, x) => a + x.veces, 0), sin = d?.administradoras.filter((x) => !x.dos_pasos).length
+  return <section className="vista"><Cabecera titulo="Seguridad" nota="Lo que el servidor frenó en los últimos 30 días. Se guarda la red de origen recortada, nunca la dirección completa, y se borra a los 90 días." />
+    {!d ? <Cargando error={error} reintentar={cargar} /> : <>
+      <div className="kpis"><div className="kpi"><b>{n}</b><span>intentos frenados</span></div><div className="kpi"><b>{d.tablas - d.sin_rls} de {d.tablas}</b><span>tablas con permisos por fila</span></div><div className="kpi"><b>{d.administradoras.length - sin} de {d.administradoras.length}</b><span>administradoras con 2 pasos</span></div></div>
+      {!d.eventos.length ? <div className="tarjeta vacio"><p>Nada sospechoso en 30 días.</p></div> : <div className="tarjeta adm-tabla"><table className="tabla"><thead><tr><th>Cuándo</th><th>Qué pasó</th><th>Dónde</th><th>Red</th><th className="num">Veces</th></tr></thead>
+        <tbody>{d.eventos.map((x) => <tr key={x.id}><td>{cuando(x.en)}</td><td>{SOSPECHA[x.tipo]}</td><td>{x.ruta}</td><td>{x.origen}</td><td className="num">{x.veces}</td></tr>)}</tbody></table></div>}
+      <p className="nota">Los intentos de contraseña fallidos los vigila Amazon CloudWatch: si hay más de 30 en 5 minutos, llega un correo.</p></>}
+  </section>
+}
+
 // Certificados de profesionales independientes
 export function Certificados({ api, setAviso, inicio }) {
   const [d, setD] = useState(null)

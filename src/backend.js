@@ -16,7 +16,8 @@ export function backend(locale = 'es') {
   if (!backendDisponible()) return null
   if (!client || clientLocale !== locale) {
     client = createClient(import.meta.env.AMPLIFY_BACKEND_URL, import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY, {
-      auth: { locale },
+      // Administración: la sesión se borra al cerrar la pestaña y no se comparte con las otras apps
+      auth: { locale, ...(window.location.pathname.startsWith('/admin') && { sessionStore: 'sessionStorage' }) },
     })
     clientLocale = locale
   }
@@ -33,6 +34,7 @@ export function errorSesion(error, t) {
     case 'USER_ALREADY_EXISTS': return t('err_existe')
     case 'EMAIL_NOT_VERIFIED': return t('err_verifica')
     case 'PASSWORD_TOO_SHORT': return t('err_corta')
+    case 'CLAVE_FILTRADA': return t('err_filtrada')
     default: return t('err_general')
   }
 }

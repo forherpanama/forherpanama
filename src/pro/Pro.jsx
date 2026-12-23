@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { listaIdiomas } from '../Idiomas.jsx'
 import { Suspendido } from '../salon/Suspendido.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from '../backend.js'
+import { registrar } from '../claveSegura.js'
 import { makeT } from '../i18n.js'
 import { Mariposa } from '../Marca.jsx'
 import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto } from '../movimiento.jsx'
@@ -99,7 +100,7 @@ function Entrar({ api, onListo, onDosPasos }) {
     try {
       const correo = f.correo.trim()
       if (registro) {
-        const r = await api.auth.signUp.email({ email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0], callbackURL: `${window.location.origin}/pro/` })
+        const r = await registrar(api, { email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0], callbackURL: `${window.location.origin}/pro/` })
         if (r.error) { setError(errorSesion(r.error, t)); return }
         if (!r.data?.session) { setConfirmar(true); return }
         await onListo(); return

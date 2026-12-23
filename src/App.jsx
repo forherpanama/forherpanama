@@ -7,6 +7,7 @@ import { IconoSalon, IconoDomicilio, IconoOcasiones, IconoZona } from './IconosI
 import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { listaIdiomas } from './Idiomas.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion } from './backend.js'
+import { registrar } from './claveSegura.js'
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio } from './util.js'
 import Mapa from './Mapa.jsx'
 import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
@@ -333,7 +334,7 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
     setEnviando(true)
     try {
       if (registro) {
-        const r = await api.auth.signUp.email({ email: f.correo.trim(), password: f.pass, name: f.nombre.trim() || f.correo.split('@')[0], callbackURL: `${window.location.origin}/` })
+        const r = await registrar(api, { email: f.correo.trim(), password: f.pass, name: f.nombre.trim() || f.correo.split('@')[0], callbackURL: `${window.location.origin}/` })
         if (r.error) { setError(errorSesion(r.error, t)); return }
         recordarAceptacion()
         if (!r.data?.session) { setConfirmar(true); return }

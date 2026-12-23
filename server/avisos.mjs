@@ -4,12 +4,12 @@
 //   POST /api/avisos/prueba     Con sesión: manda un aviso de prueba a los dispositivos de quien llama.
 //   POST /api/avisos/barrer     Para Amazon EventBridge (encabezado x-avisos-clave): lo mismo que despachar, sin sesión.
 import { timingSafeEqual } from 'node:crypto'
-import webpush from 'web-push'
+import { sendNotification, setVapidDetails } from 'web-push'
 import { textoAviso, enlaceAviso, CON_CORREO, URGENTES } from '../src/avisosTexto.js'
 
 const PUBLICA = process.env.AVISOS_PUBLICA, PRIVADA = process.env.AVISOS_PRIVADA, CLAVE = process.env.AVISOS_CLAVE
 const hayPush = Boolean(PUBLICA && PRIVADA)
-if (hayPush) webpush.setVapidDetails(`mailto:${process.env.CITAS_RESPONDER || 'info@forherpanama.com'}`, PUBLICA, PRIVADA)
+if (hayPush) setVapidDetails(`mailto:${process.env.CITAS_RESPONDER || 'info@forherpanama.com'}`, PUBLICA, PRIVADA)
 const PERMITIDOS = /^https:\/\/(fcm\.googleapis\.com|web\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)\//
 const escapar = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
@@ -34,7 +34,7 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
     let enviados = 0, reintentar = false
     await Promise.all((data ?? []).filter((d) => PERMITIDOS.test(d.endpoint)).map(async (d) => {
       try {
-        await webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, JSON.stringify(carga(d.app)), { TTL: 3600, urgency: 'high', timeout: 8000, ...opciones })
+        await sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, JSON.stringify(carga(d.app)), { TTL: 3600, urgency: 'high', timeout: 8000, ...opciones })
         enviados++
       } catch (e) {
         // 404 y 410: ese teléfono quitó el permiso o desinstaló la app
@@ -74,7 +74,7 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
     if (error) { console.error('avisos', error.code, error.message); return [502, 'bandeja'] }
     const r = await Promise.allSettled((data ?? []).map((n) => entregar(bd, n)))
     r.filter((x) => x.status === 'rejected').forEach((x) => console.error('aviso', x.reason?.message))
-    await bd.rpc('vencer_direcciones')   // borra direcciones de citas con más de 7 días
+    await bd.rpc('limpiar_seguridad'); await bd.rpc('vencer_direcciones')   // borra direcciones de citas con más de 7 días
     return [200, `entregados_${r.filter((x) => x.value).length}`]
   }
 

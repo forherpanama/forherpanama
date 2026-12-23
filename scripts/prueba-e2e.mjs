@@ -328,7 +328,7 @@ const { data: publico } = await anon.from('servicios_salon').select('servicio_cl
 check('Las clientas no lo ven', publico?.length === 0)
 const noRes = await u.laura.c.from('citas').insert({ salon_id: valeria.id, servicio_clave: libre, inicio: new Date(Date.now() + 9 * 86400000).toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba' })
 check('Las clientas no lo pueden reservar', !!noRes.error)
-const cert = await vc.from('certificados').insert({ salon_id: valeria.id, servicio_clave: libre, nombre: 'prueba.jpg', archivo: 'data:image/jpeg;base64,AAAA' })
+const cert = await vc.from('certificados').insert({ salon_id: valeria.id, servicio_clave: libre, nombre: 'prueba.jpg', archivo: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==' })
 check('La profesional sube su certificado', !cert.error, cert.error?.message)
 const { data: certAjeno } = await u.laura.c.from('certificados').select('nombre')
 check('Otra usuaria NO ve el certificado', (certAjeno ?? []).length === 0)

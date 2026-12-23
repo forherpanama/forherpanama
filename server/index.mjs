@@ -12,6 +12,7 @@ import { correoCita, SITIO } from './correo.mjs'
 import { crearAvisos } from './avisos.mjs'
 import { PUBLICO, contactos, conContacto } from '../src/negocio.js'
 import { VERSION } from '../src/version.js'
+import { anotar, revisar } from './guardia.mjs'
 
 const URL_BD = process.env.AMPLIFY_BACKEND_URL
 const CLAVE = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
@@ -156,9 +157,21 @@ async function resenas() {
   }
 }
 
-createServer(async (req, res) => {
-  for (const [k, v] of Object.entries({ 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'" })) res.setHeader(k, v)
+// Sitios que pueden enviar a /api: el nuestro (la dirección por la que entró la llamada o la configurada) y nadie más.
+const propio = new Set([SITIO, process.env.SITIO_URL].filter(Boolean).map((x) => new URL(x).origin))
+const sitios = (o, req) => propio.has(o) || o === `https://${req.headers['x-forwarded-host'] ?? req.headers.host}`
+const guardarSeguridad = (xs) => createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() }).from('eventos_seguridad').insert(xs)
+let redVista = false
+
+const servidor = createServer(async (req, res) => {
+  if (!redVista) { redVista = true; console.info('red', JSON.stringify({ saltos: String(req.headers['x-forwarded-for'] ?? '').split(',').filter(Boolean).length, directa: Boolean(req.headers['cloudfront-viewer-address']), anfitrion: req.headers['x-forwarded-host'] ? 'x-forwarded-host' : 'host' })) }
+  for (const [k, v] of Object.entries({ 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'", 'cross-origin-resource-policy': 'same-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'x-robots-tag': 'noindex' })) res.setHeader(k, v)
   let r = [404, 'no_existe']
+  const alto = revisar(req, sitios)
+  if (alto) {
+    anotar(req, alto[0], alto[1], guardarSeguridad); req.resume()
+    res.writeHead(alto[0], { 'content-type': 'application/json', 'cache-control': 'no-store', ...alto[2] }); res.end(JSON.stringify({ resultado: alto[1] })); return
+  }
   try {
     const ruta = req.url.split('?')[0]
     if (ruta === '/api/cita-confirmada') r = req.method === 'POST' ? await correoDeCita(req, 'confirmada') : [405, 'metodo']
@@ -173,6 +186,10 @@ createServer(async (req, res) => {
       res.end(JSON.stringify(datos)); return
     }
   } catch (e) { console.error('api', e.message); r = [500, 'error'] }
+  if (r[0] === 401 || r[0] === 403) anotar(req, r[0], r[1], guardarSeguridad)
   res.writeHead(r[0], { 'content-type': 'application/json', 'cache-control': 'no-store' })
   res.end(JSON.stringify({ resultado: r[1] }))
-}).listen(Number(process.env.PORT) || 3000, process.env.HOST || '127.0.0.1')
+})
+// Quien abre conexiones y no termina de hablar se queda afuera
+servidor.headersTimeout = 10000; servidor.requestTimeout = 15000; servidor.keepAliveTimeout = 65000; servidor.maxHeadersCount = 60
+servidor.listen(Number(process.env.PORT) || 3000, process.env.HOST || '127.0.0.1')
