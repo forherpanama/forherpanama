@@ -293,8 +293,8 @@ code { background: var(--fondo); border: 1px solid var(--borde); border-radius: 
 .volver-app { font-size: 13px; color: var(--gris); }
 .icono-paso { width: 56px; height: 56px; border-radius: 16px; background: #fde8f3; display: grid; place-items: center; }
 .icono-paso svg { width: 28px; height: 28px; stroke: var(--fucsia, #D9047F); }
-.cajas-codigo { display: flex; gap: 8px; justify-content: space-between; }
-.cajas-codigo input { width: 52px; height: 60px; text-align: center; font-size: 26px; font-weight: 700; border-radius: 12px; border: 1.5px solid #d0c4cb; padding: 0 !important; }
+.cajas-codigo { display: flex; gap: 8px; width: 100%; max-width: 372px; }
+.cajas-codigo input { flex: 1 1 0; width: 0; min-width: 0; max-width: 54px; height: 58px; text-align: center; font-size: 26px; font-weight: 700; border-radius: 12px; border: 1.5px solid #d0c4cb; padding: 0 !important; }
 .cajas-codigo input:focus { border-color: var(--fucsia, #D9047F); outline: 3px solid #fbd3e8; }
 .otras { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; }
 .pasos-2fa { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0; counter-reset: p; }
@@ -302,15 +302,22 @@ code { background: var(--fondo); border: 1px solid var(--borde); border-radius: 
 .pasos-2fa li::before { content: counter(p) '. '; font-weight: 700; }
 .pasos-2fa li.actual { color: var(--ciruela); font-weight: 700; border-color: var(--fucsia, #D9047F); }
 .pasos-2fa li.hecho { color: var(--verde); border-color: var(--verde); }
-.qr-paso { display: grid; grid-template-columns: 240px 1fr; gap: 24px; align-items: start; }
-.qr-caja { border: 1px solid var(--borde); border-radius: 16px; padding: 10px; background: #fff; }
-.clave { font-size: 13px; letter-spacing: 1px; }
+.qr-paso { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 28px; align-items: start; }
+.qr-paso > div:last-child { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.qr-paso .nota { margin: 0; font-size: 14px; line-height: 1.5; } .qr-paso .error { margin: 0; }
+.qr-paso .boton.grande { width: 100%; margin-top: 10px; min-height: 48px; }
+.caja-acceso .cajas-codigo + .check { margin-top: 6px; } .caja-acceso form .boton.grande { min-height: 48px; }
+.qr-caja { border: 1px solid var(--borde); border-radius: 16px; padding: 10px; background: #fff; } .qr-caja img { display: block; width: 100%; height: auto; }
+.clave { display: block; margin-top: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.7; letter-spacing: 1px; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .ok-grande { color: var(--verde); font-weight: 700; font-size: 18px; margin: 0; }
 .codigos-respaldo { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .codigos-respaldo code { display: block; text-align: center; font-size: 15px; padding: 8px; }
 .seguridad .fila-seguridad { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--borde); }
 .seguridad .fila-seguridad > div { flex: 1; }
-@media (max-width: 900px) { .acceso { grid-template-columns: 1fr; } .acceso-marca { padding: 32px 24px; } .acceso-marca ul, .acceso-marca .pie { display: none; } .qr-paso { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .acceso { grid-template-columns: 1fr; } .acceso-marca { padding: 32px 24px; } .acceso-marca ul, .acceso-marca .pie { display: none; } }
+.caja-acceso { container-type: inline-size; }
+@container (max-width: 520px) { .qr-paso { grid-template-columns: minmax(0, 1fr); gap: 22px; } .qr-caja { width: 220px; margin: 0 auto; } .cajas-codigo { max-width: none; } .cajas-codigo input { max-width: none; } .acciones .boton { flex: 1 1 40%; justify-content: center; min-height: 46px; } }
+@media (max-width: 640px) { .caja-acceso:not(.en-panel) { padding: 26px 20px; gap: 18px; } .pasos-2fa li { line-height: 1.35; } }
 
 /* Equipo › acceso a For Her Pro */
 .acceso-pro { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
