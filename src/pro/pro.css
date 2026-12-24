@@ -115,7 +115,11 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-info b { overflow: hidden; text-overflow: ellipsis; }
 .pro-info .estado { align-self: flex-start; }
 .pro-total { font-size: 18px; }
-.pro-bloqueo { background: repeating-linear-gradient(45deg, #F1EDF6, #F1EDF6 6px, #fff 6px, #fff 12px); border: 1px solid var(--borde); border-radius: 12px; padding: 9px 12px; margin-bottom: 8px; font-size: 13px; color: var(--gris); }
+.pro-bloqueo { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; min-height: 76px; box-sizing: border-box; margin-bottom: 8px; padding: 12px 12px 12px 16px; border: 1.5px solid #1A1A1A; border-radius: 12px; background: #fff; color: #1A1A1A; }
+button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: pointer; } button.pro-bloqueo:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }
+.pro-bloqueo::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 9px; background: repeating-linear-gradient(135deg, #FFC20E 0 7px, #1A1A1A 7px 14px); }
+.pro-bloqueo .pro-hora, .pro-bloqueo .pro-hora small, .pro-bloqueo .pro-info b, .pro-bloqueo .pro-info small { color: inherit; } .pro-bloqueo .pro-info { flex: 1; min-width: 0; } .pro-bloqueo .pro-info b { overflow-wrap: anywhere; }
+.pro-bloqueo-marca { flex: none; min-width: 74px; display: grid; justify-items: center; gap: 5px; font-size: 13px; line-height: 1; font-weight: 700; } .pro-bloqueo-marca i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #FFC20E; } .pro-bloqueo-marca svg { width: 19px; height: 19px; }
 
 .pro-resena { background: #fff; border: 1px solid var(--borde); border-radius: 14px; padding: 12px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
 .pro-resena p { margin: 0; }
@@ -262,7 +266,7 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-tira b { font-size: 17px; }
 .pro-tira i { width: 6px; height: 6px; border-radius: 50%; }
 .pro-tira i.con { background: var(--fucsia); }
-.pro-tira i.bloq { background: #a99bac; }
+.pro-tira i.bloq { background: #FFC20E; box-shadow: 0 0 0 1px #1A1A1A; }
 .pro-tira button.sel { background: var(--fucsia); border-color: var(--fucsia); color: #fff; }
 .pro-tira button.sel span { color: #fff; }
 .pro-tira button.sel i.con, .pro-tira button.sel i.bloq { background: #fff; }
@@ -350,3 +354,9 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-marca-cita { flex: none; margin-left: auto; display: grid; justify-items: center; gap: 5px; min-width: 74px; } .pro-marca-cita svg { width: 32px; height: 32px; stroke: currentColor; stroke-width: 2.4; }
 .pro-marca-cita .estado { margin: 0; padding: 0; background: none; font-size: 13px; line-height: 1; font-weight: 700; color: inherit; }
 .m-completada svg { stroke: #fff; stroke-width: 3; } .m-completada svg circle { fill: #1B8A4F; stroke: #1B8A4F; stroke-width: 2.4; } .m-en_curso .punto-curso { fill: currentColor; stroke: none; } .m-aceptada svg circle { fill: #fff; }
+/* El botón Disponible/Ocupada mide lo mismo que el saludo y su resumen juntos: del borde alto de la H a la base del texto de abajo */
+@supports (text-box: trim-both cap alphabetic) {
+  .pro-cabeza { align-items: stretch; margin: 12px 0 34px; } .pro-cabeza .pro-encendido { height: auto; min-height: 44px; }
+  .pro-cabeza .pro-quien { align-self: center; } .pro-cabeza .pro-quien h1, .pro-cabeza .pro-quien p { text-box: trim-both cap alphabetic; } .pro-cabeza .pro-quien h1 { overflow-x: clip; overflow-y: visible; } .pro-cabeza .pro-quien p { margin-top: 20px; }
+}
+.pro-cuando { margin: 0; font-size: 17px; line-height: 1.45; font-weight: 700; }

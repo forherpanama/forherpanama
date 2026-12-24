@@ -527,6 +527,36 @@ function EventosPro({ d, abrir }) {
 }
 
 // P11 · Tu semana: siete días a la vista, un punto donde hay citas y solo la lista del día elegido
+const Candado = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg>
+
+// Horas bloqueadas: misma forma que una cita, con franja amarilla y negra para distinguirlas al recorrer la lista
+function TarjetaBloqueo({ b, abrir }) {
+  const dentro = <>
+    <span className="pro-hora">{horaDe(b.inicio)}<small>{horaDe(b.fin)}</small></span>
+    <span className="pro-info"><b>{b.motivo || 'Horas bloqueadas'}</b><small>Las clientas no ven estas horas</small></span>
+    <span className="pro-bloqueo-marca"><i><Candado /></i>Bloqueado</span></>
+  return abrir ? <button className="pro-bloqueo" onClick={() => abrir(b)}>{dentro}</button> : <div className="pro-bloqueo">{dentro}</div>
+}
+
+// Quitar un bloqueo. Los que reserva un evento confirmado se liberan solos si el evento se cancela
+function Desbloquear({ api, b, onCerrar, onListo }) {
+  const [error, setError] = useState(''), [ocupado, setOcupado] = useState(false)
+  const quitar = async () => {
+    setOcupado(true); setError('')
+    const { error: er } = await api.from('bloqueos').delete().eq('id', b.id)
+    if (er) { setOcupado(false); setError('No se pudo desbloquear. Intenta de nuevo.') } else onListo()
+  }
+  return (
+    <Hoja titulo={b.motivo || 'Horas bloqueadas'} onCerrar={onCerrar}>
+      <div className="pro-form-hoja">
+        <p className="pro-cuando">{fechaLarga(diaDe(b.inicio)).replace(/^./, (x) => x.toUpperCase())}<br />{horaDe(b.inicio)} a {horaDe(b.fin)}</p>
+        <p className="nota">{b.evento_id ? 'Este espacio es de un evento confirmado. Se desbloquea solo si el evento se cancela.' : 'Al desbloquear este espacio, las clientas podrán reservarlo.'}</p>
+        {error && <p className="error">{error}</p>}
+        <div className={b.evento_id ? undefined : 'pro-responder'}><button className="boton" onClick={onCerrar}>Volver</button>{!b.evento_id && <button className="boton primario" disabled={ocupado} onClick={quitar}>Desbloquear</button>}</div>
+      </div>
+    </Hoja>)
+}
+
 const VISIBLES = ['solicitada', 'aceptada', 'en_curso', 'completada']
 function Semana({ d, indep, salon, api, cargar, setAviso, cambiar, abrir, proxima }) {
   const hoy = hoyISO()
@@ -535,7 +565,8 @@ function Semana({ d, indep, salon, api, cargar, setAviso, cambiar, abrir, proxim
   const ultima = d.citas.filter((c) => VISIBLES.includes(c.estado)).reduce((m, c) => (c.inicio > m ? c.inicio : m), '')
   const semanas = Math.max(4, ultima ? Math.ceil((new Date(ultima) - Date.now()) / 6048e5) + 1 : 0)
   const [dia, setDia] = useState(hoy)
-  const [bloquear, ponerBloquear] = useState(false)
+  const [bloquear, ponerBloquear] = useState(false), [bloqueo, ponerBloqueo] = useState(null)
+  const setBloqueo = (v) => mover('hoja', () => ponerBloqueo(v), { clave: 'hoja' })
   const setBloquear = (v) => mover('hoja', () => ponerBloquear(v), { clave: 'hoja' })
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(hoy, semana * 7 + i))
   const citasDe = (x) => d.citas.filter((c) => diaDe(c.inicio) === x && VISIBLES.includes(c.estado))
@@ -543,12 +574,14 @@ function Semana({ d, indep, salon, api, cargar, setAviso, cambiar, abrir, proxim
   const irSemana = (n) => { vibrar(5); setSemana(n); setDia(sumarDias(hoy, n * 7)) }
   // Si la medianoche pasa con la app abierta, el día elegido no se queda fuera de la tira
   const elegido = dias.includes(dia) ? dia : dias[0]
-  const cs = citasDe(elegido), bs = bloqueosDe(elegido)
+  const cs = citasDe(elegido)
+  // Citas y horas bloqueadas en una sola lista, en el orden en que ocurren
+  const delDia = [...cs, ...bloqueosDe(elegido).map((b) => ({ ...b, bloqueo: true }))].sort((a, b) => new Date(a.inicio) - new Date(b.inicio) || new Date(a.fin ?? a.inicio) - new Date(b.fin ?? b.inicio))
   const parte = (x, o) => new Date(`${x}T12:00:00-05:00`).toLocaleDateString('es-PA', { ...o, timeZone: 'America/Panama' }).replace('.', '')
   const mayus = (x) => x.replace(/^./, (y) => y.toUpperCase())
   return (
     <div className="pro-semana">
-      <div className="pro-fila"><h2>Tu semana</h2>{indep && <button className="boton pro-bloquear" onClick={() => setBloquear(true)}><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg></i>Bloquear</button>}</div>
+      <div className="pro-fila"><h2>Tu semana</h2>{indep && <button className="boton pro-bloquear" onClick={() => setBloquear(true)}><i><Candado /></i>Bloquear</button>}</div>
       <div className="pro-semana-mes">
         <button aria-label="Semana anterior" disabled={!semana} onClick={() => irSemana(semana - 1)}>‹</button>
         <span aria-live="polite">{parte(dias[0], { day: 'numeric', month: 'short' })} a {parte(dias[6], { day: 'numeric', month: 'short' })}</span>
@@ -563,22 +596,26 @@ function Semana({ d, indep, salon, api, cargar, setAviso, cambiar, abrir, proxim
         })}
       </div>
       <h3 className="pro-sub">{mayus(fechaLarga(elegido))}{cs.length > 0 && ` · ${cs.length} ${cs.length === 1 ? 'cita' : 'citas'}`}</h3>
-      {bs.map((b) => <div key={`b${b.id}`} className="pro-bloqueo">{horaDe(b.inicio)}–{horaDe(b.fin)} · Bloqueado{b.motivo ? ` · ${b.motivo}` : ''}</div>)}
-      {cs.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} vt={false}
-        accion={elegido === hoy && c.id !== proxima?.id && proxima?.estado !== 'en_curso' && c.estado === 'aceptada' ? <Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} /> : null} />)}
+      {delDia.map((x) => (x.bloqueo
+        ? <TarjetaBloqueo key={`b${x.id}`} b={x} abrir={indep ? setBloqueo : null} />
+        : <TarjetaCita key={x.id} c={x} abrir={abrir} vt={false}
+          accion={elegido === hoy && x.id !== proxima?.id && proxima?.estado !== 'en_curso' && x.estado === 'aceptada' ? <Avanzar c={x} indep={indep} cambiar={cambiar} abrir={abrir} /> : null} />))}
       {!cs.length && <p className="pro-vacio">{elegido === hoy ? 'No tienes citas hoy.' : 'No tienes citas este día.'}</p>}
       {!indep && <p className="nota">Tu horario lo define el salón. Para cambiarlo, habla con la dueña.</p>}
-      {bloquear && <Bloquear api={api} salon={salon} dia={elegido} onCerrar={() => setBloquear(false)} onListo={() => { setBloquear(false); setAviso('Horas bloqueadas: las clientas no las ven'); cargar() }} />}
+      {bloqueo && <Desbloquear api={api} b={bloqueo} onCerrar={() => setBloqueo(null)} onListo={() => { setBloqueo(null); setAviso('Espacio desbloqueado: las clientas ya pueden reservarlo'); cargar() }} />}
+      {bloquear && <Bloquear api={api} salon={salon} bloqueos={d.bloqueos} dia={elegido} onCerrar={() => setBloquear(false)} onListo={() => { setBloquear(false); setAviso('Horas bloqueadas: las clientas no las ven'); cargar() }} />}
     </div>
   )
 }
 
-function Bloquear({ api, salon, dia, onCerrar, onListo }) {
+function Bloquear({ api, salon, bloqueos, dia, onCerrar, onListo }) {
   const [f, setF] = useState({ dia, desde: '13:00', hasta: '14:00', motivo: '' })
   const [error, setError] = useState('')
   async function guardar(e) {
     e.preventDefault()
     if (f.hasta <= f.desde) { setError('La hora final debe ser después de la inicial'); return }
+    const de = instante(f.dia, f.desde), a = instante(f.dia, f.hasta)
+    if (bloqueos.some((b) => new Date(b.inicio) <= de && new Date(b.fin) >= a)) return setError('Esas horas ya están bloqueadas')
     const { error: er } = await api.from('bloqueos').insert({ salon_id: salon.id, inicio: instante(f.dia, f.desde).toISOString(), fin: instante(f.dia, f.hasta).toISOString(), motivo: f.motivo })
     if (er) setError('No se pudo bloquear'); else onListo()
   }
