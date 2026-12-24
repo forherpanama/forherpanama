@@ -755,7 +755,8 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
   const pedido = c?.metodo_pago ?? c?.metodo_preferido, acepta = mediosDe(salon)
   const medios = !pedido || acepta.includes(pedido) ? acepta : [...acepta, pedido]
   const [metodo, setMetodo] = useState(pedido ?? medios[0])
-  // La clienta se califica al cobrar, o después desde el detalle. Es opcional: nunca frena el cobro
+  // Al cobrar solo se tocan estrellas: se pueden cambiar las veces que quiera y se graban únicamente con «Cobrar».
+  // Después el puntaje queda fijo; desde el detalle se puede agregar un comentario o pedir que For Her lo revise
   const yaDada = d.calificadas?.find((x) => x.cita_id === c?.id)
   const [estrellas, setEstrellas] = useState(yaDada?.estrellas ?? 0), [nota, setNota] = useState(yaDada?.nota ?? ''), [revisar, setRevisar] = useState(false)
   const conCuenta = indep && !!c?.clienta_id && c.origen !== 'manual', nombre = (c?.clienta_nombre || 'la clienta').split(' ')[0]
@@ -763,18 +764,24 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
   const verDireccion = indep ? c.estado !== 'solicitada' : true
   async function terminar() {
     const cambios = c.estado === 'en_curso' ? { estado: 'completada', pagada: true, metodo_pago: metodo } : { pagada: true, metodo_pago: metodo }
-    if (await cambiar(c, cambios, `Cobro registrado: ${dinero(c.precio_centavos)} · ${METODOS[metodo]}`)) { if (estrellas && conCuenta) { await guardarCalificacion(api, c, { estrellas, nota, revisar }); cargar() } onCerrar() }
+    if (await cambiar(c, cambios, `Cobro registrado: ${dinero(c.precio_centavos)} · ${METODOS[metodo]}`)) { if (estrellas && conCuenta) { if (await guardarCalificacion(api, c, { estrellas })) setAviso('El cobro quedó registrado, pero las estrellas no se guardaron'); cargar() } onCerrar() }
   }
   async function calificarDespues() {
-    const e = await guardarCalificacion(api, c, { estrellas, nota, revisar })
-    setAviso(e ? 'No se pudo guardar la calificación' : `Calificaste a ${nombre}`); if (!e) { cargar(); onCerrar() }
+    const e = await guardarCalificacion(api, c, { estrellas: yaDada.estrellas, nota, revisar })
+    setAviso(e ? 'No se pudo guardar el comentario' : 'Comentario guardado'); if (!e) { cargar(); onCerrar() }
   }
   const calificar = (
     <div className="pro-calificar">
-      <span>¿Cómo fue {nombre}? <small>Opcional. Ella no la ve.</small></span>
+      <span>Califica tu experiencia <small>Opcional. {nombre} no la ve.</small></span>
       <EstrellasTocar valor={estrellas} onCambio={setEstrellas} nombre={`Calificar a ${nombre}`} palabras={PALABRAS_CLIENTA} />
-      {estrellas > 0 && <ComentarioOpcional valor={nota} onCambio={setNota} abrir="Agregar un comentario" ph="Qué debe recordar tu negocio (opcional)" />}
-      {estrellas > 0 && estrellas <= 2 && <PedirRevision valor={revisar} onCambio={setRevisar} texto="Quiero que For Her lo revise" />}
+    </div>)
+  const yaCalificada = yaDada && (
+    <div className="pro-calificar">
+      <span>Tu calificación a {nombre} <small>No la ve.</small></span>
+      <EstrellasTocar valor={yaDada.estrellas} onCambio={() => {}} nombre={`Tu calificación a ${nombre}`} palabras={PALABRAS_CLIENTA} disabled />
+      <ComentarioOpcional valor={nota} onCambio={setNota} abrir="Agregar un comentario" ph="Qué debe recordar tu negocio (opcional)" />
+      {yaDada.estrellas <= 2 && <PedirRevision valor={revisar} onCambio={setRevisar} texto="Quiero que For Her lo revise" />}
+      {(revisar || nota !== (yaDada.nota ?? '')) && <button className="boton primario grande" onClick={calificarDespues}>Guardar</button>}
     </div>)
   return (
     <Hoja titulo={nombresCita(c)} vt={`cita-${c.id}|titulo`} onCerrar={onCerrar}>
@@ -818,7 +825,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
         {c.estado === 'en_curso' && !cobrando && <p className="nota">Cuando termines, toca «Finalizar servicio» al inicio de tu agenda.</p>}
         {!c.pagada && c.metodo_preferido && !cobrando && ['solicitada', 'aceptada', 'en_curso'].includes(c.estado) && <p>Prefiere pagar con <b>{METODOS[c.metodo_preferido]}</b></p>}
         {c.pagada && <p className="nota">Pagada · {METODOS[c.metodo_pago] ?? ''}</p>}
-        {c.pagada && c.estado === 'completada' && conCuenta && <>{calificar}{estrellas > 0 && (estrellas !== yaDada?.estrellas || nota !== (yaDada?.nota ?? '')) && <button className="boton primario grande" onClick={calificarDespues}>Guardar calificación</button>}</>}
+        {c.pagada && c.estado === 'completada' && conCuenta && yaCalificada}
       </div>
     </Hoja>
   )

@@ -36,7 +36,7 @@ import { useRefrescar } from './barraSuperior.js'
 import { MisDatos, MisDirecciones, Favoritos, MisResenas, Avisos, Privacidad, Ayuda, BotonFavorito } from './PerfilSecciones.jsx'
 
 const ZONAS = ['cabello', 'rostro', 'manos_pies', 'cuerpo']
-// Citas por las que ya se preguntó «¿Cómo te fue?» en este teléfono: no se insiste
+// Citas por las que ya se preguntó «Califica tu experiencia» en este teléfono: no se insiste
 const PEDIDAS = 'fh_calif_'
 const leerPedidas = (uid) => { try { return JSON.parse(localStorage.getItem(PEDIDAS + uid)) ?? [] } catch { return [] } }
 const guardarPedidas = (uid, xs) => { try { localStorage.setItem(PEDIDAS + uid, JSON.stringify(xs.slice(-60))) } catch { /* sin almacenamiento */ } }
