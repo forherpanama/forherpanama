@@ -2,6 +2,7 @@
 // Mismo backend y mismas cuentas que For Her. Dos modos:
 //  - Independiente: es dueña de su "salón" tipo independiente (reglas de dueña).
 //  - Estilista: vinculada a una ficha del equipo con el código del salón (vinculos_pro).
+import { useRefrescar } from '../barraSuperior.js'
 import { EntrarPasskey } from '../passkeys.jsx'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { listaIdiomas } from '../Idiomas.jsx'
@@ -243,6 +244,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     primera.current = false
   }, [api, salon.id, indep, modo.equipo_id])
   useEffect(() => { cargar(); const id = setInterval(() => cargar(), 25000); return () => clearInterval(id) }, [cargar])
+  useRefrescar(cargar)
   useEffect(() => { if (aviso) { const id = setTimeout(() => setAviso(''), 3500); return () => clearTimeout(id) } }, [aviso])
 
   // Notificaciones: la que se toca abre su cita o su evento

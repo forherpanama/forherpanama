@@ -158,7 +158,7 @@ async function resenas() {
 }
 
 // Sitios que pueden enviar a /api: el nuestro (la dirección por la que entró la llamada o la configurada) y nadie más.
-const propio = new Set([SITIO, process.env.SITIO_URL].filter(Boolean).map((x) => new URL(x).origin))
+const propio = new Set([SITIO, process.env.SITIO_URL, process.env.AMPLIFY_ENVIRONMENT_NAME === 'production' && 'https://forherpanama.amplify.app'].filter(Boolean).map((x) => new URL(x).origin))
 const sitios = (o, req) => propio.has(o) || o === `https://${req.headers['x-forwarded-host'] ?? req.headers.host}`
 const guardarSeguridad = (xs) => createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() }).from('eventos_seguridad').insert(xs)
 let redVista = false

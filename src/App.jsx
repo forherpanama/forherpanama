@@ -21,6 +21,7 @@ import { ConfirmaCorreo, TEXTO_CONFIRMA } from './alta/Alta.jsx'
 import Promociones, { MisCupones } from './Promos.jsx'
 import SeguridadCuenta, { PasoDos } from './SeguridadCuenta.jsx'
 import { EntrarPasskey } from './passkeys.jsx'
+import { useRefrescar } from './barraSuperior.js'
 import { MisDatos, MisDirecciones, Favoritos, MisResenas, Avisos, Privacidad, Ayuda, BotonFavorito } from './PerfilSecciones.jsx'
 
 const ZONAS = ['cabello', 'rostro', 'manos_pies', 'cuerpo']
@@ -180,6 +181,7 @@ export default function App() {
   const primerNombre = nombreUsuaria.trim().split(/\s+/)[0]
 
   const [eventos, cargarEventos] = useEventos(api, sesion)
+  useRefrescar(useCallback(() => Promise.all([cargarDatos(), cargarCitasActivas(), cargarEventos?.()]), [cargarDatos, cargarCitasActivas, cargarEventos]))
 
   const irLogin = (m = 'login') => mover('adelante', () => setPantalla(m), { scroll: 0 })
   const entrarApp = () => mover('splash', () => setPantalla('app'), { clave: 'marca', scroll: 0 })
@@ -1147,6 +1149,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
     setCitas(await conDireccion(api, data ?? [])); setCompleto(true)
   }, [api, sesion])
   useEffect(() => { cargar(); const id = setInterval(cargar, 25000); return () => clearInterval(id) }, [cargar])
+  useRefrescar(cargar)
 
   if (!sesion) return (
     <section><Cabecera titulo={t('mis_citas')} sinLogo derecha={<Mariposa size={40} />} /><p className="nota">{t('inicia_para_reservar')}</p>

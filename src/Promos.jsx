@@ -1,4 +1,5 @@
 // Promociones de la app de la clienta: lista (P1), detalle (P2), canje de código y billetera (U2)
+import { useRefrescar } from './barraSuperior.js'
 import { Mariposa } from './Marca.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { servicioNombre } from './i18n.js'
@@ -66,7 +67,9 @@ export default function Promociones({ t, lang, api, datos, sesion, ubic, onReser
   const setFiltro = (f) => mover('orden', () => ponerFiltro(f), { clave: 'orden' })
   // La foto y el título de la tarjeta viajan hasta el detalle y regresan
   const setAbierta = (p) => mover(p ? 'adelante' : 'atras', () => ponerAbierta(p), { clave: `promo-${(p ?? abierta).id}`, scroll: 0 })
-  useEffect(() => { api?.from('promociones').select('*').order('created_at', { ascending: false }).then(({ data }) => setPromos(data ?? [])) }, [api])
+  const cargar = useCallback(async () => { if (!api) return; const { data } = await api.from('promociones').select('*').order('created_at', { ascending: false }); setPromos(data ?? []) }, [api])
+  useEffect(() => { cargar() }, [cargar])
+  useRefrescar(cargar)
 
   const zonaDe = (k) => datos.servicios.find((s) => s.clave === k)?.zona
   const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Panama' })

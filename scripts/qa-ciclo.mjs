@@ -152,11 +152,8 @@ await paso('Prender', async () => {
 
 console.log('\n5 · Iniciar, terminar y cobrar')
 await paso('Cobrar', async () => {
-  // De noche la app ofrece el primer día con espacio. «Iniciar» solo sale el mismo día: la cita de prueba se trae a hoy.
-  if (new Date(a.c.inicio).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) !== hoy) {
-    execFileSync('aws', ['amplifygen3', 'db', 'query', `update public.citas set inicio = date_trunc('minute', now()) where id = ${Number(a.c.id)};`, '--env', 'preview', '--psql', '/usr/bin/psql'], { encoding: 'utf8' })
-    a.c = await cita(a.c.id); a.hora = hhmm(a.c.inicio); await P.reload(); await P.getByRole('switch').waitFor(); await C.reload(); await C.locator('.i2a, .i2b').first().waitFor({ timeout: 20000 })
-  }
+  // «Iniciar» solo sale el mismo día. De noche la cita cae mañana, y la base no deja moverle la hora: esta parte se corre de día.
+  if (new Date(a.c.inicio).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) !== hoy) throw new Error('la cita quedó para mañana; repetir la prueba antes de las 10 p. m.')
   await P.locator('.pro-proxima').getByRole('button', { name: 'Iniciar', exact: true }).click()
   check('Iniciar guarda «en curso»', await espera(async () => (await cita(a.c.id)).estado === 'en_curso', 9000) > 0)
   const fin = P.locator('.pro-proxima').getByRole('button', { name: 'Terminar y cobrar' }); await fin.waitFor()
