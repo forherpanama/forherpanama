@@ -9,7 +9,7 @@
 .mis-passkeys ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borde, #eadfe6); border-radius: 14px; }
 .mis-passkeys li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 11px 14px; } .mis-passkeys li + li { border-top: 1px solid var(--borde, #eadfe6); }
 .mis-passkeys li > span { flex: 1; min-width: 0; display: flex; flex-direction: column; } .mis-passkeys li small { font-size: 12.5px; color: var(--gris, #6b5a66); }
-.pk-quitar { min-height: 44px; padding: 0 6px; border: 0; background: none; color: #a3195b; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pk-quitar { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--fucsia-osc, #a3195b); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .pk-seguro { flex-basis: 100%; } .pk-seguro p { margin: 0 0 8px; font-size: 13.5px; } .pk-seguro div { display: flex; gap: 8px; } .pk-seguro button { flex: 1; }
 .dos-pasos-c { display: flex; flex-direction: column; gap: 12px; }
 .dos-pasos-c .dp-codigo { font-size: 26px; letter-spacing: 8px; text-align: center; font-weight: 700; }

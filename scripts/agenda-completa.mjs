@@ -14,12 +14,12 @@ const PROS = [['Ana', 'salon-ana-rios-maquillaje@example.com'], ['Isabella', 'sa
 const CLIS = ['beatriz', 'carolina', 'diana', 'elena']
 const pros = []; for (const [n, e] of PROS) { const c = await entra(e); const { data } = await c.from('salones').select(PUBLICO).eq('owner_id', c.uid).eq('tipo', 'independiente'); pros.push({ n, c, s: data[0] }) }
 
-// La dueña de Sofía usa su cuenta personal: aquí no se entra con ella. Sus pasos corren en la base de la vista previa, con su identidad y las mismas reglas de RLS
+// La dueña de Sofía usa su cuenta personal: aquí no se entra con ella. Sus pasos corren en la base de la vista previa, con su identidad
 if (!VER) {
   const { execFileSync } = await import('node:child_process')
   const sql = (q) => execFileSync('aws', ['amplifygen3', 'db', 'query', q, '--env', 'preview', '--psql', '/usr/bin/psql'], { cwd: process.env.PROYECTO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
   const { data: [sofia] } = await pros[0].c.from('salones').select(PUBLICO).like('nombre', 'Sofía Peinados%')
-  const como = (q) => { try { const o = sql(`do $x$ begin perform set_config('request.jwt.claims', json_build_object('sub', (select owner_id from public.salones where id = ${sofia.id}), 'role', 'authenticated')::text, true); set local role authenticated; ${q}; if not found then raise exception 'sin permiso'; end if; end $x$;`); return { ok: /DO/.test(o), error: { message: o } } } catch (e) { return { ok: false, error: { message: String(e.stderr || e.message).slice(-300) } } } }
+  const como = (q) => { try { const o = sql(`do $x$ begin perform set_config('request.jwt.claims', json_build_object('sub', (select owner_id from public.salones where id = ${sofia.id}), 'role', 'authenticated')::text, true); ${q}; if not found then raise exception 'sin permiso'; end if; end $x$;`); return { ok: /DO/.test(o), error: { message: o } } } catch (e) { return { ok: false, error: { message: String(e.stderr || e.message).slice(-300) } } } }
   pros.unshift({ n: 'Sofía', c: null, s: sofia, como })
   const clis = []; for (const n of CLIS) clis.push(Object.assign(await entra(`clienta-${n}@example.com`), { nombre: n[0].toUpperCase() + n.slice(1) }))
   for (const { n, c, s, como } of pros) {

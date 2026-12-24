@@ -9,7 +9,7 @@
 .av-franja-x { width: 44px; border: 0; background: none; color: #EADDE8; font-size: 15px; cursor: pointer; }
 @keyframes av-baja { from { transform: translate(-50%, -130%); } }
 @media (prefers-reduced-motion: reduce) { .av-franja { animation: none; } }
-.av-invita { display: flex; gap: 12px; margin: 0 0 14px; padding: 14px 16px; border: 1.5px solid #F2B8D8; border-radius: 16px; background: #FCE6F1; color: var(--ciruela); } .av-invita svg { flex: none; color: var(--fucsia-osc, #A8035F); }
+.av-invita { display: flex; gap: 12px; margin: 0 0 14px; padding: 14px 16px; border: 1.5px solid var(--fucsia-borde, #F2B8D8); border-radius: 16px; background: var(--fucsia-claro, #FCE6F1); color: var(--ciruela); } .av-invita svg { flex: none; color: var(--fucsia-osc, #A8035F); }
 .av-invita p { margin: 4px 0 10px; font-size: 14px; line-height: 1.4; } .av-invita > div > div { display: flex; gap: 14px; align-items: center; }
 .av-pasos { margin: 4px 0 12px; padding-left: 20px; font-size: 14px; line-height: 1.55; }
 .av-bandeja { max-width: 640px; } .av-pestanas { display: flex; gap: 8px; margin-bottom: 10px; } .av-pestanas button { min-height: 40px; padding: 0 16px; border: 1.5px solid var(--borde); border-radius: 999px; background: #fff; color: var(--ciruela); font: inherit; font-weight: 500; cursor: pointer; } .av-pestanas button.sel { border-color: var(--fucsia); background: var(--fucsia); color: #fff; }
