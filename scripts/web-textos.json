@@ -195,9 +195,9 @@
   "A live map with distance, price and rating. You only see times that are really open, so there’s no need to call and ask.",
   "Mapa em tempo real com distância, preço e nota. Você só vê horários realmente livres: nada de ligar para perguntar."
  ],
- "App For Her: cita confirmada en Mis citas": [
-  "For Her app: confirmed appointment in My appointments",
-  "App For Her: horário confirmado em Meus horários"
+ "App For Her: cita confirmada en Citas": [
+  "For Her app: confirmed appointment in Bookings",
+  "App For Her: horário confirmado em Horários"
  ],
  "Reserva y listo": [
   "Book and you’re set",
@@ -387,9 +387,9 @@
   "Change plans, stress-free",
   "Mude de planos sem estresse"
  ],
- "Reprograma o cancela desde Mis citas, con la política de cada salón siempre visible.": [
-  "Reschedule or cancel from My appointments, with each salon’s policy always in view.",
-  "Remarque ou cancele em Meus horários, com a política de cada salão sempre visível."
+ "Reprograma o cancela desde Citas, con la política de cada salón siempre visible.": [
+  "Reschedule or cancel from Bookings, with each salon’s policy always in view.",
+  "Remarque ou cancele em Horários, com a política de cada salão sempre visível."
  ],
  "En tu idioma": [
   "In your language",
@@ -803,9 +803,9 @@
   "Can I change or cancel my appointment?",
   "Posso mudar ou cancelar meu horário?"
  ],
- "Sí, desde Mis citas. Cada salón muestra su política de cancelación antes de que confirmes, para que no haya sorpresas.": [
-  "Yes, from My appointments. Each salon shows its cancellation policy before you confirm, so there are no surprises.",
-  "Sim, em Meus horários. Cada salão mostra a política de cancelamento antes de você confirmar, para não haver surpresas."
+ "Sí, desde Citas. Cada salón muestra su política de cancelación antes de que confirmes, para que no haya sorpresas.": [
+  "Yes, from Bookings. Each salon shows its cancellation policy before you confirm, so there are no surprises.",
+  "Sim, em Horários. Cada salão mostra a política de cancelamento antes de você confirmar, para não haver surpresas."
  ],
  "¿Las profesionales a domicilio son de confianza?": [
   "Can I trust at-home professionals?",

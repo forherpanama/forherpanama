@@ -157,7 +157,7 @@ function Preferencias({ indep }) {
   const [vib, setVib] = useState(vibracionActiva)
   const [abre, setAbre] = useState(() => (localStorage.getItem(ABRE_EN) === 'negocio' ? 'negocio' : 'agenda'))
   return <div className="pro-form-hoja">
-    <fieldset><legend>Al abrir la app, mostrar</legend><div className="pro-chips">{[['agenda', 'Agenda'], ['negocio', indep ? 'Mi negocio' : 'Mi trabajo']].map(([k, x]) => <button type="button" key={k} className={`chip ${abre === k ? 'sel' : ''}`} aria-pressed={abre === k} onClick={() => { localStorage.setItem(ABRE_EN, k); setAbre(k); vibrar(5) }}>{x}</button>)}</div></fieldset>
+    <fieldset><legend>Al abrir la app, mostrar</legend><div className="pro-chips">{[['agenda', 'Agenda'], ['negocio', indep ? 'Negocio' : 'Trabajo']].map(([k, x]) => <button type="button" key={k} className={`chip ${abre === k ? 'sel' : ''}`} aria-pressed={abre === k} onClick={() => { localStorage.setItem(ABRE_EN, k); setAbre(k); vibrar(5) }}>{x}</button>)}</div></fieldset>
     <label className="pro-check"><input type="checkbox" checked={vib} onChange={(e) => { ponerVibracion(e.target.checked); setVib(e.target.checked); vibrar(20) }} />Vibrar al tocar los botones</label>
     <p className="nota">Se guardan en este teléfono. Los avisos de solicitudes se ajustan en Notificaciones.</p></div>
 }

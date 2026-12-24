@@ -30,8 +30,8 @@ const t = makeT('es')
 // Menú inferior: lo que más se usa en cada forma de trabajar.
 // Las solicitudes viven arriba en Agenda (con su contador); la cuenta se abre desde el círculo de la cabecera.
 const PESTANAS = {
-  independiente: [['agenda', 'Agenda', 'agenda'], ['servicios', 'Servicios', 'servicios'], ['promos', 'Promos', 'promociones'], ['negocio', 'Mi negocio', 'valor']],
-  estilista: [['agenda', 'Agenda', 'agenda'], ['negocio', 'Mi trabajo', 'valor'], ['perfil', 'Perfil', 'clientas']],
+  independiente: [['agenda', 'Agenda', 'agenda'], ['servicios', 'Servicios', 'servicios'], ['promos', 'Promociones', 'promociones'], ['negocio', 'Negocio', 'valor']],
+  estilista: [['agenda', 'Agenda', 'agenda'], ['negocio', 'Trabajo', 'valor'], ['perfil', 'Perfil', 'clientas']],
 }
 const mapa = (c, s) => (c.direccion_servicio
   ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(paraMapa(c.direccion_servicio))}`
@@ -198,7 +198,6 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
 }
 
 // Título de cada pantalla en el encabezado; Agenda lleva la marca, como el inicio de For Her
-const SECCION = { servicios: 'Mis servicios', promos: 'Promociones' }
 function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const [tab, ponerTab] = useState(() => { const k = localStorage.getItem(ABRE_EN); return k === 'negocio' ? k : 'agenda' })
   const [vuelta, setVuelta] = useState(0) // tocar otra vez la misma pestaña regresa a su primera pantalla
@@ -278,9 +277,9 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       <header className="pro-cab">
         <span className="pro-linea"><Mariposa size={40} color="#5B2E8C" aletea={!d} /><i aria-hidden="true" />{tab === 'agenda'
           ? <span className="pro-linea-marca">for her <em>pro</em></span>
-          : <h1 data-vt="cabecera|titulo">{SECCION[tab] ?? (tab === 'negocio' ? (indep ? 'Mi negocio' : 'Mi trabajo') : indep ? 'Mi cuenta' : 'Perfil')}</h1>}</span>
+          : <h1 data-vt="cabecera|titulo">{PESTANAS[modo.tipo].find(([k]) => k === tab)?.[1] ?? 'Cuenta'}</h1>}</span>
         <button className="av-campana" aria-label={avisos.sinLeer ? `Notificaciones: ${avisos.sinLeer} sin leer` : 'Notificaciones'} onClick={() => { vibrar(5); setBandeja(true) }}><Campanita />{avisos.sinLeer > 0 && <em>{avisos.sinLeer > 9 ? '9+' : avisos.sinLeer}</em>}</button>
-        <button className={`pro-cuenta ${tab === 'perfil' ? 'activo' : ''}`} aria-label="Mi cuenta" onClick={() => setTab(tab === 'perfil' ? 'agenda' : 'perfil')}><FotoPerfil src={indep ? d?.foto : null} key={d?.foto?.slice(-40)}>{(indep ? salon.nombre_profesional || sesion.user.name || sesion.user.email : modo.nombre || sesion.user.email)[0].toUpperCase()}</FotoPerfil></button>
+        <button className={`pro-cuenta ${tab === 'perfil' ? 'activo' : ''}`} aria-label="Cuenta" onClick={() => setTab(tab === 'perfil' ? 'agenda' : 'perfil')}><FotoPerfil src={indep ? d?.foto : null} key={d?.foto?.slice(-40)}>{(indep ? salon.nombre_profesional || sesion.user.name || sesion.user.email : modo.nombre || sesion.user.email)[0].toUpperCase()}</FotoPerfil></button>
       </header>
       <main className="pro-main">{d && tab === 'agenda' && <InvitarAvisos api={api} />}{d ? <Vista key={`${tab}-${vuelta}`} {...ctx} /> : <Esqueleto n={4} alto={84} />}</main>
       <Dock activo={tab} onElegir={setTab}

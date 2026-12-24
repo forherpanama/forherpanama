@@ -63,7 +63,7 @@ const ultima = async () => (await cli.from('citas').select('*').eq('salon_id', v
 const responder = async (hora, accion) => { await P.locator('.pro-sol', { hasText: hora }).first().locator('.pro-sol-datos').dispatchEvent('click'); await P.locator('.pro-responder').getByRole('button', { name: accion, exact: true }).click() }
 const menu = (p, n) => p.getByRole('button', { name: n, exact: true }).last().click()
 async function buscar() {
-  if (await C.locator('.i2a-opcion').count() === 0) { await menu(C, 'Mis citas'); await C.locator('.agendar-oscuro').click() }
+  if (await C.locator('.i2a-opcion').count() === 0) { await menu(C, 'Citas'); await C.locator('.agendar-oscuro').click() }
   await C.locator('.i2a-opcion').nth(1).click(); await C.locator('.i3-zona').nth(2).click()
   const man = C.locator('.hoja-servicios button', { hasText: 'Manicure' }).first(); await man.waitFor()
   if (await man.getAttribute('aria-pressed') !== 'true') await man.click()
@@ -112,7 +112,7 @@ await paso('Aceptar', async () => {
   check('Al aceptar, el negocio recibe la dirección exacta', /4B/.test((await cita(a.c.id)).direccion_servicio))
   check('Al aceptar, la clienta recibe el contacto', (await cli.rpc('contactos_negocio')).data?.some((x) => x.salon_id === val.id))
   check('Pasa a «Tu próxima cita»', await espera(async () => (await P.locator('.pro-proxima').innerText()).includes(a.hora), 9000) > 0, await P.locator('.pro-proxima').innerText().catch(() => 'no hay tarjeta'))
-  await menu(C, 'Mis citas')
+  await menu(C, 'Citas')
   const s = await espera(async () => await C.locator('.c1-cita', { hasText: a.hora }).locator('.e-aceptada').count() > 0)
   check(`La clienta la ve confirmada sin recargar (${s} s)`, s > 0)
 })
@@ -129,7 +129,7 @@ await paso('Rechazar', async () => {
   check('Y guarda el motivo', (await cita(b.c.id)).motivo_cancelacion === 'zona')
   const { data: oc } = await anon.rpc('horarios_ocupados', { p_salon: val.id, p_dia: hoy })
   check('El horario rechazado queda libre otra vez', !oc.some((o) => new Date(o.inicio).getTime() === new Date(b.c.inicio).getTime()))
-  await menu(C, 'Mis citas')
+  await menu(C, 'Citas')
   check('La clienta la ve rechazada y con el motivo, en Próximas', await espera(async () => await C.locator('.c1-cita', { hasText: b.hora }).filter({ hasText: 'no llega a esa zona' }).locator('.e-rechazada').count() > 0) > 0)
 })
 
@@ -143,7 +143,7 @@ await paso('Apagar', async () => {
   const r = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: val.id, servicio_clave: 'manicura', inicio: new Date(Date.now() + 5 * 864e5).toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba' }).select()
   check('La base de datos rechaza una reserva mientras está apagada', !!r.error, 'la aceptó')
   if (r.data?.[0]) await cli.from('citas').update({ estado: 'cancelada' }).eq('id', r.data[0].id)
-  await C.reload(); await C.locator('.i2a, .i2b').first().waitFor({ timeout: 20000 }); await menu(C, 'Mis citas')
+  await C.reload(); await C.locator('.i2a, .i2b').first().waitFor({ timeout: 20000 }); await menu(C, 'Citas')
   const t = C.locator('.c1-cita', { hasText: a.hora }).first(); await t.waitFor()
   check('La clienta con cita confirmada sigue viendo con quién es', (await t.innerText()).includes(NOMBRE), (await t.innerText()).replace(/\n/g, ' / '))
   await P.reload(); await P.getByRole('switch').waitFor()
@@ -175,7 +175,7 @@ await paso('Cobrar', async () => {
   await sigue('Al terminar y cobrar sigue disponible')
   const { data: h } = await pro.from('citas').select('*').eq('salon_id', val.id).eq('pagada', true)
   const cob = h.filter((x) => x.pagada_en && new Date(x.pagada_en).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) === hoy).reduce((n, x) => n + x.precio_centavos, 0)
-  await menu(P, 'Mi negocio'); await P.locator('.pro-periodo').getByRole('button', { name: 'Hoy', exact: true }).click(); await P.waitForTimeout(1500)
+  await menu(P, 'Negocio'); await P.locator('.pro-periodo').getByRole('button', { name: 'Hoy', exact: true }).click(); await P.waitForTimeout(1500)
   const k = (await P.locator('.pro-kpis').innerText()).replace(/\n/g, ' ')
   check(`El resumen muestra lo cobrado hoy y coincide con la base de datos ($${cob / 100})`, /cobrado hoy/i.test(k) && k.replace(/,/g, '').includes(String(cob / 100)), k)
   await P.locator('.pro-periodo').getByRole('button', { name: 'Mes' }).click(); await P.getByText(/servicios? hechos?/i).first().waitFor({ timeout: 8000 }).catch(() => {}); check('Mi negocio suma el servicio', /servicios? hechos?/i.test(await P.locator('.pro-kpis').innerText())); await menu(P, 'Agenda')
@@ -183,14 +183,14 @@ await paso('Cobrar', async () => {
 
 console.log('\n6 · Reseña de la clienta')
 await paso('Reseña', async () => {
-  await menu(C, 'Mis citas'); await C.getByRole('button', { name: 'Pasadas' }).click()
+  await menu(C, 'Citas'); await C.getByRole('button', { name: 'Pasadas' }).click()
   const t = C.locator(`[data-vt="cita-${a.c.id}|tarjeta"]`).filter({ hasText: /pagad/i }).filter({ has: C.getByRole('button', { name: 'Calificar' }) })
   check('La clienta la ve completada y pagada', await espera(async () => await t.count() > 0) > 0)
   await t.getByRole('button', { name: 'Calificar' }).click(); await C.getByRole('radio', { name: '5' }).click()
   const txt = `Ciclo de prueba ${a.c.id}`; await C.locator('.hoja textarea').fill(txt); await C.getByRole('button', { name: 'Enviar' }).click()
   const { data: r } = await (await espera(async () => (await anon.from('resenas').select('id').eq('cita_id', a.c.id)).data.length > 0, 9000), anon.from('resenas').select('id, estrellas, salon_id, cita_id').eq('cita_id', a.c.id))
   check('La reseña queda ligada a esa cita, con 5 estrellas', r?.length === 1 && r[0].estrellas === 5 && r[0].salon_id === val.id)
-  await menu(P, 'Mi negocio'); const s = await espera(async () => (await P.locator('.pro-main').innerText()).includes(txt)); check(`La profesional la recibe sin recargar (${s} s)`, s > 0)
+  await menu(P, 'Negocio'); const s = await espera(async () => (await P.locator('.pro-main').innerText()).includes(txt)); check(`La profesional la recibe sin recargar (${s} s)`, s > 0)
 })
 
 console.log('\n6b · No puedo atender')
@@ -203,7 +203,7 @@ await paso('No puedo atender', async () => {
   await tarjeta.getByRole('button', { name: 'No puedo atender' }).click(); await P.getByText('No llego a tiempo').click(); await P.getByRole('button', { name: 'Cancelar la cita' }).click()
   await espera(async () => (await cita(x.id)).estado === 'cancelada', 9000); const c = await cita(x.id)
   check('Queda cancelada por el negocio y con su motivo', c.estado === 'cancelada' && c.cancelada_por === 'negocio' && c.motivo_cancelacion === 'no_llego', JSON.stringify([c.estado, c.cancelada_por, c.motivo_cancelacion]))
-  await menu(C, 'Mis citas'); await C.getByRole('button', { name: 'Próximas' }).click()
+  await menu(C, 'Citas'); await C.getByRole('button', { name: 'Próximas' }).click()
   const t = C.locator('.c1-cita', { hasText: hhmm(x.inicio) }).filter({ hasText: 'no llegaba a tiempo' }).first()
   check('La clienta ve el aviso y el motivo en Próximas', await espera(async () => await t.count() > 0) > 0)
   check('Puede buscar otra opción desde ahí', await t.getByRole('button', { name: 'Buscar otra opción' }).count() === 1)
