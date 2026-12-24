@@ -528,23 +528,25 @@ button.zona { appearance: none; border: 0; padding: 0; width: 100%; font: inheri
 .puerta b { display: block; font-size: 21px; font-weight: 500; line-height: 1.2; } .puerta small { display: block; margin-top: 5px; font-size: 15px; color: #FBE1EE; }
 .neg-nota { margin-top: 20px; color: var(--gris); font-size: 16px; max-width: 48ch; }
 .ventana { margin: 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--borde); background: #fff; box-shadow: var(--sombra); } .ventana img { width: 100%; height: auto; }
-.movil { margin: 0; width: 270px; border: 8px solid #120B14; border-radius: 40px; overflow: hidden; background: #120B14; box-shadow: var(--sombra); } .movil img { width: 100%; height: auto; }
+.real-pro { background: #FBF6FA; }
 /* Recorrido: la cámara se acerca a cada función del panel y del celular */
 .rec-escena { position: relative; aspect-ratio: 1.36; }
 .rec-panel, .rec-cel { position: absolute; transition: opacity .6s var(--ease), transform .8s var(--ease); }
-.rec-panel { width: 100%; aspect-ratio: 1.6; top: 50%; translate: 0 -50%; } .rec-panel img { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: transform 1.3s cubic-bezier(.6, 0, .2, 1); }
-.rec-cel { inset: 0; display: flex; align-items: center; justify-content: center; gap: 32px; } .rec-cel .movil { height: 100%; width: auto; aspect-ratio: 736 / 1574; flex: none; border-radius: 38px; } .rec-cel picture, .rec-cel .movil img { display: block; height: 100%; width: 100%; object-fit: cover; }
+.rec-panel { width: 100%; top: 50%; translate: 0 -50%; } .rec-panel img { transition: opacity .6s var(--ease); } .rec-panel.atras img { opacity: .28; }
+/* Ampliaciones: siempre el elemento entero, en su proporción. Nunca una foto recortada por posición */
+.rec-focos span { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transform: scale(.94); transition: opacity .6s var(--ease), transform .6s var(--ease); pointer-events: none; } .rec-focos span.va { opacity: 1; transform: none; } .rec-focos picture { display: contents; } .rec-focos img { width: auto; height: auto; max-width: 88%; max-height: 82%; border-radius: 18px; outline: 3px solid var(--fucsia); box-shadow: var(--sombra); }
+.rec-cel { inset: 0; display: flex; align-items: center; justify-content: center; gap: 32px; } .rec-cel .telefono { height: 100%; width: auto; flex: none; }
 .fuera { opacity: 0; pointer-events: none; } .rec-panel.fuera { transform: translateX(-7%) scale(.94); } .rec-cel.fuera { transform: translateX(12%) scale(.94); }
 .rec-lupas { display: grid; gap: 26px; align-content: center; width: min(330px, 24vw); flex: none; }
-.rec-lupas i { display: block; border-radius: 20px; box-shadow: var(--sombra); background: #fff url(img/app/pro.webp?v=95) no-repeat; opacity: .35; transform: scale(.94); transition: opacity .6s var(--ease), transform .6s var(--ease); } .rec-lupas i.va { opacity: 1; transform: none; outline: 3px solid var(--fucsia); outline-offset: 3px; }
-.lupa-1 { aspect-ratio: 660 / 423; background-size: 109.1% auto !important; background-position: 50% 19.47% !important; } .lupa-2 { aspect-ratio: 720 / 253; background-size: 100% auto !important; background-position: 0 52.26% !important; }
+.rec-lupas span { display: block; opacity: .35; transform: scale(.94); transition: opacity .6s var(--ease), transform .6s var(--ease); } .rec-lupas img { display: block; width: 100%; height: auto; border-radius: 20px; box-shadow: var(--sombra); } .rec-lupas .va { opacity: 1; transform: none; } .rec-lupas .va img { outline: 3px solid var(--fucsia); outline-offset: 3px; }
+
 .rec-frases { list-style: none; margin: 20px 0 0; padding: 0; display: grid; text-align: center; font-size: 19px; font-weight: 500; line-height: 1.4; min-height: 54px; } .rec-frases li { grid-area: 1 / 1; opacity: 0; transition: opacity .4s; } .rec-frases li.va { opacity: 1; }
 .rec-ctl { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .rec-ctl button { position: relative; overflow: hidden; min-height: 44px; padding: 0 18px; border: 1px solid var(--rosa-clara); border-radius: 999px; background: #fff; color: var(--ciruela); font: 500 15px 'Ubuntu', sans-serif; cursor: pointer; } .rec-ctl button:hover { background: var(--blush); }
 .rec-ctl [aria-pressed="true"] { background: var(--blush); border-color: var(--fucsia); color: var(--fucsia-osc); } .rec-ctl [aria-pressed="true"] i { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--fucsia); transform-origin: 0 0; animation: rec-avance 3.8s linear; }
 .recorrido.quieto .rec-ctl i { animation-play-state: paused; } @keyframes rec-avance { from { transform: scaleX(0); } }
 .neg-fila { display: grid; grid-template-columns: 1fr 1.25fr; gap: 72px; align-items: center; }
-.neg-fila-pro { grid-template-columns: 1fr 1.25fr; } .neg-fila-pro .movil { justify-self: center; }
+.neg-fila-pro { grid-template-columns: 1fr 1.25fr; } .neg-fila-pro .telefono { justify-self: center; }
 .neg-fila h2 { font-size: clamp(34px, 4.2vw, 56px); } .neg-lead { margin-top: 20px; font-size: 19px; color: var(--gris); max-width: 46ch; }
 .neg-fila .checks { margin-top: 28px; gap: 14px; } .neg-fila .checks li { font-size: 17px; align-items: flex-start; } .neg-fila .checks li::before { margin-top: 2px; background: #fff; }
 .neg-acc { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
@@ -557,11 +559,11 @@ button.zona { appearance: none; border: 0; padding: 0; width: 100%; font: inheri
 #empezar { padding: 110px 0; } .neg-cierre { max-width: 860px; text-align: center; } .neg-cierre h2 { font-size: clamp(34px, 4.6vw, 56px); margin-bottom: 36px; } .neg-cierre .puerta { text-align: left; padding: 32px 30px; }
 @media (max-width: 1020px) {
   .franja-in { flex-direction: column; align-items: flex-start; gap: 28px; } .neg-hero-in, .neg-fila, .neg-fila-pro { grid-template-columns: 1fr; gap: 52px; }
-  .rec-lupas { width: min(330px, 40vw); } .neg-fila-pro .movil { order: 2; }
+  .rec-lupas { width: min(330px, 40vw); } .neg-fila-pro .telefono { order: 2; }
 }
 @media (max-width: 680px) {
   .franja { padding-bottom: 72px; } .franja-acc { flex-direction: column; width: 100%; } .puertas, .neg-pasos { grid-template-columns: 1fr; } .neg-pasos { gap: 32px; }
-  .neg-hero { padding: 20px 0 72px; } .rec-escena { aspect-ratio: .86; } .rec-cel { gap: 14px; } .rec-cel .movil { border-width: 6px; border-radius: 28px; } .rec-lupas { width: 36vw; } .rec-frases { font-size: 17px; } .rec-ctl button { padding: 0 13px; font-size: 14px; }
+  .neg-hero { padding: 20px 0 72px; } .rec-escena { aspect-ratio: .86; } .rec-cel { gap: 14px; } .rec-cel .telefono { padding: 6px; border-radius: 30px; } .rec-cel .pantalla { border-radius: 25px; } .rec-cel .pantalla.real .p-isla { top: 5px; width: 46px; height: 13px; } .rec-lupas { width: 33vw; } .rec-lupas img { border-radius: 10px; } .rec-frases { font-size: 17px; } .rec-ctl button { padding: 0 13px; font-size: 14px; }
   .neg-acc .btn { width: 100%; } #empezar { padding: 80px 0; } .barra-movil b { font-size: 15px; }
 }
 

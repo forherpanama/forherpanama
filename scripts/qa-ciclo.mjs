@@ -221,7 +221,12 @@ await paso('Reprogramar y cancelar', async () => {
   const { data: x, error } = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: val.id, servicio_clave: 'manicura', inicio: ini.toISOString(), modalidad: 'domicilio', direccion_servicio: 'PH de prueba, Costa del Este, apto 4B', clienta_nombre: 'Mariana (ciclo)' }).select().single(); if (error) throw error
   await pro.from('citas').update({ estado: 'aceptada' }).eq('id', x.id)
   const tarjeta = (id) => C.locator(`[data-vt="cita-${id}|tarjeta"]`)
-  await C.reload(); await C.locator('.i2a, .i2b').first().waitFor({ timeout: 20000 }); await menu(C, 'Citas'); await tarjeta(x.id).waitFor()
+  await C.reload(); await C.locator('.i2b-caja').waitFor({ timeout: 20000 })
+  // El rosado llena cada mitad: esquinas rectas y pegadas al marco y a la línea del centro (en la versión construida, no solo en desarrollo)
+  const huecos = await C.evaluate(() => { const c = document.querySelector('.i2b-caja'), m = c.getBoundingClientRect(), g = parseFloat(getComputedStyle(c).borderLeftWidth), l = c.querySelector('.i2b-sep').getBoundingClientRect(); const cerca = (a, b) => Math.abs(a - b) < .6
+    return [...c.querySelectorAll('button')].map((b, i) => { const r = b.getBoundingClientRect(); return getComputedStyle(b).borderRadius === '0px' && getComputedStyle(c).overflow === 'hidden' && cerca(r.top, m.top + g) && cerca(r.bottom, m.bottom - g) && (i ? cerca(r.left, l.right) && cerca(r.right, m.right - g) : cerca(r.left, m.left + g) && cerca(r.right, l.left)) }).filter((x) => !x).length })
+  check('El fondo de «En salón» y «A domicilio» llena todo el botón', huecos === 0, `${huecos} con espacios`)
+  await menu(C, 'Citas'); await tarjeta(x.id).waitFor()
   await tarjeta(x.id).getByRole('button', { name: 'Reprogramar', exact: true }).click(); await C.locator('.cita-actual').waitFor(); await C.locator('.linea-pista').waitFor()
   check('Reprogramar abre la agenda y recuerda la cita actual', /11:00/.test(await C.locator('.cita-actual').innerText()), await C.locator('.cita-actual').innerText())
   const r = await C.locator('.linea-pista').boundingBox(); await C.locator('.linea-pista').click({ position: { x: r.width - 3, y: 20 } })
@@ -293,6 +298,9 @@ await paso('Administración', async () => {
     await A.evaluate((x) => { location.hash = x }, h); check(`Pantalla ${txt} con datos reales`, await A.locator(`.principal ${sel}`.replace('.principal .principal', '.principal')).first().waitFor({ timeout: 40000 }).then(() => true, () => false))
   }
 })
+
+console.log('\n9 · Capturas de la app en el sitio web')
+await paso('Capturas', async () => { const { revisarCapturas } = await import('./revisar-capturas.mjs'); const { n, mal: m } = await revisarCapturas(nav, SITIO); check(`Las ${n} capturas se ven completas y en su proporción`, n > 0 && !m.length, m.slice(0, 3).join(' · ')) })
 
 check('Ninguna pantalla tuvo errores', errores.length === 0, errores.slice(0, 3).join(' · '))
 await pro.from('salones').update({ hora_cierre: val.hora_cierre }).eq('id', val.id)

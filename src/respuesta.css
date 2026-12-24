@@ -15,17 +15,3 @@
 @media (prefers-reduced-motion: reduce) { :is(.btn, .boton, .mas, .icon-btn, .icono, button, a):is(:hover, :active) { transform: none !important; } }
 
 .boton { transition: transform .22s var(--resorte-boton), background-color .2s, border-color .2s, box-shadow .2s; } .boton:active:not(:disabled) { transform: scale(.96); transition-duration: .07s; }
-
-/* Las dos mitades de «Agendar nueva cita» comparten marco: el fondo se recorta a él y no se levantan */
-.i2b-caja { overflow: hidden; } .i2b-caja button { border-radius: 0; } .i2b-caja .i2b-sep { margin: 0; }
-/* Inicio (con y sin citas): fondo rosado parejo y el ícono crece. En el teléfono responde al tocar */
-.i2b-caja button svg, .i2a-opcion svg, .i2b-ocasion svg, .i2a-ocasion svg { transition: transform .32s cubic-bezier(.34, 1.5, .5, 1); }
-:is(.i2b-caja button, .i2a-opcion, .i2b-ocasion, .i2a-ocasion):active { background: var(--fucsia-claro); transform: none; }
-:is(.i2b-caja button, .i2a-opcion, .i2b-ocasion, .i2a-ocasion):active svg { transform: scale(1.12); }
-@media (hover: hover) and (pointer: fine) {
-  :is(.i2b-caja button, .i2a-opcion, .i2b-ocasion, .i2a-ocasion):hover { background: var(--fucsia-claro); }
-  :is(.i2b-caja button, .i2a-opcion, .i2b-ocasion, .i2a-ocasion):hover:not(:active) svg { transform: scale(1.2); }
-  .i2a-opcion:hover:not(:active) svg { transform: translateY(-3px) scale(1.15); }
-}
-@media (hover: none) { :is(.i2b-caja button, .i2a-opcion):hover:not(:active) { background: #fff; } }
-@media (prefers-reduced-motion: reduce) { :is(.i2b-caja button, .i2a-opcion, .i2b-ocasion, .i2a-ocasion) svg { transform: none !important; } }
