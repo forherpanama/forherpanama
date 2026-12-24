@@ -73,7 +73,7 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar }
       // Un salón que también va a domicilio sale una sola vez si no se pidió el lugar
       if (cand.some((c) => c.salon.id === x.salon.id && c.servicios.join() === servicios.join())) continue
       const filas = servicios.map((k) => datos.precios.find((p) => p.salon_id === x.salon.id && p.servicio_clave === k))
-      cand.push({ ...x, servicios, modalidad: x.salon.tipo === 'independiente' ? 'domicilio' : modalidad, total: filas.reduce((n, p) => n + p.precio_centavos, 0), minutos: filas.reduce((n, p) => n + p.duracion_min, 0) })
+      cand.push({ ...x, servicios, modalidad, total: filas.reduce((n, p) => n + p.precio_centavos, 0), minutos: filas.reduce((n, p) => n + p.duracion_min, 0) })
     }
   }
   const minimo = cand.length ? Math.min(...cand.map((c) => c.total)) : null

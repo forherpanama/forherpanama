@@ -12,4 +12,5 @@ select * from (
  union all select 'eventos con más de un negocio elegido', count(*) from (select solicitud_id from public.eventos where estado in ('confirmada','realizada') and solicitud_id is not null group by 1 having count(*)>1) e
  union all select 'eventos elegidos sin negocio confirmado', count(*) from public.solicitudes_evento s where s.estado='elegida' and not exists (select 1 from public.eventos e where e.solicitud_id=s.id and e.estado in ('confirmada','realizada'))
  union all select 'tablas sin protección por fila', count(*) from pg_class where relnamespace='public'::regnamespace and relkind='r' and not relrowsecurity
+ union all select 'citas futuras con un servicio que el negocio no ofrece', count(*) from public.citas c where c.origen='app' and c.estado in ('solicitada','aceptada') and c.inicio>now() and exists (select 1 from unnest(c.servicios) k where not exists (select 1 from public.servicios_salon x where x.salon_id=c.salon_id and x.servicio_clave=k and case when c.modalidad='domicilio' then x.a_domicilio else x.en_salon end))
 ) x order by n desc, revision;

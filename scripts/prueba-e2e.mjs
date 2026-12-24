@@ -97,6 +97,21 @@ const r3 = await u.mariana.c.from('citas').insert({
 }).select().single()
 check('Mariana reserva a domicilio con dirección', !r3.error, r3.error?.message)
 
+// Varios servicios: el negocio debe ofrecerlos todos en la modalidad pedida (si no, la cita no existe)
+{
+  const { data: ss } = await anon.from('servicios_salon').select('salon_id, servicio_clave, a_domicilio, en_salon').eq('activo', true).eq('revision', 'aprobado')
+  const dom = (ss ?? []).filter((x) => x.salon_id === valeria.id && x.a_domicilio).map((x) => x.servicio_clave)
+  const falta = [...new Set((ss ?? []).map((x) => x.servicio_clave))].find((c) => !ss.some((x) => x.salon_id === valeria.id && x.servicio_clave === c))
+  const cita = (salon_id, servicios, modalidad) => u.mariana.c.from('citas').insert({
+    salon_id, servicio_clave: servicios[0], servicios, modalidad, inicio: new Date(new Date(t15).getTime() + 6 * 86400000).toISOString(),
+    direccion_servicio: modalidad === 'domicilio' ? 'Costa del Este, PH de prueba, apto 1A' : null, metodo_preferido: 'efectivo', clienta_nombre: u.mariana.nombre }).select().single()
+  if (falta) check('NO se crea la cita si falta uno de los servicios elegidos', !!(await cita(valeria.id, [...dom.slice(0, 2), falta], 'domicilio')).error)
+  const solo = (ss ?? []).find((x) => x.en_salon && !x.a_domicilio)
+  check('NO se crea a domicilio un servicio que solo se da en el salón', !solo || !!(await cita(solo.salon_id, [solo.servicio_clave], 'domicilio')).error)
+  const ok = await cita(valeria.id, dom.slice(0, 2), 'domicilio')
+  check('SÍ se crea si ofrece todos los servicios elegidos', !ok.error && ok.data?.servicios?.length === Math.min(2, dom.length), ok.error?.message)
+}
+
 // Varios servicios en una misma cita: el servidor suma precios y duraciones
 const tres = precios.filter((p) => p.salon_id === casa.id).slice(0, 3)
 const t17 = new Date(`${manana}T17:${mins}:00-05:00`).toISOString()
