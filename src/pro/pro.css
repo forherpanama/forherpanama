@@ -327,3 +327,6 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-curso-total { flex: none; align-self: stretch; box-sizing: border-box; width: 118px; min-height: 84px; border-left: 1px solid rgb(255 255 255 / .35); display: flex; flex-direction: column; align-items: flex-end; justify-content: center; font-size: 14px; line-height: 1.35; color: #ffe6f2; } .pro-curso-total strong { font-size: 32px; line-height: 1.15; color: #fff; white-space: nowrap; }
 .pro-curso-total strong.largo { font-size: 23px; line-height: 1.6; }
 @media (max-width: 359px) { .pro-curso-lista { font-size: 15px; } .pro-curso-total { width: 108px; } }
+/* Encabezado de Servicios y Promociones: la cantidad como título y «Agregar» fácil de tocar */
+.pro-fila > .pro-cuantos { font-size: 22px; line-height: 1.2; font-weight: 700; color: var(--ciruela, #2a1730); }
+.pro-fila > .pro-cuantos + .boton { flex: none; min-height: 50px; padding: 0 22px 0 18px; gap: 9px; font-size: 17px; font-weight: 700; } .pro-fila > .pro-cuantos + .boton svg { width: 23px; height: 23px; }
