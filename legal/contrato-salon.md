@@ -160,7 +160,7 @@ Primero, una conversación directa por hasta 15 días. Si no hay acuerdo, mediac
 | Comisión después | 12 % del precio de la primera cita atendida de cada clienta nueva |
 | Tope | $10 por clienta nueva, una sola vez |
 | Visitas siguientes | $0 |
-| Planes Pro y Élite | Opcionales, después del lanzamiento. Referencia para salones: $35 y $129 al mes |
+| Planes Plus y Élite | Opcionales, después del lanzamiento. Referencia para salones: $35 y $129 al mes |
 | Impuestos | Se agregan si corresponden. [CONFIRMAR ITBMS CON CONTADOR] |
 | Cobro | Factura mensual, con [15] días para pagar u objetar |
 

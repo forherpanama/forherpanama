@@ -747,10 +747,6 @@
   "If you want more marketing",
   "Se você quer mais marketing"
  ],
- "Pro y Élite, opcionales": [
-  "Pro and Elite, optional",
-  "Pro e Elite, opcionais"
- ],
  "Al mes": [
   "Per month",
   "Por mês"
@@ -1350,5 +1346,13 @@
  "contrato para profesionales": [
   "professional agreement",
   "contrato para profissionais"
+ ],
+ "Plus y Élite, opcionales": [
+  "Plus and Elite, optional",
+  "Plus e Elite, opcionais"
+ ],
+ "Plus": [
+  "Plus",
+  "Plus"
  ]
 }
