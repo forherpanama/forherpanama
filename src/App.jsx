@@ -541,30 +541,22 @@ function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onE
 }
 
 /* ---------------------------------------------------------------- inicio */
-function SelectorModalidad({ t, modalidad, setModalidad }) {
-  return (
-    <div className="segmentado" role="tablist">
-      <button role="tab" aria-selected={modalidad === 'salon'} className={modalidad === 'salon' ? 'sel' : ''} onClick={() => setModalidad('salon')}>{t('en_salon')}</button>
-      <button role="tab" aria-selected={modalidad === 'domicilio'} className={modalidad === 'domicilio' ? 'sel' : ''} onClick={() => setModalidad('domicilio')}>{t('a_domicilio')}</button>
-    </div>
-  )
-}
-
 function preciosDesde(datos, clave) {
   const ps = datos.precios.filter((p) => p.servicio_clave === clave).map((p) => p.precio_centavos)
   return ps.length ? Math.min(...ps) : null
 }
 
-// Selector circular con íconos (salón / domicilio), como en I3A e I3B
-function ToggleModalidad({ t, modalidad, setModalidad }) {
+// Las dos formas de recibir el servicio, siempre juntas. Lo que la clienta ya había elegido va lleno; la otra opción, con borde.
+function DosBotones({ t, modalidad, onVer, separador = false }) {
+  const boton = (m, texto) => <button type="button" className={`btn ${modalidad === m ? 'primario' : 'borde'}`} onClick={() => onVer(m)}>{t(texto)}</button>
+  return <div className="dos-ver">{boton('salon', 'ver_salones')}{separador && <div className="i2a-o"><span />{t('o')}<span /></div>}{boton('domicilio', 'ver_a_domicilio')}</div>
+}
+
+// En los resultados se comparan las dos sin regresar
+function PestanasModalidad({ t, modalidad, setModalidad }) {
   return (
-    <Deslizante className="toggle-mod" role="group" aria-label={t('modalidad')}>
-      <button aria-label={t('en_salon')} aria-pressed={modalidad === 'salon'} className={modalidad === 'salon' ? 'sel' : ''} onClick={() => setModalidad('salon')}>
-        <IconoSalon ancho={20} alto={18} />
-      </button>
-      <button aria-label={t('a_domicilio')} aria-pressed={modalidad === 'domicilio'} className={modalidad === 'domicilio' ? 'sel' : ''} onClick={() => setModalidad('domicilio')}>
-        <IconoDomicilio alto={22} />
-      </button>
+    <Deslizante className="i4-modo" role="group" aria-label={t('modalidad')}>
+      {[['salon', 'salones_corto'], ['domicilio', 'a_domicilio_corto2']].map(([m, k]) => <button key={m} type="button" aria-pressed={modalidad === m} className={modalidad === m ? 'sel' : ''} onClick={() => setModalidad(m)}>{t(k)}</button>)}
     </Deslizante>
   )
 }
@@ -572,6 +564,7 @@ function ToggleModalidad({ t, modalidad, setModalidad }) {
 // I3A / I3B · Inicio por zonas
 function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos, onVer }) {
   const [zona, setZona] = useState(null)
+  const ver = (m) => { vibrar(); setModalidad(m); onVer() }
   const serviciosZona = datos.servicios.filter((s) => s.zona === zona)
   const alternar = (c) => { vibrar(); setElegidos((xs) => (xs.includes(c) ? xs.filter((x) => x !== c) : [...xs, c])) }
   const abrirZona = (e, z) => { vibrar(); enfocar(e, () => mover('zona', () => setZona(z), { clave: ['hoja', `zona-${z}`] })) }
@@ -581,7 +574,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
 
   return (
     <section className="i3">
-      <header className="i3-cab"><MarcaLinea /><ToggleModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} /></header>
+      <header className="i3-cab"><MarcaLinea /><BotonCuenta /></header>
       <h2 className="i3-pregunta">{t('zona_q')}</h2>
       <div className="i3-zonas" data-grupo>
         {ZONAS.map((z) => (
@@ -591,9 +584,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
           </button>
         ))}
       </div>
-      <button className="btn primario i3-ver" onClick={onVer}>
-        <Icono n="lupa" size={18} />{modalidad === 'domicilio' ? t('ver_profesionales') : t('ver_salones')}
-      </button>
+      <DosBotones t={t} modalidad={modalidad} onVer={ver} separador />
 
       {zona && (
         <div className="hoja-fondo" onClick={cerrarZona}>
@@ -611,10 +602,6 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
                   {cuantosEn(z) > 0 && <i aria-label={cuantos(cuantosEn(z), t)}>{cuantosEn(z)}</i>}
                 </button>
               ))}
-            </div>
-            <div className="chips-fila">
-              <button className={modalidad === 'salon' ? 'chip-oscuro' : 'chip-claro'} aria-pressed={modalidad === 'salon'} onClick={() => setModalidad('salon')}>{t('en_salon_corto')}</button>
-              <button className={modalidad === 'domicilio' ? 'chip-oscuro' : 'chip-claro'} aria-pressed={modalidad === 'domicilio'} onClick={() => setModalidad('domicilio')}>{t('a_domicilio_corto2')}</button>
             </div>
             <ul className="hoja-servicios">
               {serviciosZona.map((s) => {
@@ -644,9 +631,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
             })()}
             <div className="hoja-pie">
               {elegidos.length > 0 && <p className="hoja-resumen">{t('tus_servicios')} <b>{elegidos.map((c) => servicioNombre(c, lang)).join(' · ')}</b></p>}
-              <button className="btn primario" onClick={() => { setZona(null); onVer() }}>
-                {modalidad === 'domicilio' ? t('ver_profesionales') : t('ver_salones')}{elegidos.length ? ` · ${cuantos(elegidos.length, t)}` : ''}
-              </button>
+              <DosBotones t={t} modalidad={modalidad} onVer={(m) => { setZona(null); ver(m) }} />
             </div>
           </div>
         </div>
@@ -684,7 +669,8 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
 
   return (
     <section className="i4">
-      <header className="i3-cab"><MarcaLinea /><ToggleModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} /></header>
+      <header className="i3-cab"><MarcaLinea /><BotonCuenta /></header>
+      <PestanasModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} />
       <form className="i4-buscador" role="search" onSubmit={(e) => { e.preventDefault(); document.activeElement?.blur() }}>
         <button type="button" aria-label={t('volver')} onClick={onVolver}><Icono n="atras" size={18} /></button>
         <input type="search" enterKeyHint="search" autoComplete="off" value={texto} onChange={(e) => { setTexto(e.target.value); setSel(null); setReordenada(true) }} placeholder={t(modalidad === 'domicilio' ? 'busca_pro' : 'busca_salon')} aria-label={t(modalidad === 'domicilio' ? 'busca_pro' : 'busca_salon')} />

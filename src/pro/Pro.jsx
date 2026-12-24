@@ -28,10 +28,10 @@ import { Ico, Estado, Estrellas, dinero, nombresCita, horaDe, diaDe, hoyISO, sum
 
 const t = makeT('es')
 // Menú inferior: lo que más se usa en cada forma de trabajar.
-// Las solicitudes viven arriba en Hoy (con su contador); la cuenta se abre desde el círculo de la cabecera.
+// Las solicitudes viven arriba en Agenda (con su contador); la cuenta se abre desde el círculo de la cabecera.
 const PESTANAS = {
-  independiente: [['hoy', 'Hoy', 'reloj'], ['agenda', 'Agenda', 'agenda'], ['servicios', 'Servicios', 'servicios'], ['promos', 'Promos', 'promociones'], ['negocio', 'Mi negocio', 'valor']],
-  estilista: [['hoy', 'Hoy', 'reloj'], ['agenda', 'Agenda', 'agenda'], ['negocio', 'Mi trabajo', 'valor'], ['perfil', 'Perfil', 'clientas']],
+  independiente: [['agenda', 'Agenda', 'agenda'], ['servicios', 'Servicios', 'servicios'], ['promos', 'Promos', 'promociones'], ['negocio', 'Mi negocio', 'valor']],
+  estilista: [['agenda', 'Agenda', 'agenda'], ['negocio', 'Mi trabajo', 'valor'], ['perfil', 'Perfil', 'clientas']],
 }
 const mapa = (c, s) => (c.direccion_servicio
   ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(paraMapa(c.direccion_servicio))}`
@@ -197,7 +197,7 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
 }
 
 function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
-  const [tab, ponerTab] = useState(() => { const k = localStorage.getItem(ABRE_EN); return ['agenda', 'negocio'].includes(k) ? k : 'hoy' })
+  const [tab, ponerTab] = useState(() => { const k = localStorage.getItem(ABRE_EN); return k === 'negocio' ? k : 'agenda' })
   const [vuelta, setVuelta] = useState(0) // tocar otra vez la misma pestaña regresa a su primera pantalla
   const setTab = (k) => mover('fundido', () => { ponerTab(k); setVuelta((n) => n + 1) }, { scroll: 0 })
   const [d, setD] = useState(null)
@@ -253,7 +253,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const [bandeja, setBandeja] = useState(false)
   const irAEnlace = (cita, ev) => { setBandeja(false); if (cita) { ponerEvento(null); ponerAbierta(Number(cita)) } else if (ev) { ponerAbierta(null); ponerEvento(Number(ev)) } }
   const avisos = useAvisos({ api, sesion, salonId: salon.id, rol: indep ? 'negocio' : 'estilista', onNuevo: () => cargar(), onAbrir: (url) => { cargar(); irAEnlace(url.searchParams.get('cita'), url.searchParams.get('evento')) } })
-  const verAviso = (n) => { if (n.tipo === 'resena') { setBandeja(false); setTab('negocio') } else if (n.tipo.startsWith('servicio_')) { setBandeja(false); setTab('servicios') } else if (n.tipo === 'alta_aprobada') { setBandeja(false); setTab('hoy') } else irAEnlace(n.cita_id, n.evento_id) }
+  const verAviso = (n) => { if (n.tipo === 'resena') { setBandeja(false); setTab('negocio') } else if (n.tipo.startsWith('servicio_')) { setBandeja(false); setTab('servicios') } else if (n.tipo === 'alta_aprobada') { setBandeja(false); setTab('agenda') } else irAEnlace(n.cita_id, n.evento_id) }
   useEffect(() => { const p = new URLSearchParams(window.location.search); if (p.has('cita') || p.has('evento')) { irAEnlace(p.get('cita'), p.get('evento')); p.delete('cita'); p.delete('evento'); window.history.replaceState(null, '', `${window.location.pathname}${p.size ? `?${p}` : ''}`) } }, [])
 
   async function cambiar(c, cambios, ok) {
@@ -268,7 +268,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
 
   const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, sinSoltar, ultimo, avisos, verAviso, noPuedo: (id) => { vibrar(); mover('hoja', () => setCancelando(id), { clave: ['hoja'] }) }, abrir: setAbierta, abrirEvento: setEvento, modos, elegir, onSalir, onCambio, irA: setTab }
   const solicitudes = d ? d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).length + d.eventos.filter((x) => x.estado === 'nueva' && x.fecha > hoyISO()).length : 0
-  const Vista = { hoy: Hoy, agenda: Agenda, servicios: Servicios, promos: Promociones, negocio: Negocio, perfil: Perfil }[tab]
+  const Vista = { agenda: Agenda, servicios: Servicios, promos: Promociones, negocio: Negocio, perfil: Perfil }[tab]
 
   return (
     <div className="pro">
@@ -276,11 +276,11 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
         <Mariposa size={26} color="#5B2E8C" aletea={!d} />
         <div><b>{indep ? salon.nombre : modo.nombre}</b><small>{indep ? 'Independiente' : `Estilista · ${salon.nombre}`}</small></div>
         <button className="av-campana" aria-label={avisos.sinLeer ? `Notificaciones: ${avisos.sinLeer} sin leer` : 'Notificaciones'} onClick={() => { vibrar(5); setBandeja(true) }}><Campanita />{avisos.sinLeer > 0 && <em>{avisos.sinLeer > 9 ? '9+' : avisos.sinLeer}</em>}</button>
-        {indep && <button className={`pro-cuenta ${tab === 'perfil' ? 'activo' : ''}`} aria-label="Mi cuenta" onClick={() => setTab(tab === 'perfil' ? 'hoy' : 'perfil')}><FotoPerfil src={d?.foto} key={d?.foto?.slice(-40)}>{(sesion.user.name || sesion.user.email)[0].toUpperCase()}</FotoPerfil></button>}
+        {indep && <button className={`pro-cuenta ${tab === 'perfil' ? 'activo' : ''}`} aria-label="Mi cuenta" onClick={() => setTab(tab === 'perfil' ? 'agenda' : 'perfil')}><FotoPerfil src={d?.foto} key={d?.foto?.slice(-40)}>{(sesion.user.name || sesion.user.email)[0].toUpperCase()}</FotoPerfil></button>}
       </header>
-      <main className="pro-main">{d && tab === 'hoy' && <InvitarAvisos api={api} />}{d ? <Vista key={`${tab}-${vuelta}`} {...ctx} /> : <Esqueleto n={4} alto={84} />}</main>
+      <main className="pro-main">{d && tab === 'agenda' && <InvitarAvisos api={api} />}{d ? <Vista key={`${tab}-${vuelta}`} {...ctx} /> : <Esqueleto n={4} alto={84} />}</main>
       <Dock activo={tab} onElegir={setTab}
-        items={PESTANAS[modo.tipo].map(([k, txt, ico]) => ({ k, txt, ico: <Ico n={ico} size={22} />, aviso: k === 'hoy' && indep ? solicitudes : 0 }))} />
+        items={PESTANAS[modo.tipo].map(([k, txt, ico]) => ({ k, txt, ico: <Ico n={ico} size={22} />, aviso: k === 'agenda' && indep ? solicitudes : 0 }))} />
       {cancelando && d && <NoPuedo cita={d.citas.find((x) => x.id === cancelando)} cambiar={cambiar} onVolver={() => mover('hoja', () => setCancelando(null), { clave: ['hoja'] })} onListo={() => { setCancelando(null); ponerAbierta(null) }} />}
       {evento && d && d.eventos.some((x) => x.id === evento) && <Hoja titulo={`${tituloEvento(d.eventos.find((x) => x.id === evento))} · ${ESTADO_EVENTO[d.eventos.find((x) => x.id === evento).estado]}`} onCerrar={() => setEvento(null)}><Cotizador key={evento} api={api} salon={salon} ev={d.eventos.find((x) => x.id === evento)} servicios={d.servicios} citas={d.citas} recargar={cargar} setAviso={setAviso} onListo={() => setEvento(null)} /></Hoja>}
       {abierta && !cancelando && d && <DetalleCita {...ctx} c={d.citas.find((x) => x.id === abierta)} onCerrar={() => setAbierta(null)} />}
@@ -291,12 +291,12 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   )
 }
 
-function TarjetaCita({ c, abrir, accion, vt = true }) {
+function TarjetaCita({ c, abrir, accion, vt = true, fecha = false }) {
   return (
-    <div data-vt={`orden|cita-${c.id}`} className={`pro-cita es-${c.estado}`}>
+    <div data-vt={vt ? `orden|cita-${c.id}` : undefined} className={`pro-cita es-${c.estado}`}>
       <button className="pro-cita-cuerpo" onClick={() => abrir(c.id)}>
         <span className="pro-hora">{horaDe(c.inicio)}{c.fin && <small>{horaDe(c.fin)}</small>}</span>
-        <span className="pro-info"><b data-vt={vt ? `cita-${c.id}|titulo` : undefined}>{nombresCita(c)}</b><small>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? 'A domicilio' : 'En salón'}</small><Estado e={c.estado} /></span>
+        <span className="pro-info"><b data-vt={vt ? `cita-${c.id}|titulo` : undefined}>{nombresCita(c)}</b><small>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? 'A domicilio' : 'En salón'}</small>{fecha && diaDe(c.inicio) !== hoyISO() && <small>{fechaLarga(diaDe(c.inicio)).replace(/^./, (x) => x.toUpperCase())}</small>}<Estado e={c.estado} /></span>
       </button>
       {accion}
     </div>
@@ -344,15 +344,11 @@ function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
   )
 }
 
-// P6 · Hoy. Orden de lectura: disponibilidad y próxima cita, solicitudes, el resto del día, cobros pendientes y, al final, el resumen
-function Hoy({ abrirEvento, d, indep, salon, cambiar, abrir, setAviso, api, cargar, irA, noPuedo, sinSoltar, ultimo }) {
-  const hoy = d.citas.filter((c) => diaDe(c.inicio) === hoyISO() && !['cancelada', 'rechazada', 'solicitada'].includes(c.estado))
+// P6 · Agenda. Una sola pantalla, de lo urgente a lo planificado: disponibilidad y próxima cita, solicitudes, cobros pendientes y la semana día por día
+function Agenda({ abrirEvento, d, indep, salon, cambiar, abrir, setAviso, api, cargar, irA, noPuedo, sinSoltar, ultimo }) {
   const pendientes = d.citas.filter((c) => c.estado === 'en_curso' || (c.estado === 'aceptada' && diaDe(c.inicio) >= hoyISO())).sort((a, b) => a.inicio.localeCompare(b.inicio))
   const proxima = pendientes.find((c) => c.estado === 'en_curso') ?? pendientes[0]
-  const resto = hoy.filter((c) => c.id !== proxima?.id)
   const porCobrar = d.citas.filter((c) => c.estado === 'completada' && !c.pagada)
-  const prom = d.resenas.length ? d.resenas.reduce((a, r) => a + r.estrellas, 0) / d.resenas.length : null
-  const cobradas = d.citas.filter((c) => c.pagada && c.pagada_en && diaDe(c.pagada_en) === hoyISO())
   const [cambiando, setCambiando] = useState(false)
   async function disponible() {
     if (salon.verificado === false) { setAviso(salon.alta === 'en_revision' ? 'Tu perfil se publica cuando For Her apruebe tu primer certificado' : 'Tu negocio está suspendido'); return }
@@ -378,22 +374,11 @@ function Hoy({ abrirEvento, d, indep, salon, cambiar, abrir, setAviso, api, carg
       {indep && salon.alta !== 'en_revision' && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>Agrega tus servicios</b><small>Sin servicios activos las clientas no pueden reservarte.</small></span><Ico n="der" /></button>}
       <Solicitudes d={d} indep={indep} abrir={abrir} />
       <EventosPro d={d} abrir={abrirEvento} />
-      {resto.length > 0 && <>
-        <h2 className="pro-sub">{resto.length < hoy.length ? 'Más citas de hoy' : 'Citas de hoy'}</h2>
-        {resto.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} accion={proxima?.estado === 'en_curso' && c.estado === 'aceptada' ? null : <Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} />} />)}
-      </>}
-      {!hoy.length && <p className="pro-vacio">No tienes citas hoy.</p>}
       {indep && porCobrar.length > 0 && <>
         <h2 className="pro-sub">Por cobrar</h2>
-        {porCobrar.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} accion={<button className="boton" onClick={() => abrir(c.id)}>Cobrar {dinero(c.precio_centavos)}</button>} />)}
+        {porCobrar.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} fecha accion={<button className="boton" onClick={() => abrir(c.id)}>Cobrar {dinero(c.precio_centavos)}</button>} />)}
       </>}
-      <h2 className="pro-sub">Resumen</h2>
-      <div className={`pro-kpis entra ${indep ? 'dos-col' : ''}`}>
-        <div><b>{hoy.length}</b><span>{hoy.length === 1 ? 'cita hoy' : 'citas hoy'}</span></div>
-        {indep && <div><b>{dinero(cobradas.reduce((n, c) => n + (c.precio_centavos ?? 0), 0))}</b><span>cobrado hoy · {cobradas.length} {cobradas.length === 1 ? 'cita' : 'citas'}</span></div>}
-        {indep ? <div><b>{porCobrar.length}</b><span>por cobrar</span></div> : <div><b>{hoy.filter((c) => c.estado === 'completada').length}</b><span>atendidas</span></div>}
-        <div><b>{prom ? prom.toFixed(1) : '—'}</b><span>calificación</span></div>
-      </div>
+      <Semana {...{ d, indep, salon, api, cargar, setAviso, cambiar, abrir, proxima }} />
     </section>
   )
 }
@@ -410,7 +395,7 @@ function Pasos({ d, salon, irA }) {
   return <div className="pro-tip" role="status"><b>{salon.nombre}, te falta poco para recibir citas</b><ul className="alta-lista">{pasos.map(([ok, txt, ir]) => <li key={txt} className={ok ? 'si' : ''}><i aria-label={ok ? 'Listo' : 'Pendiente'}>{ok ? '✓' : ''}</i>{!ok && ir ? <button onClick={ir}>{txt}</button> : <span>{txt}</span>}</li>)}</ul></div>
 }
 
-// P7 · Solicitudes: van primero en Hoy, porque la clienta está esperando respuesta.
+// P7 · Solicitudes: van primero en Agenda, porque la clienta está esperando respuesta.
 // Ocupan una sola línea de cajitas para no confundirse con las citas de hoy, que van una debajo de otra.
 const CAJAS = 6
 function Solicitudes({ d, indep, abrir }) {
@@ -455,35 +440,55 @@ function EventosPro({ d, abrir }) {
       <span><b>{tituloEvento(x)} · {fechaEvento(x.fecha, 'es')}</b><small>{x.personas} {x.personas === 1 ? 'persona' : 'personas'} · {x.lugar === 'domicilio' ? (x.zona || 'A domicilio') : 'En tu local'}</small><small><b>{ESTADO_EVENTO[x.estado]}</b>{x.estado !== 'nueva' && ` · ${dinero(x.total_centavos)}`}</small></span><Ico n="der" /></button>)}</>
 }
 
-// P11 · Agenda
-function Agenda({ d, indep, salon, abrir, api, cargar, setAviso }) {
+// P11 · Tu semana: siete días a la vista, un punto donde hay citas y solo la lista del día elegido
+const VISIBLES = ['solicitada', 'aceptada', 'en_curso', 'completada']
+function Semana({ d, indep, salon, api, cargar, setAviso, cambiar, abrir, proxima }) {
+  const hoy = hoyISO()
+  const [semana, setSemana] = useState(0)
+  // Cuatro semanas, o las que hagan falta para llegar a la última cita reservada
+  const ultima = d.citas.filter((c) => VISIBLES.includes(c.estado)).reduce((m, c) => (c.inicio > m ? c.inicio : m), '')
+  const semanas = Math.max(4, ultima ? Math.ceil((new Date(ultima) - Date.now()) / 6048e5) + 1 : 0)
+  const [dia, setDia] = useState(hoy)
   const [bloquear, ponerBloquear] = useState(false)
   const setBloquear = (v) => mover('hoja', () => ponerBloquear(v), { clave: 'hoja' })
-  const dias = Array.from({ length: 14 }, (_, i) => sumarDias(hoyISO(), i))
+  const dias = Array.from({ length: 7 }, (_, i) => sumarDias(hoy, semana * 7 + i))
+  const citasDe = (x) => d.citas.filter((c) => diaDe(c.inicio) === x && VISIBLES.includes(c.estado))
+  const bloqueosDe = (x) => d.bloqueos.filter((b) => diaDe(b.inicio) <= x && diaDe(b.fin) >= x)
+  const irSemana = (n) => { vibrar(5); setSemana(n); setDia(sumarDias(hoy, n * 7)) }
+  // Si la medianoche pasa con la app abierta, el día elegido no se queda fuera de la tira
+  const elegido = dias.includes(dia) ? dia : dias[0]
+  const cs = citasDe(elegido), bs = bloqueosDe(elegido)
+  const parte = (x, o) => new Date(`${x}T12:00:00-05:00`).toLocaleDateString('es-PA', { ...o, timeZone: 'America/Panama' }).replace('.', '')
+  const mayus = (x) => x.replace(/^./, (y) => y.toUpperCase())
   return (
-    <section>
-      <div className="pro-fila"><h1 className="pro-titulo">Agenda</h1>{indep && <button className="boton" onClick={() => setBloquear(true)}>Bloquear horas</button>}</div>
+    <div className="pro-semana">
+      <div className="pro-fila"><h2>Tu semana</h2>{indep && <button className="boton" onClick={() => setBloquear(true)}>Bloquear horas</button>}</div>
+      <div className="pro-semana-mes">
+        <button aria-label="Semana anterior" disabled={!semana} onClick={() => irSemana(semana - 1)}>‹</button>
+        <span aria-live="polite">{parte(dias[0], { day: 'numeric', month: 'short' })} a {parte(dias[6], { day: 'numeric', month: 'short' })}</span>
+        <button aria-label="Semana siguiente" disabled={semana >= semanas - 1} onClick={() => irSemana(semana + 1)}>›</button>
+      </div>
+      <div className="pro-tira" role="group" aria-label="Elige un día">
+        {dias.map((x) => {
+          const n = citasDe(x).length, bl = bloqueosDe(x).length > 0
+          return <button key={x} className={x === elegido ? 'sel' : ''} aria-pressed={x === elegido} aria-label={`${fechaLarga(x)}: ${n === 0 ? 'sin citas' : n === 1 ? '1 cita' : `${n} citas`}${bl ? ', con horas bloqueadas' : ''}`} onClick={() => { vibrar(5); setDia(x) }}>
+            <span>{x === hoy ? 'Hoy' : mayus(parte(x, { weekday: 'short' }))}</span><b>{Number(x.slice(8))}</b><i className={n ? 'con' : bl ? 'bloq' : ''} />
+          </button>
+        })}
+      </div>
+      <h3 className="pro-sub">{mayus(fechaLarga(elegido))}{cs.length > 0 && ` · ${cs.length} ${cs.length === 1 ? 'cita' : 'citas'}`}</h3>
+      {bs.map((b) => <div key={`b${b.id}`} className="pro-bloqueo">{horaDe(b.inicio)}–{horaDe(b.fin)} · Bloqueado{b.motivo ? ` · ${b.motivo}` : ''}</div>)}
+      {cs.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} vt={false}
+        accion={elegido === hoy && c.id !== proxima?.id && proxima?.estado !== 'en_curso' && c.estado === 'aceptada' ? <Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} /> : null} />)}
+      {!cs.length && <p className="pro-vacio">{elegido === hoy ? 'No tienes citas hoy.' : 'No tienes citas este día.'}</p>}
       {!indep && <p className="nota">Tu horario lo define el salón. Para cambiarlo, habla con la dueña.</p>}
-      {dias.map((dia) => {
-        const cs = d.citas.filter((c) => diaDe(c.inicio) === dia && ['solicitada', 'aceptada', 'en_curso', 'completada'].includes(c.estado))
-        const bs = d.bloqueos.filter((b) => diaDe(b.inicio) <= dia && diaDe(b.fin) >= dia)
-        if (!cs.length && !bs.length) return null
-        return (
-          <div key={dia} className="pro-dia">
-            <h2 className="pro-sub">{fechaLarga(dia)}</h2>
-            {bs.map((b) => <div key={`b${b.id}`} className="pro-bloqueo">{horaDe(b.inicio)}–{horaDe(b.fin)} · Bloqueado{b.motivo ? ` · ${b.motivo}` : ''}</div>)}
-            {cs.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} />)}
-          </div>
-        )
-      })}
-      {dias.every((dia) => !d.citas.some((c) => diaDe(c.inicio) === dia && ['solicitada', 'aceptada', 'en_curso'].includes(c.estado))) && <p className="pro-vacio">No tienes citas en las próximas dos semanas.</p>}
-      {bloquear && <Bloquear api={api} salon={salon} onCerrar={() => setBloquear(false)} onListo={() => { setBloquear(false); setAviso('Horas bloqueadas: las clientas no las ven'); cargar() }} />}
-    </section>
+      {bloquear && <Bloquear api={api} salon={salon} dia={elegido} onCerrar={() => setBloquear(false)} onListo={() => { setBloquear(false); setAviso('Horas bloqueadas: las clientas no las ven'); cargar() }} />}
+    </div>
   )
 }
 
-function Bloquear({ api, salon, onCerrar, onListo }) {
-  const [f, setF] = useState({ dia: hoyISO(), desde: '13:00', hasta: '14:00', motivo: '' })
+function Bloquear({ api, salon, dia, onCerrar, onListo }) {
+  const [f, setF] = useState({ dia, desde: '13:00', hasta: '14:00', motivo: '' })
   const [error, setError] = useState('')
   async function guardar(e) {
     e.preventDefault()
@@ -513,7 +518,8 @@ function Negocio({ d, indep, salon, api, cargar, setAviso, irA }) {
   const atendidas = en.filter((c) => c.estado === 'completada')
   const respondidas = en.filter((c) => ['aceptada', 'en_curso', 'completada', 'no_show', 'rechazada'].includes(c.estado) || (c.estado === 'cancelada'))
   const aceptacion = respondidas.length ? Math.round((respondidas.filter((c) => c.estado !== 'rechazada').length / respondidas.length) * 100) : null
-  const ingresos = atendidas.reduce((n, c) => n + (c.precio_centavos ?? 0), 0)
+  // «Hoy» cuenta lo cobrado hoy, aunque la cita fuera de otro día
+  const ingresos = (periodo ? atendidas : d.citas.filter((c) => c.pagada && c.pagada_en && diaDe(c.pagada_en) === hoyISO())).reduce((n, c) => n + (c.precio_centavos ?? 0), 0)
   const conteo = {}
   atendidas.forEach((c) => { const k = nombresCita(c); conteo[k] = (conteo[k] ?? 0) + 1 })
   const top = Object.entries(conteo).sort((a, b) => b[1] - a[1])[0]
@@ -521,9 +527,9 @@ function Negocio({ d, indep, salon, api, cargar, setAviso, irA }) {
   return (
     <section>
       <h1 className="pro-titulo">{indep ? 'Mi negocio' : 'Mi trabajo'}</h1>
-      <Deslizante className="pro-periodo">{[[7, 'Semana'], [30, 'Mes'], [365, 'Año']].map(([n, txt]) => <button key={n} className={periodo === n ? 'sel' : ''} aria-pressed={periodo === n} onClick={() => setPeriodo(n)}>{txt}</button>)}</Deslizante>
+      <Deslizante className="pro-periodo">{[[0, 'Hoy'], [7, 'Semana'], [30, 'Mes'], [365, 'Año']].map(([n, txt]) => <button key={n} className={periodo === n ? 'sel' : ''} aria-pressed={periodo === n} onClick={() => setPeriodo(n)}>{txt}</button>)}</Deslizante>
       <div className="pro-kpis dos-col">
-        {indep && <div><b><Cifra centavos={ingresos} formato={dinero} /></b><span>ingresos</span></div>}
+        {indep && <div><b><Cifra centavos={ingresos} formato={dinero} /></b><span>{periodo ? 'ingresos' : 'cobrado hoy'}</span></div>}
         <div><b>{atendidas.length}</b><span>servicios hechos</span></div>
         <div><b>{prom ? prom.toFixed(1) : '—'}</b><span>calificación ({d.resenas.length})</span></div>
         {indep && <div><b>{aceptacion == null ? '—' : `${aceptacion}%`}</b><span>aceptación</span></div>}

@@ -19,7 +19,7 @@ const T = {
     ej: ['Quiero que vengan a mi casa a hacerme las uñas mañana', 'Blower y maquillaje el sábado por menos de $60', 'Tengo una boda y necesito maquillaje para 4 damas'],
     entendi: 'Entendí', cual: '¿Qué te gustaría hacerte?', no: 'Cuéntame qué servicio quieres, por ejemplo manicure o corte.', libre: 'Libre', cerca: 'La hora más cercana', reservar: 'Reservar', perfil: 'Ver perfil', con_desc: 'con {c}',
     salon: 'En salón', domicilio: 'A domicilio', cualquiera: 'Salón o a domicilio', hasta: 'hasta {x}', nadie: 'No encontramos una hora libre con todo eso.', nadie_pres: 'Nadie lo ofrece por ese precio. Desde {x}.', quitar_pres: 'Ver sin límite de precio', quitar_hora: 'Ver a cualquier hora', quitar_lugar: 'Ver también {x}', lejos: 'Por ahora puedes reservar hasta 28 días antes. Para esa fecha pide una cotización.',
-    n1: 'Encontramos 1 opción', nn: 'Encontramos {n} opciones', otra: 'Otra sorpresa', sorp_t: 'Tu sorpresa', sin_oferta: 'No hay una oferta que aplique a eso ahora. Estas son las mejores opciones:', ev_t: 'Esto es para varias personas', ev_txt: 'Recibe cotizaciones de varios salones y profesionales, y elige la que prefieras.', ev_btn: 'Pedir cotizaciones', hoy: 'Hoy', manana: 'Mañana', nuevo: 'Nuevo', ejemplo: 'Ejemplo', antes: 'antes', todos: 'Ver todos en el mapa', volver: 'Volver', quitar: 'Quitar',
+    n1: 'Encontramos 1 opción', nn: 'Encontramos {n} opciones', otra: 'Otra sorpresa', sorp_t: 'Tu sorpresa', sin_oferta: 'No hay una promoción para eso ahora. Estas son las opciones, de menor a mayor precio:', ev_t: 'Esto es para varias personas', ev_txt: 'Recibe cotizaciones de varios salones y profesionales, y elige la que prefieras.', ev_btn: 'Pedir cotizaciones', hoy: 'Hoy', manana: 'Mañana', nuevo: 'Nuevo', ejemplo: 'Ejemplo', antes: 'antes', todos: 'Ver todos en el mapa', volver: 'Volver', quitar: 'Quitar',
     franja: { manana: 'en la mañana', mediodia: 'al mediodía', tarde: 'en la tarde', noche: 'en la noche' }, desde_h: 'desde las {x}', hasta_h: 'antes de las {x}', alas: '{x}', habla: 'Habla {x}', idioma: { es: 'español', en: 'inglés', pt: 'portugués' },
   },
   en: {
@@ -29,7 +29,7 @@ const T = {
     ej: ['I want my nails done at home tomorrow', 'Blowout and makeup on Saturday under $60', 'I have a wedding and need makeup for 4 bridesmaids'],
     entendi: 'Got it', cual: 'What would you like to have done?', no: 'Tell me which service you want, for example a manicure or a haircut.', libre: 'Available', cerca: 'Closest time', reservar: 'Book', perfil: 'View profile', con_desc: 'with {c}',
     salon: 'At a salon', domicilio: 'At home', cualquiera: 'Salon or at home', hasta: 'up to {x}', nadie: 'We found no open time with all of that.', nadie_pres: 'No one offers it at that price. From {x}.', quitar_pres: 'See without a price limit', quitar_hora: 'See any time', quitar_lugar: 'Also see {x}', lejos: 'You can book up to 28 days ahead for now. For that date, request a quote.',
-    n1: 'We found 1 option', nn: 'We found {n} options', otra: 'Another surprise', sorp_t: 'Your surprise', sin_oferta: 'No deal applies to that right now. These are the best options:', ev_t: 'This is for several people', ev_txt: 'Get quotes from several salons and professionals and pick the one you prefer.', ev_btn: 'Request quotes', hoy: 'Today', manana: 'Tomorrow', nuevo: 'New', ejemplo: 'Sample', antes: 'was', todos: 'See all on the map', volver: 'Back', quitar: 'Remove',
+    n1: 'We found 1 option', nn: 'We found {n} options', otra: 'Another surprise', sorp_t: 'Your surprise', sin_oferta: 'There is no promotion for that right now. Here are the options, lowest price first:', ev_t: 'This is for several people', ev_txt: 'Get quotes from several salons and professionals and pick the one you prefer.', ev_btn: 'Request quotes', hoy: 'Today', manana: 'Tomorrow', nuevo: 'New', ejemplo: 'Sample', antes: 'was', todos: 'See all on the map', volver: 'Back', quitar: 'Remove',
     franja: { manana: 'in the morning', mediodia: 'around noon', tarde: 'in the afternoon', noche: 'in the evening' }, desde_h: 'from {x}', hasta_h: 'before {x}', alas: '{x}', habla: 'Speaks {x}', idioma: { es: 'Spanish', en: 'English', pt: 'Portuguese' },
   },
   pt: {
@@ -39,7 +39,7 @@ const T = {
     ej: ['Quero fazer as unhas em casa amanhã', 'Escova e maquiagem no sábado até $60', 'Tenho um casamento e preciso de maquiagem para 4 madrinhas'],
     entendi: 'Entendi', cual: 'O que você gostaria de fazer?', no: 'Conte qual serviço você quer, por exemplo manicure ou corte.', libre: 'Livre', cerca: 'O horário mais próximo', reservar: 'Reservar', perfil: 'Ver perfil', con_desc: 'com {c}',
     salon: 'No salão', domicilio: 'Em casa', cualquiera: 'Salão ou em casa', hasta: 'até {x}', nadie: 'Não encontramos horário livre com tudo isso.', nadie_pres: 'Ninguém oferece por esse preço. A partir de {x}.', quitar_pres: 'Ver sem limite de preço', quitar_hora: 'Ver em qualquer horário', quitar_lugar: 'Ver também {x}', lejos: 'Por enquanto você pode reservar com até 28 dias. Para essa data, peça um orçamento.',
-    n1: 'Encontramos 1 opção', nn: 'Encontramos {n} opções', otra: 'Outra surpresa', sorp_t: 'Sua surpresa', sin_oferta: 'Nenhuma oferta vale para isso agora. Estas são as melhores opções:', ev_t: 'Isto é para várias pessoas', ev_txt: 'Receba orçamentos de vários salões e profissionais e escolha o que preferir.', ev_btn: 'Pedir orçamentos', hoy: 'Hoje', manana: 'Amanhã', nuevo: 'Novo', ejemplo: 'Exemplo', antes: 'antes', todos: 'Ver todos no mapa', volver: 'Voltar', quitar: 'Tirar',
+    n1: 'Encontramos 1 opção', nn: 'Encontramos {n} opções', otra: 'Outra surpresa', sorp_t: 'Sua surpresa', sin_oferta: 'Não há promoção para isso agora. Estas são as opções, do menor ao maior preço:', ev_t: 'Isto é para várias pessoas', ev_txt: 'Receba orçamentos de vários salões e profissionais e escolha o que preferir.', ev_btn: 'Pedir orçamentos', hoy: 'Hoje', manana: 'Amanhã', nuevo: 'Novo', ejemplo: 'Exemplo', antes: 'antes', todos: 'Ver todos no mapa', volver: 'Voltar', quitar: 'Tirar',
     franja: { manana: 'de manhã', mediodia: 'ao meio-dia', tarde: 'à tarde', noche: 'à noite' }, desde_h: 'a partir das {x}', hasta_h: 'antes das {x}', alas: '{x}', habla: 'Fala {x}', idioma: { es: 'espanhol', en: 'inglês', pt: 'português' },
   },
 }
@@ -81,19 +81,24 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar }
   if (cand.length && !quedan.length) return { lista: [], minimo }
   const promoDe = (c) => promos.filter((p) => (!p.salon_id || p.salon_id === c.salon.id) && (!p.servicios.length || p.servicios.some((k) => c.servicios.includes(k))) && (!p.solo_domicilio || c.modalidad === 'domicilio') && c.total >= (p.minimo_centavos ?? 0))
     .sort((a, b) => descuentoAprox(b, c.total) - descuentoAprox(a, c.total))
-  if (r.oferta) quedan = quedan.map((c) => ({ ...c, promos: promoDe(c) })).filter((c) => c.promos.length).sort((a, b) => descuentoAprox(b.promos[0], b.total) / b.total - descuentoAprox(a.promos[0], a.total) / a.total)
+  // «Mejor oferta» con el servicio ya dicho: entran todas y manda lo que se paga al final, con la promoción aplicada o sin ella
+  const final = (c) => c.total - (c.rebaja ?? 0), porPrecio = r.oferta && r.servicios.length > 0
+  if (porPrecio) quedan = quedan.map((c) => ({ ...c, promos: promoDe(c) })).sort((a, b) => (a.total - (a.promos[0] ? descuentoAprox(a.promos[0], a.total) : 0)) - (b.total - (b.promos[0] ? descuentoAprox(b.promos[0], b.total) : 0)))
+  else if (r.oferta) quedan = quedan.map((c) => ({ ...c, promos: promoDe(c) })).filter((c) => c.promos.length).sort((a, b) => descuentoAprox(b.promos[0], b.total) / b.total - descuentoAprox(a.promos[0], a.total) / a.total)
   else if (r.sorpresa) quedan = quedan.filter((c) => !evitar.includes(`${c.salon.id}-${c.servicios}`)).sort((a, b) => (b.prom ?? 4) - (a.prom ?? 4) + (Math.random() - 0.5))
   else { const P = { precio: (a, b) => a.total - b.total, estrellas: (a, b) => (b.prom ?? 0) - (a.prom ?? 0), distancia: (a, b) => a.distancia - b.distancia }; quedan.sort(P[r.orden] ?? ((a, b) => b.puntaje - a.puntaje)) }
   const [da, ha] = horasDe(r)
-  const lista = await Promise.all(quedan.slice(0, r.sorpresa ? 5 : 8).map(async (c) => {
+  const lista = await Promise.all(quedan.slice(0, r.sorpresa ? 5 : r.pronto ? 16 : 8).map(async (c) => {
+    // Primero los días en que la promoción vale; si no hay ninguno, el precio de lista
+    for (const intentos of porPrecio ? [c.promos, [null]] : [c.promos ?? [null]]) {
     let consultas = 0
-    for (const dia of dias) {
+    if (intentos.length) for (const dia of dias) {
       if (!mejorHora(horasLibres(c.salon, c.minutos, dia, [], false), r)) continue
       if (++consultas > 3) break
       const { data, error } = await api.rpc('horarios_ocupados', { p_salon: c.salon.id, p_dia: dia })
       if (error) return null
       let libres = horasLibres(c.salon, c.minutos, dia, data ?? [], false)
-      for (const promo of c.promos ?? [null]) {
+      for (const promo of intentos) {
         const dentro = promo?.hora_desde ? libres.filter((h) => h >= promo.hora_desde.slice(0, 5) && h < promo.hora_hasta.slice(0, 5)) : libres
         const m = mejorHora(dentro, r); if (!m) continue
         if (!promo) return { ...c, dia, ...m }
@@ -101,12 +106,14 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar }
         if (v.data?.valido && v.data.descuento_centavos > 0) return { ...c, dia, ...m, promo: v.data, rebaja: v.data.descuento_centavos, relampago: promo.tipo === 'oferta_relampago' }
       }
     }
+    }
     return null
   }))
   const buenas = lista.filter(Boolean)
-  if (r.oferta) buenas.sort((a, b) => b.rebaja / b.total - a.rebaja / a.total)
+  if (porPrecio) buenas.sort((a, b) => final(a) - final(b) || Number(a.cerca) - Number(b.cerca))
+  else if (r.oferta) buenas.sort((a, b) => b.rebaja / b.total - a.rebaja / a.total)
   else if (r.pronto) buenas.sort((a, b) => `${a.dia}${a.hora}`.localeCompare(`${b.dia}${b.hora}`))
-  else if (r.dias.length || r.hora) buenas.sort((a, b) => Number(a.cerca) - Number(b.cerca))
+  else if (!r.orden && (r.dias.length || r.hora)) buenas.sort((a, b) => Number(a.cerca) - Number(b.cerca))
   return { lista: buenas.slice(0, r.sorpresa ? 1 : 5), minimo, rango: [da, ha] }
 }
 
@@ -127,7 +134,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
     setR(p); setRes(null)
     if (vacio(p) || p.evento || (p.duda && !p.servicios.length)) { setRes({ lista: [] }); return }
     let x = await buscarOpciones({ api, datos, ubic, lang, r: p, horasLibres, evitar: vistas.current }).catch(() => ({ lista: [] }))
-    if (p.oferta && !x.lista.length && p.servicios.length) x = { ...await buscarOpciones({ api, datos, ubic, lang, r: { ...p, oferta: false }, horasLibres, evitar: [] }).catch(() => ({ lista: [] })), sinOferta: true }
+    if (p.oferta && p.servicios.length && x.lista.length && !x.lista.some((c) => c.rebaja)) x = { ...x, sinOferta: true }
     if (p.sorpresa && !x.lista.length && vistas.current.length) { vistas.current = []; x = await buscarOpciones({ api, datos, ubic, lang, r: p, horasLibres, evitar: [] }).catch(() => ({ lista: [] })) }
     if (mio !== turno.current) return
     if (p.sorpresa) x.lista.forEach((c) => vistas.current.push(`${c.salon.id}-${c.servicios}`))
@@ -195,7 +202,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
       <div className="fr-rapidas">
         <button aria-pressed={!!r?.sorpresa} onClick={() => lanzar('', { sorpresa: true })}><I n="sorpresa" s={18} />{f('sorpresa')}</button>
         <button aria-pressed={!!r?.oferta} onClick={() => lanzar(texto, { oferta: true, sorpresa: false, evento: null })}><I n="oferta" s={18} />{f('oferta')}</button>
-        <button aria-pressed={!!r?.pronto} onClick={() => lanzar(texto, { pronto: true, sorpresa: false, evento: null })}><I n="pronto" s={18} />{f('pronto')}</button>
+        <button aria-pressed={!!r?.pronto} onClick={() => lanzar(texto, { pronto: true, sorpresa: false, evento: null, dias: [], hora: '', franja: '', desde: '', hasta: '' })}><I n="pronto" s={18} />{f('pronto')}</button>
         <button onClick={() => { vibrar(); onEvento(null) }}><I n="evento" s={18} />{f('evento')}</button>
       </div>
 

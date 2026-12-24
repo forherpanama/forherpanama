@@ -261,9 +261,6 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 
 /* I3A / I3B · Inicio por zonas */
 .contenido > section.i3 { min-height: calc(100svh - 112px); gap: 10px; }
-.toggle-mod { display: flex; gap: 2px; padding: 2px; border: 2px solid var(--ciruela); border-radius: 999px; }
-.toggle-mod button { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: var(--ciruela); display: flex; align-items: center; justify-content: center; }
-.toggle-mod button.sel { background: var(--fucsia); color: #fff; }
 .i3-pregunta { font-size: 14px !important; font-weight: 700; text-align: center; margin: 24px 0 12px; }
 .i3-zonas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .i3-zona { height: 154px; border: 2px solid var(--borde); background: #fff; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; color: var(--ciruela); text-align: left; }
@@ -273,7 +270,6 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .i3-zona small { font-size: 11px; }
 .i3-zona.sel, .i3-zona:hover { border-color: var(--ciruela); }
 .i3-zona.sel { background: var(--fucsia-claro); }
-.btn.i3-ver { margin-top: auto; margin-bottom: 12px; }
 .lista-servicios .marca { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--borde); display: grid !important; place-items: center; color: #fff; }
 .lista-servicios button.sel .marca { background: var(--fucsia); border-color: var(--fucsia); }
 .lista-servicios button > span:nth-child(2) { flex: 1; }
@@ -305,7 +301,6 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 .i4-txt b { font-size: 14px; }
 .i4-txt small { font-size: 12px; }
 .i4-txt span { font-size: 12px; }
-.toggle-mod button.sel { --hueco: var(--fucsia); }
 
 /* Pasos con flecha de volver (I6, I7): título sin logo, como en los wireframes */
 .cabecera { padding: 18px 0 10px; }
@@ -520,8 +515,6 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 /* v30 · Selección deslizante y barra de total sobre el menú flotante */
 .dias .desliza { background: var(--fucsia); border-radius: 14px; box-shadow: 0 6px 16px -6px rgba(217, 4, 127, .6); }
 .dias.deslizante button.sel { background: transparent; border-color: transparent; }
-.toggle-mod .desliza { background: var(--fucsia); border-radius: 50%; }
-.toggle-mod.deslizante button { background: transparent; }
 .pestanas .desliza { border-bottom: 3px solid var(--fucsia); }
 .pestanas.deslizante button.sel { border-bottom-color: transparent; }
 .barra-total { bottom: calc(84px + env(safe-area-inset-bottom)); width: min(496px, calc(100% - 24px)); border: 1px solid rgba(43, 27, 46, .08); border-radius: 22px; box-shadow: 0 10px 30px -10px rgba(43, 27, 46, .3); }
@@ -699,3 +692,13 @@ html { scroll-padding-top: 78px; }
 .c1 .c1-acciones { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; }
 .c1 .c1-acciones .btn.mini { width: 100%; min-height: 54px; padding: 6px 8px; border-radius: 10px; font-size: 14.5px; line-height: 1.15; } .c1 .c1-acciones .chip { justify-self: center; }
 .btn.suave { background: #FCE6F1; color: var(--fucsia-osc); border-color: #F3BFDB !important; } .btn.cancela { background: #fff; color: var(--ciruela); border-color: #CDBAC5 !important; }
+
+/* Ver salones o profesionales a domicilio */
+.dos-ver { display: grid; gap: 8px; } .dos-ver .btn { width: 100%; padding-inline: 10px; } .dos-ver .i2a-o { padding: 0 4px; }
+.i3 > .dos-ver { margin-top: auto; margin-bottom: 12px; }
+.btn.borde { background: #fff; color: var(--fucsia-osc); border: 2px solid var(--fucsia) !important; }
+.i4-modo { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--borde); border-radius: 14px; padding: 3px; background: #fff; }
+.i4-modo button { border: 0; background: none; border-radius: 11px; min-height: 44px; font: inherit; font-size: 15px; color: var(--gris); cursor: pointer; }
+.i4-modo button.sel { color: var(--fucsia-osc); font-weight: 700; background: var(--fucsia-claro); }
+.i4-modo.deslizante button.sel { background: transparent; } .i4-modo .desliza { background: var(--fucsia-claro); border-radius: 11px; }
+@media (max-height: 720px) { .contenido .i3-zona { min-height: 0; height: 116px; } .i3 .i3-pregunta { margin-block: 4px; } .i3 > .dos-ver { gap: 5px; } }

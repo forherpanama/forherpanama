@@ -245,3 +245,24 @@ body { font-size: 15px; background: var(--fondo); }
 
 .pro-acceso { position: relative; } .pro-volver { position: absolute; top: 10px; left: 8px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; color: #fff; }
 .pro-sec > header { position: sticky; top: calc(67px + env(safe-area-inset-top)); z-index: 4; margin: -8px -16px 10px; padding: 8px 16px 8px 8px; }
+
+/* Tu semana, dentro de Agenda */
+.pro-semana { margin-top: 22px; }
+.pro-semana h2 { font-size: 19px; margin: 0; }
+.pro-semana .pro-fila { align-items: center; }
+.pro-semana-mes { display: flex; align-items: center; justify-content: space-between; margin: 4px 0; color: var(--gris); font-size: 14px; }
+.pro-semana-mes button { width: 44px; height: 44px; border: 0; background: none; color: var(--fucsia-osc); font-size: 24px; line-height: 1; cursor: pointer; border-radius: 50%; }
+.pro-semana-mes button:disabled { opacity: .25; cursor: default; }
+.pro-tira { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.pro-tira button { border: 1.5px solid var(--borde); background: #fff; border-radius: 14px; padding: 8px 0 7px; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: inherit; color: inherit; cursor: pointer; }
+.pro-tira span { font-size: 12px; color: var(--gris); }
+.pro-tira b { font-size: 17px; }
+.pro-tira i { width: 6px; height: 6px; border-radius: 50%; }
+.pro-tira i.con { background: var(--fucsia); }
+.pro-tira i.bloq { background: #a99bac; }
+.pro-tira button.sel { background: var(--fucsia); border-color: var(--fucsia); color: #fff; }
+.pro-tira button.sel span { color: #fff; }
+.pro-tira button.sel i.con, .pro-tira button.sel i.bloq { background: #fff; }
+.pro-tira button:focus-visible, .pro-semana-mes button:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }
+.pro-periodo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pro-secundarias { flex-wrap: wrap; }

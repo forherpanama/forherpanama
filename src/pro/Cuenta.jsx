@@ -121,7 +121,7 @@ function VistaClienta({ salon, foto, d }) {
       <p>{prom ? `${prom} ★ · ${d.resenas.length} reseñas` : 'Nueva en For Her'} · {salon.zona_texto || 'Sin zona'}</p><p>{salon.descripcion || 'Aún no escribes tu presentación.'}</p><p className="nota">Habla {listaIdiomas(salon.idiomas)}</p>
       <ul>{servicios.map((s) => <li key={s.servicio_clave}><span>{nombreServ(s.servicio_clave)}<small>{s.duracion_min} min</small></span><b>{dinero(s.precio_centavos)}</b></li>)}</ul></article>
     {falta.length > 0 && <p className="pro-tip">Para verte mejor, agrega {falta.join(', ').replace(/, ([^,]*)$/, ' y $1')}.</p>}
-    {!salon.activo && <p className="pro-tip">Ahora estás como «No disponible»: las clientas no te ven hasta que lo enciendas en Hoy.</p>}
+    {!salon.activo && <p className="pro-tip">Ahora estás como «No disponible»: las clientas no te ven hasta que lo enciendas en Agenda.</p>}
   </>
 }
 
@@ -154,9 +154,9 @@ function Clave({ api, sesion, setAviso }) {
 }
 function Preferencias({ indep }) {
   const [vib, setVib] = useState(vibracionActiva)
-  const [abre, setAbre] = useState(() => localStorage.getItem(ABRE_EN) || 'hoy')
+  const [abre, setAbre] = useState(() => (localStorage.getItem(ABRE_EN) === 'negocio' ? 'negocio' : 'agenda'))
   return <div className="pro-form-hoja">
-    <fieldset><legend>Al abrir la app, mostrar</legend><div className="pro-chips">{[['hoy', 'Hoy'], ['agenda', 'Agenda'], ['negocio', indep ? 'Mi negocio' : 'Mi trabajo']].map(([k, x]) => <button type="button" key={k} className={`chip ${abre === k ? 'sel' : ''}`} aria-pressed={abre === k} onClick={() => { localStorage.setItem(ABRE_EN, k); setAbre(k); vibrar(5) }}>{x}</button>)}</div></fieldset>
+    <fieldset><legend>Al abrir la app, mostrar</legend><div className="pro-chips">{[['agenda', 'Agenda'], ['negocio', indep ? 'Mi negocio' : 'Mi trabajo']].map(([k, x]) => <button type="button" key={k} className={`chip ${abre === k ? 'sel' : ''}`} aria-pressed={abre === k} onClick={() => { localStorage.setItem(ABRE_EN, k); setAbre(k); vibrar(5) }}>{x}</button>)}</div></fieldset>
     <label className="pro-check"><input type="checkbox" checked={vib} onChange={(e) => { ponerVibracion(e.target.checked); setVib(e.target.checked); vibrar(20) }} />Vibrar al tocar los botones</label>
     <p className="nota">Se guardan en este teléfono. Los avisos de solicitudes se ajustan en Notificaciones.</p></div>
 }
