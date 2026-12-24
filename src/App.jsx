@@ -820,7 +820,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const setPaso = (p) => mover(p === 'perfil' || (p === 'agenda' && paso === 'pago') ? 'atras' : p === 'listo' ? 'fundido' : 'adelante', () => ponerPaso(p), { scroll: 0 })
   // Mientras falta elegir el pago y confirmar, la barra de abajo pregunta antes de salir
   useEffect(() => { if (sinTerminar) sinTerminar.current = paso === 'pago'; return () => { if (sinTerminar) sinTerminar.current = false } }, [paso, sinTerminar])
-  // Cita solicitada: unos segundos para leerla y pasa sola a Mis citas. Si quedaron servicios por buscar, espera a la clienta
+  // Cita solicitada: unos segundos para leerla y pasa sola a Citas. Si quedaron servicios por buscar, espera a la clienta
   const alReservar = useRef(onReservado); alReservar.current = onReservado
   useEffect(() => {
     if (paso !== 'listo' || faltan.length) return
@@ -1226,12 +1226,13 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
   const activas = ['solicitada', 'aceptada', 'en_curso']
   // Recién reservada: la lista baja hasta ella y la resalta un momento
   const [nueva, setNueva] = useState(null)
+  // La lista puede llegar un instante antes que la cita: se sigue buscando hasta que aparece
+  const claveNueva = useRef(null)
   useEffect(() => {
-    if (!completo) return
-    let clave = null; try { clave = sessionStorage.getItem('fh_cita_nueva'); sessionStorage.removeItem('fh_cita_nueva') } catch { /* sin almacenamiento */ }
-    const c = clave && (citas ?? []).find((x) => activas.includes(x.estado) && `${x.salon_id}|${new Date(x.inicio).getTime()}` === clave)
-    if (c) setNueva(c.id)
-  }, [completo]) // eslint-disable-line react-hooks/exhaustive-deps
+    try { const k = sessionStorage.getItem('fh_cita_nueva'); if (k) { claveNueva.current = k; sessionStorage.removeItem('fh_cita_nueva') } } catch { /* sin almacenamiento */ }
+    const c = completo && claveNueva.current && (citas ?? []).find((x) => activas.includes(x.estado) && `${x.salon_id}|${new Date(x.inicio).getTime()}` === claveNueva.current)
+    if (c) { claveNueva.current = null; setNueva(c.id) }
+  }, [completo, citas]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!nueva) return
     const a = setTimeout(() => document.querySelector('.c1-cita.nueva')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350)

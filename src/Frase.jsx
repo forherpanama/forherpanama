@@ -23,7 +23,7 @@ const T = {
     franja: { manana: 'en la mañana', mediodia: 'al mediodía', tarde: 'en la tarde', noche: 'en la noche' }, desde_h: 'desde las {x}', hasta_h: 'antes de las {x}', alas: '{x}', habla: 'Habla {x}', idioma: { es: 'español', en: 'inglés', pt: 'portugués' },
   },
   en: {
-    boton: 'Say it in one sentence', boton_sub: 'Type or speak: we show you who can do it', titulo: 'What would you like today?', toca: 'Tap and ask', escribe: 'or type it here', dilo: 'Say it', ph: 'E.g. manicure tomorrow afternoon at my place', buscar: 'Search', hablar: 'Speak', oyendo: 'Listening…', parar: 'Stop',
+    boton: 'Say it in one sentence', boton_sub: 'Type or speak: we show you who can do it', titulo: 'What would you like today?', toca: 'Tap and ask', escribe: 'or type it here', dilo: 'Ask', ph: 'E.g. manicure tomorrow afternoon at my place', buscar: 'Search', hablar: 'Speak', oyendo: 'Listening…', parar: 'Stop',
     sin_voz: 'We could not hear you. Check the microphone permission or type your sentence.', voz_nota: 'When you speak, your browser turns your voice into text. For Her does not store the audio or the sentence.',
     sorpresa: 'Surprise me', oferta: 'Best deal', pronto: 'As soon as possible', evento: 'Quote an event', prueba: 'Try one of these',
     ej: ['I want my nails done at home tomorrow', 'Blowout and makeup on Saturday under $60', 'I have a wedding and need makeup for 4 bridesmaids'],

@@ -243,7 +243,7 @@ export function MisResenas({ api, sesion, datos, onVolver, onIrCitas, setAviso, 
         <ul className="lista-perfil">
           {porCalificar.map((c) => (
             <li key={c.id} className="resena-mia"><b>{salon(c.salon_id)}</b><small>{new Date(c.inicio).toLocaleDateString('es-PA', { day: 'numeric', month: 'long' })}</small>
-              <button className="btn primario" onClick={onIrCitas}>Calificar en Mis citas</button></li>
+              <button className="btn primario" onClick={onIrCitas}>Calificar en Citas</button></li>
           ))}
           {!porCalificar.length && <li className="vacio">No tienes citas pendientes de calificar.</li>}
         </ul>
@@ -262,7 +262,7 @@ export function Avisos({ api, sesion, onVolver, setAviso, pedirLogin }) {
   return (
     <section className="pantalla-perfil">
       <Cab titulo="Avisos" onVolver={onVolver} />
-      <h2 className="sub-perfil">Mis citas</h2>
+      <h2 className="sub-perfil">Citas</h2>
       <Interruptor label="Confirmación y cambios" sub="Siempre activo: es parte de tu reserva" on bloqueado />
       <Interruptor label="Recordatorio 24 horas antes" on={!!a.recordatorio_24h} onChange={cambiar('recordatorio_24h')} />
       <Interruptor label="Recordatorio 2 horas antes" on={!!a.recordatorio_2h} onChange={cambiar('recordatorio_2h')} />
