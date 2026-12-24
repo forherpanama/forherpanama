@@ -211,7 +211,9 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const [abierta, ponerAbierta] = useState(null)
   const [tocada, setTocada] = useState(null) // cita que se está respondiendo: queda en foco y el resto se desenfoca
   // El título de la tarjeta viaja hasta la hoja de detalle y regresa al cerrar
-  const setAbierta = (id) => { vibrar(); mover('hoja', () => ponerAbierta(id), { clave: ['hoja', `cita-${id ?? abierta}`] }) }
+  // Un servicio en curso solo se finaliza desde el botón principal: desde la agenda, su detalle es informativo
+  const [finaliza, setFinaliza] = useState(false)
+  const setAbierta = (id, fin = false) => { vibrar(); if (id) setFinaliza(fin === true); mover('hoja', () => ponerAbierta(id), { clave: ['hoja', `cita-${id ?? abierta}`] }) }
   const indep = modo.tipo === 'independiente'
   const salon = modo.salon
 
@@ -296,7 +298,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
         items={PESTANAS[modo.tipo].map(([k, txt, ico]) => ({ k, txt, ico: <Ico n={ico} size={22} />, aviso: k === 'agenda' && indep ? solicitudes : 0 }))} />
       {cancelando && d && <NoPuedo cita={d.citas.find((x) => x.id === cancelando)} cambiar={cambiar} onVolver={() => mover('hoja', () => setCancelando(null), { clave: ['hoja'] })} onListo={() => { setCancelando(null); ponerAbierta(null) }} />}
       {evento && d && d.eventos.some((x) => x.id === evento) && <Hoja titulo={`${tituloEvento(d.eventos.find((x) => x.id === evento))} · ${ESTADO_EVENTO[d.eventos.find((x) => x.id === evento).estado]}`} onCerrar={() => setEvento(null)}><Cotizador key={evento} api={api} salon={salon} ev={d.eventos.find((x) => x.id === evento)} servicios={d.servicios} citas={d.citas} recargar={cargar} setAviso={setAviso} onListo={() => setEvento(null)} /></Hoja>}
-      {abierta && !cancelando && d && <DetalleCita {...ctx} c={d.citas.find((x) => x.id === abierta)} onCerrar={() => setAbierta(null)} />}
+      {abierta && !cancelando && d && <DetalleCita {...ctx} c={d.citas.find((x) => x.id === abierta)} finaliza={finaliza} onCerrar={() => setAbierta(null)} />}
       {bandeja && <Hoja titulo="Notificaciones" onCerrar={() => setBandeja(false)}><Bandeja api={api} sesion={sesion} avisos={avisos} onVer={verAviso} /></Hoja>}
       <Franja avisos={avisos} onVer={verAviso} />
       {aviso && <div className="toast" role="status">{aviso}</div>}
@@ -334,7 +336,7 @@ function Avanzar({ c, indep, cambiar, abrir, visto }) {
   const ico = visto ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.4" /><path d="M7.7 12.4l3 3 5.6-6" /></svg> : null
   if (c.estado === 'aceptada') return <button className="boton primario" onClick={() => cambiar(c, { estado: 'en_curso' }, 'Cita iniciada')}>Iniciar</button>
   if (c.estado === 'en_curso') return indep
-    ? <button className="boton primario" onClick={() => abrir(c.id)}><span className="pro-fin">{ico}Finalizar servicio</span></button>
+    ? <button className="boton primario" onClick={() => abrir(c.id, true)}><span className="pro-fin">{ico}Finalizar servicio</span></button>
     : <button className="boton primario" onClick={() => cambiar(c, { estado: 'completada' }, 'Cita terminada. Recepción registra el cobro.')}><span className="pro-fin">{ico}Finalizar servicio</span></button>
   return null
 }
@@ -738,9 +740,9 @@ function NoPuedo({ cita: c, cambiar, onVolver, onListo }) {
   )
 }
 
-function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
+function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza }) {
   // Los medios que ella acepta, más el que pidió la clienta si ya no estuviera en la lista. Sale marcado el que la clienta eligió
-  const cobrando = indep && !!c && (c.estado === 'en_curso' || (c.estado === 'completada' && !c.pagada))
+  const cobrando = indep && !!c && ((c.estado === 'en_curso' && finaliza) || (c.estado === 'completada' && !c.pagada))
   const pedido = c?.metodo_pago ?? c?.metodo_preferido, acepta = mediosDe(salon)
   const medios = !pedido || acepta.includes(pedido) ? acepta : [...acepta, pedido]
   const [metodo, setMetodo] = useState(pedido ?? medios[0])
@@ -788,8 +790,8 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
             </div>
           </div>
         )}
-        {!indep && c.estado === 'en_curso' && <button className="boton primario grande" onClick={async () => { if (await cambiar(c, { estado: 'completada' }, 'Cita terminada. Recepción registra el cobro.')) onCerrar() }}>Finalizar servicio</button>}
-        {!c.pagada && c.metodo_preferido && ['solicitada', 'aceptada'].includes(c.estado) && <p>Prefiere pagar con <b>{METODOS[c.metodo_preferido]}</b></p>}
+        {c.estado === 'en_curso' && !cobrando && <p className="nota">Cuando termines, toca «Finalizar servicio» al inicio de tu agenda.</p>}
+        {!c.pagada && c.metodo_preferido && !cobrando && ['solicitada', 'aceptada', 'en_curso'].includes(c.estado) && <p>Prefiere pagar con <b>{METODOS[c.metodo_preferido]}</b></p>}
         {c.pagada && <p className="nota">Pagada · {METODOS[c.metodo_pago] ?? ''}</p>}
       </div>
     </Hoja>

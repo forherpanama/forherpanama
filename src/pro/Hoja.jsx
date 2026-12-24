@@ -1,8 +1,13 @@
 // Hoja inferior compartida por las pantallas de For Her Pro
+import { useEffect, useRef } from 'react'
 import { Asa } from '../movimiento.jsx'
 import { Ico } from '../salon/comun.jsx'
 
 export function Hoja({ titulo, vt, onCerrar, children }) {
+  // La tecla Escape también cierra
+  const cerrar = useRef(onCerrar)
+  useEffect(() => { cerrar.current = onCerrar })
+  useEffect(() => { const f = (e) => { if (e.key === 'Escape') cerrar.current?.() }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) }, [])
   return (
     <div className="pro-hoja-fondo" onMouseDown={onCerrar}>
       <div className="pro-hoja" data-vt="hoja|hoja" role="dialog" aria-label={titulo} onMouseDown={(e) => e.stopPropagation()}>
