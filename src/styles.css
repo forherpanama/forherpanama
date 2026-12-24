@@ -662,3 +662,10 @@ html { scroll-padding-top: 78px; }
 .pantalla-perfil .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
 .pantalla-perfil .chips button.chip { border: 2px solid var(--borde); background: #fff; color: var(--ciruela); padding: 6px 13px; cursor: pointer; }
 .pantalla-perfil .chips button.chip.sel { border-color: var(--fucsia); background: var(--fucsia); color: #fff; }
+
+/* Cita sin medio de pago y cita que se cruza con otra propia */
+.falta-pago { border-radius: 14px; background: var(--fucsia-claro); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.falta-pago > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.falta-pago button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--fucsia); border-radius: 999px; background: #fff; color: var(--fucsia-osc); font: inherit; font-weight: 700; font-size: 13.5px; }
+.falta-pago svg { width: 18px; height: 18px; flex: none; }
+.choca { margin: 0 0 8px; border-radius: 12px; background: #FFF3CD; color: #5F3E00; padding: 9px 12px; font-size: 13.5px; line-height: 1.35; }

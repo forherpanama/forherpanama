@@ -12,7 +12,7 @@ import './frase.css'
 
 const T = {
   es: {
-    boton: 'Dilo en una frase', boton_sub: 'Escribe o habla: te mostramos quién puede', titulo: '¿Qué quieres hoy?', ph: 'Ej.: manicure mañana en la tarde, en mi casa', buscar: 'Buscar', hablar: 'Hablar', oyendo: 'Te escucho…', parar: 'Parar',
+    boton: 'Dilo en una frase', boton_sub: 'Escribe o habla: te mostramos quién puede', titulo: '¿Qué quieres hoy?', toca: 'Toca y dilo', escribe: 'o escríbelo aquí', dilo: 'Dilo', ph: 'Ej.: manicure mañana en la tarde, en mi casa', buscar: 'Buscar', hablar: 'Hablar', oyendo: 'Te escucho…', parar: 'Parar',
     sin_voz: 'No pudimos oírte. Revisa el permiso del micrófono o escribe tu frase.', voz_nota: 'Al hablar, tu navegador convierte la voz en texto. For Her no guarda el audio ni la frase.',
     sorpresa: 'Sorpréndeme', oferta: 'Mejor oferta', pronto: 'Lo más pronto', evento: 'Cotizar un evento', prueba: 'Prueba con una de estas',
     ej: ['Quiero que vengan a mi casa a hacerme las uñas mañana', 'Blower y maquillaje el sábado por menos de $60', 'Tengo una boda y necesito maquillaje para 4 damas'],
@@ -22,7 +22,7 @@ const T = {
     franja: { manana: 'en la mañana', mediodia: 'al mediodía', tarde: 'en la tarde', noche: 'en la noche' }, desde_h: 'desde las {x}', hasta_h: 'antes de las {x}', alas: '{x}', habla: 'Habla {x}', idioma: { es: 'español', en: 'inglés', pt: 'portugués' },
   },
   en: {
-    boton: 'Say it in one sentence', boton_sub: 'Type or speak: we show you who can do it', titulo: 'What would you like today?', ph: 'E.g. manicure tomorrow afternoon at my place', buscar: 'Search', hablar: 'Speak', oyendo: 'Listening…', parar: 'Stop',
+    boton: 'Say it in one sentence', boton_sub: 'Type or speak: we show you who can do it', titulo: 'What would you like today?', toca: 'Tap and say it', escribe: 'or type it here', dilo: 'Say it', ph: 'E.g. manicure tomorrow afternoon at my place', buscar: 'Search', hablar: 'Speak', oyendo: 'Listening…', parar: 'Stop',
     sin_voz: 'We could not hear you. Check the microphone permission or type your sentence.', voz_nota: 'When you speak, your browser turns your voice into text. For Her does not store the audio or the sentence.',
     sorpresa: 'Surprise me', oferta: 'Best deal', pronto: 'As soon as possible', evento: 'Quote an event', prueba: 'Try one of these',
     ej: ['I want my nails done at home tomorrow', 'Blowout and makeup on Saturday under $60', 'I have a wedding and need makeup for 4 bridesmaids'],
@@ -32,7 +32,7 @@ const T = {
     franja: { manana: 'in the morning', mediodia: 'around noon', tarde: 'in the afternoon', noche: 'in the evening' }, desde_h: 'from {x}', hasta_h: 'before {x}', alas: '{x}', habla: 'Speaks {x}', idioma: { es: 'Spanish', en: 'English', pt: 'Portuguese' },
   },
   pt: {
-    boton: 'Diga em uma frase', boton_sub: 'Escreva ou fale: mostramos quem pode', titulo: 'O que você quer hoje?', ph: 'Ex.: manicure amanhã à tarde, em casa', buscar: 'Buscar', hablar: 'Falar', oyendo: 'Estou ouvindo…', parar: 'Parar',
+    boton: 'Diga em uma frase', boton_sub: 'Escreva ou fale: mostramos quem pode', titulo: 'O que você quer hoje?', toca: 'Toque e diga', escribe: 'ou escreva aqui', dilo: 'Diga', ph: 'Ex.: manicure amanhã à tarde, em casa', buscar: 'Buscar', hablar: 'Falar', oyendo: 'Estou ouvindo…', parar: 'Parar',
     sin_voz: 'Não conseguimos ouvir você. Confira a permissão do microfone ou escreva sua frase.', voz_nota: 'Ao falar, seu navegador transforma a voz em texto. O For Her não guarda o áudio nem a frase.',
     sorpresa: 'Me surpreenda', oferta: 'Melhor oferta', pronto: 'O mais rápido', evento: 'Orçar um evento', prueba: 'Experimente uma destas',
     ej: ['Quero fazer as unhas em casa amanhã', 'Escova e maquiagem no sábado até $60', 'Tenho um casamento e preciso de maquiagem para 4 madrinhas'],
@@ -46,7 +46,7 @@ const textos = (lang) => (k, v = {}) => { const x = T[lang]?.[k] ?? T.es[k]; ret
 
 const ICO = {
   frase: 'M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-8L7 21v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5zM12 8.2l1 2.3 2.3 1-2.3 1-1 2.3-1-2.3-2.3-1 2.3-1z',
-  micro: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6', lupa: 'M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M20 20l-3.5-3.5', atras: 'M15 6l-6 6 6 6', flecha: 'M9 6l6 6-6 6',
+  micro: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6', lupa: 'M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M20 20l-3.5-3.5', sube: 'M12 19V5M6 11l6-6 6 6', atras: 'M15 6l-6 6 6 6', flecha: 'M9 6l6 6-6 6',
   sorpresa: 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3.5-5.5-1.2C6.9 7 9 7 12 7c3 0 5.1 0 5.5-1.2C18 3.5 14 3 12 7', oferta: 'M20 12l-8 8-9-9V3h8zM7 7h.01', pronto: 'M13 2.5L5 13.5h6l-1 8 8-11h-6z', evento: 'M12 3l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z',
 }
 const I = ({ n, s = 20 }) => <svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICO[n]} /></svg>
@@ -58,6 +58,9 @@ export function BotonFrase({ lang, onClick }) {
 
 const SORPRESAS = ['manicura', 'pedicura', 'masaje', 'limpieza_facial', 'secado', 'peinado', 'exfoliacion']
 const Voz = typeof window !== 'undefined' ? window.SpeechRecognition ?? window.webkitSpeechRecognition : null
+const SILENCIO = 2000
+// Junta los trozos que entrega el navegador. En Android cada trozo repite lo anterior: ahí el nuevo reemplaza al viejo
+export const unirDicho = (trozos) => trozos.map((x) => x.trim()).filter(Boolean).reduce((a, x) => (x.toLowerCase().startsWith(a.toLowerCase()) ? x : `${a} ${x}`), '').trim()
 const descuentoAprox = (p, total) => (p.descuento_tipo === 'porcentaje' ? total * p.valor / 100 : p.descuento_tipo === 'monto' ? Math.min(p.valor, total) : p.descuento_tipo === 'precio_fijo' ? Math.max(0, total - p.valor) : 0)
 
 // Opciones reales: precio de lista, hora libre según la agenda del negocio y, si se pidió, la promoción validada por el servidor
@@ -117,6 +120,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
   const [r, setR] = useState(memoria?.r ?? null) // lo entendido
   const [res, setRes] = useState(memoria?.res ?? null) // null: buscando
   const [oyendo, setOyendo] = useState(false)
+  const [buscado, setBuscado] = useState(memoria?.texto ?? '') // lo último que se buscó: la flecha aparece solo si el texto cambió
   const [falla, setFalla] = useState('')
   const voz = useRef(null), caja = useRef(null), vistas = useRef([]), turno = useRef(0)
   useEffect(() => { onMemoria({ texto, r, res }) }, [texto, r, res]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -133,19 +137,28 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
     if (p.sorpresa) x.lista.forEach((c) => vistas.current.push(`${c.salon.id}-${c.servicios}`))
     mover('fundido', () => setRes(x))
   }, [api, datos, ubic, lang, horasLibres])
-  const lanzar = (frase, extra = {}) => { vibrar(); setFalla(''); caja.current?.blur(); if (!frase.trim() && !Object.keys(extra).length) return; setTexto(frase); buscar({ ...entender(frase, { hoy: hoyPanamaISO() }), ...extra }) }
+  const lanzar = (frase, extra = {}) => { vibrar(); setFalla(''); caja.current?.blur(); if (!frase.trim() && !Object.keys(extra).length) return; setTexto(frase); setBuscado(frase); buscar({ ...entender(frase, { hoy: hoyPanamaISO() }), ...extra }) }
   const cambiar = (c) => { vibrar(5); buscar({ ...r, ...c }) }
 
+  // El navegador corta en la primera pausa. Aquí se sigue escuchando hasta 2 segundos de silencio (8 para empezar a hablar)
   function hablar() {
-    if (oyendo) { voz.current?.stop(); return }
-    const v = new Voz(); voz.current = v
-    let dicho = ''
-    v.lang = { es: 'es-PA', en: 'en-US', pt: 'pt-BR' }[lang] ?? 'es-PA'; v.interimResults = true; v.maxAlternatives = 1
-    v.onresult = (ev) => { dicho = [...ev.results].map((x) => x[0].transcript).join(' ').trim(); setTexto(dicho) }
-    v.onerror = (ev) => { if (ev.error !== 'aborted') setFalla(f('sin_voz')) }
-    v.onend = () => { setOyendo(false); if (dicho) lanzar(dicho) }
-    setFalla(''); setOyendo(true); vibrar()
-    try { v.start() } catch { setOyendo(false); setFalla(f('sin_voz')) }
+    if (oyendo) { voz.current?.terminar(); return }
+    let previo = '', dicho = '', fin = false, reloj, arranques = 0
+    const cerrar = () => { if (fin) return; fin = true; clearTimeout(reloj); voz.current = null; setOyendo(false) }
+    const terminar = () => { if (fin) return; cerrar(); try { v.abort() } catch { /* ya cerró */ } if (dicho) lanzar(dicho) }
+    const espera = (ms) => { clearTimeout(reloj); reloj = setTimeout(terminar, ms) }
+    let v
+    const escuchar = () => {
+      v = new Voz()
+      v.lang = { es: 'es-PA', en: 'en-US', pt: 'pt-BR' }[lang] ?? 'es-PA'; v.interimResults = true; v.continuous = true; v.maxAlternatives = 1
+      v.onresult = (ev) => { if (fin) return; dicho = [previo, unirDicho([...ev.results].map((x) => x[0].transcript))].filter(Boolean).join(' ').slice(0, 200); setTexto(dicho); espera(SILENCIO) }
+      v.onerror = (ev) => { if (fin || ev.error === 'aborted' || ev.error === 'no-speech') return; cerrar(); if (dicho) lanzar(dicho); else setFalla(f('sin_voz')) }
+      v.onend = () => { if (fin) return; previo = dicho; if (++arranques > 8) terminar(); else try { escuchar() } catch { terminar() } } // cerró solo: sigue oyendo sin perder lo dicho
+      v.start()
+    }
+    voz.current = { terminar, abort: () => { cerrar(); try { v.abort() } catch { /* ya cerró */ } } }
+    setFalla(''); setTexto(''); setOyendo(true); vibrar(); espera(8000)
+    try { escuchar() } catch { cerrar(); setFalla(f('sin_voz')) }
   }
 
   const enHora = (h) => hora12(h, lang).join(' ').trim()
@@ -165,14 +178,19 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
   return (
     <section className="fr">
       <header className="cabecera"><button className="icon-btn" onClick={onVolver} aria-label={f('volver')}><I n="atras" s={24} /></button><h1>{f('titulo')}</h1><div className="cabecera-der" /></header>
-      <form className={`fr-caja ${oyendo ? 'oyendo' : ''}`} role="search" onSubmit={(ev) => { ev.preventDefault(); lanzar(texto) }}>
-        <textarea ref={caja} rows={2} maxLength={200} value={texto} placeholder={oyendo ? f('oyendo') : f('ph')} aria-label={f('titulo')} enterKeyHint="search"
-          onChange={(ev) => setTexto(ev.target.value.replace(/\n/g, ' '))} onKeyDown={(ev) => { if (ev.key === 'Enter' && !ev.nativeEvent.isComposing) { ev.preventDefault(); lanzar(texto) } }} />
-        <div>
-          {Voz && <button type="button" className="fr-micro" aria-pressed={oyendo} onClick={hablar}><I n="micro" /><span>{f(oyendo ? 'parar' : 'hablar')}</span></button>}
-          <button className="btn primario" disabled={!texto.trim() || oyendo}><I n="lupa" s={18} />{f('buscar')}</button>
+      <form className={`fr-caja ${r ? 'con-r' : ''} ${oyendo ? 'oyendo' : ''}`} role="search" onSubmit={(ev) => { ev.preventDefault(); lanzar(texto) }}>
+        {!r && Voz && <>
+          <button type="button" className="fr-gran" aria-pressed={oyendo} aria-label={f(oyendo ? 'parar' : 'toca')} onClick={hablar}><I n="micro" s={46} /></button>
+          <b aria-live="polite">{f(oyendo ? 'oyendo' : 'toca')}</b>
+          {!oyendo && <small>{f('ph')}</small>}
+        </>}
+        <div className="fr-linea">
+          <textarea ref={caja} rows={texto.length > 34 || !Voz ? 2 : 1} maxLength={200} value={texto} placeholder={oyendo ? f('oyendo') : Voz && !r ? f('escribe') : f('ph')} aria-label={f('titulo')} enterKeyHint="search" readOnly={oyendo}
+            onChange={(ev) => setTexto(ev.target.value.replace(/\n/g, ' '))} onKeyDown={(ev) => { if (ev.key === 'Enter' && !ev.nativeEvent.isComposing) { ev.preventDefault(); lanzar(texto) } }} />
+          {texto.trim() && !oyendo && texto !== buscado && <button className="fr-ir" aria-label={f('buscar')}><I n="sube" s={22} /></button>}
         </div>
       </form>
+      {r && Voz && <button type="button" className="fr-flota" aria-pressed={oyendo} onClick={() => { if (!oyendo) scrollTo({ top: 0, behavior: 'smooth' }); hablar() }}><span><I n="micro" s={22} /></span>{f(oyendo ? 'parar' : 'dilo')}</button>}
       {falla && <p className="error" role="alert">{falla}</p>}
       <div className="fr-rapidas">
         <button aria-pressed={!!r?.sorpresa} onClick={() => lanzar('', { sorpresa: true })}><I n="sorpresa" s={18} />{f('sorpresa')}</button>

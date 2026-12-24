@@ -247,7 +247,7 @@ export default function App() {
   } else if (tab === 'citas' && eventoId && eventos?.some((x) => x.id === eventoId)) {
     contenido = <DetalleEvento key={eventoId} {...ctx} ev={eventos.find((x) => x.id === eventoId)} cargar={cargarEventos} onVolver={() => mover('atras', () => setEventoId(null), { scroll: 0 })} />
   } else if (salonId) {
-    contenido = <SalonPerfil key={`${salonId}-${rebook?.reprogramar?.id ?? ''}`} {...ctx} salonId={salonId} sinTerminar={sinTerminar} serviciosIniciales={elegidos} pedido={pedido} proInicial={rebook?.pro ?? ''} reprogramar={rebook?.reprogramar ?? null} codigoInicial={codigo}
+    contenido = <SalonPerfil key={`${salonId}-${rebook?.reprogramar?.id ?? ''}`} {...ctx} salonId={salonId} misCitas={citasActivas} sinTerminar={sinTerminar} serviciosIniciales={elegidos} pedido={pedido} proInicial={rebook?.pro ?? ''} reprogramar={rebook?.reprogramar ?? null} codigoInicial={codigo}
       onVolver={() => mover('atras', () => { setSalonId(null); if (frase) { setPedido(null); setCodigo(''); setElegidos([]) } if (rebook) { setRebook(null); setTab('citas') } }, { clave: `salon-${salonId}`, scroll: altura.current })}
       onReservado={async (faltan = []) => { await cargarCitasActivas(); mover('fundido', () => { setSalonId(null); setFrase(false); setPedido(null); setRebook(null); setCodigo(''); setElegidos(faltan); setVerRes(faltan.length > 0); setVerZonas(faltan.length > 0); setTab('inicio') }, { scroll: 0 }) }} pedirLogin={() => irLogin()} />
   } else if (tab === 'inicio' && frase) {
@@ -780,7 +780,7 @@ function horasLibres(salon, minutos, dia, ocupados, reprograma) {
 }
 
 // I5 · Perfil del salón → I6 · Agenda y confirmación → I7 · Pago
-function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIniciales = [], pedido = null, proInicial = '', reprogramar = null, codigoInicial = '', salonId, sinTerminar, onVolver, onReservado, setAviso, pedirLogin, cargarDatos }) {
+function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIniciales = [], pedido = null, proInicial = '', reprogramar = null, codigoInicial = '', salonId, misCitas = [], sinTerminar, onVolver, onReservado, setAviso, pedirLogin, cargarDatos }) {
   const salon = datos.salones.find((s) => s.id === salonId)
   const precios = datos.precios.filter((p) => p.salon_id === salonId)
   const equipo = datos.equipo.filter((e) => e.salon_id === salonId)
@@ -793,6 +793,14 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const setPaso = (p) => mover(p === 'perfil' || (p === 'agenda' && paso === 'pago') ? 'atras' : p === 'listo' ? 'fundido' : 'adelante', () => ponerPaso(p), { scroll: 0 })
   // Mientras falta elegir el pago y confirmar, la barra de abajo pregunta antes de salir
   useEffect(() => { if (sinTerminar) sinTerminar.current = paso === 'pago'; return () => { if (sinTerminar) sinTerminar.current = false } }, [paso, sinTerminar])
+  // «Atrás» del teléfono o del navegador en el pago: vuelve a la hora elegida en vez de salir de la app
+  useEffect(() => {
+    if (paso !== 'pago') return
+    history.pushState({ fhPago: 1 }, '')
+    const atras = () => { setError(''); setPaso('agenda') }
+    addEventListener('popstate', atras)
+    return () => { removeEventListener('popstate', atras); if (history.state?.fhPago) history.back() }
+  }, [paso]) // eslint-disable-line react-hooks/exhaustive-deps
   const [pestana, ponerPestana] = useState('servicios')
   const setPestana = (p) => mover('fundido', () => ponerPestana(p))
   const [semana, setSemana] = useState(() => (pedido ? Math.max(0, Math.floor((Date.parse(pedido.fecha) - Date.parse(hoyPanamaISO())) / 6048e5)) : 0))
@@ -892,6 +900,9 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     const [a, pa] = hora12(hora, lang), [b, pb] = hora12(`${String(Math.floor(f / 60) % 24).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`, lang)
     return `${a}${pa !== pb ? ` ${pa}` : ''} ${t('hora_a')} ${b} ${pb}`.trim()
   })()
+  // Otra cita suya a la misma hora: se avisa, no se impide (puede ser para otra persona)
+  const choca = hora && misCitas.find((c) => c.id !== reprogramar?.id && new Date(c.inicio) < new Date(instantePanama(fecha, hora).getTime() + minutos * 60000) && new Date(c.fin ?? c.inicio) > instantePanama(fecha, hora))
+  const avisoChoca = choca ? <p className="choca" role="status">{t('choca').replace('{n}', datos.salones.find((x) => x.id === choca.salon_id)?.nombre ?? '').replace('{h}', fechaHora(choca.inicio, lang))}</p> : null
   const medios = mediosDe(salon), medio = medios.includes(metodo) ? metodo : medios.length === 1 ? medios[0] : ''
   const indep = salon.tipo === 'independiente', ficha = textoFicha(lang)
   // Quien trabaja sola no tiene equipo que elegir: la cita es con ella
@@ -966,6 +977,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       </div>
       <p className="medio-nota" aria-live="polite">{medio ? t(`mn_${medio}`) : t('elige_pago_txt')}</p>
       <div className="cierre">
+        {avisoChoca}
         {error && <p className="error" role="alert">{error}</p>}
         <div className="cierre-par">
           <div className="caja resumen" aria-label={t('resumen')} role="group">
@@ -1023,6 +1035,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       </Deslizante>
       {!buscaDia && <ElegirHora {...{ t, lang, salon, minutos, fecha, slots, hora }} varios={elegidos.length > 1} key={fecha} ocupados={reprogramar ? ocupados.filter((o) => !o.propia) : ocupados} onHora={setHora} />}
       <div className="cierre">
+        {avisoChoca}
         {error && <p className="error" role="alert">{error}</p>}
         <div className="cierre-par">
           <div className="caja resumen" aria-label={t('resumen')} role="group">
@@ -1178,6 +1191,12 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
   if (pestana === 'proximas') lista.sort((a, b) => a.inicio.localeCompare(b.inicio))
   const calificadas = new Set(datos.resenas.map((r) => r.cita_id))
 
+  async function elegirPago(c, k) {
+    vibrar(5)
+    const { error } = await api.from('citas').update({ metodo_preferido: k }).eq('id', c.id)
+    if (error) setAviso(t('err_general')); else setAviso(t('pagaras_con').replace('{m}', t(`mp_${k}`)))
+    cargar()
+  }
   async function cancelar(c) {
     const { error } = await api.from('citas').update({ estado: 'cancelada' }).eq('id', c.id)
     if (error) setAviso(t('err_general')); else entregarAvisos(api)
@@ -1233,6 +1252,10 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
                 <div className="fila-total"><span>{t('total')}</span><span>{dinero(c.precio_centavos)}</span></div>
                 <small>{c.pagada ? t('pagada') : c.metodo_preferido && activas.includes(c.estado) ? t('pagaras_con').replace('{m}', t(`mp_${c.metodo_preferido}`)) : t('pendiente_pago')}</small>
               </div>
+              {!c.pagada && !c.metodo_preferido && activas.includes(c.estado) && s && (
+                <div className="falta-pago" role="group" aria-label={t('como_pagar')}><b>{t('falta_pago')}</b>
+                  <div>{mediosDe(s).map((k) => <button key={k} onClick={() => elegirPago(c, k)}><IconoPago n={k} />{t(`mp_${k}`)}</button>)}</div></div>
+              )}
               <div className="c1-acciones">
                 {['solicitada', 'aceptada'].includes(c.estado) && <>
                   <button className="btn mini secundario" onClick={() => onReprogramar(c)}>{t('reprogramar')}</button>

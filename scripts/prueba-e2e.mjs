@@ -79,19 +79,21 @@ const t15 = new Date(`${manana}T15:${mins}:00-05:00`).toISOString()
 
 const r1 = await u.laura.c.from('citas').insert({
   salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: t10, modalidad: 'salon',
-  clienta_nombre: u.laura.nombre, precio_centavos: 1, estado: 'completada',
+  metodo_preferido: 'efectivo', clienta_nombre: u.laura.nombre, precio_centavos: 1, estado: 'completada',
 }).select().single()
 check('Laura reserva en salón', !r1.error, r1.error?.message)
 check('El servidor pone el precio real (ignora el que manda el navegador)', r1.data?.precio_centavos === servCasa.precio_centavos, `${r1.data?.precio_centavos}`)
 check('La cita nace como "solicitada"', r1.data?.estado === 'solicitada')
 
-const dup = await u.sofia.c.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: t10, clienta_nombre: u.sofia.nombre })
+const sinPago = await u.sofia.c.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: t11, clienta_nombre: u.sofia.nombre })
+check('Una cita sin medio de pago NO se guarda', /medio de pago/.test(sinPago.error?.message ?? ''), sinPago.error?.message)
+const dup = await u.sofia.c.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: t10, metodo_preferido: 'efectivo', clienta_nombre: u.sofia.nombre })
 check('Sofía NO puede tomar el mismo horario (WRITE_CONFLICT)', dup.error?.code === 'WRITE_CONFLICT', dup.error?.code)
-const r2 = await u.sofia.c.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: t11, clienta_nombre: u.sofia.nombre }).select().single()
+const r2 = await u.sofia.c.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: t11, metodo_preferido: 'efectivo', clienta_nombre: u.sofia.nombre }).select().single()
 check('Sofía reserva otro horario', !r2.error, r2.error?.message)
 const r3 = await u.mariana.c.from('citas').insert({
   salon_id: valeria.id, servicio_clave: servVal.servicio_clave, inicio: t15, modalidad: 'domicilio',
-  direccion_servicio: 'Costa del Este, PH de prueba, apto 1A', clienta_nombre: u.mariana.nombre,
+  direccion_servicio: 'Costa del Este, PH de prueba, apto 1A', metodo_preferido: 'efectivo', clienta_nombre: u.mariana.nombre,
 }).select().single()
 check('Mariana reserva a domicilio con dirección', !r3.error, r3.error?.message)
 
@@ -100,19 +102,19 @@ const tres = precios.filter((p) => p.salon_id === casa.id).slice(0, 3)
 const t17 = new Date(`${manana}T17:${mins}:00-05:00`).toISOString()
 const r4 = await u.mariana.c.from('citas').insert({
   salon_id: casa.id, servicio_clave: tres[0].servicio_clave, servicios: [...tres.map((p) => p.servicio_clave), tres[0].servicio_clave],
-  inicio: t17, modalidad: 'salon', clienta_nombre: u.mariana.nombre, precio_centavos: 1,
+  inicio: t17, modalidad: 'salon', metodo_preferido: 'efectivo', clienta_nombre: u.mariana.nombre, precio_centavos: 1,
 }).select().single()
 const suma = tres.reduce((n, p) => n + p.precio_centavos, 0)
 const dura = tres.reduce((n, p) => n + p.duracion_min, 0)
 check('Mariana reserva 3 servicios en una sola cita', !r4.error && r4.data?.servicios?.length === 3, r4.error?.message ?? JSON.stringify(r4.data?.servicios))
 check('El total es la suma de los 3 servicios', r4.data?.precio_centavos === suma, `${r4.data?.precio_centavos} vs ${suma}`)
 check('La duración es la suma de los 3 servicios', r4.data && (new Date(r4.data.fin) - new Date(r4.data.inicio)) / 60000 === dura)
-const r5 = await u.mariana.c.from('citas').insert({ salon_id: casa.id, servicio_clave: 'x', servicios: ['no_existe'], inicio: t17, clienta_nombre: u.mariana.nombre })
+const r5 = await u.mariana.c.from('citas').insert({ salon_id: casa.id, servicio_clave: 'x', servicios: ['no_existe'], inicio: t17, metodo_preferido: 'efectivo', clienta_nombre: u.mariana.nombre })
 check('No se puede reservar un servicio que el salón no ofrece', !!r5.error)
 const trampa3 = await u.mariana.c.from('citas').update({ servicios: [tres[0].servicio_clave] }).eq('id', r4.data?.id).select()
 check('Mariana NO puede cambiar los servicios después de reservar', !!trampa3.error || !trampa3.data?.length)
 const t1730 = new Date(new Date(t17).getTime() + 30 * 60000).toISOString()
-const cruce = await u.sofia.c.from('citas').insert({ salon_id: casa.id, servicio_clave: tres[0].servicio_clave, inicio: t1730, clienta_nombre: u.sofia.nombre })
+const cruce = await u.sofia.c.from('citas').insert({ salon_id: casa.id, servicio_clave: tres[0].servicio_clave, inicio: t1730, metodo_preferido: 'efectivo', clienta_nombre: u.sofia.nombre })
 check('Sofía NO puede reservar una hora que se cruza con la cita de Mariana', !!cruce.error, cruce.error?.code)
 const { data: ocup, error: eOcup } = await anon.rpc('horarios_ocupados', { p_salon: casa.id, p_dia: manana })
 const bloque = (ocup ?? []).find((o) => new Date(o.inicio).getTime() === new Date(t17).getTime())
@@ -236,14 +238,14 @@ check('La oferta relámpago LIRIOPEDI da 25 % en pedicura a las 16:00', v1.data?
 const v2 = await u.laura.c.rpc('validar_codigo', { p_codigo: 'LIRIOPEDI', p_salon: casa.id, p_servicios: ['pedicura'], p_inicio: new Date(`${manana}T10:${mins}:00-05:00`).toISOString(), p_modalidad: 'salon' })
 check('LIRIOPEDI NO aplica a las 10:00', v2.data?.valido === false)
 const { data: antes } = await u.laura.c.rpc('validar_codigo', { p_codigo: 'LIRIO-REGALO-50' })
-const conRegalo = await u.laura.c.from('citas').insert({ salon_id: casa.id, servicio_clave: 'pedicura', servicios: ['pedicura'], inicio: new Date(Date.parse(`${manana}T12:${mins}:00-05:00`) + (3 + Math.floor(Math.random() * 40)) * 864e5).toISOString(), clienta_nombre: u.laura.nombre, codigo_promocion: 'lirio-regalo-50', precio_centavos: 1 }).select().single()
+const conRegalo = await u.laura.c.from('citas').insert({ salon_id: casa.id, servicio_clave: 'pedicura', servicios: ['pedicura'], inicio: new Date(Date.parse(`${manana}T12:${mins}:00-05:00`) + (3 + Math.floor(Math.random() * 40)) * 864e5).toISOString(), metodo_preferido: 'efectivo', clienta_nombre: u.laura.nombre, codigo_promocion: 'lirio-regalo-50', precio_centavos: 1 }).select().single()
 const { data: despues } = await u.laura.c.rpc('validar_codigo', { p_codigo: 'LIRIO-REGALO-50' })
 check('Laura paga con la tarjeta de regalo: el descuento lo pone el servidor', conRegalo.data && conRegalo.data.descuento_centavos === Math.min(antes?.saldo_centavos ?? 0, pedi.precio_centavos) && conRegalo.data.precio_centavos === pedi.precio_centavos - conRegalo.data.descuento_centavos, conRegalo.error?.message + ' ' + (conRegalo.error?.details ?? ''))
 check('El saldo de la tarjeta baja', despues?.saldo_centavos === (antes?.saldo_centavos ?? 0) - (conRegalo.data?.descuento_centavos ?? 0))
 if (conRegalo.data) await u.laura.c.from('citas').update({ estado: 'cancelada' }).eq('id', conRegalo.data.id)
 const { data: devuelto } = await u.laura.c.rpc('validar_codigo', { p_codigo: 'LIRIO-REGALO-50' })
 check('Al cancelar, el saldo de la tarjeta vuelve', devuelto?.saldo_centavos === antes?.saldo_centavos)
-const malo = await u.laura.c.from('citas').insert({ salon_id: casa.id, servicio_clave: 'pedicura', inicio: new Date(`${manana}T13:${mins}:00-05:00`).toISOString(), codigo_promocion: 'NOEXISTE99' })
+const malo = await u.laura.c.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: casa.id, servicio_clave: 'pedicura', inicio: new Date(`${manana}T13:${mins}:00-05:00`).toISOString(), codigo_promocion: 'NOEXISTE99' })
 check('Un código inválido no deja reservar', !!malo.error)
 const trucho = await u.laura.c.from('promociones').insert({ salon_id: casa.id, codigo: 'TRAMPA1', tipo: 'cupon', titulo: 'x', descuento_tipo: 'monto', valor: 99999 })
 check('Una clienta NO puede crear promociones', !!trucho.error)
@@ -303,7 +305,7 @@ const reuso = await u.sofia.c.rpc('vincular_pro', { p_codigo: inv.data.codigo })
 check('El código no se puede usar dos veces', !!reuso.error)
 // Cita asignada a la estilista
 const inicioP = new Date(`${manana}T15:${mins}:00-05:00`).toISOString()
-const citaP = await u.mariana.c.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: inicioP }).select().single()
+const citaP = await u.mariana.c.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: inicioP }).select().single()
 check('Clienta reserva para la prueba Pro', !!citaP.data, citaP.error?.message)
 await duena.from('citas').update({ estado: 'aceptada', profesional_id: ficha.id }).eq('id', citaP.data.id)
 const { data: citasEsti } = await esti.from('citas').select('id, salon_id, profesional_id')
@@ -333,7 +335,7 @@ const auto = await vc.from('servicios_salon').update({ revision: 'aprobado' }).e
 check('La profesional NO puede aprobarse sola', auto.data?.[0]?.revision !== 'aprobado')
 const { data: publico } = await anon.from('servicios_salon').select('servicio_clave').eq('salon_id', valeria.id).eq('servicio_clave', libre)
 check('Las clientas no lo ven', publico?.length === 0)
-const noRes = await u.laura.c.from('citas').insert({ salon_id: valeria.id, servicio_clave: libre, inicio: new Date(Date.now() + 9 * 86400000).toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba' })
+const noRes = await u.laura.c.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: valeria.id, servicio_clave: libre, inicio: new Date(Date.now() + 9 * 86400000).toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba' })
 check('Las clientas no lo pueden reservar', !!noRes.error)
 const cert = await vc.from('certificados').insert({ salon_id: valeria.id, servicio_clave: libre, nombre: 'prueba.jpg', archivo: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==' })
 check('La profesional sube su certificado', !cert.error, cert.error?.message)
@@ -356,7 +358,7 @@ if (SITIO) {
   const buzon = nuevo()
   const eb = await buzon.auth.signIn.email({ email: 'success@simulator.amazonses.com', password: PASS })
   check('Cuenta del buzón simulador lista', !eb.error, eb.error?.message)
-  const cb = await buzon.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: new Date(Date.now() + (20 + Math.random() * 300) * 86400000).toISOString(), clienta_nombre: 'Buzón (prueba)', idioma: 'pt' }).select().single()
+  const cb = await buzon.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: new Date(Date.now() + (20 + Math.random() * 300) * 86400000).toISOString(), metodo_preferido: 'efectivo', clienta_nombre: 'Buzón (prueba)', idioma: 'pt' }).select().single()
   check('Reserva del buzón', !!cb.data, cb.error?.message)
   const avisar = async (c, id, ruta = 'cita-confirmada') => {
     const { data } = await c.auth.getSession()
@@ -420,7 +422,7 @@ console.log('\n· Términos y contratos: la aceptación queda registrada')
 console.log('\nNotificaciones a los negocios')
 {
   const duena = u['duena-salon'], laura = u.laura
-  const c = await laura.c.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: new Date(Date.now() + (330 + Math.random() * 30) * 86400000).toISOString(), clienta_nombre: laura.nombre }).select().single()
+  const c = await laura.c.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: new Date(Date.now() + (330 + Math.random() * 30) * 86400000).toISOString(), metodo_preferido: 'efectivo', clienta_nombre: laura.nombre }).select().single()
   const suyas = () => duena.c.from('notificaciones').select('*').eq('cita_id', c.data?.id).order('id')
   let n = (await suyas()).data
   check('Una solicitud nueva deja su aviso en la bandeja de la dueña', n?.length === 1 && n[0].tipo === 'solicitud' && n[0].datos.nombre === 'Laura', JSON.stringify(n))

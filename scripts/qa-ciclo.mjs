@@ -133,7 +133,7 @@ await paso('Apagar', async () => {
   check('La placa dice «No disponible»', await espera(async () => (await P.locator('.pro-placa').innerText()).includes('No disponible'), 6000) > 0)
   const { data: v } = await anon.from('salones').select('id').eq('id', val.id)
   check('Una clienta nueva ya no la encuentra', v.length === 0)
-  const r = await cli.from('citas').insert({ salon_id: val.id, servicio_clave: 'manicura', inicio: new Date(Date.now() + 5 * 864e5).toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba' }).select()
+  const r = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: val.id, servicio_clave: 'manicura', inicio: new Date(Date.now() + 5 * 864e5).toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba' }).select()
   check('La base de datos rechaza una reserva mientras está apagada', !!r.error, 'la aceptó')
   if (r.data?.[0]) await cli.from('citas').update({ estado: 'cancelada' }).eq('id', r.data[0].id)
   await C.reload(); await C.locator('.i2a, .i2b').first().waitFor({ timeout: 20000 }); await menu(C, 'Mis citas')
@@ -189,7 +189,7 @@ console.log('\n6b · No puedo atender')
 await paso('No puedo atender', async () => {
   const man = new Date(Date.now() + 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Panama' })
   const ini = new Date(`${man}T00:${String(Math.floor(Math.random() * 12) * 5).padStart(2, '0')}:00-05:00`)
-  const { data: x, error } = await cli.from('citas').insert({ salon_id: val.id, servicio_clave: 'manicura', inicio: ini.toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba', clienta_nombre: 'Mariana (ciclo)' }).select().single(); if (error) throw error
+  const { data: x, error } = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: val.id, servicio_clave: 'manicura', inicio: ini.toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba', clienta_nombre: 'Mariana (ciclo)' }).select().single(); if (error) throw error
   await pro.from('citas').update({ estado: 'aceptada' }).eq('id', x.id)
   await menu(P, 'Hoy'); const tarjeta = P.locator('.pro-proxima', { hasText: hhmm(x.inicio) }); await tarjeta.waitFor({ timeout: 40000 })
   await tarjeta.getByRole('button', { name: 'No puedo atender' }).click(); await P.getByText('No llego a tiempo').click(); await P.getByRole('button', { name: 'Cancelar la cita' }).click()
@@ -206,7 +206,7 @@ await paso('No puedo atender', async () => {
 console.log('\n7 · Salón: la solicitud llega al panel web')
 await paso('Salón', async () => {
   const S = await pagina('salon', 1360, 850); const ini = new Date(Date.now() + 6 * 864e5); ini.setUTCHours(16, Math.floor(Math.random() * 12) * 5, 0, 0)
-  const { data: x, error } = await cli.from('citas').insert({ salon_id: casa.id, servicio_clave: 'manicura', inicio: ini.toISOString(), clienta_nombre: 'Mariana (ciclo)' }).select().single(); if (error) throw error
+  const { data: x, error } = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: casa.id, servicio_clave: 'manicura', inicio: ini.toISOString(), clienta_nombre: 'Mariana (ciclo)' }).select().single(); if (error) throw error
   await S.goto(`${SITIO}/salon/`); await S.locator('input[type=email]').waitFor({ timeout: 20000 }); await entrar(S, DUE)
   const luego = S.getByRole('button', { name: /Ahora no/ }); await Promise.race([luego.waitFor(), S.locator('.lateral').waitFor()]); if (await luego.count()) await luego.click()
   await S.locator('.lateral').waitFor(); await S.goto(`${SITIO}/salon/#solicitudes`); await S.locator('.lateral').getByText('Solicitudes').first().click()

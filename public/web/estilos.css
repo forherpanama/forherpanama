@@ -37,7 +37,7 @@ p { margin: 0; }
 .cab-in { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 76px; }
 .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
 .logo span { display: flex; flex-direction: column; line-height: 1; }
-.logo b { font-size: 22px; font-weight: 500; letter-spacing: -.01em; }
+.logo b { font-size: 22px; font-weight: 500; letter-spacing: -.01em; color: var(--fucsia); }
 .logo small { font-size: 9.5px; letter-spacing: .42em; font-weight: 700; color: var(--fucsia); margin-top: 3px; }
 .menu { display: flex; gap: 32px; }
 .menu a { text-decoration: none; font-size: 15px; color: var(--gris); transition: color .2s; }
