@@ -271,7 +271,7 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-linea-marca { font-size: 24px; font-weight: 500; line-height: 1; letter-spacing: -.6px; white-space: nowrap; }
 .pro-linea-marca em { font-style: italic; }
 .pro-linea h1 { margin: 0; font-size: 19px; color: var(--pro-noche); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pro-quien { text-align: center; margin: 2px 0 16px; } .pro-quien h1 { margin: 0; font-size: 26px; line-height: 1.15; text-wrap: balance; } .pro-quien p { margin: 5px 0 0; font-size: 14px; color: var(--gris); }
+.pro-quien { text-align: center; margin: 2px 0 26px; } .pro-quien h1 { margin: 0; font-size: 26px; line-height: 1.15; text-wrap: balance; } .pro-quien p { margin: 5px 0 0; font-size: 14px; color: var(--gris); }
 .pro-cuantos { font-size: 15px; margin: 0; }
 @media (max-width: 350px) { .pro-linea { gap: 7px; } .pro-linea-marca { font-size: 20px; } .pro-quien h1 { font-size: 23px; } }
 @media (max-width: 350px) { .pro-principal .boton { font-size: 16px; padding-inline: 6px; } }

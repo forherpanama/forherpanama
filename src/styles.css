@@ -680,7 +680,7 @@ html { scroll-padding-top: 78px; }
 .cta-foto .foto-perfil { width: 100%; height: 100%; display: grid; place-items: center; } .cta-foto.activo { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--fucsia); }
 .cta-foto:focus-visible { outline: 3px solid var(--ciruela); outline-offset: 2px; }
 .cab-marca { gap: 14px; } .cab-marca > svg { flex: none; } .cabecera.cab-marca h1 { font-size: 19px; }
-.i2b-hola { margin: 6px 0 0; text-align: center; font-size: 28px; line-height: 1.15; } .i2b-hola + .i2b-titulo { margin-top: 10px; }
+.i2b-hola { margin: 6px 0 0; text-align: center; font-size: 28px; line-height: 1.15; } .i2b-hola + .i2b-titulo { margin-top: 20px; }
 .contenido > section.i2a { margin: 0 -16px; min-height: calc(100svh - 112px); max-width: none; gap: 0; }
 .i2a > .i2b-cab { margin: 0; } .i2a-hola { margin: 14px 16px 16px; text-align: center; font-size: 28px; line-height: 1.15; display: flex; flex-direction: column; gap: 8px; } .i2a-hola span { font-weight: 400; font-size: 17px; line-height: 1.3; }
 @media (max-height: 700px) { .i2a-hola { margin: 4px 16px 8px; font-size: 24px; gap: 4px; } .i2a-hola span { font-size: 15px; } .i2a-pie { display: none; } .i2a-opcion small { display: none; } .contenido > section.i2a { min-height: calc(100svh - 96px); } }
