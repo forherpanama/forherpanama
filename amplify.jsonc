@@ -24,6 +24,13 @@
     // Sitio web de marca (página para descargar la app) en /web
     "/web": { "to": "/web/index.html" },
     "/web/": { "to": "/web/index.html" },
+    // Página para salones y profesionales, en los tres idiomas
+    "/web/negocios": { "to": "/web/negocios/index.html" },
+    "/web/negocios/": { "to": "/web/negocios/index.html" },
+    "/web/en/negocios": { "to": "/web/en/negocios/index.html" },
+    "/web/en/negocios/": { "to": "/web/en/negocios/index.html" },
+    "/web/pt/negocios": { "to": "/web/pt/negocios/index.html" },
+    "/web/pt/negocios/": { "to": "/web/pt/negocios/index.html" },
     "/web/descargar": { "to": "/web/descargar/index.html" },
     "/web/descargar/": { "to": "/web/descargar/index.html" },
     "/web/terminos/": { "to": "/web/terminos/index.html" },
