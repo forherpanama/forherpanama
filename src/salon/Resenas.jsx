@@ -1,6 +1,7 @@
 // Califica a tus clientas (interno, 3 niveles) y responde las reseñas que recibes
 import { useState } from 'react'
 import { Kpi, Modal, Estado, Estrellas, nombresCita, horaDe, diaDe, fechaCorta, hoyISO, inicioMes, ETIQUETAS_INTERNAS } from './comun.jsx'
+import { ChipsTema, ResumenTemas } from '../temas.jsx'
 import { ComentarioOpcional, EstrellasTocar, PALABRAS_CLIENTA, PedirRevision, guardarCalificacion } from '../Calificacion.jsx'
 
 export function Calificar({ api, cita, onCerrar, onListo }) {
@@ -84,10 +85,12 @@ export default function Resenas({ api, d, recargar, setAviso }) {
       </div>
       <div className="tarjeta">
         <h2>Reseñas que recibiste</h2>
+        <ResumenTemas resenas={d.resenas} />
         <ul className="lista-resenas">
           {d.resenas.map((r) => { const c = d.citas.find((x) => x.id === r.cita_id); return (
             <li key={r.id}>
               <div className="fila-entre"><span><Estrellas v={r.estrellas} /> <b>{r.autora_nombre || 'Clienta'}</b>{c && <small> · {nombresCita(c)} · {proDe(c)}</small>}</span><small className="nota">{fechaCorta(r.created_at)}</small></div>
+              <ChipsTema etiquetas={r.etiquetas} />
               {r.comentario && <p>«{r.comentario}»</p>}
               {!reportadas.includes(r.id) && <button type="button" className="cal-comentar" onClick={() => reportar(r)}>Reportar esta reseña</button>}
               {r.respuesta_salon ? <p className="respuesta"><b>Tu respuesta:</b> {r.respuesta_salon}</p> : (

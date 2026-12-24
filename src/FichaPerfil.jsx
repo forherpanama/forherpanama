@@ -58,7 +58,7 @@ export function EstrellasExactas({ valor, s = 18, nombre }) {
 // Lo que más marcan las clientas al calificar
 function destacado(resenas) {
   const n = {}
-  for (const r of resenas) if (r.estrellas >= 4) for (const e of r.etiquetas ?? []) n[e] = (n[e] ?? 0) + 1
+  for (const r of resenas) if (r.estrellas >= 4) for (const e of (r.etiquetas ?? []).filter((x) => x.startsWith('etq_'))) n[e] = (n[e] ?? 0) + 1
   return Object.entries(n).sort((a, b) => b[1] - a[1])[0]
 }
 
@@ -92,7 +92,7 @@ export const tipoFicha = (salon, lang) => textoFicha(lang)(salon.tipo === 'indep
 export function ResumenResenas({ t, lang, resenas }) {
   const f = textoFicha(lang), prom = promedio(resenas), n = {}
   if (!prom) return null
-  for (const r of resenas) for (const e of r.etiquetas ?? []) n[e] = (n[e] ?? 0) + 1
+  for (const r of resenas) for (const e of (r.etiquetas ?? []).filter((x) => x.startsWith('etq_'))) n[e] = (n[e] ?? 0) + 1
   const marcas = Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 4)
   return (
     <div className="fp-resumen">

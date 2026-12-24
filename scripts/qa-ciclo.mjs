@@ -215,10 +215,14 @@ await paso('Reseña', async () => {
   await menu(C, 'Citas'); await C.getByRole('button', { name: 'Anteriores' }).click()
   const t = C.locator(`[data-vt="cita-${a.c.id}|tarjeta"]`).filter({ hasText: /pagad/i }).filter({ has: C.getByRole('button', { name: 'Calificar' }) })
   check('La clienta la ve completada y pagada', await espera(async () => await t.count() > 0) > 0)
-  await t.getByRole('button', { name: 'Calificar' }).click(); await C.getByRole('radio', { name: '5' }).click()
+  await t.getByRole('button', { name: 'Calificar' }).click(); await C.getByRole('radio', { name: '2' }).click()
+  const temas = C.locator('.cal-etiquetas button'), enTemas = async () => (await temas.allInnerTexts()).join(' '), seis = 'Puntualidad Trato Limpieza Resultado Precio Ambiente'
+  check('Con 2 estrellas pregunta qué mejorar, con los seis temas de una palabra', await C.getByText('¿Qué podemos mejorar?').count() === 1 && await enTemas() === seis, await enTemas()); await temas.nth(1).click()
+  await C.getByRole('radio', { name: '5' }).click(); check('Con 5 estrellas pregunta qué estuvo bien y empieza sin marcar', await C.getByText('¿Qué estuvo bien?').count() === 1 && await enTemas() === seis && await C.locator('.cal-etiquetas [aria-pressed="true"]').count() === 0); await temas.nth(0).click(); await temas.nth(3).click()
   const txt = `Ciclo de prueba ${a.c.id}`; await C.getByRole('button', { name: 'Agregar un comentario' }).click(); await C.locator('.hoja textarea').fill(txt); await C.getByRole('button', { name: 'Enviar' }).click()
-  const { data: r } = await (await espera(async () => (await anon.from('resenas').select('id').eq('cita_id', a.c.id)).data.length > 0, 9000), anon.from('resenas').select('id, estrellas, salon_id, cita_id').eq('cita_id', a.c.id))
+  const { data: r } = await (await espera(async () => (await anon.from('resenas').select('id').eq('cita_id', a.c.id)).data.length > 0, 9000), anon.from('resenas').select('id, estrellas, salon_id, cita_id, etiquetas').eq('cita_id', a.c.id))
   check('La reseña queda ligada a esa cita, con 5 estrellas', r?.length === 1 && r[0].estrellas === 5 && r[0].salon_id === val.id)
+  check('Se guardan los temas marcados', r?.[0]?.etiquetas?.join() === 'etq_puntual,etq_resultado', JSON.stringify(r?.[0]?.etiquetas))
   await menu(P, 'Negocio'); const s = await espera(async () => (await P.locator('.pro-main').innerText()).includes(txt)); check(`La profesional la recibe sin recargar (${s} s)`, s > 0)
 })
 

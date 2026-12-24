@@ -15,6 +15,7 @@ import { anchoTexto } from './anchotexto.js'
 import { BandejaClienta, tituloCampana, useAvisosClienta } from './AvisosClienta.jsx'
 import { FiltroIdioma } from './FiltroIdioma.jsx'
 import Frase from './Frase.jsx'
+import { ChipsTema, TEMAS, prefijo } from './temas.jsx'
 import { CabeceraFicha, ResumenResenas, Certificacion, InfoFicha, tipoFicha, textoFicha } from './FichaPerfil.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from './backend.js'
 import { registrar } from './claveSegura.js'
@@ -40,7 +41,6 @@ const ZONAS = ['cabello', 'rostro', 'manos_pies', 'cuerpo']
 const PEDIDAS = 'fh_calif_'
 const leerPedidas = (uid) => { try { return JSON.parse(localStorage.getItem(PEDIDAS + uid)) ?? [] } catch { return [] } }
 const guardarPedidas = (uid, xs) => { try { localStorage.setItem(PEDIDAS + uid, JSON.stringify(xs.slice(-60))) } catch { /* sin almacenamiento */ } }
-const ETIQUETAS = ['etq_puntual', 'etq_trato', 'etq_limpieza', 'etq_resultado', 'etq_precio', 'etq_ambiente']
 
 /* ---------------------------------------------------------------- iconos */
 export { Mariposa }
@@ -1257,7 +1257,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           {resenas.map((r) => (
             <li key={r.id}>
               <p className="fila"><Estrellas valor={r.estrellas} size={14} /> <b>{r.autora_nombre || '—'}</b></p>
-              {r.etiquetas?.length > 0 && <p className="fila">{r.etiquetas.map((e) => <span key={e} className="chip">{t(e)}</span>)}</p>}
+              <ChipsTema etiquetas={r.etiquetas} t={t} mejorar={t('por_mejorar')} />
               {r.comentario && <p>{r.comentario}</p>}
               {r.respuesta_salon && <p className="respuesta"><b>{salon.nombre}:</b> {r.respuesta_salon}</p>}
             </li>
@@ -1440,10 +1440,11 @@ function Calificar({ t, api, sesion, cita, negocio, onCerrar, onListo }) {
         <Asa onCerrar={onCerrar} />
         <div className="hoja-cab"><h3>{t('como_te_fue')}</h3><button className="cerrar-x" aria-label={t('cerrar')} onClick={onCerrar}>×</button></div>
         {negocio && <p className="cal-negocio">{negocio}</p>}
-        <EstrellasTocar valor={estrellas} onCambio={setEstrellas} nombre={t('calificar')} palabras={[1, 2, 3, 4, 5].map((n) => t(`s${n}`))} />
-        {estrellas > 2 && (
-          <div className="fila envolver cal-etiquetas">
-            {ETIQUETAS.map((e) => (
+        <EstrellasTocar valor={estrellas} onCambio={(n) => { if (prefijo(n) !== prefijo(estrellas)) setEtq([]); setEstrellas(n) }} nombre={t('calificar')} palabras={[1, 2, 3, 4, 5].map((n) => t(`s${n}`))} />
+        {estrellas > 0 && <p className="cal-tema" id="cal-tema">{t(estrellas >= 4 ? 'tema_bien' : 'tema_mejorar')}</p>}
+        {estrellas > 0 && (
+          <div className="fila envolver cal-etiquetas" role="group" aria-labelledby="cal-tema">
+            {TEMAS.map(([k]) => prefijo(estrellas) + k).map((e) => (
               <button key={e} className={`chip btn-chip ${etq.includes(e) ? 'sel' : ''}`} aria-pressed={etq.includes(e)}
                 onClick={() => setEtq(etq.includes(e) ? etq.filter((x) => x !== e) : [...etq, e])}>{t(e)}</button>
             ))}

@@ -225,6 +225,10 @@ const res3 = await u.mariana.c.from('resenas').insert({
   comentario: 'Reseña de prueba: llegó a tiempo a mi casa.', autora_nombre: 'Mariana (prueba)',
 }).select().single()
 check('Mariana califica a la profesional a domicilio con 5 estrellas', !res3.error, res3.error?.message)
+const mia = (c) => u.mariana.c.from('resenas').update(c).eq('id', res3.data.id).select('estrellas, etiquetas').single()
+const baja = await mia({ estrellas: 2, etiquetas: ['mej_trato', 'mej_puntual', 'etq_precio', 'inventada'] }); check('Con 2 estrellas solo se guardan temas por mejorar', baja.data?.etiquetas?.join() === 'mej_puntual,mej_trato', JSON.stringify(baja))
+const sube = await mia({ estrellas: 5 }); check('Al subir a 5 estrellas no quedan temas por mejorar', sube.data?.etiquetas?.length === 0, JSON.stringify(sube)); await mia({ estrellas: 5, etiquetas: ['etq_limpieza', 'etq_precio'] })
+check('Nadie fuera de la administración ve los temas por negocio', !!(await duena.rpc('admin_temas')).error && !!(await anon.rpc('admin_temas')).error)
 const resp = await duena.from('resenas').update({ respuesta_salon: '¡Gracias, Laura! (respuesta de prueba)' }).eq('id', res1.data.id).select()
 check('La dueña responde la reseña', !resp.error && resp.data?.length === 1, resp.error?.message)
 const { data: publicas } = await anon.from('resenas').select('estrellas, salon_id')

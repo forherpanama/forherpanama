@@ -17,6 +17,7 @@ import { DosPasos } from '../salon/Acceso.jsx'
 import { PUBLICO, contactos, conContacto, METODOS, mediosDe, paraMapa } from '../negocio.js'
 import { Hoja } from './Hoja.jsx'
 import { BotonesPago } from '../MedioPago.jsx'
+import { ChipsTema, ResumenTemas } from '../temas.jsx'
 import { ComentarioOpcional, EstrellasTocar, PALABRAS_CLIENTA, PedirRevision, guardarCalificacion } from '../Calificacion.jsx'
 import { Servicios, Promociones } from './Gestion.jsx'
 import { PuertaLegal } from '../PuertaLegal.jsx'
@@ -678,6 +679,7 @@ function Negocio({ d, indep, salon, api, cargar, setAviso, irA }) {
         </ul>
       </>}
       <h2 className="pro-sub">Reseñas</h2>
+      <ResumenTemas resenas={d.resenas} />
       {d.resenas.map((r) => <Resena key={r.id} r={r} indep={indep} api={api} cargar={cargar} setAviso={setAviso} />)}
       {!d.resenas.length && <p className="pro-vacio">Aún no tienes reseñas.</p>}
     </section>
@@ -699,7 +701,7 @@ function Resena({ r, indep, api, cargar, setAviso }) {
   return (
     <div className="pro-resena">
       <div className="pro-fila"><b>{r.autora_nombre || 'Clienta'}</b><Estrellas v={r.estrellas} /></div>
-      {r.etiquetas?.length > 0 && <div className="chips">{r.etiquetas.map((e) => <span key={e} className="chip">{t(e)}</span>)}</div>}
+      <ChipsTema etiquetas={r.etiquetas} />
       {r.comentario && <p>{r.comentario}</p>}
       {r.respuesta_salon ? <p className="pro-respuesta">Respuesta: {r.respuesta_salon}</p>
         : indep ? <div className="pro-responder"><input value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Agradece o responde…" /><button className="boton" disabled={!txt.trim()} onClick={responder}>Responder</button></div>

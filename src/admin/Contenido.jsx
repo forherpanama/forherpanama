@@ -1,5 +1,6 @@
 // Promociones, reseñas, certificados, reportes y actividad
 import { MisPasskeys } from '../passkeys.jsx'
+import { ChipsTema, TEMAS, contarTemas } from '../temas.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { Estrellas, Ico, dinero, nombreServ } from '../salon/comun.jsx'
 import { Buscar, Cabecera, Cargando, Interruptor, Motivo, accion, cuando, fecha, plano, useDatos, valorPromo } from './comun.jsx'
@@ -32,7 +33,7 @@ export function TablaResenas({ lista, hacer, sinNegocio }) {
     <ul className="adm-resenas">{lista.map((r) => <li key={r.id} className={`tarjeta ${r.visible ? '' : 'apagada'}`}>
       <div className="adm-resena-cab"><Estrellas v={r.estrellas} /><span>{!sinNegocio && <a className="enlace" href={`#negocio/${r.salon_id}`}>{r.negocio}</a>}<small>{r.autora_nombre || 'Clienta'} · {fecha(r.created_at)} · cita n.º {r.cita_id}</small></span>
         {r.visible ? <button className="boton chico" onClick={() => setOculta(r)}>Ocultar</button> : <button className="boton chico primario" onClick={() => hacer('resena_visible', r.id, { valor: true }, 'La reseña vuelve a verse')}>Mostrar</button>}</div>
-      {r.comentario && <p>{r.comentario}</p>}{r.etiquetas?.length > 0 && <div className="chips">{r.etiquetas.map((e) => <span key={e} className="chip">{e}</span>)}</div>}{r.respuesta_salon && <p className="nota">Respuesta: {r.respuesta_salon}</p>}{!r.visible && <b className="nota">Oculta en la app</b>}</li>)}</ul>
+      {r.comentario && <p>{r.comentario}</p>}<ChipsTema etiquetas={r.etiquetas} />{r.respuesta_salon && <p className="nota">Respuesta: {r.respuesta_salon}</p>}{!r.visible && <b className="nota">Oculta en la app</b>}</li>)}</ul>
     {oculta && <Motivo titulo="Ocultar reseña" texto="Úsalo solo si la reseña incumple las normas: insultos, datos personales o contenido falso. Una mala calificación no es motivo." boton="Ocultar" onCerrar={() => setOculta(null)} onListo={async (motivo) => { await hacer('resena_visible', oculta.id, { valor: false, motivo }, 'Reseña oculta'); setOculta(null) }} />}
   </>
 }
@@ -40,11 +41,21 @@ export function TablaResenas({ lista, hacer, sinNegocio }) {
 export function Resenas(ctx) {
   const [d, cargar, error] = useDatos(ctx.api, 'admin_resenas')
   const [f, setF] = useState('')
-  const [s] = useDatos(ctx.api, 'admin_seguimiento'), n = (s?.negocios.length ?? 0) + (s?.clientas.length ?? 0)
+  const [s] = useDatos(ctx.api, 'admin_seguimiento'), [temas] = useDatos(ctx.api, 'admin_temas'), n = (s?.negocios.length ?? 0) + (s?.clientas.length ?? 0)
   const lista = (d ?? []).filter((r) => (f === 'bajas' ? r.estrellas <= 3 : f === 'ocultas' ? !r.visible : true))
   return <section className="vista"><Cabecera titulo="Reseñas" />
-    <div className="chips">{[['', 'Todas'], ['bajas', '3 estrellas o menos'], ['ocultas', 'Ocultas'], ['seguimiento', `Seguimiento${n ? ` (${n})` : ''}`]].map(([k, x]) => <button key={k} className={`chip ${f === k ? 'sel' : ''}`} aria-pressed={f === k} onClick={() => setF(k)}>{x}</button>)}</div>
-    {f === 'seguimiento' ? <Seguimiento s={s} /> : !d ? <Cargando error={error} reintentar={cargar} /> : <TablaResenas lista={lista} hacer={async (...a) => { if (await accion(ctx, ...a)) await cargar() }} />}</section>
+    <div className="chips">{[['', 'Todas'], ['bajas', '3 estrellas o menos'], ['ocultas', 'Ocultas'], ['seguimiento', `Seguimiento${n ? ` (${n})` : ''}`], ['temas', 'Temas']].map(([k, x]) => <button key={k} className={`chip ${f === k ? 'sel' : ''}`} aria-pressed={f === k} onClick={() => setF(k)}>{x}</button>)}</div>
+    {f === 'seguimiento' ? <Seguimiento s={s} /> : f === 'temas' ? <Temas lista={temas} /> : !d ? <Cargando error={error} reintentar={cargar} /> : <TablaResenas lista={lista} hacer={async (...a) => { if (await accion(ctx, ...a)) await cargar() }} />}</section>
+}
+
+// En qué lo logra y en qué falla cada negocio, según los temas que marcan las clientas
+export function Temas({ lista }) {
+  if (!lista) return <Cargando />
+  return <div className="tarjeta adm-tabla"><h2>Temas por negocio · últimos 90 días</h2>{!lista.length ? <p className="nota">Todavía nadie marcó temas en sus reseñas.</p> : <>
+    <p className="nota"><b className="tema-bien">A favor</b> con 4 o 5 estrellas · <b className="tema-mal">por mejorar</b> con 1, 2 o 3. Primero, los que tienen más por mejorar.</p>
+    <table className="tabla"><thead><tr><th>Negocio</th>{TEMAS.map(([k, x]) => <th key={k} className="num">{x}</th>)}</tr></thead><tbody>
+      {lista.map((x) => { const n = contarTemas([x]); return <tr key={x.id}><td><a className="enlace" href={`#negocio/${x.id}`}><b>{x.nombre}</b></a><small>{x.tipo === 'salon' ? 'Salón' : 'Independiente'} · {x.resenas} {Number(x.resenas) === 1 ? 'reseña' : 'reseñas'}</small></td>
+        {TEMAS.map(([k, y]) => { const [a, b] = n[k]; return <td key={k} className="num" aria-label={`${y}: ${a} a favor, ${b} por mejorar`}>{a + b ? <><b className="tema-bien">{a}</b> · <b className="tema-mal">{b}</b></> : '—'}</td> })}</tr> })}</tbody></table></>}</div>
 }
 
 // Quién necesita atención por sus calificaciones. La tabla señala; la decisión es de una persona
