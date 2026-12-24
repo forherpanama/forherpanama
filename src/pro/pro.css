@@ -34,9 +34,9 @@ body { font-size: 15px; background: var(--fondo); }
 
 /* Estructura de la app */
 .pro { display: flex; flex-direction: column; background: var(--fondo); }
-.pro-cab { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); background: var(--pro-noche); color: #fff; }
+.pro-cab { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); color: var(--pro-noche); }
 .pro-cab div { display: flex; flex-direction: column; }
-.pro-cab small { color: #d9c9e4; font-size: 12px; }
+.pro-cab small { color: #6B5A7E; font-size: 12px; }
 .pro-main { flex: 1; padding: 16px 16px 112px; }
 .pro-tabs { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; display: grid; grid-template-columns: repeat(5, 1fr); background: #fff; border-top: 1px solid var(--borde); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
 .pro-tabs button { position: relative; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 2px 8px; font-size: 11px; color: var(--gris); cursor: pointer; }
@@ -146,8 +146,8 @@ body { font-size: 15px; background: var(--fondo); }
 .pro a.boton { color: inherit; text-decoration: none; }
 
 /* v33 · Servicios, promociones y perfil de la independiente */
-.pro-cuenta { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .45); background: none; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; }
-.pro-cuenta.activo { background: #fff; color: var(--pro-noche); }
+.pro-cuenta { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid rgba(42, 27, 61, .35); background: none; color: var(--pro-noche); font-weight: 700; font-size: 16px; cursor: pointer; }
+.pro-cuenta.activo { background: var(--pro-noche); color: #fff; }
 .pro-nuevas { margin-bottom: 14px; } .pro-nuevas .pro-sub { color: var(--fucsia-osc); font-weight: 700; margin-top: 4px; }
 /* Solicitudes nuevas: una sola línea que se desliza de lado; cada cajita se abre para responder */
 .pro-cajas { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 16px; padding: 2px 16px 4px; scroll-padding: 0 16px; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }

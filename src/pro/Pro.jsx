@@ -245,6 +245,8 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   }, [api, salon.id, indep, modo.equipo_id])
   useEffect(() => { cargar(); const id = setInterval(() => cargar(), 25000); return () => clearInterval(id) }, [cargar])
   useRefrescar(cargar)
+  // La franja del reloj del teléfono acompaña: clara dentro de la app, morada en la entrada
+  useEffect(() => { const m = document.querySelector('meta[name="theme-color"]'); const c = m?.content; if (m) m.content = '#FFF8FB'; return () => { if (m) m.content = c } }, [])
   useEffect(() => { if (aviso) { const id = setTimeout(() => setAviso(''), 3500); return () => clearTimeout(id) } }, [aviso])
 
   // Notificaciones: la que se toca abre su cita o su evento
@@ -271,7 +273,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   return (
     <div className="pro">
       <header className="pro-cab">
-        <Mariposa size={26} color="#F2B8D8" aletea={!d} />
+        <Mariposa size={26} color="#5B2E8C" aletea={!d} />
         <div><b>{indep ? salon.nombre : modo.nombre}</b><small>{indep ? 'Independiente' : `Estilista · ${salon.nombre}`}</small></div>
         <button className="av-campana" aria-label={avisos.sinLeer ? `Notificaciones: ${avisos.sinLeer} sin leer` : 'Notificaciones'} onClick={() => { vibrar(5); setBandeja(true) }}><Campanita />{avisos.sinLeer > 0 && <em>{avisos.sinLeer > 9 ? '9+' : avisos.sinLeer}</em>}</button>
         {indep && <button className={`pro-cuenta ${tab === 'perfil' ? 'activo' : ''}`} aria-label="Mi cuenta" onClick={() => setTab(tab === 'perfil' ? 'hoy' : 'perfil')}><FotoPerfil src={d?.foto} key={d?.foto?.slice(-40)}>{(sesion.user.name || sesion.user.email)[0].toUpperCase()}</FotoPerfil></button>}
