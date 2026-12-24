@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="estilos.css?v=50">
+  <link rel="stylesheet" href="estilos.css?v=51">
 </head>
 <body>
 <a class="saltar" href="en/negocios/#contenido">Skip to content</a>
@@ -62,7 +62,21 @@
       </div>
       <p class="neg-nota">No monthly fee and no card. Just a commission on each new client’s first booking.</p>
     </div>
-    <div class="neg-hero-vis" aria-hidden="true"><div class="ventana"><picture><source type="image/avif" srcset="img/app/panel.avif?v=71"><img src="img/app/panel.webp?v=71" alt="" width="1920" height="1200"></picture></div><div class="movil"><picture><source type="image/avif" srcset="img/app/pro.avif?v=71"><img src="img/app/pro.webp?v=71" alt="" width="720" height="1558"></picture></div></div>
+    <div class="recorrido" data-recorrido>
+      <div class="rec-escena">
+        <figure class="ventana rec-panel"><picture><source type="image/avif" srcset="img/app/panel.avif?v=94"><img src="img/app/panel.webp?v=94" alt="Salon dashboard: day view with three stylists and requests to assign" width="1920" height="1200"></picture></figure>
+        <div class="rec-cel fuera"><figure class="movil"><picture><source type="image/avif" srcset="img/app/pro.avif?v=94"><img src="img/app/pro.webp?v=94" alt="For Her Pro: new requests and the next booking of an independent professional" width="720" height="1558"></picture></figure><div class="rec-lupas" aria-hidden="true"><i class="lupa-1"></i><i class="lupa-2"></i></div></div>
+      </div>
+      <ol class="rec-frases">
+        <li class="va">Your whole salon on one screen.</li>
+        <li>The calendar of everyone on your team.</li>
+        <li>Assign each request with one tap.</li>
+        <li>See what For Her brought you this month.</li>
+        <li>Turn on your availability when you want to work.</li>
+        <li>Review each request with its price.</li>
+      </ol>
+      <div class="rec-ctl" hidden><button type="button" aria-pressed="true" data-rec="0"><span>Salon dashboard</span><i></i></button><button type="button" aria-pressed="false" data-rec="4"><span>For Her Pro</span><i></i></button><button type="button" data-rec-pausa>Pause</button></div>
+    </div>
   </div>
 </section>
 
@@ -75,13 +89,13 @@
       <ul class="checks"><li>Whole-team calendar, by person</li><li>Requests you accept and assign in one tap</li><li>Services, prices and offers with codes</li><li>Clients, reviews and reports in the same place</li></ul>
       <div class="neg-acc"><a class="btn btn-rosa" href="/salon?unirme" data-panel="?unirme">Add my salon</a><a class="btn btn-borde" href="/salon?demo" data-panel="?demo">Try the dashboard</a></div>
     </div>
-    <figure class="ventana revelar"><picture><source type="image/avif" srcset="img/app/panel.avif?v=71"><img src="img/app/panel.webp?v=71" alt="Salon dashboard: day view with three stylists and requests to assign" width="1920" height="1200" loading="lazy"></picture></figure>
+    <figure class="ventana revelar"><picture><source type="image/avif" srcset="img/app/panel.avif?v=94"><img src="img/app/panel.webp?v=94" alt="Salon dashboard: day view with three stylists and requests to assign" width="1920" height="1200" loading="lazy"></picture></figure>
   </div>
 </section>
 
 <section class="seccion neg-pro" id="profesionales">
   <div class="cont neg-fila neg-fila-pro">
-    <figure class="movil revelar"><picture><source type="image/avif" srcset="img/app/pro.avif?v=71"><img src="img/app/pro.webp?v=71" alt="For Her Pro: new requests and the next booking of an independent professional" width="720" height="1558" loading="lazy"></picture></figure>
+    <figure class="movil revelar"><picture><source type="image/avif" srcset="img/app/pro.avif?v=94"><img src="img/app/pro.webp?v=94" alt="For Her Pro: new requests and the next booking of an independent professional" width="720" height="1558" loading="lazy"></picture></figure>
     <div class="revelar">
       <p class="ceja clara">Independent professionals</p>
       <h2>Your business <em>on your phone.</em></h2>
@@ -189,7 +203,7 @@
 </div>
 
 <script src="config.js?v=41"></script>
-<script src="sitio.js?v=48" defer></script>
+<script src="sitio.js?v=49" defer></script>
 <script src="movimiento.js?v=43" defer></script>
 </body>
 </html>

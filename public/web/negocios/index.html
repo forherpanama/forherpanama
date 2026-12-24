@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="estilos.css?v=50">
+  <link rel="stylesheet" href="estilos.css?v=51">
 </head>
 <body>
 <a class="saltar" href="negocios/#contenido">Saltar al contenido</a>
@@ -63,7 +63,21 @@
       </div>
       <p class="neg-nota">Sin mensualidad y sin tarjeta. Solo una comisión en la primera cita de cada clienta nueva.</p>
     </div>
-    <div class="neg-hero-vis" aria-hidden="true"><div class="ventana"><picture><source type="image/avif" srcset="img/app/panel.avif?v=71"><img src="img/app/panel.webp?v=71" alt="" width="1920" height="1200"></picture></div><div class="movil"><picture><source type="image/avif" srcset="img/app/pro.avif?v=71"><img src="img/app/pro.webp?v=71" alt="" width="720" height="1558"></picture></div></div>
+    <div class="recorrido" data-recorrido>
+      <div class="rec-escena">
+        <figure class="ventana rec-panel"><picture><source type="image/avif" srcset="img/app/panel.avif?v=94"><img src="img/app/panel.webp?v=94" alt="Panel web del salón: agenda del día con tres estilistas y solicitudes por asignar" width="1920" height="1200"></picture></figure>
+        <div class="rec-cel fuera"><figure class="movil"><picture><source type="image/avif" srcset="img/app/pro.avif?v=94"><img src="img/app/pro.webp?v=94" alt="For Her Pro: solicitudes nuevas y próxima cita de una profesional independiente" width="720" height="1558"></picture></figure><div class="rec-lupas" aria-hidden="true"><i class="lupa-1"></i><i class="lupa-2"></i></div></div>
+      </div>
+      <ol class="rec-frases">
+        <li class="va">Todo tu salón en una pantalla.</li>
+        <li>La agenda de cada persona de tu equipo.</li>
+        <li>Asigna cada solicitud con un toque.</li>
+        <li>Mira cuánto te trajo For Her este mes.</li>
+        <li>Enciende tu disponibilidad cuando quieras trabajar.</li>
+        <li>Revisa cada solicitud con su precio.</li>
+      </ol>
+      <div class="rec-ctl" hidden><button type="button" aria-pressed="true" data-rec="0"><span>Panel del salón</span><i></i></button><button type="button" aria-pressed="false" data-rec="4"><span>For Her Pro</span><i></i></button><button type="button" data-rec-pausa>Pausar</button></div>
+    </div>
   </div>
 </section>
 
@@ -77,14 +91,14 @@
       <ul class="checks"><li>Agenda de todo el equipo, por persona</li><li>Solicitudes que aceptas y asignas con un toque</li><li>Servicios, precios y promociones con código</li><li>Clientas, reseñas y reportes en el mismo lugar</li></ul>
       <div class="neg-acc"><a class="btn btn-rosa" href="/salon?unirme" data-panel="?unirme">Unir mi salón</a><a class="btn btn-borde" href="/salon?demo" data-panel="?demo">Probar el panel</a></div>
     </div>
-    <figure class="ventana revelar"><picture><source type="image/avif" srcset="img/app/panel.avif?v=71"><img src="img/app/panel.webp?v=71" alt="Panel web del salón: agenda del día con tres estilistas y solicitudes por asignar" width="1920" height="1200" loading="lazy"></picture></figure>
+    <figure class="ventana revelar"><picture><source type="image/avif" srcset="img/app/panel.avif?v=94"><img src="img/app/panel.webp?v=94" alt="Panel web del salón: agenda del día con tres estilistas y solicitudes por asignar" width="1920" height="1200" loading="lazy"></picture></figure>
   </div>
 </section>
 
 <!-- PROFESIONALES -->
 <section class="seccion neg-pro" id="profesionales">
   <div class="cont neg-fila neg-fila-pro">
-    <figure class="movil revelar"><picture><source type="image/avif" srcset="img/app/pro.avif?v=71"><img src="img/app/pro.webp?v=71" alt="For Her Pro: solicitudes nuevas y próxima cita de una profesional independiente" width="720" height="1558" loading="lazy"></picture></figure>
+    <figure class="movil revelar"><picture><source type="image/avif" srcset="img/app/pro.avif?v=94"><img src="img/app/pro.webp?v=94" alt="For Her Pro: solicitudes nuevas y próxima cita de una profesional independiente" width="720" height="1558" loading="lazy"></picture></figure>
     <div class="revelar">
       <p class="ceja clara">Profesionales independientes</p>
       <h2>Tu negocio <em>en tu celular.</em></h2>
@@ -197,7 +211,7 @@
 </div>
 
 <script src="config.js?v=41"></script>
-<script src="sitio.js?v=48" defer></script>
+<script src="sitio.js?v=49" defer></script>
 <script src="movimiento.js?v=43" defer></script>
 </body>
 </html>

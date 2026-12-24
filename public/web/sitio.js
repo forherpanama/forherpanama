@@ -135,4 +135,32 @@
       duplicar()
     }).catch(() => {})
   }
+
+  // Portada de Negocios: recorrido por el panel del salón y For Her Pro
+  const rec = document.querySelector('[data-recorrido]')
+  if (rec) {
+    const panel = rec.querySelector('.rec-panel'), foto = panel.querySelector('img'), cel = rec.querySelector('.rec-cel'), pausa = rec.querySelector('[data-rec-pausa]')
+    const frases = rec.querySelectorAll('.rec-frases li'), lupas = rec.querySelectorAll('.rec-lupas i'), botones = rec.querySelectorAll('[data-rec]')
+    const CAMARA = [[1, 0, 0], [1.9, 400, 200], [2.9, 1257, 190], [2.9, 1257, 600]] // acercamiento y esquina, en píxeles de la captura
+    let i = 0, reloj, parado = matchMedia('(prefers-reduced-motion: reduce)').matches, encima = false, visible = false
+    const seguir = () => { clearTimeout(reloj); const alto = parado || encima || !visible; rec.classList.toggle('quieto', alto); if (!alto) reloj = setTimeout(() => ir((i + 1) % frases.length), 3800) }
+    const ir = (n) => {
+      i = n; const pro = n > 3
+      panel.classList.toggle('fuera', pro); cel.classList.toggle('fuera', !pro)
+      if (!pro) { const [z, x, y] = CAMARA[n]; foto.style.transform = `scale(${z}) translate(${-x / 19.2}%, ${-y / 12}%)` }
+      frases.forEach((f, k) => f.classList.toggle('va', k === n)); lupas.forEach((l, k) => l.classList.toggle('va', k === n - 4))
+      botones.forEach((b, k) => { const va = (k === 1) === pro; b.setAttribute('aria-pressed', va); if (va) { const l = b.querySelector('i'); l.replaceWith(l.cloneNode()) } })
+      seguir()
+    }
+    const rotulo = () => { pausa.textContent = parado ? T.continuar : T.pausar }
+    botones.forEach((b) => b.addEventListener('click', () => ir(+b.dataset.rec)))
+    pausa.addEventListener('click', () => { parado = !parado; rotulo(); seguir() })
+    document.querySelectorAll('.neg-hero .puerta').forEach((p, k) => {
+      const entra = () => { encima = true; ir(k ? 4 : 0) }, sale = () => { encima = false; seguir() }
+      p.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') entra() }); p.addEventListener('pointerleave', sale)
+      p.addEventListener('focus', entra); p.addEventListener('blur', sale)
+    })
+    rotulo(); rec.querySelector('.rec-ctl').hidden = false
+    new IntersectionObserver(([x]) => { visible = x.isIntersecting; seguir() }, { threshold: .3 }).observe(rec)
+  }
 })()
