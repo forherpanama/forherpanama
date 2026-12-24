@@ -59,7 +59,7 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 30px; }
 .pro-cabeza .pro-quien { margin: 0; min-width: 0; }
 .pro-mando { display: grid; grid-auto-rows: minmax(216px, auto); margin-bottom: 16px; }
-.pro-encendido { flex: none; width: 142px; height: 52px; display: grid; grid-template-columns: 50px 1fr; gap: 2px; }
+.pro-encendido { flex: none; width: 157px; height: 52px; display: grid; grid-template-columns: 65px 1fr; gap: 2px; }
 .pro-tecla { width: 100%; padding: 0; border: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 12px 0 0 12px; display: grid; place-items: center; background: linear-gradient(160deg, #35303b, #131017); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); }
 .pro-placa { border-radius: 0 12px 12px 0; padding: 0 4px; display: grid; place-items: center; text-align: center; white-space: nowrap; font-size: 15px; line-height: 1.15; font-weight: 700; letter-spacing: -.2px; cursor: default; user-select: none; -webkit-user-select: none; transition: background-color .25s, color .25s; }
 .pro-encendido.on .pro-placa { background: #D8F6E0; color: #0B6B2D; }
@@ -299,18 +299,18 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 @media (max-width: 379px) { .pro-espera { padding: 12px; } }
 @media (prefers-reduced-motion: reduce) { .pro-maripositas svg { animation: none; opacity: .6; } }
 /* Deslizar para iniciar: caja con esquinas apenas curvas y el cuadrado separado del borde por los cuatro lados */
-.pro-desliza { --b: 0px; position: relative; display: block; width: 100%; height: 70px; padding: 0; overflow: hidden; border: 1px solid #fff; border-radius: 6px; background: #fff; color: var(--fucsia-osc); font: inherit; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-.pro-desliza::before { content: ''; position: absolute; inset: 4px auto 4px 4px; width: calc(var(--b) + 4px); border-radius: 3px 0 0 3px; background: linear-gradient(90deg, transparent, rgb(217 4 127 / .26)); opacity: 0; }
+.pro-desliza { --b: 0px; --m: 7px; --t: 54px; position: relative; display: block; width: 100%; height: 70px; padding: 0; overflow: hidden; border: 1px solid #fff; border-radius: 6px; background: #fff; color: var(--fucsia-osc); font: inherit; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.pro-desliza::before { content: ''; position: absolute; inset: var(--m) auto var(--m) var(--m); width: calc(var(--b) + 4px); border-radius: 3px 0 0 3px; background: linear-gradient(90deg, transparent, rgb(217 4 127 / .26)); opacity: 0; }
 .pro-desliza.tira::before { opacity: 1; }
-.pro-desliza-texto { display: block; padding-left: 64px; text-align: center; font-size: clamp(18px, 5.4vw, 22px); font-weight: 500; -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--b) + 46px), #000 calc(var(--b) + 72px)); mask-image: linear-gradient(90deg, transparent calc(var(--b) + 46px), #000 calc(var(--b) + 72px)); }
-.pro-desliza-tecla { position: absolute; left: 4px; top: 4px; width: 60px; height: 60px; border-radius: 3px; background: var(--fucsia); color: #fff; display: grid; place-items: center; transform: translateX(var(--b)); transition: transform .25s; }
+.pro-desliza-texto { display: block; padding-left: calc(var(--t) + var(--m)); text-align: center; font-size: clamp(18px, 5.4vw, 22px); font-weight: 500; -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--b) + var(--t) - 14px), #000 calc(var(--b) + var(--t) + 12px)); mask-image: linear-gradient(90deg, transparent calc(var(--b) + var(--t) - 14px), #000 calc(var(--b) + var(--t) + 12px)); }
+.pro-desliza-tecla { position: absolute; left: var(--m); top: var(--m); width: var(--t); height: var(--t); border-radius: 3px; background: var(--fucsia); color: #fff; display: grid; place-items: center; transform: translateX(var(--b)); transition: transform .25s; }
 .pro-desliza.tira .pro-desliza-tecla { transition: none; } .pro-desliza-tecla svg { width: 28px; height: 28px; animation: pro-pide 1.8s infinite; }
 .pro-desliza[aria-busy="true"] .pro-desliza-tecla svg { animation: pro-latido .5s ease-in-out infinite alternate; }
 @keyframes pro-pide { 0%, 60%, 100% { transform: none; } 30% { transform: translateX(4px); } }
 .pro-desliza:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .pro-despues { margin: 0; height: 70px; display: grid; place-items: center; border: 1px dashed rgb(255 255 255 / .4); border-radius: 6px; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .pro-desliza-tecla { transition: none; } .pro-desliza-tecla svg { animation: none; } }
-@media (max-width: 379px) { .pro-encendido { width: 130px; grid-template-columns: 46px 1fr; } .pro-placa { font-size: 14px; } .pro-cabeza { gap: 8px; } }
+@media (max-width: 379px) { .pro-encendido { width: 142px; grid-template-columns: 58px 1fr; } .pro-placa { font-size: 14px; } .pro-cabeza { gap: 8px; } }
 
 /* «Cobrar $35»: el billete va en este botón. Con el cursor crecen el ícono y el texto, no el botón */
 .pro-cobrar { min-height: 64px; justify-content: center; transform: none !important; }
@@ -348,7 +348,7 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 .pro-cabeza .pro-quien h1 { margin-left: -.075em; }
 @media (max-width: 379px) { .pro-fila > .pro-cuantos { font-size: 18px; } .pro-fila > .pro-cuantos + .boton { font-size: 17px; padding: 0 18px 0 14px; } }
 .pro-cuenta.activo { background: var(--fucsia); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--fucsia); } .pro-cuenta:focus-visible { outline: 3px solid var(--pro-noche); outline-offset: 2px; }
-@media (max-width: 350px) { .pro-quien p { font-size: 16px; } }
+@media (max-width: 400px) { .pro-quien p { font-size: 17px; } } @media (max-width: 374px) { .pro-quien p { font-size: 16px; } }
 /* Marca de cada cita: pendiente, en curso o atendida */
 .pro-cita { overflow: hidden; } .pro-cita:has(.pro-marca-cita) { padding-right: 0; }
 .pro-marca-cita { flex: none; margin-left: auto; display: grid; justify-items: center; gap: 5px; min-width: 74px; } .pro-marca-cita svg { width: 32px; height: 32px; stroke: currentColor; stroke-width: 2.4; }

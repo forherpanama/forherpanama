@@ -363,7 +363,7 @@ function Esperando({ indep, salon, porResponder }) {
 // Deslizar para iniciar: evita que una cita empiece por un toque sin querer. Con teclado o lector de pantalla basta activarlo.
 function Deslizar({ texto, nombre, onListo }) {
   const caja = useRef(null), g = useRef(null), [va, setVa] = useState(false)
-  const max = () => caja.current.clientWidth - 68
+  const max = () => { const t = caja.current.querySelector('.pro-desliza-tecla'); return caja.current.clientWidth - t.offsetWidth - 2 * t.offsetLeft }
   const poner = (d) => caja.current?.style.setProperty('--b', `${d}px`)
   async function listo() { if (va) return; setVa(true); poner(max()); const bien = await onListo(); if (!bien) { setVa(false); poner(0) } }
   const soltar = (e, cancelado) => {
