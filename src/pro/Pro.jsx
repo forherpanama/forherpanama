@@ -432,22 +432,14 @@ function Solicitudes({ d, indep, abrir, cambiar }) {
     requestAnimationFrame(() => requestAnimationFrame(() => { const x = [...(carril.current?.children ?? [])].findIndex((e) => e.dataset.id === String(c.id)); if (x >= 0) carril.current.scrollTo({ left: x * (carril.current.clientWidth + 12) }) })) }
 
   const nuevas = d.citas.filter((c) => c.estado === 'solicitada' && c.id !== quitada?.id && new Date(c.inicio) > new Date()).sort((a, b) => a.inicio.localeCompare(b.inicio))
-  const n = nuevas.length, actual = Math.min(i, Math.max(0, n - 1))
+  const n = nuevas.length, actual = Math.min(i, Math.max(0, n - 1)), desde = Math.max(0, Math.min(actual - 3, n - 7))
   const ir = (x) => { vibrar(5); const c = carril.current; c?.scrollTo({ left: x * (c.clientWidth + 12), behavior: 'smooth' }) }
   const cuando = (dia) => dia === hoyISO() ? 'Hoy' : dia === sumarDias(hoyISO(), 1) ? 'Mañana' : new Date(`${dia}T12:00:00-05:00`).toLocaleDateString('es-PA', { weekday: 'short', day: 'numeric', timeZone: 'America/Panama' }).replace(',', '').replace('.', '').replace(/^./, (x) => x.toUpperCase())
   if (!n && !quitada) return null
   return (
     <div className="pro-nuevas">
       {n > 0 && <>
-        <div className="pro-nuevas-cab">
-          <h2 className="pro-sub">{!indep ? 'En recepción' : n === 1 ? 'Solicitud' : 'Solicitudes'}</h2>
-          {n > 1 && <span className="pro-pasos">
-            <button aria-label="Solicitud anterior" disabled={!actual} onClick={() => ir(actual - 1)}>‹</button>
-            <span aria-live="polite">{actual + 1} de {n}</span>
-            <button aria-label="Solicitud siguiente" disabled={actual >= n - 1} onClick={() => ir(actual + 1)}>›</button>
-          </span>}
-        </div>
-        <div className={`pro-mazo ${n > 2 ? 'tres' : n > 1 ? 'dos' : ''}`}>
+        <h2 className="pro-sub"><i>{n}</i>{!indep ? 'Por confirmar en recepción' : n === 1 ? 'Solicitud por responder' : 'Solicitudes por responder'}</h2>
           <div className="pro-carril" ref={carril} onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / (e.currentTarget.clientWidth + 12)))}>
             {nuevas.map((c, k) => {
               const quien = (c.clienta_nombre || 'Clienta').trim().split(/\s+/)[0]
@@ -465,7 +457,8 @@ function Solicitudes({ d, indep, abrir, cambiar }) {
               )
             })}
           </div>
-        </div>
+          {/* Hasta 7 puntos; con más solicitudes la fila se corre con la que está a la vista */}
+          {n > 1 && <div className="pro-puntos" role="group" aria-label={`Solicitud ${actual + 1} de ${n}`}>{nuevas.slice(desde, desde + 7).map((c, k) => <button key={c.id} className={desde + k === actual ? 'sel' : ''} aria-current={desde + k === actual || undefined} aria-label={`Ver la solicitud ${desde + k + 1} de ${n}`} onClick={() => ir(desde + k)}><i /></button>)}</div>}
       </>}
       {quitada && <div className="pro-deshacer" role="status"><span>Solicitud de {(quitada.clienta_nombre || 'Clienta').trim().split(/\s+/)[0]} rechazada</span><button onClick={deshacer}>Deshacer</button></div>}
     </div>

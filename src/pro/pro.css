@@ -151,13 +151,8 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-cuenta { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid rgba(42, 27, 61, .35); background: none; color: var(--pro-noche); font-weight: 700; font-size: 16px; cursor: pointer; }
 .pro-cuenta.activo { background: var(--pro-noche); color: #fff; }
 /* Solicitudes: una a la vez, en morado para no confundirse con los días de la semana */
-.pro-nuevas-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; margin-bottom: 10px; }
-.pro-nuevas .pro-sub { margin: 0; font-size: 19px; font-weight: 700; color: #2A1B3D; }
-.pro-pasos { flex: none; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: #4C2478; white-space: nowrap; }
-.pro-pasos button { width: 40px; height: 40px; border-radius: 50%; border: 0; background: none; color: #5B2E8C; font: inherit; font-size: 24px; line-height: 1; cursor: pointer; } .pro-pasos button:disabled { opacity: .3; cursor: default; }
-.pro-mazo { position: relative; } .pro-mazo.dos { padding-bottom: 7px; } .pro-mazo.tres { padding-bottom: 13px; }
-.pro-mazo.dos::before, .pro-mazo.tres::before, .pro-mazo.tres::after { content: ''; position: absolute; height: 40px; border-radius: 18px; }
-.pro-mazo.dos::before { left: 12px; right: 12px; bottom: 0; background: #DECDED; } .pro-mazo.tres::before { left: 24px; right: 24px; bottom: 0; background: #CDB6E2; } .pro-mazo.tres::after { left: 12px; right: 12px; bottom: 6px; background: #E2D3EF; }
+.pro-nuevas .pro-sub { margin: 0 0 12px; display: flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 700; color: #2A1B3D; } .pro-nuevas .pro-sub i { flex: none; font-style: normal; min-width: 26px; height: 26px; box-sizing: border-box; padding: 0 6px; border-radius: 13px; display: grid; place-items: center; background: #5B2E8C; color: #fff; font-size: 14px; }
+.pro-puntos { display: flex; justify-content: center; margin: 2px 0 -10px; } .pro-puntos button { width: 26px; height: 36px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; } .pro-puntos i { width: 8px; height: 8px; border-radius: 4px; background: #CDB6E2; transition: width .2s, background-color .2s; } .pro-puntos .sel { width: 34px; } .pro-puntos .sel i { width: 22px; background: #5B2E8C; }
 .pro-carril { position: relative; z-index: 1; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 18px; } .pro-carril::-webkit-scrollbar { display: none; }
 .pro-sol { flex: 0 0 100%; box-sizing: border-box; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; background: #fff; border: 1.5px solid #CDB6E2; border-radius: 18px; }
 .pro-sol-datos { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0; border: 0; background: none; font: inherit; color: #2A1B3D; text-align: left; cursor: pointer; }
