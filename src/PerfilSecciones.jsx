@@ -316,7 +316,7 @@ export function Privacidad({ api, sesion, onVolver, onMisDatos, setAviso, pedirL
         <li><button className="fila-perfil" onClick={onMisDatos}><span><b>Corregir mis datos</b><small>Nombre, contacto, zona</small></span></button></li>
         <li><button className="fila-perfil" onClick={() => setBorrar(true)}><span><b>Borrar mi cuenta</b><small>Se conserva solo lo que exige la ley</small></span></button></li>
       </ul>
-      {borrar && <div className="confirmar"><p>¿Seguro? Se cancelarán tus citas futuras y perderás cupones y reseñas. Te escribiremos al correo para confirmar.</p>
+      {borrar && <div className="confirmar"><p>¿Seguro? Se cancelarán tus citas futuras y perderás cupones, tarjetas de regalo y reseñas. Te escribiremos al correo para confirmar.</p>
         <div className="dos"><button className="btn primario" onClick={pedirBorrado}>Sí, solicitar borrado</button><button className="btn secundario" onClick={() => setBorrar(false)}>Cancelar</button></div></div>}
       <p className="nota">Lee los <a href="/web/terminos/" target="_blank" rel="noreferrer">Términos de servicio</a> y la <a href="/web/privacidad/" target="_blank" rel="noreferrer">Política de privacidad</a>. Ahí están los plazos de respuesta.</p>
     </section>
@@ -328,7 +328,7 @@ const FAQ = [
   ['Citas', '¿Cómo cambio o cancelo una cita?', 'En Mis citas, abre la cita y toca Reprogramar o Cancelar. Si el salón ya la confirmó, cancela con tiempo: algunos salones cobran cuando no llegas.'],
   ['Citas', '¿Por qué mi cita dice “Solicitada”?', 'El salón o la profesional aún no la acepta. Te avisamos cuando la confirmen; si la rechazan, el horario vuelve a quedar libre.'],
   ['Pagos', '¿Cómo pago?', 'Pagas en el salón o a la profesional: Yappy, efectivo o tarjeta, según lo que acepte. En la cita ves el total con descuentos.'],
-  ['Pagos', '¿Cómo uso un cupón o una tarjeta de regalo?', 'Escribe el código al reservar o guárdalo en Mis cupones y tarjetas. El descuento se calcula solo.'],
+  ['Pagos', '¿Cómo uso un cupón o una tarjeta de regalo?', 'Al reservar, toca + Código promocional y escribe el código. También puedes guardarlo en Perfil › Cupones y tarjetas de regalo. El descuento se calcula solo.'],
   ['Domicilio', '¿Qué zonas cubren las profesionales a domicilio?', 'Cada profesional atiende en un radio desde su zona. Al reservar solo ves a quienes llegan a tu dirección.'],
   ['Cuenta', '¿Cómo cambio mis datos o borro mi cuenta?', 'En Perfil › Mis datos los corriges. En Mis datos y privacidad puedes descargar tus datos o pedir borrar la cuenta.'],
 ]

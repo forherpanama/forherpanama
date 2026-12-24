@@ -10,7 +10,7 @@ window.addEventListener('scroll', () => {
   raiz.toggleAttribute('data-bajo', y > 6)
   if ((y > antes) !== (antes > punto)) punto = antes          // cambió de dirección: se mide desde aquí
   if (y < 48) raiz.removeAttribute('data-oculta')
-  else if (y - punto > 14) raiz.setAttribute('data-oculta', '')
-  else if (punto - y > 8) raiz.removeAttribute('data-oculta')
+  else if (y - punto > 12) raiz.setAttribute('data-oculta', '')
+  else if (punto - y > 12) raiz.removeAttribute('data-oculta')
   antes = y
 }, { passive: true })

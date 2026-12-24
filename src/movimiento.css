@@ -110,12 +110,14 @@ button, .btn { -webkit-tap-highlight-color: transparent; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-/* Barra de arriba: transparente al inicio, sale al bajar y vuelve translúcida al subir (barraSuperior.js) */
-.contenido .cabecera, .i2b-cab, .i3-cab, .pro-cab, .pro-sec > header { transition: transform .28s cubic-bezier(.3, .7, .2, 1), opacity .2s ease-out, background-color .2s, top .28s cubic-bezier(.3, .7, .2, 1); }
+/* Barra de arriba: transparente al inicio, sale al bajar y vuelve translúcida al subir (barraSuperior.js).
+   Se va y vuelve con la misma duración y la misma curva; si cambia de dirección a mitad de camino, regresa desde ahí */
+:root { --barra: .7s cubic-bezier(.45, .05, .35, 1); }
+.contenido .cabecera, .i2b-cab, .i3-cab, .pro-cab, .pro-sec > header { transition: transform var(--barra), opacity var(--barra), top var(--barra), background-color .5s ease; }
 [data-bajo] .contenido .cabecera, [data-bajo] .i2b-cab, [data-bajo] .i3-cab, [data-bajo] .pro-sec > header { background-color: rgba(255, 255, 255, .8); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); }
 [data-bajo] .pro-cab { background-color: rgba(42, 27, 61, .92); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
 [data-oculta] .i2b-cab:not(:focus-within), [data-oculta] .i3-cab:not(:focus-within), [data-oculta] .contenido .cabecera:not(:has(> .icon-btn), :focus-within), [data-oculta] .pro-cab:not(:focus-within) { transform: translateY(-100%); opacity: 0; pointer-events: none; }
 [data-bajo] .pro-sec > header { background-color: rgba(255, 248, 251, .86); }
 [data-oculta] .pro-sec > header { top: env(safe-area-inset-top); }
 @supports not (backdrop-filter: blur(1px)) { @supports not (-webkit-backdrop-filter: blur(1px)) { [data-bajo] .contenido .cabecera, [data-bajo] .i2b-cab, [data-bajo] .i3-cab, [data-bajo] .pro-sec > header { background-color: #fffafc; } [data-bajo] .pro-cab { background-color: var(--pro-noche); } } }
-@media (prefers-reduced-motion: reduce) { .contenido .cabecera, .i2b-cab, .i3-cab, .pro-cab, .pro-sec > header { transition: opacity .15s; } }
+@media (prefers-reduced-motion: reduce) { .contenido .cabecera, .i2b-cab, .i3-cab, .pro-cab, .pro-sec > header { transition: opacity .5s ease !important; } [data-oculta] :is(.i2b-cab, .i3-cab, .contenido .cabecera, .pro-cab) { transform: none !important; } }

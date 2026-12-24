@@ -192,7 +192,7 @@ function CitaManual({ api, d, salon, fecha: f0, onCerrar, recargar, setAviso }) 
           <div className="dos"><label>Lugar<select value={f.modalidad} onChange={(e) => setF({ ...f, modalidad: e.target.value })}><option value="salon">En salón</option><option value="domicilio">A domicilio</option></select></label>
             {f.modalidad === 'domicilio' && <label>Dirección<input value={f.direccion} onChange={(e) => setF({ ...f, direccion: e.target.value })} /></label>}</div>
         )}
-        <label>Código de promoción o tarjeta de regalo (opcional)<input value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value.toUpperCase() })} placeholder="El descuento se calcula al crear la cita" /></label>
+        <label>Código promocional (opcional)<input value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value.toUpperCase() })} placeholder="De un cupón, promoción o tarjeta de regalo" /></label>
         <p className="total-linea">Subtotal <b>{dinero(total)}</b></p>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="acciones"><button className="boton primario">Crear cita</button><button type="button" className="boton" onClick={onCerrar}>Cancelar</button></div>

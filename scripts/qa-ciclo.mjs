@@ -116,7 +116,7 @@ await paso('Aceptar', async () => {
 })
 await paso('Rechazar', async () => {
   b = await reservar(-1)
-  check('La hora aceptada ya no se ofrece a otra clienta', !(b.hora === a.hora))
+  check('La hora aceptada ya no se ofrece a otra clienta', b.c.inicio !== a.c.inicio, JSON.stringify([a.c.inicio, b.c?.inicio]))
   await espera(async () => await P.locator('.pro-caja', { hasText: b.hora }).count() > 0)
   await responder(b.hora, 'Rechazar')
   check('Rechazar guarda «rechazada»', await espera(async () => (await cita(b.c.id)).estado === 'rechazada', 9000) > 0)

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Ico, Kpi, Modal, dinero, nombreServ, hoyISO, sumarDias, DIAS, fechaCorta } from './comun.jsx'
 
+const AYUDA = { oferta_relampago: 'Oferta relámpago: la ven todas y dura pocos días. Ideal para llenar un hueco.', promo_mes: 'Promoción del mes: la ven todas las clientas en la pestaña Promociones.', cupon: 'Cupón: privado, solo lo usa quien tenga el código. Ideal para clientas fieles.' }
 const TIPOS = { oferta_relampago: 'Oferta relámpago', promo_mes: 'Promoción del mes', cupon: 'Cupón', tarjeta_regalo: 'Tarjeta de regalo' }
 const descTxt = (p) => ({ porcentaje: `−${p.valor} %`, monto: `−${dinero(p.valor)}`, precio_fijo: `a ${dinero(p.valor)}`, saldo: `saldo ${dinero(p.saldo_centavos)}` }[p.descuento_tipo])
 const nuevoCodigo = (pref) => `${pref}-${Array.from(crypto.getRandomValues(new Uint8Array(4))).map((b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('')}`
@@ -25,7 +26,7 @@ export default function Promociones({ api, d, salon, recargar, setAviso }) {
   return (
     <section className="vista">
       <header className="vista-cab">
-        <div><h1>Promociones y tarjetas de regalo</h1><p className="nota">Todo funciona con códigos: la clienta lo escribe en la app al reservar y el descuento se aplica solo.</p></div>
+        <div><h1>Promociones y tarjetas de regalo</h1><p className="nota">Cada promoción, cupón o tarjeta de regalo tiene su código promocional. La clienta lo escribe al reservar y el descuento se aplica solo.</p></div>
         <div className="herramientas">
           <button className="boton" onClick={() => setEditar({ tipo: 'tarjeta_regalo' })}>Emitir tarjeta de regalo</button>
           <button className="boton primario" onClick={() => setEditar({ tipo: 'promo_mes' })}><Ico n="mas" />Nueva promoción</button>
@@ -34,12 +35,12 @@ export default function Promociones({ api, d, salon, recargar, setAviso }) {
       <div className="kpis">
         <Kpi valor={activas.filter((p) => p.tipo !== 'tarjeta_regalo').length} txt="Promociones activas" />
         <Kpi valor={promos.filter((p) => p.tipo === 'tarjeta_regalo').length} txt="Tarjetas de regalo emitidas" nota={`saldo vivo ${dinero(promos.filter((p) => p.tipo === 'tarjeta_regalo').reduce((n, p) => n + (p.saldo_centavos || 0), 0))}`} />
-        <Kpi valor={d.canjes.filter((c) => c.estado === 'aplicado').length} txt="Canjes" />
+        <Kpi valor={d.canjes.filter((c) => c.estado === 'aplicado').length} txt="Códigos usados" />
         <Kpi valor={dinero(descontado)} txt="Descuentos otorgados" />
       </div>
 
       <form className="tarjeta fila validar" onSubmit={consultar}>
-        <b>Validar un código en caja</b>
+        <b>Validar un código promocional en caja</b>
         <input value={validar} onChange={(e) => setValidar(e.target.value.toUpperCase())} placeholder="Escribe el código que trae la clienta" />
         <button className="boton primario" disabled={!validar.trim()}>Validar</button>
         {res && (res.valido
@@ -49,7 +50,7 @@ export default function Promociones({ api, d, salon, recargar, setAviso }) {
 
       <div className="tarjeta">
         <table className="tabla">
-          <thead><tr><th>Código</th><th>Tipo</th><th>Promoción</th><th>Descuento</th><th>Condiciones</th><th>Vigencia</th><th>Usos</th><th>Estado</th><th /></tr></thead>
+          <thead><tr><th>Código promocional</th><th>Tipo</th><th>Título</th><th>Descuento</th><th>Condiciones</th><th>Vigencia</th><th>Usos</th><th>Estado</th><th /></tr></thead>
           <tbody>
             {promos.map((p) => { const u = usos(p); const vencida = p.valida_hasta && p.valida_hasta < hoyISO(); return (
               <tr key={p.id} className={p.activa && !vencida ? '' : 'apagada'}>
@@ -68,16 +69,16 @@ export default function Promociones({ api, d, salon, recargar, setAviso }) {
       </div>
 
       <div className="tarjeta">
-        <h2>Últimos canjes</h2>
+        <h2>Últimos códigos usados</h2>
         <table className="tabla">
           <thead><tr><th>Fecha</th><th>Código</th><th>Cita</th><th>Descuento</th><th>Estado</th></tr></thead>
           <tbody>
             {[...d.canjes].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 15).map((c) => { const p = promos.find((x) => x.id === c.promocion_id); const ci = d.citas.find((x) => x.id === c.cita_id); return (
               <tr key={c.id}><td>{fechaCorta(c.created_at)}</td><td><code>{p?.codigo ?? 'For Her'}</code></td><td>{ci ? `${ci.clienta_nombre || 'Clienta'} · ${fechaCorta(ci.inicio)}` : `#${c.cita_id}`}</td><td>{dinero(c.descuento_centavos)}</td><td>{c.estado === 'aplicado' ? 'Aplicado' : 'Anulado (cita cancelada)'}</td></tr>) })}
-            {!d.canjes.length && <tr><td colSpan={5} className="nota">Sin canjes todavía.</td></tr>}
+            {!d.canjes.length && <tr><td colSpan={5} className="nota">Todavía no se ha usado ningún código.</td></tr>}
           </tbody>
         </table>
-        <p className="nota">Los cupones de For Her (por ejemplo BIENVENIDA10) también se pueden usar en tu salón: el descuento lo asume la plataforma y aparece aquí como canje.</p>
+        <p className="nota">Los cupones de For Her (por ejemplo BIENVENIDA10) también se pueden usar en tu salón: el descuento lo asume la plataforma y aparece aquí como código usado.</p>
       </div>
       {editar && <Editor api={api} d={d} salon={salon} p={editar} prefijo={prefijo} onCerrar={() => setEditar(null)} recargar={recargar} setAviso={setAviso} />}
     </section>
@@ -121,10 +122,11 @@ function Editor({ api, d, salon, p, prefijo, onCerrar, recargar, setAviso }) {
       <form className="formulario" onSubmit={guardar}>
         {regalo && <p className="nota">La tarjeta se vende en tu salón (efectivo, Yappy o tarjeta). Entrega el código a quien la compra: se usa en una o varias citas hasta agotar el saldo.</p>}
         <div className="tres">
-          {!regalo && <label>Tipo<select value={f.tipo} onChange={(e) => set('tipo', e.target.value)}>{Object.entries(TIPOS).filter(([k]) => k !== 'tarjeta_regalo').map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>}
-          <label>Código<input value={f.codigo} onChange={(e) => set('codigo', e.target.value.toUpperCase())} /></label>
+          {!regalo && <label>Tipo<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value, publica: e.target.value !== 'cupon' })}>{Object.entries(TIPOS).filter(([k]) => k !== 'tarjeta_regalo').map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>}
+          <label>Código promocional<input value={f.codigo} onChange={(e) => set('codigo', e.target.value.toUpperCase())} /></label>
           <label>Título<input value={f.titulo} onChange={(e) => set('titulo', e.target.value)} placeholder={regalo ? '' : '−20 % en manicure'} /></label>
         </div>
+        {!regalo && <p className="nota">{AYUDA[f.tipo]}</p>}
         <label>Descripción y condiciones (la ve la clienta)<input value={f.descripcion} onChange={(e) => set('descripcion', e.target.value)} /></label>
         {regalo ? (
           <div className="tres"><label>Saldo ($)<input inputMode="decimal" value={f.saldo} onChange={(e) => set('saldo', e.target.value)} /></label>

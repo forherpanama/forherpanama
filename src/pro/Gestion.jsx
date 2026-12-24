@@ -148,7 +148,7 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
 
 // P20 · P21 · Promociones
 const TIPOS = { promo_mes: 'Promoción', oferta_relampago: 'Oferta relámpago', cupon: 'Cupón', tarjeta_regalo: 'Tarjeta de regalo' }
-const AYUDA = { promo_mes: 'La ven todas las clientas en la pestaña Promociones.', oferta_relampago: 'Para llenar un hueco: dura pocos días y se destaca en la app.', cupon: 'Privado: solo lo usa quien tenga el código. Ideal para clientas fieles.', tarjeta_regalo: 'La vendes tú y entregas el código. Se usa hasta agotar el saldo.' }
+const AYUDA = { promo_mes: 'La ven todas las clientas en la pestaña Promociones.', oferta_relampago: 'Para llenar un hueco: dura pocos días y se destaca en la app.', cupon: 'Privado: solo lo usa quien tenga el código promocional. Ideal para clientas fieles.', tarjeta_regalo: 'La vendes tú y entregas el código. Se usa hasta agotar el saldo.' }
 const desc = (p) => ({ porcentaje: `−${p.valor} %`, monto: `−${dinero(p.valor)}`, precio_fijo: dinero(p.valor), saldo: dinero(p.saldo_centavos) }[p.descuento_tipo])
 const codigoNuevo = (pref) => `${pref}-${Array.from(crypto.getRandomValues(new Uint8Array(4))).map((b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('')}`
 const vencida = (p) => p.valida_hasta && p.valida_hasta < hoyISO()
@@ -165,7 +165,7 @@ export function Promociones({ api, d, salon, cargar, setAviso }) {
     setAviso(p.activa ? 'Promoción en pausa' : 'Promoción activa'); cargar()
   }
   async function compartir(p) {
-    const texto = `${p.titulo} con ${salon.nombre} en For Her. Usa el código ${p.codigo} al reservar${p.valida_hasta ? ` (hasta el ${fechaLarga(p.valida_hasta)})` : ''}: ${location.origin}/`
+    const texto = `${p.titulo} con ${salon.nombre} en For Her. Usa el código promocional ${p.codigo} al reservar${p.valida_hasta ? ` (hasta el ${fechaLarga(p.valida_hasta)})` : ''}: ${location.origin}/`
     if (navigator.share) navigator.share({ title: p.titulo, text: texto }).catch(() => {})
     else { await navigator.clipboard?.writeText(texto); setAviso('Texto copiado para compartir') }
   }
@@ -177,7 +177,7 @@ export function Promociones({ api, d, salon, cargar, setAviso }) {
         <div className="pro-inicio">
           <Ico n="promociones" size={34} />
           <b>Crea tu primera promoción</b>
-          <p>Llena los días flojos o premia a tus clientas. Cada promoción tiene un código y el descuento se aplica solo al reservar.</p>
+          <p>Llena los días flojos o premia a tus clientas. Cada promoción tiene un código promocional y el descuento se aplica solo al reservar.</p>
           <button className="boton primario grande" onClick={() => setHoja({ tipo: 'promo_mes' })}>Crear promoción</button>
         </div>)}
       {orden.map((p) => (
@@ -233,7 +233,7 @@ function EditarPromo({ api, d, salon, cargar, setAviso, p, onCerrar }) {
           : <div className="dos"><label>Descuento<select value={f.descuento_tipo} onChange={(e) => set('descuento_tipo', e.target.value)}><option value="porcentaje">Porcentaje (%)</option><option value="monto">Menos $</option><option value="precio_fijo">Precio especial $</option></select></label><label>Valor<input inputMode="decimal" value={f.valor} onChange={(e) => set('valor', e.target.value)} /></label></div>}
         {!regalo && d.servicios.length > 0 && <fieldset><legend>Servicios · {f.servicios.length ? `${f.servicios.length} elegidos` : 'todos'}</legend><div className="pro-chips">{d.servicios.map((s) => <button type="button" key={s.servicio_clave} className={`chip ${f.servicios.includes(s.servicio_clave) ? 'sel' : ''}`} onClick={() => alternar('servicios', s.servicio_clave)}>{nombreServ(s.servicio_clave)}</button>)}</div></fieldset>}
         {!regalo && <fieldset><legend>Días · {f.dias_semana.length ? 'solo los marcados' : 'todos'}</legend><div className="pro-dias">{[1, 2, 3, 4, 5, 6, 0].map((w) => <button type="button" key={w} className={`chip ${f.dias_semana.includes(w) ? 'sel' : ''}`} onClick={() => alternar('dias_semana', w)}>{DIAS[w]}</button>)}</div></fieldset>}
-        <div className="dos"><label>Vence<input type="date" min={hoyISO()} value={f.valida_hasta} onChange={(e) => set('valida_hasta', e.target.value)} /></label><label>Código<input value={f.codigo} autoCapitalize="characters" onChange={(e) => set('codigo', e.target.value.toUpperCase())} /></label></div>
+        <div className="dos"><label>Vence<input type="date" min={hoyISO()} value={f.valida_hasta} onChange={(e) => set('valida_hasta', e.target.value)} /></label><label>Código promocional<input value={f.codigo} autoCapitalize="characters" onChange={(e) => set('codigo', e.target.value.toUpperCase())} /></label></div>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="boton primario grande">{!nueva ? 'Guardar' : f.tipo === 'cupon' ? 'Crear cupón' : regalo ? 'Crear tarjeta' : 'Publicar'}</button>
       </form>
