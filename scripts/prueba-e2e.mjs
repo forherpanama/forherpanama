@@ -389,6 +389,7 @@ if (SITIO) {
   await x('No se envía dos veces', '200 ya_enviado', await avisar(duena, cb.data.id))
   await x('Sin cancelar no se envía el correo de cancelación', '200 no_aplica', await avisar(duena, cb.data.id, 'cita-cancelada'))
   const cn = await duena.from('citas').update({ estado: 'cancelada', motivo_cancelacion: 'imprevisto' }).eq('id', cb.data.id).select().single()
+  check('El nombre privado de la profesional no se puede leer directo', !!(await buzon.from('salones').select('nombre_profesional').limit(1)).error && !!(await anon.rpc('mis_nombres_profesionales')).error)
   check('El salón cancela con motivo', cn.data?.cancelada_por === 'negocio' && cn.data?.motivo_cancelacion === 'imprevisto', cn.error?.message)
   await x('La clienta NO puede disparar el correo de cancelación', '403 no_es_tuya', await avisar(buzon, cb.data.id, 'cita-cancelada'))
   await x('Al cancelar el negocio, el correo se envía', '200 enviado', await avisar(duena, cb.data.id, 'cita-cancelada'))

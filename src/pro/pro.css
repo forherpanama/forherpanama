@@ -161,7 +161,6 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-sol-no, .pro-sol-si { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid #CDB6E2; background: #fff; color: #4C2478; display: grid; place-items: center; padding: 0; cursor: pointer; } .pro-sol-si { background: #5B2E8C; border-color: #5B2E8C; color: #fff; }
 .pro-sol svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } .pro-sol-no:active, .pro-sol-si:active { transform: scale(.93); }
 .pro-nuevas button:focus-visible { outline: 3px solid #5B2E8C; outline-offset: 2px; border-radius: 12px; } .pro-nuevas .pro-sol-no:focus-visible, .pro-nuevas .pro-sol-si:focus-visible { border-radius: 50%; }
-.pro-deshacer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 4px 6px 4px 16px; border-radius: 14px; background: #2A1B3D; color: #fff; font-size: 15px; } .pro-deshacer button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: #E8BDC4; font: inherit; font-weight: 700; cursor: pointer; }
 .pro-responder { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
 .pro-responder .boton { min-height: 48px; font-size: 16px; justify-content: center; }
 .pro-pendiente { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border: 0; border-radius: 14px; background: #FCE6F1; color: var(--ciruela); padding: 14px; margin-bottom: 12px; cursor: pointer; }

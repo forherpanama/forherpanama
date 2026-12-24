@@ -60,7 +60,7 @@ await paso('Profesional entra', async () => {
 const cita = async (id) => (await pro.from('citas').select('*').eq('id', id).single()).data
 const ultima = async () => (await cli.from('citas').select('*').eq('salon_id', val.id).order('id', { ascending: false }).limit(1)).data[0]
 // Las solicitudes van una a la vez: se abre la de esa hora (de noche puede ser la de mañana) y se responde en el detalle
-const responder = async (hora, accion) => { await P.locator('.pro-sol', { hasText: hora }).first().locator('.pro-sol-datos').dispatchEvent('click'); await P.locator('.pro-responder').getByRole('button', { name: accion }).click() }
+const responder = async (hora, accion) => { await P.locator('.pro-sol', { hasText: hora }).first().locator('.pro-sol-datos').dispatchEvent('click'); await P.locator('.pro-responder').getByRole('button', { name: accion, exact: true }).click() }
 const menu = (p, n) => p.getByRole('button', { name: n, exact: true }).last().click()
 async function buscar() {
   if (await C.locator('.i2a-opcion').count() === 0) { await menu(C, 'Mis citas'); await C.locator('.agendar-oscuro').click() }
@@ -121,11 +121,16 @@ await paso('Rechazar', async () => {
   check('La hora aceptada ya no se ofrece a otra clienta', b.c.inicio !== a.c.inicio, JSON.stringify([a.c.inicio, b.c?.inicio]))
   await espera(async () => await P.locator('.pro-sol', { hasText: b.hora }).count() > 0)
   await responder(b.hora, 'Rechazar')
+  check('No deja rechazar sin elegir un motivo', await P.getByRole('button', { name: 'Rechazar la solicitud', exact: true }).isDisabled())
+  const sin = await pro.from('citas').update({ estado: 'rechazada' }).eq('id', b.c.id); check('La base de datos tampoco acepta un rechazo sin motivo', !!sin.error && (await cita(b.c.id)).estado === 'solicitada')
+  await P.getByText('Volver sin rechazar').click(); await P.locator('.hoja .cerrar, .hoja [aria-label="Cerrar"]').first().click().catch(() => {})
+  await P.locator('.pro-sol', { hasText: b.hora }).first().locator('.pro-sol-no').dispatchEvent('click'); await P.getByText('No llego a esa zona').click(); await P.getByRole('button', { name: 'Rechazar la solicitud', exact: true }).click()
   check('Rechazar guarda «rechazada»', await espera(async () => (await cita(b.c.id)).estado === 'rechazada', 9000) > 0)
+  check('Y guarda el motivo', (await cita(b.c.id)).motivo_cancelacion === 'zona')
   const { data: oc } = await anon.rpc('horarios_ocupados', { p_salon: val.id, p_dia: hoy })
   check('El horario rechazado queda libre otra vez', !oc.some((o) => new Date(o.inicio).getTime() === new Date(b.c.inicio).getTime()))
-  await menu(C, 'Mis citas'); await C.getByRole('button', { name: 'Pasadas' }).click()
-  check('La clienta la ve como rechazada', await espera(async () => await C.locator('.c1-cita', { hasText: b.hora }).locator('.e-rechazada').count() > 0) > 0)
+  await menu(C, 'Mis citas')
+  check('La clienta la ve rechazada y con el motivo, en Próximas', await espera(async () => await C.locator('.c1-cita', { hasText: b.hora }).filter({ hasText: 'no llega a esa zona' }).locator('.e-rechazada').count() > 0) > 0)
 })
 
 console.log('\n4 · Apagar y prender')

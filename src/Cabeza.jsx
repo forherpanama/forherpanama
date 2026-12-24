@@ -14,8 +14,8 @@ export function BotonCuenta() {
     <FotoPerfil src={foto} key={foto?.slice(-40)}>{letra || <Persona />}</FotoPerfil></button>
 }
 
-export function CabezaMarca({ titulo, oculto = false }) {
-  return <header className="cabecera cab-marca"><Mariposa size={40} /><h1 data-vt="cabecera|titulo" className={oculto ? 'solo-lector' : undefined}>{titulo}</h1><BotonCuenta /></header>
+export function CabezaMarca({ titulo }) {
+  return <header className="cabecera cab-marca"><Mariposa size={40} /><i aria-hidden="true" /><h1 data-vt="cabecera|titulo">{titulo}</h1><BotonCuenta /></header>
 }
 
 // La foto es privada: solo la clienta la lee y la cambia (tabla fotos_clienta)

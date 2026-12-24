@@ -73,8 +73,9 @@ function useNegocio({ api, salon, cargar, setAviso, volver }, inicial) {
 const Pie = ({ error, ocupado }) => <>{error && <p className="error" role="alert">{error}</p>}<button className="boton primario grande" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar'}</button></>
 
 function Publico(p) {
-  const { f, set, guardar, ...x } = useNegocio(p, { nombre: p.salon.nombre, descripcion: p.salon.descripcion ?? '', idiomas: p.salon.idiomas ?? ['es'] })
-  return <form className="pro-form-hoja" onSubmit={(e) => guardar(e, () => (!f.nombre.trim() ? 'Escribe el nombre de tu negocio.' : !f.idiomas.length ? 'Marca al menos un idioma.' : ''), { ...f, nombre: f.nombre.trim(), descripcion: f.descripcion.trim() })}>
+  const { f, set, guardar, ...x } = useNegocio(p, { nombre_profesional: p.salon.nombre_profesional || (p.sesion.user.name ?? '').trim().split(/\s+/)[0], nombre: p.salon.nombre, descripcion: p.salon.descripcion ?? '', idiomas: p.salon.idiomas ?? ['es'] })
+  return <form className="pro-form-hoja" onSubmit={(e) => guardar(e, () => (!f.nombre_profesional.trim() ? 'Escribe tu nombre.' : !f.nombre.trim() ? 'Escribe el nombre de tu negocio.' : !f.idiomas.length ? 'Marca al menos un idioma.' : ''), { ...f, nombre_profesional: f.nombre_profesional.trim(), nombre: f.nombre.trim(), descripcion: f.descripcion.trim() })}>
+    <label>Tu nombre<input value={f.nombre_profesional} maxLength={40} autoComplete="given-name" onChange={(e) => set('nombre_profesional', e.target.value)} /><small>Así te saluda For Her Pro. Las clientas no lo ven.</small></label>
     <label>Nombre de tu negocio<input value={f.nombre} maxLength={60} onChange={(e) => set('nombre', e.target.value)} /></label>
     <label>Sobre ti<textarea rows={5} maxLength={400} value={f.descripcion} onChange={(e) => set('descripcion', e.target.value)} placeholder="Tu experiencia y lo que más te gusta hacer" /><small>{f.descripcion.length} de 400</small></label>
     <fieldset><legend>Idiomas en los que atiendes</legend><ElegirIdiomas className="pro-check" valor={f.idiomas} onCambio={(v) => set('idiomas', v)} /><small>Marca solo los que puedes conversar con una clienta.</small></fieldset>

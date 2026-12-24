@@ -187,7 +187,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
 
   return (
     <section className={`fr ${r ? '' : 'fr-inicio'}`}>
-      <CabezaMarca titulo={f('titulo')} oculto />
+      <CabezaMarca titulo={f('dilo')} />
       <form className={`fr-caja ${r ? 'con-r' : ''} ${oyendo ? 'oyendo' : ''}`} role="search" onSubmit={(ev) => { ev.preventDefault(); lanzar(texto) }}>
         {!r && Voz && <>
           <button type="button" className="fr-gran" aria-pressed={oyendo} aria-label={f(oyendo ? 'parar' : 'toca')} onClick={() => hablar()}><I n="micro" s={58} /></button>

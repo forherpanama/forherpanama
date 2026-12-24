@@ -94,3 +94,7 @@ export function Estrellas({ v }) {
 // Servicios del negocio listos para <ListaServicios>: nombre, zona del catálogo y, si se pide, el precio
 export const itemsServ = (d, lista, precio) => lista.map((s) => ({ clave: s.servicio_clave, nombre: nombreServ(s.servicio_clave),
   zona: d.catalogo?.find((c) => c.clave === s.servicio_clave)?.zona, detalle: precio ? dinero(s.precio_centavos) : null }))
+
+// Por qué se rechaza una solicitud: obligatorio, la clienta lo ve y sirve para medir reservas perdidas
+export const MOTIVOS_RECHAZO = { ocupada: 'Ya no tengo ese horario', zona: 'No llego a esa zona', servicio: 'No puedo hacer ese servicio', imprevisto: 'Tuve un imprevisto', otro: 'Otro motivo' }
+export const motivosRechazo = (c) => Object.entries(MOTIVOS_RECHAZO).filter(([k]) => k !== 'zona' || c.modalidad === 'domicilio')

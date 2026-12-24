@@ -24,7 +24,7 @@ import { FotoPerfil } from '../Fotos.jsx'
 import { quitarPush } from '../avisosCliente.js'
 import { Cotizador, ESTADO_EVENTO, tituloEvento } from '../salon/Cotizador.jsx'
 import { fechaEvento } from '../Eventos.jsx'
-import { Ico, Estado, Estrellas, dinero, nombresCita, horaDe, diaDe, hoyISO, sumarDias, fechaLarga, instante } from '../salon/comun.jsx'
+import { motivosRechazo, Ico, Estado, Estrellas, dinero, nombresCita, horaDe, diaDe, hoyISO, sumarDias, fechaLarga, instante } from '../salon/comun.jsx'
 
 const t = makeT('es')
 // Menú inferior: lo que más se usa en cada forma de trabajar.
@@ -57,13 +57,14 @@ export default function Pro() {
 
   const cargarModos = useCallback(async () => {
     if (!api || !sesion) return
-    const [ind, vin, ct] = await Promise.all([
+    const [ind, vin, ct, np] = await Promise.all([
       api.from('salones').select(PUBLICO).eq('owner_id', sesion.user.id).eq('tipo', 'independiente').order('nombre'),
       api.from('vinculos_pro').select(`*, equipo(nombre, especialidad), salones(${PUBLICO})`).eq('usuario_id', sesion.user.id),
       contactos(api),
+      api.rpc('mis_nombres_profesionales'),
     ])
     const lista = [
-      ...conContacto(ind.data ?? [], ct).map((s) => ({ clave: `i${s.id}`, tipo: 'independiente', salon: s, nombre: s.nombre })),
+      ...conContacto(ind.data ?? [], ct).map((s) => ({ clave: `i${s.id}`, tipo: 'independiente', salon: { ...s, nombre_profesional: np.data?.find((x) => x.salon_id === s.id)?.nombre ?? '' }, nombre: s.nombre })),
       ...(vin.data ?? []).map((v) => ({ clave: `e${v.equipo_id}`, tipo: 'estilista', salon: { ...v.salones, ...ct.get(v.salones?.id) }, equipo_id: v.equipo_id, nombre: v.equipo?.nombre ?? '' })),
     ]
     mover('splash', () => setModos(lista), { clave: 'marca' })
@@ -279,7 +280,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
           ? <span className="pro-linea-marca">for her <em>pro</em></span>
           : <h1 data-vt="cabecera|titulo">{SECCION[tab] ?? (tab === 'negocio' ? (indep ? 'Mi negocio' : 'Mi trabajo') : indep ? 'Mi cuenta' : 'Perfil')}</h1>}</span>
         <button className="av-campana" aria-label={avisos.sinLeer ? `Notificaciones: ${avisos.sinLeer} sin leer` : 'Notificaciones'} onClick={() => { vibrar(5); setBandeja(true) }}><Campanita />{avisos.sinLeer > 0 && <em>{avisos.sinLeer > 9 ? '9+' : avisos.sinLeer}</em>}</button>
-        <button className={`pro-cuenta ${tab === 'perfil' ? 'activo' : ''}`} aria-label="Mi cuenta" onClick={() => setTab(tab === 'perfil' ? 'agenda' : 'perfil')}><FotoPerfil src={indep ? d?.foto : null} key={d?.foto?.slice(-40)}>{(indep ? sesion.user.name || sesion.user.email : modo.nombre || sesion.user.email)[0].toUpperCase()}</FotoPerfil></button>
+        <button className={`pro-cuenta ${tab === 'perfil' ? 'activo' : ''}`} aria-label="Mi cuenta" onClick={() => setTab(tab === 'perfil' ? 'agenda' : 'perfil')}><FotoPerfil src={indep ? d?.foto : null} key={d?.foto?.slice(-40)}>{(indep ? salon.nombre_profesional || sesion.user.name || sesion.user.email : modo.nombre || sesion.user.email)[0].toUpperCase()}</FotoPerfil></button>
       </header>
       <main className="pro-main">{d && tab === 'agenda' && <InvitarAvisos api={api} />}{d ? <Vista key={`${tab}-${vuelta}`} {...ctx} /> : <Esqueleto n={4} alto={84} />}</main>
       <Dock activo={tab} onElegir={setTab}
@@ -352,8 +353,8 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
   const pendientes = d.citas.filter((c) => c.estado === 'en_curso' || (c.estado === 'aceptada' && diaDe(c.inicio) >= hoyISO())).sort((a, b) => a.inicio.localeCompare(b.inicio))
   const proxima = pendientes.find((c) => c.estado === 'en_curso') ?? pendientes[0]
   const porCobrar = d.citas.filter((c) => c.estado === 'completada' && !c.pagada)
-  // Saludo con lo que hay para hoy
-  const saludo = (sesion.user.name || '').trim().split(/\s+/)[0]
+  // Saluda a la profesional, no a la cuenta: su nombre en el perfil público o, si es estilista, el que tiene en el equipo
+  const saludo = ((indep ? salon.nombre_profesional : modo.nombre) || sesion.user.name || '').trim().split(/\s+/)[0]
   const porResponder = indep ? d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).length : 0
   const hoyVan = d.citas.filter((c) => ['aceptada', 'en_curso', 'completada'].includes(c.estado) && diaDe(c.inicio) === hoyISO()).length
   const resumen = [!indep && [salon.nombre, ''], porResponder > 0 && [porResponder === 1 ? '1 solicitud' : `${porResponder} solicitudes`, 'por responder'], hoyVan > 0 && [hoyVan === 1 ? '1 cita' : `${hoyVan} citas`, 'hoy']].filter(Boolean)
@@ -382,7 +383,7 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
       {indep && salon.alta !== 'en_revision' && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>Agrega tus servicios</b><small>Sin servicios activos las clientas no pueden reservarte.</small></span><Ico n="der" /></button>}
       {/* Tres bloques separados por una línea: lo de ahora, lo que espera respuesta y la semana */}
       <div className="pro-bloque">
-      <Solicitudes d={d} indep={indep} abrir={abrir} cambiar={cambiar} />
+      <Solicitudes d={d} indep={indep} abrir={abrir} cambiar={cambiar} noPuedo={noPuedo} />
       <EventosPro d={d} abrir={abrirEvento} />
       {indep && porCobrar.length > 0 && <>
         <h2 className="pro-sub">Por cobrar</h2>
@@ -408,34 +409,14 @@ function Pasos({ d, salon, irA }) {
 
 // P7 · Solicitudes: van primero en Agenda, porque la clienta está esperando respuesta.
 // Ocupan una sola línea de cajitas para no confundirse con las citas de hoy, que van una debajo de otra.
-function Solicitudes({ d, indep, abrir, cambiar }) {
-  const carril = useRef(null), espera = useRef(null)
+function Solicitudes({ d, indep, abrir, cambiar, noPuedo }) {
+  const carril = useRef(null)
   const [i, setI] = useState(0)
-  const [quitada, setQuitada] = useState(null) // rechazada con «Deshacer» a la vista: todavía no se guarda ni se avisa
-  const guardar = useRef(cambiar); guardar.current = cambiar
-  // Rechazar se guarda al cerrarse el «Deshacer», al responder otra o al salir de la pantalla
-  const cerrar = async () => {
-    const p = espera.current; if (!p) return
-    clearTimeout(p.reloj); espera.current = null
-    const enviar = () => guardar.current(p.c, { estado: 'rechazada' }, 'Solicitud rechazada; el horario queda libre')
-    if (!(await enviar())) { await new Promise((r) => setTimeout(r, 900)); await enviar() }
-    setQuitada((q) => (q?.id === p.c.id ? null : q))
-  }
-  const salir = useRef(cerrar); salir.current = cerrar
-  useEffect(() => {
-    const oculta = () => { if (document.visibilityState === 'hidden') salir.current() }
-    document.addEventListener('visibilitychange', oculta)
-    return () => { document.removeEventListener('visibilitychange', oculta); salir.current() }
-  }, [])
-  const rechazar = async (c) => { vibrar(14); await cerrar(); setQuitada(c); espera.current = { c, reloj: setTimeout(() => salir.current(), 6000) } }
-  const deshacer = () => { vibrar(5); clearTimeout(espera.current?.reloj); espera.current = null; const c = quitada; setQuitada(null)
-    requestAnimationFrame(() => requestAnimationFrame(() => { const x = [...(carril.current?.children ?? [])].findIndex((e) => e.dataset.id === String(c.id)); if (x >= 0) carril.current.scrollTo({ left: x * (carril.current.clientWidth + 12) }) })) }
-
-  const nuevas = d.citas.filter((c) => c.estado === 'solicitada' && c.id !== quitada?.id && new Date(c.inicio) > new Date()).sort((a, b) => a.inicio.localeCompare(b.inicio))
+  const nuevas = d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).sort((a, b) => a.inicio.localeCompare(b.inicio))
   const n = nuevas.length, actual = Math.min(i, Math.max(0, n - 1)), desde = Math.max(0, Math.min(actual - 3, n - 7))
   const ir = (x) => { vibrar(5); const c = carril.current; c?.scrollTo({ left: x * (c.clientWidth + 12), behavior: 'smooth' }) }
   const cuando = (dia) => dia === hoyISO() ? 'Hoy' : dia === sumarDias(hoyISO(), 1) ? 'Mañana' : new Date(`${dia}T12:00:00-05:00`).toLocaleDateString('es-PA', { weekday: 'short', day: 'numeric', timeZone: 'America/Panama' }).replace(',', '').replace('.', '').replace(/^./, (x) => x.toUpperCase())
-  if (!n && !quitada) return null
+  if (!n) return null
   return (
     <div className="pro-nuevas">
       {n > 0 && <>
@@ -450,7 +431,7 @@ function Solicitudes({ d, indep, abrir, cambiar }) {
                     <span className="pro-sol-que"><b data-vt={`cita-${c.id}|titulo`}>{nombresCita(c)}</b><small>{[c.precio_centavos != null && dinero(c.precio_centavos), quien, c.modalidad === 'domicilio' ? c.direccion_servicio || 'A domicilio' : indep ? 'En tu espacio' : ''].filter(Boolean).join(' · ')}</small></span>
                   </button>
                   {indep && <>
-                    <button className="pro-sol-no" aria-label={`Rechazar la solicitud de ${quien}`} onClick={() => rechazar(c)}><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg></button>
+                    <button className="pro-sol-no" aria-label={`Rechazar la solicitud de ${quien}`} onClick={() => noPuedo(c.id)}><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg></button>
                     <button className="pro-sol-si" aria-label={`Aceptar la solicitud de ${quien}`} onClick={() => cambiar(c, { estado: 'aceptada' }, `Cita de ${quien} confirmada`)}><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>
                   </>}
                 </article>
@@ -460,7 +441,6 @@ function Solicitudes({ d, indep, abrir, cambiar }) {
           {/* Hasta 7 puntos; con más solicitudes la fila se corre con la que está a la vista */}
           {n > 1 && <div className="pro-puntos" role="group" aria-label={`Solicitud ${actual + 1} de ${n}`}>{nuevas.slice(desde, desde + 7).map((c, k) => <button key={c.id} className={desde + k === actual ? 'sel' : ''} aria-current={desde + k === actual || undefined} aria-label={`Ver la solicitud ${desde + k + 1} de ${n}`} onClick={() => ir(desde + k)}><i /></button>)}</div>}
       </>}
-      {quitada && <div className="pro-deshacer" role="status"><span>Solicitud de {(quitada.clienta_nombre || 'Clienta').trim().split(/\s+/)[0]} rechazada</span><button onClick={deshacer}>Deshacer</button></div>}
     </div>
   )
 }
@@ -620,21 +600,24 @@ function Perfil(p) {
 
 // P8 · P9 · P10 · Detalle, cita en curso, terminar y cobrar
 function NoPuedo({ cita: c, cambiar, onVolver, onListo }) {
-  const [motivo, setMotivo] = useState('imprevisto')
+  // La misma pantalla rechaza una solicitud o cancela una cita ya aceptada; siempre con motivo
+  const [rechazo] = useState(c?.estado === 'solicitada')
+  const [motivo, setMotivo] = useState(rechazo ? '' : 'imprevisto')
   const [ocupado, setOcupado] = useState(false)
   if (!c) return null
   const manual = c.origen === 'manual', quien = c.clienta_nombre || 'la clienta'
   async function guardar(cambios, ok) { setOcupado(true); const bien = await cambiar(c, cambios, ok); setOcupado(false); if (bien) onListo() }
   return (
-    <Hoja titulo="¿No puedes atender esta cita?" onCerrar={onVolver}>
+    <Hoja titulo={rechazo ? '¿Por qué la rechazas?' : '¿No puedes atender esta cita?'} onCerrar={onVolver}>
       <div className="pro-detalle">
         <p><b>{nombresCita(c)}</b> · {c.clienta_nombre || 'Clienta'}<br />{fechaLarga(diaDe(c.inicio))} · {horaDe(c.inicio)}</p>
         <fieldset className="pro-motivos"><legend>Motivo</legend>
-          {[['imprevisto', 'Tuve un imprevisto'], ['no_llego', 'No llego a tiempo'], ['agenda', 'Error en mi agenda']].map(([k, x]) => <label key={k} className={motivo === k ? 'sel' : ''}><input type="radio" name="motivo" checked={motivo === k} onChange={() => setMotivo(k)} />{x}</label>)}
+          {(rechazo ? motivosRechazo(c) : [['imprevisto', 'Tuve un imprevisto'], ['no_llego', 'No llego a tiempo'], ['agenda', 'Error en mi agenda']]).map(([k, x]) => <label key={k} className={motivo === k ? 'sel' : ''}><input type="radio" name="motivo" checked={motivo === k} onChange={() => setMotivo(k)} />{x}</label>)}
         </fieldset>
-        <p className="nota">{manual ? `Esta cita la agregaste tú, así que avísale directamente a ${quien}.` : `Le avisaremos a ${quien} con este motivo y podrá elegir otra opción.`} El horario queda libre: si no vas a atender más hoy, apaga tu disponibilidad.</p>
-        <button className="boton primario grande" disabled={ocupado} onClick={() => guardar({ estado: 'cancelada', motivo_cancelacion: motivo }, manual ? 'Cita cancelada' : 'Cita cancelada. Le avisamos a la clienta.')}>Cancelar la cita</button>
-        <button className="boton grande" disabled={ocupado} onClick={onVolver}>Conservar la cita</button>
+        <p className="nota">{manual ? `Esta cita la agregaste tú, así que avísale directamente a ${quien}.` : rechazo ? `${quien} verá este motivo y podrá elegir otra opción.` : `Le avisaremos a ${quien} con este motivo y podrá elegir otra opción.`} El horario queda libre{rechazo ? '.' : ': si no vas a atender más hoy, apaga tu disponibilidad.'}</p>
+        {rechazo ? <button className="boton primario grande" disabled={ocupado || !motivo} onClick={() => guardar({ estado: 'rechazada', motivo_cancelacion: motivo }, 'Solicitud rechazada; el horario queda libre')}>Rechazar la solicitud</button>
+          : <button className="boton primario grande" disabled={ocupado} onClick={() => guardar({ estado: 'cancelada', motivo_cancelacion: motivo }, manual ? 'Cita cancelada' : 'Cita cancelada. Le avisamos a la clienta.')}>Cancelar la cita</button>}
+        <button className="boton grande" disabled={ocupado} onClick={onVolver}>{rechazo ? 'Volver sin rechazar' : 'Conservar la cita'}</button>
         {new Date(c.inicio) < new Date() && <button className="boton texto" disabled={ocupado} onClick={() => guardar({ estado: 'no_show' }, 'Registrado: la clienta no llegó')}>La clienta no llegó</button>}
       </div>
     </Hoja>
@@ -665,7 +648,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
         )}
         {indep && c.estado === 'solicitada' && (
           <div className="pro-responder">
-            <button className="boton" onClick={async () => { if (await cambiar(c, { estado: 'rechazada' }, 'Solicitud rechazada; el horario queda libre')) onCerrar() }}>Rechazar</button>
+            <button className="boton" onClick={() => noPuedo(c.id)}>Rechazar</button>
             <button className="boton primario" onClick={async () => { if (await cambiar(c, { estado: 'aceptada' }, 'Cita confirmada')) onCerrar() }}>Aceptar</button>
           </div>
         )}

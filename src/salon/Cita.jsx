@@ -1,7 +1,7 @@
 // Detalle de una cita y acciones del salón (usado en Agenda, Solicitudes y Clientas)
 import { METODOS } from '../negocio.js'
 import { useState } from 'react'
-import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, NIVELES, ACTIVAS } from './comun.jsx'
+import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, NIVELES, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
 import { avisarConfirmacion, avisarCancelacion } from '../backend.js'
 import { Calificar } from './Resenas.jsx'
 
@@ -39,6 +39,8 @@ export default function CitaDetalle({ api, d, cita, onCerrar, recargar, setAviso
   const [cargo, setCargo] = useState('')
   const [tarde, setTarde] = useState('')
   const [pro, setPro] = useState(cita.profesional_id ?? sugerirEstilista(d, cita)?.id ?? '')
+  const [rechazando, setRechazando] = useState(false)
+  const [motivo, setMotivo] = useState('')
   const [calificando, setCalificando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const hist = historialClienta(d, cita)
@@ -75,6 +77,7 @@ export default function CitaDetalle({ api, d, cita, onCerrar, recargar, setAviso
           <tr><th>Lugar</th><td>{cita.modalidad === 'domicilio' ? `A domicilio · ${cita.direccion_servicio ?? ''}` : 'En salón'}</td></tr>
           <tr><th>Origen</th><td>{cita.origen === 'manual' ? 'Cita manual del salón' : 'Reservada por For Her'}</td></tr>
           {lineas.map(({ k, p }) => <tr key={k}><th>{nombreServ(k)}</th><td>{p ? `${p.duracion_min} min · ${dinero(p.precio_centavos)}` : '—'}</td></tr>)}
+          {cita.estado === 'rechazada' && cita.motivo_cancelacion && <tr><th>Motivo del rechazo</th><td>{MOTIVOS_RECHAZO[cita.motivo_cancelacion]}</td></tr>}
           {cita.descuento_centavos > 0 && <tr><th>Promoción · {cita.codigo_promocion}</th><td>−{dinero(cita.descuento_centavos)}</td></tr>}
           <tr className="total"><th>Total</th><td>{dinero(cita.precio_centavos)}</td></tr>
           <tr><th>Pago</th><td>{cita.pagada ? `Pagada · ${METODOS[cita.metodo_pago] ?? cita.metodo_pago}` : cita.metodo_preferido ? `Pendiente · prefiere ${METODOS[cita.metodo_preferido]}` : 'Pendiente'}</td></tr>
@@ -105,7 +108,7 @@ export default function CitaDetalle({ api, d, cita, onCerrar, recargar, setAviso
       <div className="acciones">
         {cita.estado === 'solicitada' && <>
           <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'aceptada', profesional_id: pro || null }, 'Cita aceptada')}>Aceptar{pro ? ' y asignar' : ''}</button>
-          <button className="boton" disabled={ocupado} onClick={() => cambiar({ estado: 'rechazada' }, 'Solicitud rechazada')}>Rechazar</button>
+          <button className="boton" disabled={ocupado} aria-expanded={rechazando} onClick={() => setRechazando(!rechazando)}>Rechazar</button>
         </>}
         {['aceptada', 'en_curso'].includes(cita.estado) && pro !== (cita.profesional_id ?? '') && (
           <button className="boton" disabled={ocupado} onClick={() => cambiar({ profesional_id: pro || null }, 'Colaboradora asignada')}>Guardar asignación</button>
@@ -113,8 +116,17 @@ export default function CitaDetalle({ api, d, cita, onCerrar, recargar, setAviso
         {cita.estado === 'aceptada' && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'en_curso', profesional_id: pro || null }, cita.modalidad === 'domicilio' ? 'Marcada en camino' : 'Cita en curso')}>{cita.modalidad === 'domicilio' ? 'En camino' : 'Iniciar'}</button>}
         {['aceptada', 'en_curso'].includes(cita.estado) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'completada', profesional_id: pro || null }, 'Cita atendida')}>Marcar atendida</button>}
         {cita.estado === 'completada' && !yaCalificada && <button className="boton primario" onClick={() => setCalificando(true)}>Calificar a la clienta</button>}
-        {['solicitada', 'aceptada'].includes(cita.estado) && <button className="boton texto" disabled={ocupado} onClick={() => cambiar({ estado: 'cancelada' }, 'Cita cancelada')}>Cancelar cita</button>}
+        {cita.estado === 'aceptada' && <button className="boton texto" disabled={ocupado} onClick={() => cambiar({ estado: 'cancelada' }, 'Cita cancelada')}>Cancelar cita</button>}
       </div>
+
+      {rechazando && cita.estado === 'solicitada' && (
+        <div className="bloque">
+          <b>¿Por qué la rechazas?</b>
+          <div className="opciones-pro">{motivosRechazo(cita).map(([k, x]) => <label key={k} className={motivo === k ? 'sel' : ''}><input type="radio" name="motivo-rechazo" checked={motivo === k} onChange={() => setMotivo(k)} />{x}</label>)}</div>
+          <p className="nota">La clienta verá este motivo y podrá buscar otra opción.</p>
+          <button className="boton primario" style={{ justifySelf: 'start', alignSelf: 'start' }} disabled={ocupado || !motivo} onClick={() => cambiar({ estado: 'rechazada', motivo_cancelacion: motivo }, 'Solicitud rechazada')}>Rechazar la solicitud</button>
+        </div>
+      )}
 
       {['aceptada', 'en_curso', 'completada'].includes(cita.estado) && !cita.pagada && (
         <div className="bloque fila">

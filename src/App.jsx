@@ -1244,8 +1244,8 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
       <button className="btn primario" onClick={pedirLogin}>{t('inicia_sesion')}</button></section>
   )
 
-  // Si el negocio cancela una cita que venía, se queda en Próximas para que la clienta la vea y busque otra
-  const avisada = (c) => c.estado === 'cancelada' && c.cancelada_por === 'negocio' && new Date(c.inicio) > new Date()
+  // Si el negocio rechaza o cancela una cita que venía, se queda en Próximas para que la clienta la vea y busque otra
+  const avisada = (c) => (c.estado === 'rechazada' || (c.estado === 'cancelada' && c.cancelada_por === 'negocio')) && new Date(c.inicio) > new Date()
   const esProxima = (c) => activas.includes(c.estado) || avisada(c)
   const lista = (citas ?? []).filter((c) => (pestana === 'proximas') === esProxima(c))
   if (pestana === 'proximas') lista.sort((a, b) => a.inicio.localeCompare(b.inicio))
@@ -1298,8 +1298,9 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
               {proxima && ['aceptada', 'en_curso'].includes(c.estado) && (s?.telefono || s?.yappy) && <p className="c1-contacto">{s.telefono && <a href={`https://wa.me/${paraWa(s.telefono)}`} target="_blank" rel="noreferrer">WhatsApp {s.telefono}</a>}{s.yappy && <span>Yappy {s.yappy}</span>}</p>}
               {s && <div className="c1-estrellas">{prom ? <><Estrellas valor={prom} size={15} /><span>{prom.toFixed(1)} · {notas.length} {t('resenas')}</span></> : <span>{t('nuevo')}</span>}</div>}
               {c.estado === 'cancelada' && c.cancelada_por === 'negocio' && <p className="i4-aviso" role="status">{t(`cancelo_${c.motivo_cancelacion ?? 'negocio'}`).replace('{n}', s?.nombre ?? '')}</p>}
+              {c.estado === 'rechazada' && <p className="i4-aviso" role="status">{t(`rechazo_${c.motivo_cancelacion ?? 'otro'}`).replace('{n}', s?.nombre ?? '')}</p>}
               {!c.pagada && c.metodo_preferido === 'yappy' && ['aceptada', 'en_curso', 'completada'].includes(c.estado) && s && <PagarYappy {...{ t, s, setAviso }} total={c.precio_centavos} />}
-              {proxima && s && c.estado !== 'cancelada' && (
+              {proxima && s && !avisada(c) && (
                 <div className="c1-mapa"><Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo /></div>
               )}
               <div className="c2-detalle">
