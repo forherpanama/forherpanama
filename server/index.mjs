@@ -95,7 +95,14 @@ async function revision(req) {
   } catch (e) { console.error('revision', id, e.code); await servicio.from('avisos_equipo').delete().eq('salon_id', id).eq('motivo', motivo); return [502, 'envio'] }
 }
 
-async function correoDeCita(req, tipo) {
+// Qué correo le toca a la clienta según cómo quedó la cita. Rechazar una solicitud nueva no lleva correo: se avisa en la app.
+export function correoQueToca(c) {
+  if (c.estado === 'cancelada' && c.estaba_agendada) return c.cancelada_por === 'negocio' ? 'cancelada' : 'cancelada_clienta'
+  if (c.cambio_de_agendada) return { solicitada: 'reprogramada', rechazada: 'cambio_rechazado' }[c.estado] ?? null
+  return null
+}
+
+async function correoDeCita(req, ruta) {
   const jwt = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
   if (!jwt) return [401, 'sin_sesion']
   let id
@@ -111,9 +118,19 @@ async function correoDeCita(req, tipo) {
   const salon = publico && conContacto([publico], await contactos(suya))[0]
   // La base ya validó la firma del token en las dos lecturas de arriba.
   const yo = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).sub
-  if (!salon || !yo || salon.owner_id !== yo) return [403, 'no_es_tuya']
-  const toca = tipo === 'cancelada' ? cita.estado === 'cancelada' && cita.cancelada_por === 'negocio' : cita.estado === 'aceptada'
-  if (!toca || cita.origen === 'manual' || new Date(cita.inicio) < new Date()) return [200, 'no_aplica']
+  if (!salon || !yo) return [403, 'no_es_tuya']
+  const tipo = ruta === 'cancelada' ? correoQueToca(cita) : cita.estado === 'aceptada' ? 'confirmada' : null
+  // Lo que hace el negocio lo avisa el negocio; lo que hace la clienta, la clienta
+  if ((['cancelada_clienta', 'reprogramada'].includes(tipo) ? cita.clienta_id : salon.owner_id) !== yo) return tipo || ![cita.clienta_id, salon.owner_id].includes(yo) ? [403, 'no_es_tuya'] : [200, 'no_aplica']
+  let antes = null
+  if (cita.reprogramada_de) {
+    const { data: anterior } = await suya.from('citas').select('inicio, estado').eq('id', cita.reprogramada_de).maybeSingle()
+    antes = anterior?.inicio ?? null
+    if (['reprogramada', 'cambio_rechazado'].includes(tipo) && anterior?.estado !== 'cancelada') return [200, 'no_aplica']
+  }
+  // Si la canceló para cambiar el horario, el correo que sale es el del cambio
+  if (tipo === 'cancelada_clienta' && (await suya.from('citas').select('id').eq('reprogramada_de', id).limit(1)).data?.length) return [200, 'no_aplica']
+  if (!tipo || cita.origen === 'manual' || new Date(cita.inicio) < new Date()) return [200, 'no_aplica']
 
   const servicio = createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() })
   const { data: perfil } = await servicio.from('perfiles').select('avisos').eq('usuario_id', cita.clienta_id).maybeSingle()
@@ -126,7 +143,7 @@ async function correoDeCita(req, tipo) {
   const { error: repetida } = await servicio.from('correos_cita').insert({ cita_id: id, tipo })
   if (repetida) return repetida.code === 'WRITE_CONFLICT' || repetida.code === '23505' ? [200, 'ya_enviado'] : [502, 'registro']
   try {
-    await correo().sendMail({ from: process.env.CITAS_DE, replyTo: process.env.CITAS_RESPONDER || undefined, to: para, ...correoCita(cita, salon, tipo) })
+    await correo().sendMail({ from: process.env.CITAS_DE, replyTo: process.env.CITAS_RESPONDER || undefined, to: para, ...correoCita(cita, salon, tipo, antes) })
     return [200, 'enviado']
   } catch (e) {
     console.error('correo cita', id, e.code, e.responseCode)

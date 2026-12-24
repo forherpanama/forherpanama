@@ -118,13 +118,12 @@ export function Dock({ items, activo, onElegir, etiqueta = 'Menú', accion = nul
       }}
       onPointerCancel={soltar} onPointerLeave={soltar}>
       {items.map((i) => (
-        <button key={i.k} className={i.k === activo ? 'activo' : ''} aria-current={i.k === activo ? 'page' : undefined}
+        <button key={i.k} aria-description={i.aviso > 0 ? String(i.aviso) : undefined} className={i.k === activo ? 'activo' : ''} aria-current={i.k === activo ? 'page' : undefined}
           onClick={() => { if (ignorarClic.current) return; vibrar(6); onElegir(i.k) }}>
-          <span className="dock-ico">{i.ico}{i.aviso > 0 && <em key={i.aviso}>{i.aviso}</em>}</span>
+          <span className="dock-ico">{i.ico}{i.aviso > 0 && <em key={i.aviso} aria-hidden="true">{i.aviso}</em>}</span>
           <span className="dock-txt">{i.txt}</span>
         </button>
       ))}
-      {indice >= 0 && <i className="dock-pildora" aria-hidden="true" />}
     </nav>
   )
   return accion ? <>{barra}{accion}</> : barra

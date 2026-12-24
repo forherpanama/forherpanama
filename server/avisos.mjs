@@ -5,7 +5,7 @@
 //   POST /api/avisos/barrer     Para Amazon EventBridge (encabezado x-avisos-clave): lo mismo que despachar, sin sesión.
 import { timingSafeEqual } from 'node:crypto'
 import { sendNotification, setVapidDetails } from 'web-push'
-import { textoAviso, enlaceAviso, CON_CORREO, URGENTES } from '../src/avisosTexto.js'
+import { textoAviso, enlaceAviso, llevaCorreo, URGENTES } from '../src/avisosTexto.js'
 
 const PUBLICA = process.env.AVISOS_PUBLICA, PRIVADA = process.env.AVISOS_PRIVADA, CLAVE = process.env.AVISOS_CLAVE
 const hayPush = Boolean(PUBLICA && PRIVADA)
@@ -56,7 +56,7 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
       const r = await empujar(bd, n.usuario_id, (app) => ({ titulo, texto, boton, enlace: enlaceAviso(n, app), etiqueta: `fh-${n.evento_id ? 'e' + n.evento_id : 'c' + n.cita_id}`, urgente: URGENTES.includes(n.tipo) }))
       if (r.reintentar && !r.enviados) pendiente = true; else canales.push = r.enviados
     }
-    if (!canales.correo && aj?.correo !== false && CON_CORREO.includes(n.tipo)) {
+    if (!canales.correo && aj?.correo !== false && llevaCorreo(n)) {
       try {
         const para = await correoDe(n.usuario_id)
         if (!para) canales.correo = 'cuenta_de_prueba'

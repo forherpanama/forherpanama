@@ -6,6 +6,7 @@ import { FranjaPrueba } from './BarraDemo.jsx'
 import './styles.css'
 import './passkeys.css'
 import './movimiento.css'
+import './respuesta.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

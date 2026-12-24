@@ -267,7 +267,7 @@ export function Avisos({ api, sesion, onVolver, setAviso, pedirLogin }) {
       <Interruptor label="Recordatorio 24 horas antes" on={!!a.recordatorio_24h} onChange={cambiar('recordatorio_24h')} />
       <Interruptor label="Recordatorio 2 horas antes" on={!!a.recordatorio_2h} onChange={cambiar('recordatorio_2h')} />
       <Interruptor label="Profesional en camino" sub="Solo en citas a domicilio" on={!!a.en_camino} onChange={cambiar('en_camino')} />
-      <p className="nota">Hoy enviamos por correo la confirmación y la cancelación de tu cita. Los recordatorios se activarán pronto: ya puedes dejar elegido cuáles quieres.</p>
+      <p className="nota">Hoy enviamos por correo la confirmación de tu cita y, si ya estaba confirmada, su cancelación o cambio de horario. Si un negocio no puede aceptar una solicitud, te avisamos en la app. Los recordatorios se activarán pronto: ya puedes dejar elegido cuáles quieres.</p>
       <h2 className="sub-perfil">Promociones</h2>
       {!perfil.perm_promociones && <p className="nota">Para recibir promociones activa el permiso en Mis datos y privacidad.</p>}
       <Interruptor label="Ofertas de mis favoritos" on={!!a.ofertas_favoritos && perfil.perm_promociones} bloqueado={!perfil.perm_promociones} onChange={cambiar('ofertas_favoritos')} />

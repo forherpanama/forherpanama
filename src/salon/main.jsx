@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './salon.css'
 import '../passkeys.css'
+import '../respuesta.css'
 import Salon from './Salon.jsx'
 import { BarraDemo, FranjaPrueba } from '../BarraDemo.jsx'
 

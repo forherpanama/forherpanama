@@ -11,7 +11,7 @@ import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { listaIdiomas } from './Idiomas.jsx'
 import Frase from './Frase.jsx'
 import { CabeceraFicha, ResumenResenas, Certificacion, InfoFicha, tipoFicha, textoFicha } from './FichaPerfil.jsx'
-import { backend, backendDisponible, errorSesion, avisarConfirmacion } from './backend.js'
+import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from './backend.js'
 import { registrar } from './claveSegura.js'
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio, hora12 } from './util.js'
 import Mapa from './Mapa.jsx'
@@ -190,6 +190,24 @@ export default function App() {
   useEffect(() => { cargarCitasActivas() }, [cargarCitasActivas])
   useEffect(() => { if (tab === 'inicio') cargarCitasActivas() }, [tab, cargarCitasActivas])
 
+  // Un negocio rechazó o canceló: la clienta lo ve en la app con un número sobre «Citas» hasta que entra a verlo
+  const [novedades, setNovedades] = useState([])
+  const verNovedades = useCallback(async () => {
+    if (!api || !sesion) { setNovedades([]); return }
+    const { data } = await api.from('citas').select('id, estado, cancelada_por').eq('clienta_id', sesion.user.id).in('estado', ['rechazada', 'cancelada']).gt('inicio', new Date().toISOString())
+    const vistas = leerVistas(sesion.user.id), nuevas = (data ?? []).filter((c) => c.estado === 'rechazada' || c.cancelada_por === 'negocio').map((c) => c.id).filter((id) => !vistas.includes(id))
+    setNovedades((antes) => (antes.join() === nuevas.join() ? antes : nuevas))
+  }, [api, sesion])
+  useEffect(() => { verNovedades(); const id = setInterval(() => { if (!document.hidden) verNovedades() }, 45000); return () => clearInterval(id) }, [verNovedades])
+  useRefrescar(verNovedades)
+  const enCitas = tab === 'citas' && !salonId && pestanaCitas === 'proximas'
+  const avisadas = useRef(new Set())
+  useEffect(() => {
+    if (!sesion || !novedades.length) return
+    if (enCitas) { guardarVistas(sesion.user.id, novedades); setNovedades([]); return }
+    if (novedades.some((id) => !avisadas.current.has(id))) { novedades.forEach((id) => avisadas.current.add(id)); setAviso(makeT(lang || 'es')('novedad_citas')) }
+  }, [novedades, enCitas, sesion, lang])
+
   useEffect(() => { if (aviso) { const id = setTimeout(() => setAviso(''), 4500); return () => clearTimeout(id) } }, [aviso])
 
   const pedirUbicacion = () => {
@@ -320,7 +338,7 @@ export default function App() {
       <Dock activo={enDilo ? '' : tab}
         accion={<>{pista && tab === 'inicio' && !enDilo && !salonId && <button type="button" className="dock-pista" onClick={quitarPista}>{t('dilo_pista')}</button>}
           <button type="button" className={`dock-accion ${enDilo ? 'activo' : ''} ${enDilo && oyendo ? 'oyendo' : ''}`} aria-label={t(enDilo && oyendo ? 'dilo_parar' : 'dilo_nombre')} aria-current={enDilo ? 'page' : undefined} onClick={tocarDilo}><Icono n="micro" size={26} /><span aria-hidden="true">{t(enDilo && oyendo ? 'dilo_parar' : 'dilo')}</span></button></>}
-        items={[['inicio', 'inicio', 'inicio'], ['citas', 'citas', 'menu_citas'], ['promos', 'promos', 'promociones']].map(([k, ic, lbl]) => ({ k, txt: t(lbl), ico: <Icono n={ic} /> }))}
+        items={[['inicio', 'inicio', 'inicio'], ['citas', 'citas', 'menu_citas'], ['promos', 'promos', 'promociones']].map(([k, ic, lbl]) => ({ k, txt: t(lbl), ico: <Icono n={ic} />, aviso: k === 'citas' ? novedades.length : 0 }))}
         onElegir={tocarPestana} />
       {salirA && <SinConfirmar t={t} onSeguir={() => setSalirA(null)} onSalir={() => { const k = salirA; setSalirA(null); irAPestana(k) }} />}
     </div>
@@ -463,6 +481,8 @@ function Hola({ t, nombre, onEmpezar }) {
 // I2A · Inicio sin cita activa
 // Marca en una línea: mariposa, barra y nombre. Va en todas las pantallas de Inicio
 const paraWa = (t) => { const n = String(t).replace(/\D/g, ''); return n.length === 8 ? `507${n}` : n }
+const leerVistas = (uid) => { try { return JSON.parse(localStorage.getItem(`fh_vistas_${uid}`)) ?? [] } catch { return [] } }
+const guardarVistas = (uid, ids) => { try { localStorage.setItem(`fh_vistas_${uid}`, JSON.stringify([...new Set([...leerVistas(uid), ...ids])].slice(-60))) } catch { /* sin almacenamiento */ } }
 async function conDireccion(api, citas) {
   const ids = citas.filter((c) => c.modalidad === 'domicilio').map((c) => c.id)
   if (!ids.length) return citas
@@ -957,13 +977,14 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     setError('')
     if (!medio) { setError(t('elige_pago')); return }
     setEnviando(true)
-    const { error: e } = await api.from('citas').insert({
+    const { data: creada, error: e } = await api.from('citas').insert({
+      ...(reprogramar ? { reprogramada_de: reprogramar.id } : {}),
       salon_id: salon.id, servicio_clave: elegidos[0], servicios: elegidos, inicio: instantePanama(fecha, hora).toISOString(),
       profesional_id: pro ? Number(pro) : null, modalidad: modo,
       direccion_servicio: modo === 'domicilio' ? lugarServicio : null,
       clienta_nombre: sesion.user?.name || '', idioma: lang || 'es',
       codigo_promocion: promo?.valido ? promo.codigo : null, metodo_preferido: medio,
-    })
+    }).select('id').maybeSingle()
     if (e && /cuenta está suspendida/i.test(e.message ?? '')) { setEnviando(false); setError(t('cuenta_suspendida')); return }
     if (e && /recibiendo solicitudes/i.test(e.message ?? '')) { setEnviando(false); setError(t('no_recibe')); cargarDatos(); return }
     if (e && /no ofrece/i.test(e.message ?? '')) { setEnviando(false); setError(t('ya_no_ofrece')); cargarDatos(); return }
@@ -971,7 +992,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     if (e) { setEnviando(false); const ocupado = e.code === 'WRITE_CONFLICT' || /ocupado/i.test(e.message ?? ''); setError(ocupado ? t('horario_ocupado') : /código/i.test(e.message ?? '') ? e.message.replace(/^.*Código no válido: /, '') : t('err_general')); if (ocupado) { setHora(''); setPaso('agenda') } return }
     if (reprogramar) {
       const { error: e2 } = await api.from('citas').update({ estado: 'cancelada' }).eq('id', reprogramar.id)
-      if (e2) setAviso(t('no_reprogramada'))
+      if (e2) setAviso(t('no_reprogramada')); else if (creada) avisarCancelacion(api, creada.id)
     }
     if (modo === 'domicilio' && !guardada && guardarDir) {
       const { error: e3 } = await api.from('direcciones').insert({ etiqueta: 'Otra', direccion: lugarServicio, principal: !dirs.length })
@@ -1249,7 +1270,9 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
   const avisada = (c) => (c.estado === 'rechazada' || (c.estado === 'cancelada' && c.cancelada_por === 'negocio')) && new Date(c.inicio) > new Date()
   const esProxima = (c) => activas.includes(c.estado) || avisada(c)
   const lista = (citas ?? []).filter((c) => (pestana === 'proximas') === esProxima(c))
-  if (pestana === 'proximas') lista.sort((a, b) => a.inicio.localeCompare(b.inicio))
+  // Al bajar, siempre en orden: Próximas de la más cercana a la más lejana; Pasadas de la más reciente a la más antigua
+  const tiempo = (c) => new Date(c.inicio).getTime()
+  lista.sort((a, b) => (pestana === 'proximas' ? tiempo(a) - tiempo(b) : tiempo(b) - tiempo(a)) || b.id - a.id)
   const calificadas = new Set(datos.resenas.map((r) => r.cita_id))
 
   async function elegirPago(c, k) {
@@ -1260,7 +1283,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
   }
   async function cancelar(c) {
     const { error } = await api.from('citas').update({ estado: 'cancelada' }).eq('id', c.id)
-    if (error) setAviso(t('err_general')); else entregarAvisos(api)
+    if (error) setAviso(t('err_general')); else avisarCancelacion(api, c.id)
     cargar()
   }
 

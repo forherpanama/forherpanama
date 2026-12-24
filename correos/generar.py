@@ -36,6 +36,23 @@ CANCELADA = {
  'pt': dict(asunto='Agendamento cancelado: {{fecha}}, {{hora}}', previa='{{negocio}} não poderá atender você.', titulo='{{nombre}}, seu agendamento foi cancelado', serv='Serviços', con='Com', disculpa='Lamentamos a mudança. Você pode escolher outro horário ou outra opção perto de você.', boton='Buscar outra opção', nota='A For Her não cobrou nada por este agendamento.'),
 }
 
+# La clienta cancela o cambia el horario de una cita ya confirmada. {{antes}} es el horario anterior.
+CANCELADA_CLIENTA = {
+ 'es': dict(asunto='Cancelaste tu cita: {{fecha}}, {{hora}}', previa='{{negocio}} ya recibió el aviso.', titulo='{{nombre}}, tu cita quedó cancelada', texto='Cancelaste esta cita y {{negocio}} ya recibió el aviso.', fecha='Fecha', con='Con', serv='Servicios', boton='Agendar otra cita', nota='For Her no te cobró nada por esta cita. {{politica}}'),
+ 'en': dict(asunto='You cancelled your appointment: {{fecha}}, {{hora}}', previa='{{negocio}} has been notified.', titulo='{{nombre}}, your appointment is cancelled', texto='You cancelled this appointment and {{negocio}} has been notified.', fecha='Date', con='With', serv='Services', boton='Book another appointment', nota='For Her did not charge you anything for this appointment. {{politica}}'),
+ 'pt': dict(asunto='Você cancelou seu agendamento: {{fecha}}, {{hora}}', previa='{{negocio}} já recebeu o aviso.', titulo='{{nombre}}, seu agendamento foi cancelado', texto='Você cancelou este agendamento e {{negocio}} já recebeu o aviso.', fecha='Data', con='Com', serv='Serviços', boton='Fazer outro agendamento', nota='A For Her não cobrou nada por este agendamento. {{politica}}'),
+}
+REPROGRAMADA = {
+ 'es': dict(asunto='Pediste cambiar tu cita: {{fecha}}, {{hora}}', previa='{{negocio}} tiene que confirmar el horario nuevo.', titulo='{{nombre}}, recibimos tu cambio de horario', texto='{{negocio}} tiene que confirmar el horario nuevo. Te escribiremos cuando lo haga.', nuevo='Horario nuevo', antes='Horario anterior', con='Con', serv='Servicios', boton='Ver mi cita', nota='Tu horario anterior ya quedó libre.'),
+ 'en': dict(asunto='You asked to change your appointment: {{fecha}}, {{hora}}', previa='{{negocio}} needs to confirm the new time.', titulo='{{nombre}}, we received your new time', texto='{{negocio}} needs to confirm the new time. We will email you when they do.', nuevo='New time', antes='Previous time', con='With', serv='Services', boton='View my appointment', nota='Your previous time has been released.'),
+ 'pt': dict(asunto='Você pediu para mudar seu agendamento: {{fecha}}, {{hora}}', previa='{{negocio}} precisa confirmar o novo horário.', titulo='{{nombre}}, recebemos sua mudança de horário', texto='{{negocio}} precisa confirmar o novo horário. Vamos escrever quando isso acontecer.', nuevo='Novo horário', antes='Horário anterior', con='Com', serv='Serviços', boton='Ver meu agendamento', nota='Seu horário anterior já foi liberado.'),
+}
+CAMBIO_RECHAZADO = {
+ 'es': dict(asunto='No se pudo cambiar tu cita: {{fecha}}, {{hora}}', previa='Elige otro horario u otra opción cerca de ti.', titulo='{{nombre}}, no se pudo cambiar tu cita', texto='{{razon}} Tu horario anterior ya se había liberado, así que ahora no tienes esta cita reservada. Elige otro horario u otra opción cerca de ti.', nuevo='Horario que pediste', antes='Horario anterior', con='Con', serv='Servicios', boton='Buscar otra opción', nota='For Her no te cobró nada por esta cita.'),
+ 'en': dict(asunto='Your appointment could not be changed: {{fecha}}, {{hora}}', previa='Choose another time or another option near you.', titulo='{{nombre}}, your appointment could not be changed', texto='{{razon}} Your previous time had already been released, so you do not have this appointment booked now. Choose another time or another option near you.', nuevo='Time you asked for', antes='Previous time', con='With', serv='Services', boton='Find another option', nota='For Her did not charge you anything for this appointment.'),
+ 'pt': dict(asunto='Não foi possível mudar seu agendamento: {{fecha}}, {{hora}}', previa='Escolha outro horário ou outra opção perto de você.', titulo='{{nombre}}, não foi possível mudar seu agendamento', texto='{{razon}} Seu horário anterior já tinha sido liberado, então agora você não tem este agendamento reservado. Escolha outro horário ou outra opção perto de você.', nuevo='Horário que você pediu', antes='Horário anterior', con='Com', serv='Serviços', boton='Buscar outra opção', nota='A For Her não cobrou nada por este agendamento.'),
+}
+
 def boton(txt, url):
     return f'<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="{FUCSIA}" style="border-radius:999px"><a href="{url}" style="display:inline-block;padding:16px 32px;font:500 17px/1.2 {F};color:#ffffff;text-decoration:none">{txt}</a></td></tr></table>'
 
@@ -89,6 +106,12 @@ def cita(lang, c):
         + '</table>' + f'<p style="margin:4px 0 28px;font:400 14px/1.6 {F};color:{GRIS}">{c["pago"]}</p>' + boton(c['boton'], '{{urlCita}}')
         + f'<div style="border-top:1px solid {LINEA};margin-top:28px;padding-top:20px">{NOTA(c["nota"])}</div>')
 
+def cambio(lang, c, filas, url):
+    fila = lambda a, b: f'<tr><td valign="top" style="padding:12px 16px 12px 0;border-top:1px solid {LINEA};font:400 15px/1.5 {F};color:{GRIS};white-space:nowrap">{a}</td><td valign="top" style="padding:12px 0;border-top:1px solid {LINEA};font:400 16px/1.5 {F};color:{CIRUELA}">{b}</td></tr>'
+    return pagina(lang, c, P(c['texto'], 'margin-bottom:20px')
+        + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px">' + ''.join(fila(c[k], v) for k, v in filas) + '</table>'
+        + boton(c['boton'], url) + f'<div style="border-top:1px solid {LINEA};margin-top:28px;padding-top:20px">{NOTA(c["nota"])}</div>')
+
 def cancelada(lang, c):
     fila = lambda a, b: f'<tr><td valign="top" style="padding:12px 16px 12px 0;border-top:1px solid {LINEA};font:400 15px/1.5 {F};color:{GRIS};white-space:nowrap">{a}</td><td valign="top" style="padding:12px 0;border-top:1px solid {LINEA};font:400 16px/1.5 {F};color:{CIRUELA}">{b}</td></tr>'
     return pagina(lang, c, P('{{razon}} ' + c['disculpa'], 'margin-bottom:20px')
@@ -98,11 +121,17 @@ def cancelada(lang, c):
 
 def escribir(ruta, t): open(os.path.join(RAIZ, ruta), 'w').write(t); print(ruta)
 CITAS, CANCELADAS = {}, {}
+CAMBIOS = {'cancelada_clienta': {}, 'reprogramada': {}, 'cambio_rechazado': {}}
+CUANDO, FILAS = '{{fecha}}, {{hora}}', [('con', '{{negocio}}'), ('serv', '{{servicios}}')]
 for lang in ('es', 'en', 'pt'):
     v, r = simple(lang, VERIFICACION[lang], '{{confirmationUrl}}'), simple(lang, CLAVE[lang], '{{resetUrl}}')
     escribir(f'email-templates/verification.{lang}.html', v); escribir(f'email-templates/resetPassword.{lang}.html', r)
     if lang == 'es': escribir('email-templates/verification.html', v); escribir('email-templates/resetPassword.html', r)   # idioma por defecto
     CITAS[lang] = cita(lang, CITA[lang]); escribir(f'correos/cita-confirmada.{lang}.html', CITAS[lang])
     CANCELADAS[lang] = cancelada(lang, CANCELADA[lang]); escribir(f'correos/cita-cancelada.{lang}.html', CANCELADAS[lang])
+    CAMBIOS['cancelada_clienta'][lang] = cambio(lang, CANCELADA_CLIENTA[lang], [('fecha', CUANDO)] + FILAS, '{{urlInicio}}')
+    CAMBIOS['reprogramada'][lang] = cambio(lang, REPROGRAMADA[lang], [('nuevo', f'<b style="font-weight:500">{CUANDO}</b>'), ('antes', '{{antes}}')] + FILAS, '{{urlCita}}')
+    CAMBIOS['cambio_rechazado'][lang] = cambio(lang, CAMBIO_RECHAZADO[lang], [('nuevo', CUANDO), ('antes', '{{antes}}')] + FILAS, '{{urlInicio}}')
+    for k in CAMBIOS: escribir(f'correos/cita-{k.replace("_", "-")}.{lang}.html', CAMBIOS[k][lang])
 # El servidor lee la cita confirmada desde aquí
-escribir('server/plantillas.mjs', '// Creado por correos/generar.py. No editar a mano.\nexport const CITA_CONFIRMADA = ' + json.dumps(CITAS, ensure_ascii=False, indent=1) + '\nexport const CITA_CANCELADA = ' + json.dumps(CANCELADAS, ensure_ascii=False, indent=1) + '\n')
+escribir('server/plantillas.mjs', '// Creado por correos/generar.py. No editar a mano.\nexport const CITA_CONFIRMADA = ' + json.dumps(CITAS, ensure_ascii=False, indent=1) + '\nexport const CITA_CANCELADA = ' + json.dumps(CANCELADAS, ensure_ascii=False, indent=1) + '\nexport const CAMBIOS = ' + json.dumps(CAMBIOS, ensure_ascii=False, indent=1) + '\n')

@@ -393,6 +393,29 @@ if (SITIO) {
   check('El salón cancela con motivo', cn.data?.cancelada_por === 'negocio' && cn.data?.motivo_cancelacion === 'imprevisto', cn.error?.message)
   await x('La clienta NO puede disparar el correo de cancelación', '403 no_es_tuya', await avisar(buzon, cb.data.id, 'cita-cancelada'))
   await x('Al cancelar el negocio, el correo se envía', '200 enviado', await avisar(duena, cb.data.id, 'cita-cancelada'))
+  // Cambios sobre una cita ya agendada: correo. Rechazo de una solicitud nueva: solo en la app.
+  const otra = async (dias, mas = {}) => (await buzon.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: new Date(Date.now() + (dias + Math.random() * 20) * 86400000).toISOString(), metodo_preferido: 'efectivo', clienta_nombre: 'Buzón (prueba)', idioma: 'es', ...mas }).select().single()).data
+  const poner = (c, id, cambios) => c.from('citas').update(cambios).eq('id', id).select().single()
+  const s1 = await otra(400)
+  await poner(duena, s1.id, { estado: 'rechazada', motivo_cancelacion: 'ocupada' })
+  await x('Rechazar una solicitud nueva NO envía correo', '200 no_aplica', await avisar(duena, s1.id, 'cita-cancelada'))
+  const s2 = await otra(425); await poner(duena, s2.id, { estado: 'aceptada' })
+  const s3 = await otra(450, { reprogramada_de: s2.id }); await poner(buzon, s2.id, { estado: 'cancelada' })
+  check('El cambio de horario queda ligado a la cita agendada', s3?.reprogramada_de === s2.id && s3.cambio_de_agendada === true)
+  await x('El negocio NO dispara el correo del cambio', '403 no_es_tuya', await avisar(duena, s3.id, 'cita-cancelada'))
+  await x('Al reprogramar una cita agendada, el correo se envía', '200 enviado', await avisar(buzon, s3.id, 'cita-cancelada'))
+  await x('Al reprogramar no sale además el de cancelación', '200 no_aplica', await avisar(buzon, s2.id, 'cita-cancelada'))
+  const av = (await duena.from('notificaciones').select('tipo, datos, cita_id').in('cita_id', [s2.id, s3.id])).data ?? []
+  check('El negocio recibe un solo aviso del cambio, con el horario anterior', !av.some((n) => n.tipo === 'cancelo_clienta') && !!av.find((n) => n.cita_id === s3.id)?.datos.antes, JSON.stringify(av.map((n) => n.tipo)))
+  await poner(duena, s3.id, { estado: 'rechazada', motivo_cancelacion: 'ocupada' })
+  await x('Si el negocio no acepta el cambio, el correo se envía', '200 enviado', await avisar(duena, s3.id, 'cita-cancelada'))
+  const s4 = await otra(475); await poner(duena, s4.id, { estado: 'aceptada' }); await poner(buzon, s4.id, { estado: 'cancelada' })
+  await x('Si la clienta cancela una cita agendada, recibe su correo', '200 enviado', await avisar(buzon, s4.id, 'cita-cancelada'))
+  const s5 = await otra(500); await poner(buzon, s5.id, { estado: 'cancelada' })
+  await x('Retirar una solicitud sin confirmar NO envía correo', '200 no_aplica', await avisar(buzon, s5.id, 'cita-cancelada'))
+  const s6 = await otra(525, { reprogramada_de: cb.data.id })
+  check('No se puede ligar a una cita que ya no está abierta', s6?.reprogramada_de === null && s6.cambio_de_agendada === false)
+  await poner(buzon, s6.id, { estado: 'cancelada' })
 }
 
 console.log('\n14 · Fotos y directorio')

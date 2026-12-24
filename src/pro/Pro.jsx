@@ -264,7 +264,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     const { error } = await api.from('citas').update(cambios).eq('id', c.id)
     if (error) { setTocada(null); setAviso(error.message || 'No se pudo actualizar'); return false }
     vibrar([10, 40, 16]); if (cambios.estado === 'aceptada') avisarConfirmacion(api, c.id)
-    if (cambios.estado === 'cancelada' && c.origen !== 'manual') avisarCancelacion(api, c.id)
+    if (['cancelada', 'rechazada'].includes(cambios.estado) && c.origen !== 'manual') avisarCancelacion(api, c.id)
     setAviso(ok); await cargar(true); ultimo.current = Date.now(); return true
   }
 

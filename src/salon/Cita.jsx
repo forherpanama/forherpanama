@@ -54,7 +54,7 @@ export default function CitaDetalle({ api, d, cita, onCerrar, recargar, setAviso
     setOcupado(false)
     if (error) { setAviso('No se pudo guardar: ' + (error.message || 'error')); return }
     if (cambios.estado === 'aceptada') avisarConfirmacion(api, cita.id)
-    if (cambios.estado === 'cancelada' && cita.estado === 'aceptada') avisarCancelacion(api, cita.id)
+    if ((cambios.estado === 'cancelada' && cita.estado === 'aceptada') || (cambios.estado === 'rechazada' && cita.cambio_de_agendada)) avisarCancelacion(api, cita.id)
     setAviso(ok); await recargar(); if (!inline) onCerrar()
   }
 

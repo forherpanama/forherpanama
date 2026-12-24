@@ -205,6 +205,7 @@ await paso('No puedo atender', async () => {
   await tarjeta.getByRole('button', { name: 'No puedo atender' }).click(); await P.getByText('No llego a tiempo').click(); await P.getByRole('button', { name: 'Cancelar la cita' }).click()
   await espera(async () => (await cita(x.id)).estado === 'cancelada', 9000); const c = await cita(x.id)
   check('Queda cancelada por el negocio y con su motivo', c.estado === 'cancelada' && c.cancelada_por === 'negocio' && c.motivo_cancelacion === 'no_llego', JSON.stringify([c.estado, c.cancelada_por, c.motivo_cancelacion]))
+  await menu(C, 'Inicio'); check('«Citas» muestra que hay una novedad', await espera(async () => await C.locator('.dock em').count() > 0, 60000) > 0)
   await menu(C, 'Citas'); await C.getByRole('button', { name: 'Próximas' }).click()
   const t = C.locator('.c1-cita', { hasText: hhmm(x.inicio) }).filter({ hasText: 'no llegaba a tiempo' }).first()
   check('La clienta ve el aviso y el motivo en Próximas', await espera(async () => await t.count() > 0) > 0)

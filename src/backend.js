@@ -42,13 +42,13 @@ export function errorSesion(error, t) {
 // Al aceptar una cita, el servidor le envía a la clienta el correo de confirmación.
 // Si el correo falla, la cita queda aceptada igual: la clienta la ve en la app.
 export const avisarConfirmacion = (api, citaId) => { entregarAvisos(api); return avisar(api, citaId, '/api/cita-confirmada') }
-// Cuando el negocio cancela, la clienta recibe un correo con el motivo.
+// Cancelar o reprogramar una cita ya confirmada: el servidor decide si toca correo para la clienta y cuál. Lo llama quien hizo el cambio.
 export const avisarCancelacion = (api, citaId) => { entregarAvisos(api); return avisar(api, citaId, '/api/cita-cancelada') }
 async function avisar(api, citaId, ruta) {
   if (DEMO) return
   try {
     const { data } = await api.auth.getSession()
     const token = data?.session?.access_token
-    if (token) await fetch(ruta, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ cita_id: citaId }) })
+    if (token) await fetch(ruta, { method: 'POST', keepalive: true, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ cita_id: citaId }) })
   } catch { /* sin conexión: no bloquea a la profesional */ }
 }
