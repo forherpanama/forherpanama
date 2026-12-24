@@ -313,3 +313,6 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-cobrar svg { width: 38px; height: 38px; flex: none; }
 @media (hover: hover) and (pointer: fine) { .pro-cobrar:hover span { transform: scale(1.1); } .pro-cobrar:hover svg { stroke-width: 2.1; } }
 @media (prefers-reduced-motion: reduce) { .pro-cobrar span { transition: none; } }
+
+.pro-ruta { justify-content: center; min-height: 44px; }
+.pro-cobro label { display: grid; gap: 6px; }

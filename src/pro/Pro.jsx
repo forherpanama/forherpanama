@@ -691,7 +691,8 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
             <button className="boton primario" onClick={async () => { if (await cambiar(c, { estado: 'aceptada' }, 'Cita confirmada')) onCerrar() }}>Aceptar</button>
           </div>
         )}
-        {verDireccion && ['aceptada', 'en_curso'].includes(c.estado) && <a className="boton" href={mapa(c, salon)} target="_blank" rel="noreferrer">Cómo llegar</a>}
+        {/* En curso ya llegó: la ruta solo sirve antes de empezar */}
+        {verDireccion && c.estado === 'aceptada' && <a className="boton pro-ruta" href={mapa(c, salon)} target="_blank" rel="noreferrer">Cómo llegar</a>}
         {c.estado === 'aceptada' && <button className="boton primario grande" disabled={d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id)} onClick={async () => { if (await cambiar(c, { estado: 'en_curso' }, 'Cita iniciada')) onCerrar() }}>Iniciar servicio</button>}
         {c.estado === 'aceptada' && d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id) && <p className="nota">Primero termina la cita en curso.</p>}
         {indep && c.estado === 'aceptada' && <button className="boton texto" onClick={() => noPuedo(c.id)}>No puedo atender</button>}

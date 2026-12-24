@@ -148,7 +148,7 @@
       panel.classList.toggle('fuera', pro); cel.classList.toggle('fuera', !pro)
       panel.classList.toggle('atras', !pro && n > 0); focos.forEach((f, k) => f.classList.toggle('va', !pro && k === n - 1))
       frases.forEach((f, k) => f.classList.toggle('va', k === n)); lupas.forEach((l, k) => l.classList.toggle('va', k === n - 4))
-      botones.forEach((b, k) => { const va = (k === 1) === pro; b.setAttribute('aria-pressed', va); if (va) { const l = b.querySelector('i'); l.replaceWith(l.cloneNode()) } })
+      botones.forEach((b, k) => { const va = (k === 1) === pro; b.setAttribute('aria-pressed', va); if (va) { const l = b.querySelector('i').cloneNode(), de = pro ? 2 : 4, en = pro ? n - 4 : n; l.style.cssText = `--a:${en / de};--b:${(en + 1) / de}`; b.querySelector('i').replaceWith(l) } })
       seguir()
     }
     botones.forEach((b) => b.addEventListener('click', () => ir(+b.dataset.rec)))
@@ -162,7 +162,7 @@
       p.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') entra() }); p.addEventListener('pointerleave', sale)
       p.addEventListener('focus', entra); p.addEventListener('blur', sale)
     })
-    rec.querySelector('.rec-ctl').hidden = false
+    ir(0); rec.querySelector('.rec-ctl').hidden = false
     new IntersectionObserver(([x]) => { visible = x.isIntersecting; seguir() }, { threshold: .3 }).observe(rec)
   }
 })()
