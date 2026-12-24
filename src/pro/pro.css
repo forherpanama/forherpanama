@@ -38,7 +38,7 @@ body { font-size: 15px; background: var(--fondo); }
 
 /* Estructura de la app */
 .pro { display: flex; flex-direction: column; background: var(--fondo); }
-.pro-cab { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); color: var(--pro-noche); }
+.pro-cab { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 64px; margin-bottom: 2px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; color: var(--pro-noche); } /* mismas medidas que la barra de la app de clientas */
 .pro-main { flex: 1; padding: 16px 16px 112px; }
 .pro-tabs { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; display: grid; grid-template-columns: repeat(5, 1fr); background: #fff; border-top: 1px solid var(--borde); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
 .pro-tabs button { position: relative; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 2px 8px; font-size: 11px; color: var(--gris); cursor: pointer; }
@@ -156,7 +156,7 @@ body { font-size: 15px; background: var(--fondo); }
 .pro a.boton { color: inherit; text-decoration: none; }
 
 /* v33 · Servicios, promociones y perfil de la independiente */
-.pro-cuenta { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid rgba(42, 27, 61, .35); background: none; color: var(--pro-noche); font-weight: 700; font-size: 16px; cursor: pointer; }
+.pro-cuenta { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #5B2E8C; color: #fff; font: inherit; font-weight: 700; font-size: 18px; cursor: pointer; }
 .pro-cuenta.activo { background: var(--pro-noche); color: #fff; }
 /* Solicitudes: una a la vez, en morado para no confundirse con los días de la semana */
 .pro-nuevas .pro-sub { margin: 0 0 12px; display: flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 700; color: #2A1B3D; } .pro-nuevas .pro-sub i { flex: none; font-style: normal; min-width: 26px; height: 26px; box-sizing: border-box; padding: 0 6px; border-radius: 13px; display: grid; place-items: center; background: #5B2E8C; color: #fff; font-size: 14px; }
@@ -271,12 +271,11 @@ body { font-size: 15px; background: var(--fondo); }
 /* Encabezado: la misma estructura de For Her, con el logo morado del fondo claro */
 .pro-linea { min-width: 0; display: flex; align-items: center; gap: 8px; color: #5B2E8C; } .pro-linea > svg { flex: none; }
 .pro-linea > i { flex: none; width: 1.5px; height: 21px; border-radius: 2px; background: currentColor; opacity: .35; }
-.pro-linea-marca { color: #2A1B3D; font-size: 18px; font-weight: 500; line-height: 1; letter-spacing: -.45px; white-space: nowrap; }
+.pro-linea-marca { color: #2A1B3D; font-size: 19px; font-weight: 500; line-height: 1; letter-spacing: -.45px; white-space: nowrap; }
 .pro-linea-marca em { color: #5B2E8C; font-style: italic; }
 .pro-linea h1 { margin: 0; font-size: 19px; color: var(--pro-noche); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pro-quien { margin: 2px 0 20px; } .pro-cabeza > .pro-quien { flex: 1; container-type: inline-size; } .pro-quien h1 { margin: 0; font-size: 32px; font-size: clamp(15px, calc(100cqi / (var(--n, 11) * .54)), 42px); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pro-quien p { margin: 5px 0 0; font-size: 15px; color: var(--gris); } .pro-quien p b { color: #4C2478; font-weight: 700; }
 .pro-cuantos { font-size: 15px; margin: 0; }
-@media (max-width: 350px) { .pro-linea { gap: 7px; }  }
 @media (max-width: 350px) { .pro-principal .boton { font-size: 16px; padding-inline: 6px; } }
 .pro-fila:has(> .pro-cuantos) { margin-bottom: 12px; }
 
@@ -297,7 +296,7 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-desliza { --b: 0px; position: relative; display: block; width: 100%; height: 70px; padding: 0; overflow: hidden; border: 1px solid #fff; border-radius: 6px; background: #fff; color: var(--fucsia-osc); font: inherit; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .pro-desliza::before { content: ''; position: absolute; inset: 4px auto 4px 4px; width: calc(var(--b) + 4px); border-radius: 3px 0 0 3px; background: linear-gradient(90deg, transparent, rgb(217 4 127 / .26)); opacity: 0; }
 .pro-desliza.tira::before { opacity: 1; }
-.pro-desliza-texto { display: block; padding-left: 64px; text-align: center; font-size: 17px; font-weight: 500; -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--b) + 46px), #000 calc(var(--b) + 72px)); mask-image: linear-gradient(90deg, transparent calc(var(--b) + 46px), #000 calc(var(--b) + 72px)); }
+.pro-desliza-texto { display: block; padding-left: 64px; text-align: center; font-size: clamp(18px, 5.4vw, 22px); font-weight: 500; -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--b) + 46px), #000 calc(var(--b) + 72px)); mask-image: linear-gradient(90deg, transparent calc(var(--b) + 46px), #000 calc(var(--b) + 72px)); }
 .pro-desliza-tecla { position: absolute; left: 4px; top: 4px; width: 60px; height: 60px; border-radius: 3px; background: var(--fucsia); color: #fff; display: grid; place-items: center; transform: translateX(var(--b)); transition: transform .25s; }
 .pro-desliza.tira .pro-desliza-tecla { transition: none; } .pro-desliza-tecla svg { width: 28px; height: 28px; animation: pro-pide 1.8s infinite; }
 .pro-desliza[aria-busy="true"] .pro-desliza-tecla svg { animation: pro-latido .5s ease-in-out infinite alternate; }
@@ -328,8 +327,8 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-curso-total strong.largo { font-size: 23px; line-height: 1.6; }
 @media (max-width: 359px) { .pro-curso-lista { font-size: 15px; } .pro-curso-total { width: 108px; } }
 /* Encabezado de Servicios y Promociones: la cantidad como título y «Agregar» fácil de tocar */
-.pro-fila > .pro-cuantos { display: flex; align-items: center; gap: 11px; font-size: 18px; line-height: 1.12; font-weight: 700; color: var(--ciruela, #2a1730); } .pro-cuantos b { font-size: 46px; line-height: 1; color: var(--fucsia); font-variant-numeric: tabular-nums; }
-.pro-fila > .pro-cuantos + .boton { flex: none; min-height: 50px; padding: 0 22px 0 18px; gap: 9px; font-size: 17px; font-weight: 700; } .pro-fila > .pro-cuantos + .boton svg { width: 23px; height: 23px; }
+.pro-fila > .pro-cuantos { display: flex; align-items: center; gap: 11px; font-size: 20px; line-height: 1.12; font-weight: 700; color: var(--ciruela, #2a1730); } .pro-cuantos b { font-size: 46px; line-height: 1; color: var(--fucsia); font-variant-numeric: tabular-nums; }
+.pro-fila > .pro-cuantos + .boton { flex: none; min-height: 50px; padding: 0 22px 0 18px; gap: 9px; font-size: 18px; font-weight: 700; } .pro-fila > .pro-cuantos + .boton svg { width: 23px; height: 23px; }
 
 /* Bloquear: blanco, borde negro y candado sobre amarillo */
 .pro-semana .pro-fila .pro-bloquear { flex: none; display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 18px 0 7px; border: 1.5px solid #1A1A1A; background: #fff; color: #1A1A1A; font-size: 16px; font-weight: 700; }
@@ -338,6 +337,8 @@ body { font-size: 15px; background: var(--fondo); }
 
 .pro-linea h1.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* Servicios y Promociones: arriba el resumen y el botón; la línea separa el listado con sus interruptores */
-.pro-intro { margin: 0 0 26px; padding-bottom: 26px; border-bottom: 1.5px solid #DCCFDD; line-height: 1.4; } .pro-intro + div > .pro-sub { margin-top: 0; }
+.nota.pro-intro { margin: 0 0 28px; padding-bottom: 28px; border-bottom: 1.5px solid #DCCFDD; line-height: 1.4; } .nota.pro-intro + div > .pro-sub.con-zona { margin-top: 0; }
 /* La H trae aire propio a la izquierda y crece con el tamaño: se compensa para que parta del mismo borde que las cajas */
 .pro-cabeza .pro-quien h1 { margin-left: -.075em; }
+@media (max-width: 379px) { .pro-fila > .pro-cuantos { font-size: 18px; } .pro-fila > .pro-cuantos + .boton { font-size: 17px; padding: 0 18px 0 14px; } }
+.pro-cuenta.activo { background: #5B2E8C; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #5B2E8C; } .pro-cuenta:focus-visible { outline: 3px solid var(--pro-noche); outline-offset: 2px; }

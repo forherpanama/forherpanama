@@ -118,7 +118,7 @@ await paso('Aceptar', async () => {
   check('El negocio no ve la bandeja de la clienta', !(await pro.from('notificaciones').select('id').eq('rol', 'clienta')).data?.length)
   check('Nadie puede inventar un aviso a una clienta', !!(await pro.from('notificaciones').insert({ usuario_id: a.c.clienta_id, salon_id: val.id, rol: 'clienta', tipo: 'cita_confirmada' })).error)
   const enCampana = await espera(async () => await C.locator('.cta-campana em').count() > 0, 45000)
-  await C.locator('.cta-campana').click(); check('La campanita de la clienta muestra el aviso sin recargar', enCampana > 0 && await C.locator('.av-clienta li.nueva').count() > 0); await C.locator('.av-clienta').waitFor(); await C.keyboard.press('Escape')
+  await C.locator('.cta-campana').click(); await C.locator('.av-clienta li').first().waitFor(); const nuevas = await C.locator('.av-clienta li.nueva').count(); check('La campanita de la clienta muestra el aviso sin recargar', enCampana > 0 && nuevas > 0, `${enCampana} ${nuevas}`); await C.keyboard.press('Escape'); await C.locator('.av-clienta').waitFor({ state: 'detached' })
   check('Al aceptar, el negocio recibe la dirección exacta', /4B/.test((await cita(a.c.id)).direccion_servicio))
   check('Al aceptar, la clienta recibe el contacto', (await cli.rpc('contactos_negocio')).data?.some((x) => x.salon_id === val.id))
   check('Pasa a «Tu próxima cita»', await espera(async () => (await P.locator('.pro-proxima').innerText()).includes(a.hora), 9000) > 0, await P.locator('.pro-proxima').innerText().catch(() => 'no hay tarjeta'))
