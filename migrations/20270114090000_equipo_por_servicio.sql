@@ -143,7 +143,9 @@ grant execute on function public.equipo_que_hace(bigint, text[]) to anon, authen
 -- La hora única por negocio queda solo para las independientes
 alter table public.citas add column una_agenda boolean not null default true;
 comment on column public.citas.una_agenda is 'Independiente: una sola cita por hora. En un salón lo decide el equipo.';
+select set_config('forher.mantenimiento', 'si', true);
 update public.citas c set una_agenda = false from public.salones s where s.id = c.salon_id and s.tipo = 'salon';
+select set_config('forher.mantenimiento', '', true);
 drop index public.citas_horario_unico;
 create unique index citas_horario_unico on public.citas (salon_id, inicio) where una_agenda and estado in ('solicitada', 'aceptada', 'en_curso');
 
