@@ -2,6 +2,7 @@
 // Mismo backend y mismas cuentas que For Her. Dos modos:
 //  - Independiente: es dueña de su "salón" tipo independiente (reglas de dueña).
 //  - Estilista: vinculada a una ficha del equipo con el código del salón (vinculos_pro).
+import { anchoTexto } from '../anchotexto.js'
 import { useRefrescar } from '../barraSuperior.js'
 import { EntrarPasskey } from '../passkeys.jsx'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -35,8 +36,6 @@ const PESTANAS = {
 }
 // La pestaña de abajo y el contenido ya dicen dónde estás: arriba queda solo la mariposa (el título sigue para lectores de pantalla)
 const SOLO_MARIPOSA = ['servicios', 'promos', 'negocio']
-// «Hola, nombre» va siempre en una línea: el tamaño baja según lo que ocupan sus letras (en mitades de letra: m y w valen el doble que i)
-const anchoSaludo = (nombre) => [...(nombre ? `Hola, ${nombre}` : 'Hola')].reduce((n, x) => n + (/[MW]/.test(x) ? 1.8 : /[mw]/.test(x) ? 1.7 : /[A-ZÁÉÍÓÚÑ]/.test(x) ? 1.35 : /[iílj.,' ]/.test(x) ? .55 : 1.12), 0).toFixed(2)
 const mapa = (c, s) => (c.direccion_servicio
   ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(paraMapa(c.direccion_servicio))}`
   : `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`)
@@ -279,7 +278,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   return (
     <div className="pro">
       <header className="pro-cab">
-        <span className="pro-linea"><Mariposa size={40} color="#5B2E8C" aletea={!d} />{!SOLO_MARIPOSA.includes(tab) && <i aria-hidden="true" />}{tab === 'agenda'
+        <span className="pro-linea"><Mariposa size={30} color="#5B2E8C" aletea={!d} />{!SOLO_MARIPOSA.includes(tab) && <i aria-hidden="true" />}{tab === 'agenda'
           ? <span className="pro-linea-marca">for her <em>pro</em></span>
           : <h1 data-vt="cabecera|titulo" className={SOLO_MARIPOSA.includes(tab) ? 'solo-lector' : undefined}>{PESTANAS[modo.tipo].find(([k]) => k === tab)?.[1] ?? 'Cuenta'}</h1>}</span>
         <button className="av-campana" aria-label={avisos.sinLeer ? `Notificaciones: ${avisos.sinLeer} sin leer` : 'Notificaciones'} onClick={() => { vibrar(5); setBandeja(true) }}><Campanita />{avisos.sinLeer > 0 && <em>{avisos.sinLeer > 9 ? '9+' : avisos.sinLeer}</em>}</button>
@@ -428,7 +427,7 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
   }
   return (
     <section>
-      <div className="pro-cabeza"><div className="pro-quien"><h1 style={{ '--n': anchoSaludo(saludo) }}>Hola{saludo && `, ${saludo}`}</h1><p>{resumen.length > (indep ? 0 : 1) ? resumen.map(([x, y], k) => <span key={x}>{k > 0 && ' · '}<b>{x}</b> {y}</span>) : indep ? 'Sin pendientes por hoy' : `${salon.nombre} · Sin citas hoy`}</p></div>
+      <div className="pro-cabeza"><div className="pro-quien"><h1 style={{ '--n': anchoTexto(saludo ? `Hola, ${saludo}` : 'Hola') }}>Hola{saludo && `, ${saludo}`}</h1><p>{resumen.length > (indep ? 0 : 1) ? resumen.map(([x, y], k) => <span key={x}>{k > 0 && ' · '}<b>{x}</b> {y}</span>) : indep ? 'Sin pendientes por hoy' : `${salon.nombre} · Sin citas hoy`}</p></div>
         {indep && salon.alta !== 'en_revision' && <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} onCambio={disponible} />}
       </div>
       {indep && <Suspendido api={api} salon={salon} />}

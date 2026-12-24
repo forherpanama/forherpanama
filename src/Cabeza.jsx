@@ -16,7 +16,7 @@ export function BotonCuenta() {
 
 // `sola`: solo la mariposa. La pestaña de abajo ya dice dónde estás; el título queda para lectores de pantalla
 export function CabezaMarca({ titulo, sola = false }) {
-  return <header className="cabecera cab-marca"><Mariposa size={40} />{!sola && <i aria-hidden="true" />}<h1 data-vt="cabecera|titulo" className={sola ? 'solo-lector' : undefined}>{titulo}</h1><BotonCuenta /></header>
+  return <header className="cabecera cab-marca"><Mariposa size={30} />{!sola && <i aria-hidden="true" />}<h1 data-vt="cabecera|titulo" className={sola ? 'solo-lector' : undefined}>{titulo}</h1><BotonCuenta /></header>
 }
 
 // La foto es privada: solo la clienta la lee y la cambia (tabla fotos_clienta)

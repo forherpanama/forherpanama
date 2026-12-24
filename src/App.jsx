@@ -10,6 +10,7 @@ import { Mariposa } from './Marca.jsx'
 import { IconoSalon, IconoDomicilio, IconoOcasiones, IconoZona } from './IconosInicio.jsx'
 import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { listaIdiomas } from './Idiomas.jsx'
+import { anchoTexto } from './anchotexto.js'
 import { FiltroIdioma } from './FiltroIdioma.jsx'
 import Frase from './Frase.jsx'
 import { CabeceraFicha, ResumenResenas, Certificacion, InfoFicha, tipoFicha, textoFicha } from './FichaPerfil.jsx'
@@ -496,7 +497,7 @@ async function conDireccion(api, citas) {
   const m = new Map((data ?? []).map((x) => [x.cita_id, x.direccion]))
   return citas.map((c) => (m.has(c.id) ? { ...c, direccion_servicio: m.get(c.id) } : c))
 }
-const MarcaLinea = () => <span className="i2b-marca"><Mariposa size={40} /><i aria-hidden="true" /><span>for her</span></span>
+const MarcaLinea = () => <span className="i2b-marca"><Mariposa size={30} /><i aria-hidden="true" /><span>for her</span></span>
 
 function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion }) {
   return (
@@ -545,7 +546,7 @@ function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onE
   return (
     <section className="i2b">
       <header className="i2b-cab"><MarcaLinea /><BotonCuenta /></header>
-      <h2 className="i2b-hola">{corto ? t('hola_nombre').replace('{n}', corto) : t('hola_sin')}</h2>
+      <div className="i2b-hola-caja"><h2 className="i2b-hola" style={{ '--n': anchoTexto(corto ? t('hola_nombre').replace('{n}', corto) : t('hola_sin')) }}>{corto ? t('hola_nombre').replace('{n}', corto) : t('hola_sin')}</h2></div>
       {citas.length > 0 && <div className="i2b-titulo">{t('citas_activas')}</div>}
       {citas.length > 0 && <div className="i2b-barras entra">
         {visibles.map((c) => {
