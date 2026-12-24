@@ -412,8 +412,10 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
   // Saluda a la profesional, no a la cuenta: su nombre en el perfil público o, si es estilista, el que tiene en el equipo
   const saludo = ((indep ? salon.nombre_profesional : modo.nombre) || sesion.user.name || '').trim().split(/\s+/)[0]
   const porResponder = indep ? d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).length : 0
-  const hoyVan = d.citas.filter((c) => ['aceptada', 'en_curso', 'completada'].includes(c.estado) && diaDe(c.inicio) === hoyISO()).length
-  const resumen = [!indep && [salon.nombre, ''], porResponder > 0 && [porResponder === 1 ? '1 solicitud' : `${porResponder} solicitudes`, hoyVan > 0 ? '' : 'por responder'], hoyVan > 0 && [hoyVan === 1 ? '1 cita' : `${hoyVan} citas`, 'hoy']].filter(Boolean)
+  // Bajo el nombre va lo que le falta hoy; el total del día ya está en la agenda y las solicitudes tienen su propia sección
+  const deHoy = d.citas.filter((c) => diaDe(c.inicio) === hoyISO())
+  const faltan = deHoy.filter((c) => ['aceptada', 'en_curso'].includes(c.estado)).length, atendidas = deHoy.filter((c) => c.estado === 'completada').length
+  const resumen = faltan > 0 ? (faltan === 1 ? '1 cita pendiente' : `${faltan} citas pendientes`) : atendidas > 0 ? (atendidas === 1 ? '1 cita atendida' : `${atendidas} citas atendidas`) : ''
   const [cambiando, setCambiando] = useState(false)
   async function disponible() {
     if (salon.verificado === false) { setAviso(salon.alta === 'en_revision' ? 'Tu perfil se publica cuando For Her apruebe tu primer certificado' : 'Tu negocio está suspendido'); return }
@@ -427,7 +429,7 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
   }
   return (
     <section>
-      <div className="pro-cabeza"><div className="pro-quien"><h1 style={{ '--n': anchoTexto(saludo ? `Hola, ${saludo}` : 'Hola') }}>Hola{saludo && `, ${saludo}`}</h1><p>{resumen.length > (indep ? 0 : 1) ? resumen.map(([x, y], k) => <span key={x}>{k > 0 && ' · '}<b>{x}</b> {y}</span>) : indep ? 'Sin pendientes por hoy' : `${salon.nombre} · Sin citas hoy`}</p></div>
+      <div className="pro-cabeza"><div className="pro-quien"><h1 style={{ '--n': anchoTexto(saludo ? `Hola, ${saludo}` : 'Hola') }}>Hola{saludo && `, ${saludo}`}</h1><p>{!indep && `${salon.nombre} · `}{resumen ? <><b>{resumen}</b> hoy</> : 'Sin citas hoy'}</p></div>
         {indep && salon.alta !== 'en_revision' && <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} onCambio={disponible} />}
       </div>
       {indep && <Suspendido api={api} salon={salon} />}
