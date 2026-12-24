@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ElegirIdiomas } from '../Idiomas.jsx'
 import { EditorFotos } from '../Fotos.jsx'
 import { ConfigurarDosPasos } from './Acceso.jsx'
+import { MisPasskeys } from '../passkeys.jsx'
 import { Modal } from './comun.jsx'
 import { ElegirLugar } from '../alta/Alta.jsx'
 import { lugar } from '../zonas.js'
@@ -74,6 +75,7 @@ export function Seguridad({ api, sesion, setAviso }) {
   return (
     <div className="tarjeta seguridad">
       <h2>Seguridad de la cuenta</h2>
+      <MisPasskeys api={api} setAviso={setAviso} />
       <div className="fila-seguridad">
         <div><b>Verificación en 2 pasos</b><p className="nota">Al entrar desde un equipo nuevo te pedimos, además de tu contraseña, un código de tu app autenticadora.</p></div>
         <span className={`estado ${activa ? 'es-aceptada' : 'es-solicitada'}`}>{activa ? 'Activada' : 'Desactivada'}</span>

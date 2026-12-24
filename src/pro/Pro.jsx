@@ -2,6 +2,7 @@
 // Mismo backend y mismas cuentas que For Her. Dos modos:
 //  - Independiente: es dueña de su "salón" tipo independiente (reglas de dueña).
 //  - Estilista: vinculada a una ficha del equipo con el código del salón (vinculos_pro).
+import { EntrarPasskey } from '../passkeys.jsx'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { listaIdiomas } from '../Idiomas.jsx'
 import { Suspendido } from '../salon/Suspendido.jsx'
@@ -125,6 +126,7 @@ function Entrar({ api, onListo, onDosPasos }) {
         {error && <p className="error" role="alert">{error}</p>}
         {info && <p className="info" role="status">{info}</p>}
         <button className="boton primario grande" disabled={enviando}>{enviando ? 'Un momento…' : registro ? 'Crear cuenta' : 'Entrar'}</button>
+        {!registro && <EntrarPasskey api={api} onListo={onListo} onDosPasos={onDosPasos} onError={setError} />}
         {!registro && <a className="boton texto" href="/clave/?pro">¿Olvidaste tu contraseña?</a>}
         <button type="button" className="boton texto" onClick={() => mover('fundido', () => { setRegistro(!registro); setError('') })}>{registro ? 'Ya tengo cuenta' : '¿Primera vez? Crea tu cuenta'}</button>
         <p className="seguro"><Ico n="candado" size={14} />Conexión cifrada · verificación en 2 pasos</p>

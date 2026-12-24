@@ -4,6 +4,8 @@ import { StrictMode, useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../salon/salon.css'
 import '../clave/clave.css'
+import { EntrarPasskey } from '../passkeys.jsx'
+import '../passkeys.css'
 import './admin.css'
 import { backend, errorSesion } from '../backend.js'
 import { makeT } from '../i18n.js'
@@ -82,7 +84,8 @@ function Entrar({ api, onListo, onPasos }) {
         <label>Correo<input type="email" required autoComplete="email" value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} /></label>
         <label>Contraseña<input type="password" required autoComplete="current-password" value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} /></label>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="boton primario grande" disabled={ocupado}>{ocupado ? 'Un momento…' : 'Entrar'}</button><a className="boton texto" href="/clave/">¿Olvidaste tu contraseña?</a></form></div>
+        <button className="boton primario grande" disabled={ocupado}>{ocupado ? 'Un momento…' : 'Entrar'}</button>
+        <EntrarPasskey api={api} onListo={onListo} onDosPasos={onPasos} onError={setError} /><a className="boton texto" href="/clave/">¿Olvidaste tu contraseña?</a></form></div>
     </main>
   )
 }
@@ -116,7 +119,7 @@ function Plataforma({ api, sesion, onSalir }) {
         {activa('altas') && <Altas {...ctx} />}{activa('salones') && <Negocios key="s" api={api} tipo="salon" />}{activa('profesionales') && <Negocios key="i" api={api} tipo="independiente" />}
         {activa('negocio') && <Negocio key={ruta.detalle} {...ctx} />}{activa('cuentas') && <Cuentas {...ctx} />}
         {activa('certificados') && <Certificados {...ctx} />}{activa('promociones') && <Promociones {...ctx} />}{activa('resenas') && <Resenas {...ctx} />}
-        {activa('reportes') && <Reportes {...ctx} />}{activa('actividad') && <Actividad api={api} />}{activa('seguridad') && <Seguridad api={api} />}{activa('inventario') && <Inventario {...ctx} />}
+        {activa('reportes') && <Reportes {...ctx} />}{activa('actividad') && <Actividad api={api} />}{activa('seguridad') && <Seguridad api={api} setAviso={setAviso} />}{activa('inventario') && <Inventario {...ctx} />}
       </main>
       {aviso && <div className="toast" role="status">{aviso}</div>}
     </div>

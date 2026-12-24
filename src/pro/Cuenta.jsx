@@ -42,7 +42,7 @@ export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto
       </ul></> : <><h2 className="pro-sub">Mi salón</h2><ul className="pro-menu"><li><span>Salón</span><b>{salon.nombre}</b></li><li><span>Horario</span><b>{hhmm(salon.hora_apertura)} a {hhmm(salon.hora_cierre)}</b></li></ul><p className="nota">Servicios, precios, promociones y cobros los maneja el salón.</p></>}
       <h2 className="pro-sub">Tu cuenta</h2><ul className="pro-opciones">
         <Fila k="datos" ico="clientas" sub="Nombre, celular y correo" />
-        <Fila k="seguridad" ico="candado" sub={sesion.user.twoFactorEnabled ? 'Verificación en 2 pasos activada' : 'Activa la verificación en 2 pasos'} />
+        <Fila k="seguridad" ico="candado" sub={sesion.user.twoFactorEnabled ? 'Verificación en 2 pasos activada' : 'Passkeys, 2 pasos y contraseña'} />
         <Fila k="avisos" ico="solicitudes" sub="Push, correo y sonido" />
         <Fila k="preferencias" ico="ajustes" sub="Pantalla de inicio y vibración" />
         <Fila k="ayuda" ico="alerta" sub="Preguntas, reportes y emergencia" />

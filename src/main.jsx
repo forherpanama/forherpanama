@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import { FranjaPrueba } from './BarraDemo.jsx'
 import './styles.css'
+import './passkeys.css'
 import './movimiento.css'
 
 createRoot(document.getElementById('root')).render(

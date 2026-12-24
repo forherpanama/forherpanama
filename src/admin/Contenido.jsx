@@ -1,4 +1,5 @@
 // Promociones, reseñas, certificados, reportes y actividad
+import { MisPasskeys } from '../passkeys.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { Estrellas, Ico, dinero, nombreServ } from '../salon/comun.jsx'
 import { Buscar, Cabecera, Cargando, Interruptor, Motivo, accion, cuando, fecha, plano, useDatos, valorPromo } from './comun.jsx'
@@ -80,7 +81,7 @@ export function Actividad({ api }) {
 
 // Lo sospechoso que frenó el servidor y el estado de las protecciones
 const SOSPECHA = { limite: 'Demasiadas llamadas seguidas', otro_sitio: 'Envío desde otro sitio', sin_permiso: 'Intentos sin permiso', clave_interna: 'Clave interna equivocada' }
-export function Seguridad({ api }) {
+export function Seguridad({ api, setAviso }) {
   const [d, cargar, error] = useDatos(api, 'admin_seguridad', {}, 60000)
   const n = d?.eventos.reduce((a, x) => a + x.veces, 0), sin = d?.administradoras.filter((x) => !x.dos_pasos).length
   return <section className="vista"><Cabecera titulo="Seguridad" nota="Lo que el servidor frenó en los últimos 30 días. Se guarda la red de origen recortada, nunca la dirección completa, y se borra a los 90 días." />
@@ -89,6 +90,7 @@ export function Seguridad({ api }) {
       {!d.eventos.length ? <div className="tarjeta vacio"><p>Nada sospechoso en 30 días.</p></div> : <div className="tarjeta adm-tabla"><table className="tabla"><thead><tr><th>Cuándo</th><th>Qué pasó</th><th>Dónde</th><th>Red</th><th className="num">Veces</th></tr></thead>
         <tbody>{d.eventos.map((x) => <tr key={x.id}><td>{cuando(x.en)}</td><td>{SOSPECHA[x.tipo]}</td><td>{x.ruta}</td><td>{x.origen}</td><td className="num">{x.veces}</td></tr>)}</tbody></table></div>}
       <p className="nota">Los intentos de contraseña fallidos los vigila Amazon CloudWatch: si hay más de 30 en 5 minutos, llega un correo.</p></>}
+    <div className="tarjeta"><h2>Mi acceso</h2><MisPasskeys api={api} setAviso={setAviso} /><p className="nota">La verificación en 2 pasos es obligatoria en administración, también si entras con passkey.</p></div>
   </section>
 }
 

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { errorSesion } from '../backend.js'
 import { registrar } from '../claveSegura.js'
+import { EntrarPasskey } from '../passkeys.jsx'
 import { makeT } from '../i18n.js'
 import { Mariposa } from '../Marca.jsx'
 import { Ico } from './comun.jsx'
@@ -104,6 +105,7 @@ export function Entrar({ api, onListo, onDosPasos }) {
           <p className="paso">{modo === 'login' ? 'Paso 1 de 2 · Identifícate' : 'Crea la cuenta de tu salón'}</p>
           <h2>{modo === 'login' ? 'Bienvenida de vuelta' : 'Empieza con For Her'}</h2>
           <p className="nota">{modo === 'login' ? 'Entra al panel de tu salón.' : 'Con esta cuenta administras tu salón o tu servicio a domicilio.'}</p>
+          {modo === 'login' && <EntrarPasskey api={api} onListo={() => onListo({})} onDosPasos={onDosPasos} onError={setError} />}
           <Google onClick={conGoogle} activo={google} cargando={enviando} />
           <div className="separador"><span>o con tu correo</span></div>
           {modo === 'registro' && <label>Nombre<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} autoComplete="name" /></label>}
@@ -260,8 +262,9 @@ export function ConfigurarDosPasos({ api, passInicial = '', onListo, onOmitir, e
         <form onSubmit={(e) => { e.preventDefault(); verificar() }} className="qr-paso">
           <div className="qr-caja"><img src={qr} alt="Código QR para tu app autenticadora" width={220} height={220} /></div>
           <div>
-            <p className="nota"><b>1.</b> Instala en tu celular <b>Google Authenticator</b> o <b>Microsoft Authenticator</b>.</p>
+            <p className="nota"><b>1.</b> Instala en tu celular <b>Google Authenticator</b> o <b>Microsoft Authenticator</b>. En iPhone también sirve <b>Contraseñas</b> de Apple.</p>
             <p className="nota"><b>2.</b> Toca <b>+</b> y escanea este código. Aparecerá “For Her Panamá”.</p>
+            <a className="boton texto" href={datos.totpURI}>¿Estás en el celular? Abrir en mi app autenticadora</a>
             <p className="nota">¿No puedes escanear? Escribe esta clave: <code className="clave">{secreto?.match(/.{1,4}/g)?.join(' ')}</code></p>
             <p className="nota"><b>3.</b> Escribe el código de 6 dígitos que muestra la app:</p>
             <CajasCodigo valor={codigo} onCambio={setCodigo} onCompleto={(c) => verificar(c)} />

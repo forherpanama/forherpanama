@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../salon/salon.css'
+import '../passkeys.css'
 import './pro.css'
 import '../movimiento.css'
 import '../barraSuperior.js'

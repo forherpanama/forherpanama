@@ -19,6 +19,8 @@ import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
 import { ruta } from './legal.js'
 import { ConfirmaCorreo, TEXTO_CONFIRMA } from './alta/Alta.jsx'
 import Promociones, { MisCupones } from './Promos.jsx'
+import SeguridadCuenta, { PasoDos } from './SeguridadCuenta.jsx'
+import { EntrarPasskey } from './passkeys.jsx'
 import { MisDatos, MisDirecciones, Favoritos, MisResenas, Avisos, Privacidad, Ayuda, BotonFavorito } from './PerfilSecciones.jsx'
 
 const ZONAS = ['cabello', 'rostro', 'manos_pies', 'cuerpo']
@@ -44,7 +46,7 @@ const ICONOS = {
   atras: 'M15 6l-6 6 6 6',
   ubicacion: 'M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   flecha: 'M9 6l6 6-6 6',
-  candado: 'M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3',
+  candado: 'M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3', escudo: 'M12 3l7 2.8v5.4c0 4.6-2.9 8-7 9.8-4.1-1.8-7-5.2-7-9.8V5.8zM9 12l2.2 2.2L15.2 10',
   globo: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3',
   campana: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
   ayuda: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01',
@@ -261,7 +263,7 @@ export default function App() {
       favoritos: <Favoritos {...comun} onAbrirSalon={(id) => abrirSalon(id, () => { setSeccionPerfil(null); setTab('inicio') })} />,
       resenas: <MisResenas {...comun} onIrCitas={() => mover('fundido', () => { setSeccionPerfil(null); setTab('citas') }, { scroll: 0 })} />,
       avisos: <Avisos {...comun} />, privacidad: <Privacidad {...comun} onMisDatos={() => mover('fundido', () => setSeccionPerfil('datos'), { scroll: 0 })} />,
-      ayuda: <Ayuda {...comun} citasActivas={citasActivas} />,
+      ayuda: <Ayuda {...comun} citasActivas={citasActivas} />, seguridad: <SeguridadCuenta {...comun} />,
     }[seccionPerfil] ?? null
   } else if (tab === 'perfil') {
     contenido = <Perfil {...ctx} nombre={nombreUsuaria} setLang={setLang} onSeccion={abrirSeccion} onCupones={() => abrirSeccion('cupones')}
@@ -345,6 +347,7 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
   const [info, setInfo] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
+  const [paso2, setPaso2] = useState(false)   // cuenta con verificación en 2 pasos
 
   async function enviar(e) {
     e.preventDefault()
@@ -362,16 +365,19 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
         const r = await api.auth.signIn.email({ email: f.correo.trim(), password: f.pass })
         if (r.error?.code === 'EMAIL_NOT_VERIFIED') { setConfirmar(true); return }
         if (r.error) { setError(errorSesion(r.error, t)); return }
+        if (r.data?.twoFactorRedirect) { setPaso2(true); return }
       }
       await onListo()
     } finally { setEnviando(false) }
   }
 
-  if (confirmar) return <section className="pantalla"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={`${window.location.origin}/`} x={TEXTO_CONFIRMA[localStorage.getItem('fh_lang')] ?? TEXTO_CONFIRMA.es} onEntrar={() => onListo()} onVolver={() => { setConfirmar(false); setModo('registro') }} /></section>
+  if (paso2) return <PasoDos api={api} lang={localStorage.getItem('fh_lang') ?? 'es'} onListo={onListo} onVolver={() => setPaso2(false)} />
+  if (confirmar) return <section className="pantalla"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={`${window.location.origin}/`} x={TEXTO_CONFIRMA[localStorage.getItem('fh_lang')] ?? TEXTO_CONFIRMA.es} onEntrar={(r) => (r?.data?.twoFactorRedirect ? (setConfirmar(false), setPaso2(true)) : onListo())} onVolver={() => { setConfirmar(false); setModo('registro') }} /></section>
   return (
     <section className="pantalla">
       <Cabecera titulo={registro ? t('crea_tu_cuenta') : t('inicia_sesion')} onVolver={onVolver} />
       <form className="form" onSubmit={enviar}>
+        {!registro && <EntrarPasskey api={api} lang={localStorage.getItem('fh_lang') ?? 'es'} clase="btn" onListo={onListo} onDosPasos={() => setPaso2(true)} onError={setError} />}
         <button type="button" className="btn social" disabled title={t('pronto')}><span className="g">G</span>{t('google')}<small>{t('pronto')}</small></button>
         <button type="button" className="btn social" disabled title={t('pronto')}><span className="g" aria-hidden="true">●</span>{t('apple')}<small>{t('pronto')}</small></button>
         <div className="separador"><span>{t('o_con_correo')}</span></div>
@@ -991,7 +997,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           )
         })}
       </Deslizante>
-      {!buscaDia && <ElegirHora {...{ t, lang, salon, minutos, fecha, slots, hora }} key={fecha} ocupados={reprogramar ? ocupados.filter((o) => !o.propia) : ocupados} onHora={setHora} />}
+      {!buscaDia && <ElegirHora {...{ t, lang, salon, minutos, fecha, slots, hora }} varios={elegidos.length > 1} key={fecha} ocupados={reprogramar ? ocupados.filter((o) => !o.propia) : ocupados} onHora={setHora} />}
       <div className="cierre">
         {error && <p className="error" role="alert">{error}</p>}
         <div className="cierre-par">
@@ -1280,7 +1286,7 @@ function Perfil({ t, lang, sesion, nombre, setLang, onSalir, onEntrar, onCupones
   const ir = (k) => () => onSeccion(k)
   const filas = [
     ['perfil', 'mis_datos', ir('datos')], ['casa', 'mis_direcciones', ir('direcciones')], ['estrella', 'favoritos', ir('favoritos')],
-    ['estrella', 'mis_resenas', ir('resenas')], ['promos', 'cupones', onCupones], ['candado', 'privacidad', ir('privacidad')],
+    ['estrella', 'mis_resenas', ir('resenas')], ['promos', 'cupones', onCupones], ['escudo', 'seguridad', ir('seguridad')], ['candado', 'privacidad', ir('privacidad')],
     ['globo', 'idioma', () => setIdiomas(!idiomas), IDIOMAS.find((i) => i.code === lang)?.nombre],
     ['campana', 'avisos', ir('avisos')], ['ayuda', 'ayuda', ir('ayuda')],
   ]

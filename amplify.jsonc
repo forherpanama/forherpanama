@@ -71,5 +71,40 @@
         }
       }
     }
+  },
+  // Solo la vista previa: reemplaza por completo el bloque "auth" de arriba (si cambia uno, cambia el otro)
+  "env": {
+    "preview": {
+      "backend": {
+        "auth": {
+          "appName": "For Her Panama",
+          "emailAndPassword": {
+            "enabled": true,
+            "requireEmailVerification": true,
+            "minPasswordLength": 10
+          },
+          "plugins": {
+            "twoFactor": { "enabled": true },
+            // Cada passkey queda atada a esta dirección. Producción se enciende cuando se decida el dominio definitivo de la app.
+            "passkey": { "enabled": true, "rpId": "preview-he5c--forherpanama.amplify.app", "origins": ["https://preview-he5c--forherpanama.amplify.app"] }
+          },
+          // Correos de cuenta nueva y contraseña con el diseño de email-templates/ (Amazon SES).
+          // Usuario y clave: secretos del entorno, creados por scripts/credencial-correo.sh
+          "platform": {
+            "customEmail": {
+              "smtp": {
+                "host": "email-smtp.us-east-2.amazonaws.com",
+                "port": 465,
+                "username": "${env:CORREO_SMTP_USUARIO}",
+                "password": "${env:CORREO_SMTP_CLAVE}",
+                "from": "For Her Panama <citas@forherpanama.com>",
+                "replyTo": "info@forherpanama.com"
+              }
+            }
+          }
+        }
+
+      }
+    }
   }
 }
