@@ -1,4 +1,5 @@
 // Ficha del negocio que ve la clienta: calificación a primera vista, datos clave, reseñas, certificación e información
+import { ComoLlegar } from './ComoLlegar.jsx'
 import { listaIdiomas } from './Idiomas.jsx'
 import { dinero, hora12, promedio } from './util.js'
 import { servicioNombre, IDIOMAS } from './i18n.js'
@@ -137,7 +138,7 @@ export function InfoFicha({ t, lang, salon }) {
     <div className="info-salon">
       {salon.descripcion && <p>{salon.descripcion}</p>}
       <dl>{filas.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
-      {!indep && <a className="btn secundario" href={`https://www.google.com/maps/dir/?api=1&destination=${salon.lat},${salon.lng}`} target="_blank" rel="noreferrer">{f('i_como')}</a>}
+      {!indep && <ComoLlegar t={t} salon={salon} className="btn secundario con-mapa" />}
       {indep && !salon.telefono && <small>{f('i_contacto')}</small>}
     </div>
   )

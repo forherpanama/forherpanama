@@ -1,4 +1,5 @@
 import './listaservicios.css'
+import { ComoLlegar } from './ComoLlegar.jsx'
 import { entregarAvisos } from './avisosCliente.js'
 import { buscarNegocios, buscarPorNombre, repartir, modoDe, ofreceEn } from './buscar.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -1094,7 +1095,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
               </div>
             ) : (
               <div className="fila-donde"><span>{salon.direccion || salon.zona_texto}</span>
-                <a href={`https://www.google.com/maps/dir/?api=1&destination=${salon.lat},${salon.lng}`} target="_blank" rel="noreferrer" aria-label={t('como_llegar')}>{t('ir')}</a></div>
+                <ComoLlegar t={t} salon={salon} /></div>
             )}
             {promo && !promo.valido && <small className="error" role="alert">{promo.motivo}</small>}
             <div className="cierre-total">
@@ -1293,6 +1294,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
                 <span className={`chip-estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span>
               </div>
               <p className="c1-lugar">{s?.nombre}{c.modalidad === 'domicilio' ? ` · ${t('a_domicilio')}${c.direccion_servicio ? `: ${c.direccion_servicio}` : ''}` : ` · ${t('en_salon')}`}{pro ? ` · ${pro.nombre}` : ''}</p>
+              {proxima && s && c.modalidad !== 'domicilio' && (s.tipo !== 'independiente' ? activas.includes(c.estado) : ['aceptada', 'en_curso'].includes(c.estado)) && <div className="c1-ir"><span>{s.direccion || s.zona_texto}</span><ComoLlegar t={t} salon={s} /></div>}
               {proxima && ['aceptada', 'en_curso'].includes(c.estado) && (s?.telefono || s?.yappy) && <p className="c1-contacto">{s.telefono && <a href={`https://wa.me/${paraWa(s.telefono)}`} target="_blank" rel="noreferrer">WhatsApp {s.telefono}</a>}{s.yappy && <span>Yappy {s.yappy}</span>}</p>}
               {s && <div className="c1-estrellas">{prom ? <><Estrellas valor={prom} size={15} /><span>{prom.toFixed(1)} · {notas.length} {t('resenas')}</span></> : <span>{t('nuevo')}</span>}</div>}
               {c.estado === 'cancelada' && c.cancelada_por === 'negocio' && <p className="i4-aviso" role="status">{t(`cancelo_${c.motivo_cancelacion ?? 'negocio'}`).replace('{n}', s?.nombre ?? '')}</p>}
