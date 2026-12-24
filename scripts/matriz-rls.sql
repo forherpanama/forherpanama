@@ -25,7 +25,7 @@ begin
       when 'bloqueos' then format('exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %L) or exists (select 1 from public.vinculos_pro v where v.usuario_id = %1$L and v.salon_id = x.salon_id and (x.profesional_id is null or x.profesional_id = v.equipo_id))', uid)
       else null end;
     if regla is null then
-      select string_agg(format('%I = %L', attname, uid), ' or ') into regla from pg_attribute where attrelid = ('public.' || t.tabla)::regclass and attname in ('usuario_id', 'clienta_id') and attnum > 0 and t.tabla in ('perfiles','direcciones','favoritos','notificaciones','ajustes_avisos','dispositivos_push','reportes','nps','aceptaciones','administradoras','cuentas_suspendidas','cupones_clienta','solicitudes_evento');
+      select string_agg(format('%I = %L', attname, uid), ' or ') into regla from pg_attribute where attrelid = ('public.' || t.tabla)::regclass and attname in ('usuario_id', 'clienta_id') and attnum > 0 and t.tabla in ('perfiles','direcciones','favoritos','notificaciones','ajustes_avisos','dispositivos_push','reportes','nps','aceptaciones','administradoras','cuentas_suspendidas','cupones_clienta','solicitudes_evento','fotos_clienta');
       if regla is null and t.tabla in ('certificados','calificaciones_clienta','eventos','invitaciones_pro','negocios_suspendidos','visitas_perfil') then regla := format('exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %L)', uid); end if;
       regla := coalesce(regla, 'false');
     end if;

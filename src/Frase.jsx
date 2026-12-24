@@ -6,6 +6,7 @@ import { buscarNegocios } from './buscar.js'
 import { servicioNombre } from './i18n.js'
 import { dinero, hora12, hoyPanamaISO, instantePanama, partesDia } from './util.js'
 import { FotoPerfil } from './Fotos.jsx'
+import { CabezaMarca } from './Cabeza.jsx'
 import { textoEventos } from './eventosTexto.js'
 import { mover, vibrar, Esqueleto } from './movimiento.jsx'
 import './frase.css'
@@ -50,11 +51,6 @@ const ICO = {
   sorpresa: 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3.5-5.5-1.2C6.9 7 9 7 12 7c3 0 5.1 0 5.5-1.2C18 3.5 14 3 12 7', oferta: 'M20 12l-8 8-9-9V3h8zM7 7h.01', pronto: 'M13 2.5L5 13.5h6l-1 8 8-11h-6z', evento: 'M12 3l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z',
 }
 const I = ({ n, s = 20 }) => <svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICO[n]} /></svg>
-
-export function BotonFrase({ lang, onClick }) {
-  const f = textos(lang)
-  return <button type="button" className="fr-boton" onClick={onClick}><I n="frase" s={24} /><span><b>{f('boton')}</b><small>{f('boton_sub')}</small></span><I n="micro" s={20} /></button>
-}
 
 const SORPRESAS = ['manicura', 'pedicura', 'masaje', 'limpieza_facial', 'secado', 'peinado', 'exfoliacion']
 const Voz = typeof window !== 'undefined' ? window.SpeechRecognition ?? window.webkitSpeechRecognition : null
@@ -114,7 +110,7 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar }
   return { lista: buenas.slice(0, r.sorpresa ? 1 : 5), minimo, rango: [da, ha] }
 }
 
-export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria, onMemoria, onVolver, onEvento, onAbrir, onMapa }) {
+export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria, onMemoria, dictar, onOyendo, onEvento, onAbrir, onMapa }) {
   const f = textos(lang), e = useMemo(() => textoEventos(lang), [lang])
   const [texto, setTexto] = useState(memoria?.texto ?? '')
   const [r, setR] = useState(memoria?.r ?? null) // lo entendido
@@ -161,6 +157,11 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
     try { escuchar() } catch { cerrar(); setFalla(f('sin_voz')) }
   }
 
+  // El botón «Dilo» de la barra maneja el mismo micrófono; sin micrófono en el navegador, lleva a escribir
+  useEffect(() => { dictar.current = () => { if (!Voz) { caja.current?.focus(); return } if (!oyendo) scrollTo({ top: 0, behavior: 'smooth' }); hablar() } })
+  useEffect(() => { onOyendo(oyendo) }, [oyendo]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { dictar.current = null; onOyendo(false) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const enHora = (h) => hora12(h, lang).join(' ').trim()
   const enDia = (d) => (d === hoyPanamaISO() ? f('hoy') : d === hoyPanamaISO(1) ? f('manana') : d <= hoyPanamaISO(6) ? partesDia(d, lang).join(' ') : new Date(`${d}T12:00:00-05:00`).toLocaleDateString({ es: 'es-PA', en: 'en-US', pt: 'pt-BR' }[lang] ?? 'es-PA', { timeZone: 'America/Panama', weekday: 'short', day: 'numeric', month: 'short' }))
   const chips = r && !r.evento ? [
@@ -176,11 +177,11 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
   const sugeridos = preguntar ? datos.servicios.filter((s) => (r.duda ? s.zona === r.duda : ['manicura', 'pedicura', 'corte', 'secado', 'maquillaje', 'cejas', 'masaje', 'limpieza_facial'].includes(s.clave))) : []
 
   return (
-    <section className="fr">
-      <header className="cabecera"><button className="icon-btn" onClick={onVolver} aria-label={f('volver')}><I n="atras" s={24} /></button><h1>{f('titulo')}</h1><div className="cabecera-der" /></header>
+    <section className={`fr ${r ? '' : 'fr-inicio'}`}>
+      <CabezaMarca titulo={f('titulo')} oculto />
       <form className={`fr-caja ${r ? 'con-r' : ''} ${oyendo ? 'oyendo' : ''}`} role="search" onSubmit={(ev) => { ev.preventDefault(); lanzar(texto) }}>
         {!r && Voz && <>
-          <button type="button" className="fr-gran" aria-pressed={oyendo} aria-label={f(oyendo ? 'parar' : 'toca')} onClick={hablar}><I n="micro" s={46} /></button>
+          <button type="button" className="fr-gran" aria-pressed={oyendo} aria-label={f(oyendo ? 'parar' : 'toca')} onClick={hablar}><I n="micro" s={58} /></button>
           <b aria-live="polite">{f(oyendo ? 'oyendo' : 'toca')}</b>
           {!oyendo && <small>{f('ph')}</small>}
         </>}
@@ -190,7 +191,6 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
           {texto.trim() && !oyendo && texto !== buscado && <button className="fr-ir" aria-label={f('buscar')}><I n="sube" s={22} /></button>}
         </div>
       </form>
-      {r && Voz && <button type="button" className="fr-flota" aria-pressed={oyendo} onClick={() => { if (!oyendo) scrollTo({ top: 0, behavior: 'smooth' }); hablar() }}><span><I n="micro" s={22} /></span>{f(oyendo ? 'parar' : 'dilo')}</button>}
       {falla && <p className="error" role="alert">{falla}</p>}
       <div className="fr-rapidas">
         <button aria-pressed={!!r?.sorpresa} onClick={() => lanzar('', { sorpresa: true })}><I n="sorpresa" s={18} />{f('sorpresa')}</button>
@@ -199,7 +199,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
         <button onClick={() => { vibrar(); onEvento(null) }}><I n="evento" s={18} />{f('evento')}</button>
       </div>
 
-      {!r && <div className="fr-ejemplos"><b>{f('prueba')}</b>{f('ej').map((x) => <button key={x} onClick={() => lanzar(x)}>{x}<I n="flecha" s={16} /></button>)}{Voz && <small>{f('voz_nota')}</small>}</div>}
+      {!r && Voz && <p className="fr-privada">{f('voz_nota')}</p>}
       {chips.length > 0 && <div className="fr-entendi"><span>{f('entendi')}</span>{chips.map(([x, q]) => <button key={x} aria-label={`${f('quitar')} ${x}`} onClick={q}>{x}<i aria-hidden="true">×</i></button>)}</div>}
       {r && !res && <Esqueleto n={3} alto={118} />}
 

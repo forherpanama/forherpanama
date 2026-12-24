@@ -58,7 +58,7 @@ async function aWebp(c, q) {
 }
 
 // La foto se recorta y se reduce en el dispositivo antes de subirla.
-async function preparar(archivo, ancho, alto, tope) {
+export async function preparar(archivo, ancho, alto, tope) {
   const img = await createImageBitmap(archivo).catch(() => { throw new Error('No se pudo abrir esa foto. Usa una imagen JPG o PNG.') })
   const c = Object.assign(document.createElement('canvas'), { width: ancho, height: alto })
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, ancho, alto)

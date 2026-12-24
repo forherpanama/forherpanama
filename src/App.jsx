@@ -2,11 +2,12 @@ import { entregarAvisos } from './avisosCliente.js'
 import { buscarNegocios, buscarPorNombre } from './buscar.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Carrusel, FotoPerfil, useGaleria } from './Fotos.jsx'
+import { BotonCuenta, CabezaMarca, CuentaCtx, MiFoto, useFotoPropia } from './Cabeza.jsx'
 import { Mariposa } from './Marca.jsx'
 import { IconoSalon, IconoDomicilio, IconoOcasiones, IconoZona } from './IconosInicio.jsx'
 import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { listaIdiomas } from './Idiomas.jsx'
-import Frase, { BotonFrase } from './Frase.jsx'
+import Frase from './Frase.jsx'
 import { CabeceraFicha, ResumenResenas, Certificacion, InfoFicha, tipoFicha, textoFicha } from './FichaPerfil.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion } from './backend.js'
 import { registrar } from './claveSegura.js'
@@ -51,6 +52,7 @@ const ICONOS = {
   flecha: 'M9 6l6 6-6 6',
   candado: 'M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3', escudo: 'M12 3l7 2.8v5.4c0 4.6-2.9 8-7 9.8-4.1-1.8-7-5.2-7-9.8V5.8zM9 12l2.2 2.2L15.2 10',
   globo: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3',
+  micro: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6',
   campana: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
   ayuda: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01',
   mapa: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
@@ -117,11 +119,22 @@ export default function App() {
   const fraseMem = useRef(null) // lo que ya escribió y encontró, para volver tal cual desde un perfil
   const [pedido, setPedido] = useState(null) // { fecha, hora, agenda }: hora elegida en «Dilo en una frase»
   const [vuelta, setVuelta] = useState(0) // cambia en cada toque de la barra: la sección abre desde cero
+  const dictar = useRef(null) // «Dilo» de la barra: dentro de la búsqueda enciende o apaga el micrófono
+  const [oyendo, setOyendo] = useState(false)
+  const [pista, setPista] = useState(() => !localStorage.getItem('fh_dilo'))
   const sinTerminar = useRef(false)
+  // El aviso de «Dilo» sale una sola vez, cuando ya está en la app, y se quita solo
+  const enApp = !splash && (!!sesion || pantalla === 'app')
+  useEffect(() => {
+    if (!pista || !enApp) return
+    const id = setTimeout(() => { setPista(false); try { localStorage.setItem('fh_dilo', '1') } catch { /* sin almacenamiento */ } }, 9000)
+    return () => clearTimeout(id)
+  }, [pista, enApp])
   const [salirA, setSalirA] = useState(null) // pestaña a la que quería ir con una cita sin confirmar
   const altura = useRef(0) // scroll de la lista antes de abrir un salón
 
   const api = backend(lang || 'es')
+  const [fotoPropia, guardarFoto] = useFotoPropia(api, sesion?.user?.id)
 
   useEffect(() => { if (lang) { localStorage.setItem('fh_lang', lang); document.documentElement.lang = lang } }, [lang])
   useEffect(() => { if (modalidad) localStorage.setItem('fh_modalidad', modalidad) }, [modalidad])
@@ -228,14 +241,17 @@ export default function App() {
   }, { scroll: 0 })
   // Barra inferior: cada botón abre siempre la pantalla principal de su sección, sin importar dónde se quedó
   const tocarPestana = (k) => (sinTerminar.current ? setSalirA(k) : irAPestana(k))
+  const quitarPista = () => { if (pista) { setPista(false); try { localStorage.setItem('fh_dilo', '1') } catch { /* sin almacenamiento */ } } }
+  const tocarDilo = () => { quitarPista(); if (enDilo) { dictar.current?.(); return } tocarPestana('dilo') }
+  const enDilo = tab === 'inicio' && frase && !salonId && !cotizando
   const irAPestana = (k) => mover('fundido', () => {
-    setTab(k); setVuelta((n) => n + 1); setSalonId(null); setRebook(null); setElegidos([]); setCodigo('')
-    setFrase(false); setPedido(null); fraseMem.current = null
+    if (k === 'dilo') pedirUbicacion()
+    setTab(k === 'dilo' ? 'inicio' : k); setVuelta((n) => n + 1); setSalonId(null); setRebook(null); setElegidos([]); setCodigo('')
+    setFrase(k === 'dilo'); setPedido(null); fraseMem.current = null
     setVerRes(false); setVerZonas(false); setNuevaCita(false); setCotizando(false); setEventoId(null); setPestanaCitas('proximas'); setSeccionPerfil(null)
   }, { scroll: 0 })
   const cotizar = () => { pedirUbicacion(); mover('adelante', () => { setTab('inicio'); setEventoId(null); setCotizando(true) }, { scroll: 0 }) }
   const abrirEvento = (id) => mover('adelante', () => { setTab('citas'); setPestanaCitas('eventos'); setEventoId(id) }, { scroll: 0 })
-  const abrirFrase = () => { vibrar(); pedirUbicacion(); fraseMem.current = null; mover('adelante', () => setFrase(true), { scroll: 0 }) }
   const eventoDeFrase = (x) => {
     if (x) try { sessionStorage.setItem('fh_evento', JSON.stringify(x)) } catch { /* sin almacenamiento */ }
     cotizar()
@@ -251,20 +267,18 @@ export default function App() {
       onVolver={() => mover('atras', () => { setSalonId(null); if (frase) { setPedido(null); setCodigo(''); setElegidos([]) } if (rebook) { setRebook(null); setTab('citas') } }, { clave: `salon-${salonId}`, scroll: altura.current })}
       onReservado={async (faltan = []) => { await cargarCitasActivas(); mover('fundido', () => { setSalonId(null); setFrase(false); setPedido(null); setRebook(null); setCodigo(''); setElegidos(faltan); setVerRes(faltan.length > 0); setVerZonas(faltan.length > 0); setTab(faltan.length ? 'inicio' : 'citas'); if (!faltan.length) setPestanaCitas('proximas') }, { scroll: 0 }) }} pedirLogin={() => irLogin()} />
   } else if (tab === 'inicio' && frase) {
-    contenido = <Frase {...ctx} horasLibres={horasLibres} memoria={fraseMem.current} onMemoria={(m) => { fraseMem.current = m }} onVolver={() => mover('atras', () => setFrase(false), { scroll: 0 })} onEvento={eventoDeFrase}
+    contenido = <Frase {...ctx} dictar={dictar} onOyendo={setOyendo} horasLibres={horasLibres} memoria={fraseMem.current} onMemoria={(m) => { fraseMem.current = m }} onEvento={eventoDeFrase}
       onAbrir={(c, agenda) => abrirSalon(c.salon.id, () => { setRebook(null); setModalidad(c.modalidad); setElegidos(c.servicios); setCodigo(c.promo?.codigo ?? ''); setPedido({ fecha: c.dia, hora: c.hora, agenda }) })}
       onMapa={(x) => mover('adelante', () => { setElegidos(x.servicios); if (x.modalidad) setModalidad(x.modalidad); setFrase(false); setNuevaCita(false); setVerZonas(true); setVerRes(true) }, { scroll: 0 })} />
   } else if (tab === 'inicio' && verRes) {
     contenido = <Resultados {...ctx} servicio={elegidos} setElegidos={setElegidos} onVolver={() => mover('atras', () => setVerRes(false), { scroll: 0 })} onAbrir={(id) => abrirSalon(id)} />
   } else if (tab === 'inicio' && !verZonas && !nuevaCita && sesion && (citasActivas.length || eventos?.some(eventoVivo))) {
-    contenido = <InicioConCitas {...ctx} nombre={primerNombre} citas={citasActivas} eventos={eventos} onOcasion={cotizar} onFrase={abrirFrase} onEvento={abrirEvento} onElegir={elegirModalidad}
+    contenido = <InicioConCitas {...ctx} nombre={primerNombre} citas={citasActivas} eventos={eventos} onOcasion={cotizar} onEvento={abrirEvento} onElegir={elegirModalidad}
       onVerCitas={(c) => mover('adelante', () => setTab('citas'), { clave: c ? `cita-${c.id}` : [], scroll: 0 })} />
   } else if (tab === 'inicio' && !verZonas) {
-    return <InicioSinCita t={t} lang={lang} onFrase={abrirFrase} nombre={primerNombre} modalidad={modalidad} onElegir={elegirModalidad}
-      onOcasion={cotizar} aviso={aviso}
-      onVolver={nuevaCita ? () => mover('atras', () => { setNuevaCita(false); setTab('citas') }, { scroll: 0 }) : null} />
+    contenido = <InicioSinCita t={t} nombre={primerNombre} modalidad={modalidad} onElegir={elegirModalidad} onOcasion={cotizar} />
   } else if (tab === 'inicio') {
-    contenido = <Inicio {...ctx} onFrase={abrirFrase} elegidos={elegidos} setElegidos={setElegidos} onVer={() => mover('adelante', () => setVerRes(true), { scroll: 0 })} />
+    contenido = <Inicio {...ctx} elegidos={elegidos} setElegidos={setElegidos} onVer={() => mover('adelante', () => setVerRes(true), { scroll: 0 })} />
   } else if (tab === 'citas') {
     contenido = <MisCitas {...ctx} iniciales={citasActivas} pestanaInicial={pestanaCitas} onPestana={setPestanaCitas} eventos={eventos} onCotizar={cotizar} onEvento={abrirEvento} onAgendar={() => mover('adelante', () => { setTab('inicio'); setElegidos([]); setCodigo(''); setVerRes(false); setVerZonas(false); setNuevaCita(true) }, { scroll: 0 })} onRepetir={(c) => abrirSalon(c.salon_id, () => { setElegidos(serviciosDe(c)); setRebook({ pro: c.profesional_id ?? '' }) })}
       onReprogramar={(c) => abrirSalon(c.salon_id, () => { setElegidos(serviciosDe(c)); setRebook({ pro: c.profesional_id ?? '', reprogramar: c }) })}
@@ -288,16 +302,22 @@ export default function App() {
       onEntrar={() => irLogin()} />
   }
 
+  const cuenta = { foto: fotoPropia, guardar: guardarFoto, letra: sesion ? (nombreUsuaria || sesion.user.email || '?')[0].toUpperCase() : '', activo: tab === 'perfil' && !salonId, etiqueta: t(sesion ? 'mi_cuenta' : 'inicia_sesion'),
+    ir: () => tocarPestana(tab === 'perfil' && !seccionPerfil && !verCupones && !salonId ? 'inicio' : 'perfil') }
   return (
+    <CuentaCtx.Provider value={cuenta}>
     <div className="app">
       {!backendDisponible() && <div className="banner">{t('sin_backend')}</div>}
       <main className="contenido" key={vuelta}>{contenido}</main>
       {aviso && <div className="toast" role="status">{aviso}</div>}
-      <Dock activo={tab}
-        items={[['inicio', 'inicio', 'inicio'], ['citas', 'citas', 'mis_citas'], ['promos', 'promos', 'promociones'], ['perfil', 'perfil', 'perfil']].map(([k, ic, lbl]) => ({ k, txt: t(lbl), ico: <Icono n={ic} /> }))}
+      <Dock activo={enDilo ? '' : tab}
+        accion={<>{pista && tab === 'inicio' && !enDilo && !salonId && <button type="button" className="dock-pista" onClick={quitarPista}>{t('dilo_pista')}</button>}
+          <button type="button" className={`dock-accion ${enDilo ? 'activo' : ''} ${enDilo && oyendo ? 'oyendo' : ''}`} aria-label={t(enDilo && oyendo ? 'dilo_parar' : 'dilo_nombre')} aria-current={enDilo ? 'page' : undefined} onClick={tocarDilo}><Icono n="micro" size={26} /><span aria-hidden="true">{t(enDilo && oyendo ? 'dilo_parar' : 'dilo')}</span></button></>}
+        items={[['inicio', 'inicio', 'inicio'], ['citas', 'citas', 'mis_citas'], ['promos', 'promos', 'promociones']].map(([k, ic, lbl]) => ({ k, txt: t(lbl), ico: <Icono n={ic} /> }))}
         onElegir={tocarPestana} />
       {salirA && <SinConfirmar t={t} onSeguir={() => setSalirA(null)} onSalir={() => { const k = salirA; setSalirA(null); irAPestana(k) }} />}
     </div>
+    </CuentaCtx.Provider>
   )
 }
 
@@ -445,15 +465,11 @@ async function conDireccion(api, citas) {
 }
 const MarcaLinea = () => <span className="i2b-marca"><Mariposa size={40} /><i aria-hidden="true" /><span>for her</span></span>
 
-function InicioSinCita({ t, lang, onFrase, nombre, modalidad, onElegir, onOcasion, aviso, onVolver }) {
+function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion }) {
   return (
     <section className="i2a">
-      <header className="i2a-cab">
-        {onVolver && <button className="icon-btn i2a-volver" onClick={onVolver} aria-label={t('mis_citas')}><Icono n="atras" /></button>}
-        <MarcaLinea />
-        <h2><b>{nombre ? t('hola_nombre').replace('{n}', nombre) : t('hola_sin')}</b><span>{t('como_servicio')}</span></h2>
-      </header>
-      <BotonFrase lang={lang} onClick={onFrase} />
+      <header className="i2b-cab"><MarcaLinea /><BotonCuenta /></header>
+      <h2 className="i2a-hola"><b>{nombre ? t('hola_nombre').replace('{n}', nombre) : t('hola_sin')}</b><span>{t('como_servicio')}</span></h2>
       <div className="i2a-opciones" data-grupo>
         <button className={`i2a-opcion ${modalidad !== 'domicilio' ? 'sel' : ''}`} onClick={(e) => enfocar(e, () => onElegir('salon'))}>
           <IconoSalon /><b>{t('en_salon')}</b><small>{t('en_salon_sub')}</small>
@@ -468,7 +484,6 @@ function InicioSinCita({ t, lang, onFrase, nombre, modalidad, onElegir, onOcasio
         <IconoOcasiones /><span><b>{t('ocasiones')}</b><small>{t('ocasiones_sub')}</small></span>
       </button>
       <p className="i2a-pie">{t('cambiar_despues')}</p>
-      {aviso && <div className="toast" role="status">{aviso}</div>}
     </section>
   )
 }
@@ -484,12 +499,13 @@ function etiquetaCita(c, lang, t) {
 }
 
 // I2B · Inicio con cita(s) activa(s)
-function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onFrase, onEvento, onElegir, onVerCitas }) {
+function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onEvento, onElegir, onVerCitas }) {
   const corto = (nombre || '').trim().split(/\s+/)[0]
   const visibles = citas.slice(0, 3)
   return (
     <section className="i2b">
-      <header className="i2b-cab"><MarcaLinea />{corto && <span className="i2b-saludo">{t('bienvenida_corta')} <b>{corto}</b></span>}</header>
+      <header className="i2b-cab"><MarcaLinea /><BotonCuenta /></header>
+      <h2 className="i2b-hola">{corto ? t('hola_nombre').replace('{n}', corto) : t('hola_sin')}</h2>
       {citas.length > 0 && <div className="i2b-titulo">{t('citas_activas')}</div>}
       {citas.length > 0 && <div className="i2b-barras entra">
         {visibles.map((c) => {
@@ -513,7 +529,6 @@ function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onF
       <BarrasEventos eventos={eventos} lang={lang} onAbrir={onEvento} />
       <div className="i2b-agendar">
         <div className="i2b-titulo">{t('agendar_nueva')}</div>
-        <BotonFrase lang={lang} onClick={onFrase} />
         <div className="i2b-caja" data-grupo>
           <button onClick={(e) => enfocar(e, () => onElegir('salon'))}><IconoSalon ancho={64} alto={58} /><b>{t('en_salon_corto')}</b></button>
           <span className="i2b-sep" />
@@ -555,7 +570,7 @@ function ToggleModalidad({ t, modalidad, setModalidad }) {
 }
 
 // I3A / I3B · Inicio por zonas
-function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos, onVer, onFrase }) {
+function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos, onVer }) {
   const [zona, setZona] = useState(null)
   const serviciosZona = datos.servicios.filter((s) => s.zona === zona)
   const alternar = (c) => { vibrar(); setElegidos((xs) => (xs.includes(c) ? xs.filter((x) => x !== c) : [...xs, c])) }
@@ -567,7 +582,6 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
   return (
     <section className="i3">
       <header className="i3-cab"><MarcaLinea /><ToggleModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} /></header>
-      <BotonFrase lang={lang} onClick={onFrase} />
       <h2 className="i3-pregunta">{t('zona_q')}</h2>
       <div className="i3-zonas" data-grupo>
         {ZONAS.map((z) => (
@@ -1203,7 +1217,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
   }, [nueva])
 
   if (!sesion) return (
-    <section><Cabecera titulo={t('mis_citas')} sinLogo derecha={<Mariposa size={40} />} /><p className="nota">{t('inicia_para_reservar')}</p>
+    <section><CabezaMarca titulo={t('mis_citas')} /><p className="nota">{t('inicia_para_reservar')}</p>
       <button className="btn primario" onClick={pedirLogin}>{t('inicia_sesion')}</button></section>
   )
 
@@ -1228,7 +1242,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
 
   return (
     <section className="c1">
-      <Cabecera titulo={t('mis_citas')} sinLogo derecha={<Mariposa size={40} />} />
+      <CabezaMarca titulo={t('mis_citas')} />
       <button className="agendar-oscuro" onClick={onAgendar}>
         <Icono n="citas" size={26} />
         <span><b>{t('agendar_nueva')}</b><small>{t('agendar_sub')}</small></span>
@@ -1344,7 +1358,7 @@ function Calificar({ t, api, sesion, cita, onCerrar, onListo }) {
 
 /* ---------------------------------------------------------------- perfil */
 // U1 · Perfil
-function Perfil({ t, lang, sesion, nombre, setLang, onSalir, onEntrar, onCupones, onSeccion }) {
+function Perfil({ t, lang, sesion, nombre, setAviso, setLang, onSalir, onEntrar, onCupones, onSeccion }) {
   const [idiomas, setIdiomas] = useState(false)
   const ir = (k) => () => onSeccion(k)
   const filas = [
@@ -1355,10 +1369,10 @@ function Perfil({ t, lang, sesion, nombre, setLang, onSalir, onEntrar, onCupones
   ]
   return (
     <section className="u1">
-      <Cabecera titulo={t('perfil')} sinLogo derecha={<Mariposa size={40} />} />
+      <CabezaMarca titulo={t('mi_cuenta')} />
       <div className="u1-quien">
-        <span className="avatar grande">{(nombre || sesion?.user?.email || '?')[0].toUpperCase()}</span>
-        <div>{sesion ? <><b>{nombre}</b><small>{sesion.user.email}</small></> : <small>{t('invitada')}</small>}</div>
+        {sesion ? <MiFoto t={t} letra={(nombre || sesion.user.email || '?')[0].toUpperCase()} setAviso={setAviso}><b>{nombre}</b><small>{sesion.user.email}</small></MiFoto>
+          : <><span className="avatar grande">?</span><div><small>{t('invitada')}</small></div></>}
       </div>
       <ul className="u1-lista">
         {filas.map(([ic, k, fn, sub]) => (

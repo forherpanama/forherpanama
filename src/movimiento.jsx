@@ -67,7 +67,7 @@ export function enfocar(e, seguir) {
 // Se puede deslizar el dedo por el menú y soltar sobre la pestaña que se quiere abrir.
 const SIGMA = 46
 const AUMENTO = 0.42
-export function Dock({ items, activo, onElegir, etiqueta = 'Menú' }) {
+export function Dock({ items, activo, onElegir, etiqueta = 'Menú', accion = null }) {
   const nav = useRef(null)
   const gesto = useRef(null)
   const ignorarClic = useRef(false)
@@ -93,8 +93,8 @@ export function Dock({ items, activo, onElegir, etiqueta = 'Menú' }) {
     if (nav.current) botones().forEach((b) => { b.firstElementChild.style.transform = '' })
     gesto.current = null
   }
-  return (
-    <nav ref={nav} className="dock" aria-label={etiqueta} style={{ '--n': items.length, '--i': Math.max(indice, 0) }}
+  const barra = (
+    <nav ref={nav} className={`dock ${accion ? 'con-accion' : ''}`} aria-label={etiqueta} style={{ '--n': items.length, '--i': Math.max(indice, 0) }}
       onPointerDown={(e) => { gesto.current = { x: e.clientX, desde: cercano(e.clientX), en: cercano(e.clientX), movio: false }; agrandar(e.clientX) }}
       onPointerMove={(e) => {
         const g = gesto.current
@@ -127,6 +127,7 @@ export function Dock({ items, activo, onElegir, etiqueta = 'Menú' }) {
       {indice >= 0 && <i className="dock-pildora" aria-hidden="true" />}
     </nav>
   )
+  return accion ? <>{barra}{accion}</> : barra
 }
 
 // Selección que se desliza de una opción a otra (días, pestañas, salón/domicilio). Sigue al hijo con clase "sel".

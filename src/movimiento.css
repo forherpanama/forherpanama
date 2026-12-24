@@ -128,3 +128,12 @@ button, .btn { -webkit-tap-highlight-color: transparent; }
 [data-suelta] :is(.i2b-cab, .i3-cab, .cabecera, .pro-cab) svg[data-vt^="marca"] { transition: transform .44s cubic-bezier(.3, 1.5, .5, 1); }
 [data-refresca] :is(.i2b-cab, .i3-cab, .cabecera, .pro-cab) svg[data-vt^="marca"] { animation: aleteo .42s ease-in-out infinite alternate; transform-origin: 50% 50%; }
 @media (prefers-reduced-motion: reduce) { [data-refresca] :is(.i2b-cab, .i3-cab, .cabecera, .pro-cab) svg[data-vt^="marca"] { opacity: .5; } }
+
+/* «Dilo»: es una acción, no un lugar; por eso va aparte de la barra, a la derecha */
+.dock.con-accion { left: max(12px, calc(50% - 248px)); transform: none; width: min(418px, calc(100% - 102px)); }
+.dock-accion { position: fixed; z-index: 1000; right: max(12px, calc(50% - 248px)); bottom: calc(8px + env(safe-area-inset-bottom)); width: 68px; height: 68px; border: 0; border-radius: 50%; padding: 0; display: grid; place-items: center; align-content: center; gap: 1px; color: #fff; background: linear-gradient(140deg, #E6148C, #B0036A); font: inherit; font-size: 12px; font-weight: 700; line-height: 1.1; box-shadow: 0 8px 20px rgba(217, 4, 127, .34); -webkit-tap-highlight-color: transparent; transition: transform .22s var(--resorte); view-transition-name: dock-accion; }
+.dock-accion:active { transform: scale(.94); } .dock-accion:focus-visible { outline: 3px solid #2B1B2E; outline-offset: 2px; }
+.dock-accion.activo { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--fucsia), 0 8px 20px rgba(217, 4, 127, .34); }
+.dock-accion.oyendo { animation: dock-late 1.3s ease-in-out infinite; } @keyframes dock-late { 50% { box-shadow: 0 0 0 9px rgba(217, 4, 127, .2), 0 8px 20px rgba(217, 4, 127, .34); } }
+.dock-pista { position: fixed; z-index: 1000; right: max(12px, calc(50% - 248px)); bottom: calc(88px + env(safe-area-inset-bottom)); max-width: 230px; border: 0; border-radius: 16px 16px 4px 16px; padding: 11px 14px; background: #2B1B2E; color: #fff; font: inherit; font-size: 14px; line-height: 1.35; text-align: left; box-shadow: 0 8px 22px rgba(43, 27, 46, .28); animation: brota .4s var(--resorte); }
+@media (prefers-reduced-motion: reduce) { .dock-accion.oyendo { box-shadow: 0 0 0 5px rgba(217, 4, 127, .35); } }

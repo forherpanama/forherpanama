@@ -681,3 +681,18 @@ html { scroll-padding-top: 78px; }
 .cita-lista-va i { display: block; width: 120px; height: 4px; margin: 10px auto 0; border-radius: 4px; background: linear-gradient(var(--fucsia), var(--fucsia)) 0 0 / 100% 100% no-repeat #F9DCEB; animation: cita-lista-va 7.8s linear; }
 @keyframes cita-lista-va { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
 .c1-cita { transition: box-shadow .4s, border-color .4s; } .c1-cita.nueva { border-color: #1E7F4F; box-shadow: 0 0 0 4px #CDEFDC; }
+
+/* Encabezado con foto de la clienta y barra con «Dilo» aparte */
+.solo-lector { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cta-foto { flex: none; margin-left: auto; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: var(--fucsia); color: #fff; font: inherit; font-weight: 700; font-size: 18px; display: grid; }
+.cta-foto .foto-perfil { width: 100%; height: 100%; display: grid; place-items: center; } .cta-foto.activo { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--fucsia); }
+.cta-foto:focus-visible { outline: 3px solid var(--ciruela); outline-offset: 2px; }
+.cab-marca { gap: 14px; } .cab-marca > svg { flex: none; } .cabecera.cab-marca h1 { font-size: 19px; }
+.i2b-hola { margin: 6px 0 0; text-align: center; font-size: 28px; line-height: 1.15; } .i2b-hola + .i2b-titulo { margin-top: 10px; }
+.contenido > section.i2a { margin: 0 -16px; min-height: calc(100svh - 112px); max-width: none; gap: 0; }
+.i2a > .i2b-cab { margin: 0; } .i2a-hola { margin: 14px 16px 16px; text-align: center; font-size: 28px; line-height: 1.15; display: flex; flex-direction: column; gap: 8px; } .i2a-hola span { font-weight: 400; font-size: 17px; line-height: 1.3; }
+@media (max-height: 700px) { .i2a-hola { margin: 4px 16px 8px; font-size: 24px; gap: 4px; } .i2a-hola span { font-size: 15px; } .i2a-pie { display: none; } .i2a-opcion small { display: none; } .contenido > section.i2a { min-height: calc(100svh - 96px); } }
+.avatar.grande.foto-perfil { width: 72px; height: 72px; }
+.mi-foto-acc { display: flex; gap: 14px; } .mi-foto-acc label, .mi-foto-acc button { margin: 0; border: 0; background: none; padding: 8px 0; min-height: 0; font: inherit; font-size: 13px; font-weight: 500; color: var(--fucsia-osc); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.mi-foto-acc input { position: absolute; width: 1px; height: 1px; opacity: 0; } .mi-foto-acc label:focus-within { outline: 2px solid var(--fucsia); outline-offset: 2px; }
+@media (max-height: 600px) { .i2a-opcion { padding: 6px; gap: 4px; margin: 4px 16px; } .i2a-opcion svg { max-height: 62px; } .i2a-linea { display: none; } .i2a-ocasion { margin-top: 6px; height: 50px; } }

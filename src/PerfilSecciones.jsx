@@ -290,12 +290,12 @@ export function Privacidad({ api, sesion, onVolver, onMisDatos, setAviso, pedirL
   const cambiar = (k) => async (v) => { const err = await guardar({ [k]: v }); setAviso(err ? 'No se pudo guardar' : 'Permiso actualizado') }
   async function descargar() {
     const uid = sesion.user.id
-    const [pf, d, f, c, r, rp, ev, ac] = await Promise.all([
+    const [pf, d, f, c, r, rp, ev, ac, fo] = await Promise.all([
       api.from('perfiles').select('*').eq('usuario_id', uid), api.from('direcciones').select('*').eq('usuario_id', uid),
       api.from('favoritos').select('*').eq('usuario_id', uid), api.from('citas').select('*').eq('clienta_id', uid),
-      api.from('resenas').select('*').eq('autora_id', uid), api.from('reportes').select('*').eq('usuario_id', uid), api.from('solicitudes_evento').select('*').eq('clienta_id', uid), api.from('aceptaciones').select('*').eq('usuario_id', uid),
+      api.from('resenas').select('*').eq('autora_id', uid), api.from('reportes').select('*').eq('usuario_id', uid), api.from('solicitudes_evento').select('*').eq('clienta_id', uid), api.from('aceptaciones').select('*').eq('usuario_id', uid), api.from('fotos_clienta').select('*').eq('usuario_id', uid),
     ])
-    const todo = { cuenta: { correo: sesion.user.email, creada: sesion.user.created_at }, perfil: pf.data, direcciones: d.data, favoritos: f.data, citas: c.data, resenas: r.data, reportes: rp.data, eventos: ev.data, aceptaciones: ac.data, generado: new Date().toISOString() }
+    const todo = { cuenta: { correo: sesion.user.email, creada: sesion.user.created_at }, perfil: pf.data, direcciones: d.data, favoritos: f.data, citas: c.data, resenas: r.data, reportes: rp.data, eventos: ev.data, aceptaciones: ac.data, foto: fo.data, generado: new Date().toISOString() }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(todo, null, 2)], { type: 'application/json' })); a.download = 'mis-datos-for-her.json'; a.click()
     setAviso('Descargamos tus datos')
   }

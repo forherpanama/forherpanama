@@ -1,10 +1,4 @@
 /* «Dilo en una frase» */
-.fr-boton { display: flex; align-items: center; gap: 12px; width: auto; min-height: 56px; border: 0; border-radius: 18px; padding: 9px 14px; background: var(--ciruela); color: #fff; text-align: left; }
-.fr-boton > svg:first-child { color: #FF8CC8; flex: none; } .fr-boton > svg:last-child { flex: none; opacity: .85; }
-.fr-boton span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .fr-boton b { font-size: 14px; } .fr-boton small { font-size: 11.5px; color: #EBDDE8; }
-.fr-boton:hover { background: #3B2740; }
-.i2a > .fr-boton { margin: 0 16px 6px; flex: none; }
-.i3 > .fr-boton { margin-top: 14px; } .i3 > .fr-boton + .i3-pregunta { margin-top: 10px; }
 .contenido > section.fr { gap: 12px; padding-bottom: 24px; }
 .fr .cabecera { padding-bottom: 0; }
 .fr-caja { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
@@ -16,10 +10,6 @@
 .fr-linea textarea { flex: 1; min-width: 0; border: 0; outline: 0; resize: none; font: inherit; font-size: 17px; line-height: 1.35; color: var(--ciruela); background: none; padding: 6px 2px; min-height: 0; box-shadow: none !important; } .fr-linea textarea::placeholder { color: var(--gris); opacity: 1; }
 .con-r .fr-linea { margin-top: 0; } .con-r textarea { font-size: 19px; font-weight: 500; }
 .fr-ir { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--fucsia); }
-.fr-flota { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; height: 60px; border: 0; border-radius: 999px; padding: 0 22px 0 7px; display: flex; align-items: center; gap: 11px; color: #fff; background: var(--ciruela); font: inherit; font-size: 15px; font-weight: 700; box-shadow: 0 10px 26px rgba(43, 27, 46, .35); }
-.fr-flota span { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(140deg, #E6148C, var(--fucsia-osc)); } .fr-flota[aria-pressed=true] span { animation: fr-late2 1.3s ease-in-out infinite; }
-@keyframes fr-late2 { 50% { box-shadow: 0 0 0 8px rgba(242, 184, 216, .3); } }
-.contenido > section.fr:has(.fr-flota) { padding-bottom: 96px; }
 .fr-rapidas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .fr-rapidas button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 2px solid var(--borde); border-radius: 14px; background: #fff; color: var(--ciruela); font-size: 13px; font-weight: 500; text-align: left; }
 .fr-rapidas svg { color: var(--fucsia); flex: none; } .fr-rapidas button:hover, .fr-rapidas button[aria-pressed=true] { border-color: var(--fucsia); } .fr-rapidas button[aria-pressed=true] { background: var(--fucsia-claro); }
@@ -38,8 +28,7 @@
 .fr-nada, .fr-evento, .fr-pregunta { border-radius: 18px; background: var(--fucsia-claro); padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; } .fr-nada p, .fr-evento p { margin: 0; }
 .fr-evento ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; } .fr-evento li small { display: block; } .fr-evento > b, .fr-pregunta > b { font-size: 15px; }
 .fr-pregunta div { display: flex; flex-wrap: wrap; gap: 8px; } .fr-pregunta .chip-claro { font-size: 13px; padding: 8px 13px; }
-@media (prefers-reduced-motion: reduce) { .fr-gran, .fr-flota span { animation: none !important; } }
-@media (max-height: 700px) { .i2a .fr-boton small { display: none; } .i2a .fr-boton { min-height: 46px; } }
+@media (prefers-reduced-motion: reduce) { .fr-gran { animation: none !important; } }
 
 /* Resultados: la tarjeta dice que se abre */
 .i4-ver { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 2px; border: 1.5px solid var(--fucsia); border-radius: 999px; padding: 6px 7px 6px 11px; font-size: 12px; font-weight: 700; color: var(--fucsia-osc); white-space: nowrap; }
@@ -69,3 +58,11 @@
 .info-salon > p { margin: 0 0 6px; line-height: 1.45; } .info-salon dl { margin: 0 0 12px; } .info-salon dl > div { display: grid; grid-template-columns: 118px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--borde); } .info-salon dt { color: var(--gris); } .info-salon dd { margin: 0; }
 @media (max-width: 350px) { .i4-ver { padding: 5px 5px 5px 8px; font-size: 11px; } }
 @media (max-height: 700px) { .perfil-salon .portada { height: 180px; } }
+
+/* Entrada: solo el botón grande al centro, escribir y cuatro atajos */
+.contenido > section.fr-inicio { min-height: calc(100svh - 112px); }
+.fr-inicio .fr-caja { flex: 1; justify-content: center; }
+.fr-inicio .fr-gran { width: 148px; height: 148px; margin: 34px 0 44px; }
+.fr-inicio .fr-caja > b { font-size: 24px; } .fr-inicio .fr-caja > small { font-size: 14px; } .fr-inicio .fr-linea { margin-top: 18px; }
+.fr-privada { margin: 0; text-align: center; font-size: 11.5px; line-height: 1.4; color: var(--gris); }
+@media (max-height: 700px) { .fr-inicio .fr-gran { width: 108px; height: 108px; margin: 24px 0 30px; } .fr-inicio .fr-caja > b { font-size: 20px; } }
