@@ -22,6 +22,7 @@ import Mapa from './Mapa.jsx'
 import ElegirHora from './ElegirHora.jsx'
 import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
 import { PedirEvento, ListaEventos, DetalleEvento, BarrasEventos, useEventos, eventoVivo } from './Eventos.jsx'
+import { IconoPago } from './MedioPago.jsx'
 import { PUBLICO, contactos, conContacto, direccionCompleta, linkYappyValido, mediosDe } from './negocio.js'
 import './eventos.css'
 import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
@@ -802,14 +803,6 @@ function nombresServicios(c, lang) { return serviciosDe(c).map((k) => servicioNo
 const cuantos = (n, t) => `${n} ${n === 1 ? t('servicio_1') : t('servicios_n')}`
 function duracionTexto(min) { const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min` }
 
-// Iconos propios de los medios de pago
-const TRAZOS_PAGO = {
-  yappy: 'M9 2.5h6a2.5 2.5 0 0 1 2.5 2.5v14a2.5 2.5 0 0 1-2.5 2.5H9A2.5 2.5 0 0 1 6.5 19V5A2.5 2.5 0 0 1 9 2.5zM9.8 11.5l1.8 1.8 3-3.2M11 18.6h2',
-  efectivo: 'M4.5 6h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM14.8 12a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 0 1 5.6 0M5.8 12h.01M18.2 12h.01',
-  tarjeta_local: 'M5 5h14a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 19 19H5a2.5 2.5 0 0 1-2.5-2.5v-9A2.5 2.5 0 0 1 5 5zM2.5 9.8h19M6 15h4',
-  transferencia: 'M3 9.5L12 4l9 5.5zM5.5 10v7M10 10v7M14 10v7M18.5 10v7M3 20h18',
-  ach_xpress: 'M13 2.5L5 13.5h6l-1 8 8-11h-6z',
-}
 // Pagar con Yappy una cita ya confirmada: abre el link del negocio; si no tiene, copia su número. El negocio la marca pagada
 function PagarYappy({ t, s, total, setAviso }) {
   const conLink = linkYappyValido(s.yappy_link)
@@ -825,7 +818,6 @@ function PagarYappy({ t, s, total, setAviso }) {
     </div>
   )
 }
-const IconoPago = ({ n }) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={TRAZOS_PAGO[n]} /></svg>
 
 // Horas libres de un día para esa duración: dentro del horario del negocio y sin cruzarse con lo ocupado
 function horasLibres(salon, minutos, dia, ocupados, reprograma) {

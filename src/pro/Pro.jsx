@@ -14,8 +14,9 @@ import { makeT } from '../i18n.js'
 import { Mariposa, MarcaPro } from '../Marca.jsx'
 import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto } from '../movimiento.jsx'
 import { DosPasos } from '../salon/Acceso.jsx'
-import { PUBLICO, contactos, conContacto, METODOS, paraMapa } from '../negocio.js'
+import { PUBLICO, contactos, conContacto, METODOS, mediosDe, paraMapa } from '../negocio.js'
 import { Hoja } from './Hoja.jsx'
+import { BotonesPago } from '../MedioPago.jsx'
 import { Servicios, Promociones } from './Gestion.jsx'
 import { PuertaLegal } from '../PuertaLegal.jsx'
 import { Alta, ConfirmaCorreo, TEXTO_CONFIRMA } from '../alta/Alta.jsx'
@@ -734,7 +735,10 @@ function NoPuedo({ cita: c, cambiar, onVolver, onListo }) {
 }
 
 function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
-  const [metodo, setMetodo] = useState(c?.metodo_pago ?? c?.metodo_preferido ?? 'yappy')
+  // Los medios que ella acepta, más el que pidió la clienta si ya no estuviera en la lista. Sale marcado el que la clienta eligió
+  const pedido = c?.metodo_pago ?? c?.metodo_preferido, acepta = mediosDe(salon)
+  const medios = !pedido || acepta.includes(pedido) ? acepta : [...acepta, pedido]
+  const [metodo, setMetodo] = useState(pedido ?? medios[0])
   if (!c) return null
   const verDireccion = indep ? c.estado !== 'solicitada' : true
   async function terminar() {
@@ -769,7 +773,8 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
         {indep && (c.estado === 'en_curso' || (c.estado === 'completada' && !c.pagada)) && (
           <div className="pro-cobro">
             <b>{c.estado === 'en_curso' ? 'Finalizar servicio' : 'Registrar cobro'}</b>
-            <label>¿Cómo te pagó?<select className="lista-uno" value={metodo} onChange={(e) => setMetodo(e.target.value)}>{Object.entries(METODOS).map(([k, txt]) => <option key={k} value={k}>{txt}</option>)}</select></label>
+            <span>¿Cómo te pagó?</span>
+            <BotonesPago medios={medios} nombres={METODOS} valor={metodo} elegir={(k) => { vibrar(5); setMetodo(k) }} titulo="¿Cómo te pagó?" />
             <button className="boton primario grande pro-cobrar" onClick={terminar}><span><Billete />Cobrar {dinero(c.precio_centavos)}</span></button>
           </div>
         )}
