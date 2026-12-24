@@ -274,9 +274,9 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-linea-marca { color: #2A1B3D; font-size: 24px; font-weight: 500; line-height: 1; letter-spacing: -.6px; white-space: nowrap; }
 .pro-linea-marca em { color: #5B2E8C; font-style: italic; }
 .pro-linea h1 { margin: 0; font-size: 19px; color: var(--pro-noche); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pro-quien { margin: 2px 0 20px; } .pro-quien h1 { margin: 0; font-size: 32px; line-height: 1.1; } .pro-quien p { margin: 5px 0 0; font-size: 15px; color: var(--gris); } .pro-quien p b { color: #4C2478; font-weight: 700; }
+.pro-quien { margin: 2px 0 20px; } .pro-cabeza > .pro-quien { flex: 1; container-type: inline-size; } .pro-quien h1 { margin: 0; font-size: 32px; font-size: clamp(15px, calc(100cqi / (var(--n, 11) * .54)), 42px); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pro-quien p { margin: 5px 0 0; font-size: 15px; color: var(--gris); } .pro-quien p b { color: #4C2478; font-weight: 700; }
 .pro-cuantos { font-size: 15px; margin: 0; }
-@media (max-width: 350px) { .pro-linea { gap: 7px; } .pro-linea-marca { font-size: 20px; } .pro-quien h1 { font-size: 27px; } }
+@media (max-width: 350px) { .pro-linea { gap: 7px; } .pro-linea-marca { font-size: 20px; } }
 @media (max-width: 350px) { .pro-principal .boton { font-size: 16px; padding-inline: 6px; } }
 .pro-fila:has(> .pro-cuantos) { margin-bottom: 12px; }
 
@@ -337,3 +337,5 @@ body { font-size: 15px; background: var(--fondo); }
 @media (hover: hover) and (pointer: fine) { .pro-semana .pro-fila .pro-bloquear:hover { background: #FFF4D1; border-color: #1A1A1A; color: #1A1A1A; } } .pro-semana .pro-fila .pro-bloquear:active { background: #FFC20E; border-color: #1A1A1A; color: #1A1A1A; }
 
 .pro-linea h1.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Servicios y Promociones: arriba el resumen y el botón; la línea separa el listado con sus interruptores */
+.pro-intro { margin: 0 0 26px; padding-bottom: 26px; border-bottom: 1.5px solid #DCCFDD; line-height: 1.4; } .pro-intro + div > .pro-sub { margin-top: 0; }

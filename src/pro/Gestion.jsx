@@ -63,7 +63,7 @@ export function Servicios({ api, d, salon, cargar, setAviso, certificados = fals
           <p>Elige lo que haces, pon tu precio y cuánto te toma. Sube tu certificado y, cuando For Her lo apruebe, las clientas cerca de ti lo podrán reservar.</p>
           <button className="boton primario grande" onClick={() => setHoja({ nuevo: true })}>Agregar servicio</button>
         </div>
-      ) : !certificados && <p className="nota">Apaga un servicio cuando no quieras recibir citas de ese tipo. Los nuevos se publican cuando For Her revisa tu certificado.</p>}
+      ) : !certificados && <p className="nota pro-intro">Apaga un servicio cuando no quieras recibir citas de ese tipo. Los nuevos se publican cuando For Her revisa tu certificado.</p>}
       {Object.entries(ZONAS).map(([z, nombre]) => {
         const lista = d.servicios.filter((s) => zonaDe(s.servicio_clave) === z)
         if (!lista.length) return null
@@ -181,6 +181,7 @@ export function Promociones({ api, d, salon, cargar, setAviso }) {
   return (
     <section>
       <div className="pro-fila">{d.promociones.length > 0 && <Cuantos n={d.promociones.filter((p) => p.activa && !vencida(p)).length} uno="promoción activa" varios="promociones activas" />}{d.promociones.length > 0 && <button className="boton primario" onClick={() => setHoja({ tipo: 'promo_mes' })}><Ico n="mas" />Crear</button>}</div>
+      {d.promociones.length > 0 && <p className="nota pro-intro">Crea promociones para llenar tus días flojos o premiar a tus clientas. Apaga una cuando no quieras que la usen.</p>}
       {!d.promociones.length && (
         <div className="pro-inicio">
           <Ico n="promociones" size={34} />

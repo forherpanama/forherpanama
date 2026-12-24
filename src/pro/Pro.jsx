@@ -35,6 +35,8 @@ const PESTANAS = {
 }
 // La pestaña de abajo y el contenido ya dicen dónde estás: arriba queda solo la mariposa (el título sigue para lectores de pantalla)
 const SOLO_MARIPOSA = ['servicios', 'promos', 'negocio']
+// «Hola, nombre» va siempre en una línea: el tamaño baja según lo que ocupan sus letras (en mitades de letra: m y w valen el doble que i)
+const anchoSaludo = (nombre) => [...(nombre ? `Hola, ${nombre}` : 'Hola')].reduce((n, x) => n + (/[MW]/.test(x) ? 1.8 : /[mw]/.test(x) ? 1.7 : /[A-ZÁÉÍÓÚÑ]/.test(x) ? 1.35 : /[iílj.,' ]/.test(x) ? .55 : 1.12), 0).toFixed(2)
 const mapa = (c, s) => (c.direccion_servicio
   ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(paraMapa(c.direccion_servicio))}`
   : `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`)
@@ -426,7 +428,7 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
   }
   return (
     <section>
-      <div className="pro-cabeza"><div className="pro-quien"><h1>Hola{saludo && `, ${saludo}`}</h1><p>{resumen.length > (indep ? 0 : 1) ? resumen.map(([x, y], k) => <span key={x}>{k > 0 && ' · '}<b>{x}</b> {y}</span>) : indep ? 'Sin pendientes por hoy' : `${salon.nombre} · Sin citas hoy`}</p></div>
+      <div className="pro-cabeza"><div className="pro-quien"><h1 style={{ '--n': anchoSaludo(saludo) }}>Hola{saludo && `, ${saludo}`}</h1><p>{resumen.length > (indep ? 0 : 1) ? resumen.map(([x, y], k) => <span key={x}>{k > 0 && ' · '}<b>{x}</b> {y}</span>) : indep ? 'Sin pendientes por hoy' : `${salon.nombre} · Sin citas hoy`}</p></div>
         {indep && salon.alta !== 'en_revision' && <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} onCambio={disponible} />}
       </div>
       {indep && <Suspendido api={api} salon={salon} />}
