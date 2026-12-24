@@ -90,3 +90,7 @@ export function Estado({ e }) { return <span className={`estado es-${e}`}>{ESTAD
 export function Estrellas({ v }) {
   return <span className="estrellas" aria-label={`${v} de 5`}>{'★★★★★'.slice(0, Math.round(v))}<span>{'★★★★★'.slice(Math.round(v))}</span></span>
 }
+
+// Servicios del negocio listos para <ListaServicios>: nombre, zona del catálogo y, si se pide, el precio
+export const itemsServ = (d, lista, precio) => lista.map((s) => ({ clave: s.servicio_clave, nombre: nombreServ(s.servicio_clave),
+  zona: d.catalogo?.find((c) => c.clave === s.servicio_clave)?.zona, detalle: precio ? dinero(s.precio_centavos) : null }))

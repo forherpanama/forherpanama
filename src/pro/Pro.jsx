@@ -645,7 +645,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
         {indep && (c.estado === 'en_curso' || (c.estado === 'completada' && !c.pagada)) && (
           <div className="pro-cobro">
             <b>{c.estado === 'en_curso' ? 'Terminar y cobrar' : 'Registrar cobro'}</b>
-            <div className="pro-chips">{Object.entries(METODOS).map(([k, txt]) => <button key={k} className={`chip ${metodo === k ? 'sel' : ''}`} onClick={() => setMetodo(k)}>{txt}</button>)}</div>
+            <label>¿Cómo te pagó?<select className="lista-uno" value={metodo} onChange={(e) => setMetodo(e.target.value)}>{Object.entries(METODOS).map(([k, txt]) => <option key={k} value={k}>{txt}</option>)}</select></label>
             <button className="boton primario grande" onClick={terminar}>Cobrar {dinero(c.precio_centavos)}</button>
           </div>
         )}

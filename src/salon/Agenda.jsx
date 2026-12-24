@@ -1,6 +1,7 @@
 // Agenda del día y de la semana: la "torre de control" del salón
 import { useMemo, useState } from 'react'
-import { fechaCorta, Ico, Kpi, Modal, Estado, dinero, nombresCita, nombreServ, diaDe, horaDe, minDelDia, hoyISO, sumarDias, diaSemana, fechaLarga, instante, aMin, aHHMM, DIAS, ACTIVAS } from './comun.jsx'
+import { fechaCorta, itemsServ, ZONAS, Ico, Kpi, Modal, Estado, dinero, nombresCita, nombreServ, diaDe, horaDe, minDelDia, hoyISO, sumarDias, diaSemana, fechaLarga, instante, aMin, aHHMM, DIAS, ACTIVAS } from './comun.jsx'
+import { ListaServicios } from '../ListaServicios.jsx'
 import CitaDetalle from './Cita.jsx'
 import { calcularValor, sugerencias } from './Valor.jsx'
 
@@ -177,12 +178,8 @@ function CitaManual({ api, d, salon, fecha: f0, onCerrar, recargar, setAviso }) 
         <p className="nota">Para clientas que reservan por teléfono, WhatsApp o llegan sin cita. Queda confirmada y no cuenta como cita traída por For Her.</p>
         <div className="dos"><label>Nombre de la clienta<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required /></label>
           <label>Teléfono (opcional)<input value={f.telefono} onChange={(e) => setF({ ...f, telefono: e.target.value })} /></label></div>
-        <fieldset><legend>Servicios</legend><div className="chips">
-          {activos.map((s) => { const on = f.servicios.includes(s.servicio_clave); return (
-            <button type="button" key={s.servicio_clave} className={`chip ${on ? 'sel' : ''}`} aria-pressed={on}
-              onClick={() => setF({ ...f, servicios: on ? f.servicios.filter((x) => x !== s.servicio_clave) : [...f.servicios, s.servicio_clave] })}>
-              {nombreServ(s.servicio_clave)} · {dinero(s.precio_centavos)}</button>) })}
-        </div></fieldset>
+        <fieldset><legend>Servicios{f.servicios.length ? ` · ${f.servicios.length} elegidos` : ''}</legend><ListaServicios items={itemsServ(d, activos, true)} zonas={Object.entries(ZONAS)} valor={f.servicios}
+          onElegir={(k) => setF({ ...f, servicios: f.servicios.includes(k) ? f.servicios.filter((x) => x !== k) : [...f.servicios, k] })} /></fieldset>
         <div className="tres">
           <label>Fecha<input type="date" min={hoyISO()} value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></label>
           <label>Hora<select value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })}><option value="">Elegir</option>{horas.map((h) => <option key={h}>{h}</option>)}</select></label>

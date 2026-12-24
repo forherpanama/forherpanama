@@ -9,6 +9,7 @@ import { dinero, hoyPanamaISO } from './util.js'
 import { mover, vibrar, Asa, Esqueleto } from './movimiento.jsx'
 import { FotoPerfil } from './Fotos.jsx'
 import { Mariposa } from './Marca.jsx'
+import { ListaServicios } from './ListaServicios.jsx'
 
 const BORRADOR = 'fh_evento'
 const ZONAS = ['cabello', 'rostro', 'manos_pies', 'cuerpo']
@@ -163,12 +164,12 @@ export function PedirEvento({ t, lang, api, sesion, datos, ubic, modalidad, setA
 }
 
 function ElegirServicios({ t, e, lang, datos, g, onCambio, onCerrar }) {
-  const alternar = (k) => { vibrar(5); if (g.servicios.includes(k)) onCambio(g.servicios.filter((x) => x !== k)); else if (g.servicios.length < 6) onCambio([...g.servicios, k]) }
+  const alternar = (k) => { if (g.servicios.includes(k)) onCambio(g.servicios.filter((x) => x !== k)); else if (g.servicios.length < 6) onCambio([...g.servicios, k]) }
   return (
     <div className="hoja-fondo" onClick={onCerrar}><div className="hoja" data-vt="hoja|hoja" role="dialog" aria-label={e('elegir_serv')} onClick={(x) => x.stopPropagation()}>
       <Asa onCerrar={onCerrar} />
       <div className="hoja-cab"><h3>{nombresRol(e, g)}</h3><button className="cerrar-x" aria-label={t('cerrar')} onClick={onCerrar}>×</button></div>
-      {ZONAS.map((z) => { const xs = datos.servicios.filter((s) => s.zona === z); return xs.length > 0 && <div key={z} className="ev-zona"><b>{t(z)}</b><div>{xs.map((s) => <button key={s.clave} className={`chip btn-chip ${g.servicios.includes(s.clave) ? 'sel' : ''}`} aria-pressed={g.servicios.includes(s.clave)} onClick={() => alternar(s.clave)}>{servicioNombre(s.clave, lang)}</button>)}</div></div> })}
+      <ListaServicios items={datos.servicios.map((s) => ({ clave: s.clave, zona: s.zona, nombre: servicioNombre(s.clave, lang) }))} zonas={ZONAS.map((z) => [z, t(z)])} valor={g.servicios} onElegir={alternar} tope={6} />
       <div className="hoja-pie"><button className="btn primario" disabled={!g.servicios.length} onClick={onCerrar}>{g.servicios.length ? e('listo') : e('falta_serv')}</button></div>
     </div></div>
   )

@@ -1,6 +1,7 @@
 // Promociones, cupones y tarjetas de regalo del salón (con código)
 import { useState } from 'react'
-import { Ico, Kpi, Modal, dinero, nombreServ, hoyISO, sumarDias, DIAS, fechaCorta } from './comun.jsx'
+import { Ico, itemsServ, ZONAS, Kpi, Modal, dinero, nombreServ, hoyISO, sumarDias, DIAS, fechaCorta } from './comun.jsx'
+import { ListaServicios } from '../ListaServicios.jsx'
 
 const AYUDA = { oferta_relampago: 'Oferta relámpago: la ven todas y dura pocos días. Ideal para llenar un hueco.', promo_mes: 'Promoción del mes: la ven todas las clientas en la pestaña Promociones.', cupon: 'Cupón: privado, solo lo usa quien tenga el código. Ideal para clientas fieles.' }
 const TIPOS = { oferta_relampago: 'Oferta relámpago', promo_mes: 'Promoción del mes', cupon: 'Cupón', tarjeta_regalo: 'Tarjeta de regalo' }
@@ -139,7 +140,7 @@ function Editor({ api, d, salon, p, prefijo, onCerrar, recargar, setAviso }) {
             <label>Compra mínima ($)<input inputMode="decimal" value={f.minimo} onChange={(e) => set('minimo', e.target.value)} /></label>
             <label>Usos en total<input inputMode="numeric" value={f.usos_max} onChange={(e) => set('usos_max', e.target.value)} placeholder="sin límite" /></label>
           </div>
-          <fieldset><legend>Servicios (vacío = todos)</legend><div className="chips">{d.servicios.map((s) => { const on = f.servicios.includes(s.servicio_clave); return <button type="button" key={s.servicio_clave} className={`chip ${on ? 'sel' : ''}`} onClick={() => set('servicios', on ? f.servicios.filter((x) => x !== s.servicio_clave) : [...f.servicios, s.servicio_clave])}>{nombreServ(s.servicio_clave)}</button> })}</div></fieldset>
+          <fieldset><legend>Servicios (vacío = todos)</legend><ListaServicios items={itemsServ(d, d.servicios)} zonas={Object.entries(ZONAS)} valor={f.servicios} onElegir={(k) => set('servicios', f.servicios.includes(k) ? f.servicios.filter((x) => x !== k) : [...f.servicios, k])} /></fieldset>
           <fieldset><legend>Cuándo aplica</legend>
             <div className="chips">{[1, 2, 3, 4, 5, 6, 0].map((w) => { const on = f.dias_semana.includes(w); return <button type="button" key={w} className={`chip ${on ? 'sel' : ''}`} onClick={() => set('dias_semana', on ? f.dias_semana.filter((x) => x !== w) : [...f.dias_semana, w])}>{DIAS[w]}</button> })}<small className="nota">Sin días marcados: todos.</small></div>
             <div className="cuatro"><label>Desde (hora)<input type="time" value={f.hora_desde} onChange={(e) => set('hora_desde', e.target.value)} /></label><label>Hasta (hora)<input type="time" value={f.hora_hasta} onChange={(e) => set('hora_hasta', e.target.value)} /></label>

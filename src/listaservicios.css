@@ -1,0 +1,27 @@
+.ls { border: 2px solid var(--borde); border-radius: 16px; background: #fff; overflow: hidden; width: 100%; }
+.ls-zona + .ls-zona { border-top: 1.5px solid var(--borde); }
+.ls button { font: inherit; color: var(--ciruela); background: none; border: 0; width: 100%; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+.ls-cab { min-height: 50px; padding: 0 14px; }
+.ls-cab b { flex: 1; font-size: 15px; font-weight: 500; }
+.ls-cab small { color: var(--gris); font-size: 13px; }
+.ls-cab i { font-style: normal; font-size: 13px; font-weight: 700; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; display: grid; place-items: center; background: var(--fucsia); color: #fff; }
+.ls-zona.abierta .ls-cab { background: #FFF5FA; } .ls-zona.abierta .ls-cab b { font-weight: 700; }
+.ls-punta { flex: none; color: var(--fucsia); transition: transform .2s; } .ls-zona.abierta .ls-punta { transform: rotate(180deg); }
+.ls ul { list-style: none; margin: 0; padding: 0 14px 6px; }
+.ls li + li { border-top: 1px solid var(--borde); }
+.ls li button { min-height: 46px; padding: 6px 0; font-size: 15px; }
+.ls li button > span:first-child { flex: 1; } .ls li button.sel > span:first-child { font-weight: 700; }
+.ls li small { color: var(--gris); font-size: 13px; white-space: nowrap; }
+.ls li button:disabled { opacity: .45; cursor: default; }
+.ls-marca { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 2px solid #CDBFCB; display: grid; place-items: center; color: #fff; }
+.ls .sel .ls-marca { background: var(--fucsia); border-color: var(--fucsia); }
+.ls button:focus-visible { outline: 3px solid var(--fucsia); outline-offset: -3px; }
+@media (prefers-reduced-motion: reduce) { .ls-punta { transition: none; } }
+/* Dos listas desplegables en una sola línea */
+.dos-listas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dos-listas label { display: grid; gap: 5px; font-size: 13px; font-weight: 700; min-width: 0; }
+.lista-uno { appearance: none; width: 100%; min-height: 46px; padding: 0 34px 0 13px; border: 2px solid var(--borde); border-radius: 12px; font: inherit; font-size: 16px; font-weight: 500; color: var(--ciruela); cursor: pointer; text-overflow: ellipsis;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D9047F' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 18px; }
+.lista-uno:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }
+
+.formulario fieldset > .ls { border: 0; border-radius: 10px; }

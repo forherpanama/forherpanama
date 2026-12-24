@@ -1,6 +1,7 @@
 // Equipo: colaboradoras, especialidades, horarios, reglas de agenda y acceso
 import { useState } from 'react'
-import { Ico, Kpi, nombreServ, diaDe, hoyISO, sumarDias, diaSemana, minDelDia, aMin, DIAS, ROLES, ACTIVAS, inicioMes } from './comun.jsx'
+import { Ico, itemsServ, ZONAS, Kpi, nombreServ, diaDe, hoyISO, sumarDias, diaSemana, minDelDia, aMin, DIAS, ROLES, ACTIVAS, inicioMes } from './comun.jsx'
+import { ListaServicios } from '../ListaServicios.jsx'
 
 const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0]
 const rango = (h) => (Array.isArray(h) && h[0] && h[1] ? h : null)
@@ -104,9 +105,8 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
           <label>Título<input value={f.especialidad} onChange={(x) => setF({ ...f, especialidad: x.target.value })} placeholder="Estilista · corte y peinado" /></label>
         </div>
         <fieldset><legend>Especialidades (servicios que puede hacer)</legend>
-          <div className="chips">{d.servicios.map((s) => { const on = f.especialidades.includes(s.servicio_clave); return (
-            <button type="button" key={s.servicio_clave} className={`chip ${on ? 'sel' : ''}`} aria-pressed={on}
-              onClick={() => setF({ ...f, especialidades: on ? f.especialidades.filter((k) => k !== s.servicio_clave) : [...f.especialidades, s.servicio_clave] })}>{nombreServ(s.servicio_clave)}</button>) })}</div>
+          <ListaServicios items={itemsServ(d, d.servicios)} zonas={Object.entries(ZONAS)} valor={f.especialidades}
+            onElegir={(k) => setF({ ...f, especialidades: f.especialidades.includes(k) ? f.especialidades.filter((x) => x !== k) : [...f.especialidades, k] })} />
           <p className="nota">Solo recibe las citas de los servicios que tiene marcados. Sin ninguno marcado, puede recibir cualquiera.</p>
         </fieldset>
         <fieldset><legend>Horario semanal</legend>

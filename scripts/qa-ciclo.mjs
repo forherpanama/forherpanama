@@ -162,7 +162,7 @@ await paso('Cobrar', async () => {
   const col = await fin.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color].join('|')); check('«Terminar y cobrar» se lee justo después de tocar', col.startsWith('rgb(255, 255, 255)|') && !col.endsWith('|rgb(255, 255, 255)'), col)
   const sigue = async (n) => check(n, await P.getByRole('switch').getAttribute('aria-checked') === 'true' && (await pro.from('salones').select('activo').eq('id', val.id).single()).data.activo)
   await sigue('Iniciar no cambia la disponibilidad')
-  await fin.click(); await P.locator('.pro-cobro').getByRole('button', { name: 'Efectivo' }).click(); await P.locator('.pro-cobro').getByRole('button', { name: /^Cobrar/ }).click()
+  await fin.click(); await P.locator('.pro-cobro select').selectOption('efectivo'); await P.locator('.pro-cobro').getByRole('button', { name: /^Cobrar/ }).click()
   await espera(async () => (await cita(a.c.id)).estado === 'completada', 9000); const c = await cita(a.c.id)
   check('Queda completada, pagada y con el método', c.estado === 'completada' && c.pagada && c.metodo_pago === 'efectivo', JSON.stringify([c.estado, c.pagada, c.metodo_pago]))
   check('Queda la hora exacta del cobro', !!c.pagada_en && Date.now() - new Date(c.pagada_en) < 120000, 'no se guarda')

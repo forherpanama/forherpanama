@@ -105,7 +105,7 @@ span.chip { cursor: default; background: var(--fucsia-claro); border-color: tran
 .formulario label, label.formulario { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 500; }
 .formulario fieldset { border: 1.5px solid var(--borde); border-radius: 12px; padding: 10px 12px; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .formulario legend { font-weight: 700; font-size: 13px; padding: 0 4px; }
-.dos, .tres, .cuatro { display: grid; gap: 10px; }
+.dos, .tres, .cuatro { display: grid; gap: 10px; } .dos > label, .tres > label, .cuatro > label { min-width: 0; } .formulario :is(.dos, .tres, .cuatro) :is(input, select) { width: 100%; min-width: 0; }
 .dos { grid-template-columns: 1fr 1fr; } .tres { grid-template-columns: repeat(3, 1fr); } .cuatro { grid-template-columns: repeat(4, 1fr); }
 label.check { flex-direction: row !important; align-items: center; gap: 6px; font-weight: 400 !important; }
 input.corto { width: 90px; }

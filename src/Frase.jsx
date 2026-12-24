@@ -117,7 +117,7 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar }
   return { lista: buenas.slice(0, r.sorpresa ? 1 : 5), minimo, rango: [da, ha] }
 }
 
-export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria, onMemoria, dictar, onOyendo, onEvento, onAbrir, onMapa }) {
+export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria, onMemoria, dictar, abrirMicro, onOyendo, onEvento, onAbrir, onMapa }) {
   const f = textos(lang), e = useMemo(() => textoEventos(lang), [lang])
   const [texto, setTexto] = useState(memoria?.texto ?? '')
   const [r, setR] = useState(memoria?.r ?? null) // lo entendido
@@ -140,11 +140,12 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
     if (p.sorpresa) x.lista.forEach((c) => vistas.current.push(`${c.salon.id}-${c.servicios}`))
     mover('fundido', () => setRes(x))
   }, [api, datos, ubic, lang, horasLibres])
-  const lanzar = (frase, extra = {}) => { vibrar(); setFalla(''); caja.current?.blur(); if (!frase.trim() && !Object.keys(extra).length) return; setTexto(frase); setBuscado(frase); buscar({ ...entender(frase, { hoy: hoyPanamaISO() }), ...extra }) }
+  const lanzar = (frase, extra = {}) => { voz.current?.abort(); vibrar(); setFalla(''); caja.current?.blur(); if (!frase.trim() && !Object.keys(extra).length) return; setTexto(frase); setBuscado(frase); buscar({ ...entender(frase, { hoy: hoyPanamaISO() }), ...extra }) }
   const cambiar = (c) => { vibrar(5); buscar({ ...r, ...c }) }
 
   // El navegador corta en la primera pausa. Aquí se sigue escuchando hasta 2 segundos de silencio (8 para empezar a hablar)
-  function hablar() {
+  // `solo`: se abrió al entrar, sin tocar el botón grande. Si el navegador no lo permite, queda «Toca y dilo» sin mostrar un error
+  function hablar(solo = false) {
     if (oyendo) { voz.current?.terminar(); return }
     let previo = '', dicho = '', fin = false, reloj, arranques = 0
     const cerrar = () => { if (fin) return; fin = true; clearTimeout(reloj); voz.current = null; setOyendo(false) }
@@ -155,17 +156,18 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
       v = new Voz()
       v.lang = { es: 'es-PA', en: 'en-US', pt: 'pt-BR' }[lang] ?? 'es-PA'; v.interimResults = true; v.continuous = true; v.maxAlternatives = 1
       v.onresult = (ev) => { if (fin) return; dicho = [previo, unirDicho([...ev.results].map((x) => x[0].transcript))].filter(Boolean).join(' ').slice(0, 200); setTexto(dicho); espera(SILENCIO) }
-      v.onerror = (ev) => { if (fin || ev.error === 'aborted' || ev.error === 'no-speech') return; cerrar(); if (dicho) lanzar(dicho); else setFalla(f('sin_voz')) }
+      v.onerror = (ev) => { if (fin || ev.error === 'aborted' || ev.error === 'no-speech') return; cerrar(); if (dicho) lanzar(dicho); else if (!solo) setFalla(f('sin_voz')) }
       v.onend = () => { if (fin) return; previo = dicho; if (++arranques > 8) terminar(); else try { escuchar() } catch { terminar() } } // cerró solo: sigue oyendo sin perder lo dicho
       v.start()
     }
     voz.current = { terminar, abort: () => { cerrar(); try { v.abort() } catch { /* ya cerró */ } } }
     setFalla(''); setTexto(''); setOyendo(true); vibrar(); espera(8000)
-    try { escuchar() } catch { cerrar(); setFalla(f('sin_voz')) }
+    try { escuchar() } catch { cerrar(); if (!solo) setFalla(f('sin_voz')) }
   }
 
   // El botón «Dilo» de la barra maneja el mismo micrófono; sin micrófono en el navegador, lleva a escribir
   useEffect(() => { dictar.current = () => { if (!Voz) { caja.current?.focus(); return } if (!oyendo) scrollTo({ top: 0, behavior: 'smooth' }); hablar() } })
+  useEffect(() => { const id = setTimeout(() => { const abrir = abrirMicro.current; abrirMicro.current = false; if (abrir && Voz && !memoria) hablar(true) }); return () => clearTimeout(id) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { onOyendo(oyendo) }, [oyendo]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { dictar.current = null; onOyendo(false) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -188,12 +190,12 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
       <CabezaMarca titulo={f('titulo')} oculto />
       <form className={`fr-caja ${r ? 'con-r' : ''} ${oyendo ? 'oyendo' : ''}`} role="search" onSubmit={(ev) => { ev.preventDefault(); lanzar(texto) }}>
         {!r && Voz && <>
-          <button type="button" className="fr-gran" aria-pressed={oyendo} aria-label={f(oyendo ? 'parar' : 'toca')} onClick={hablar}><I n="micro" s={58} /></button>
+          <button type="button" className="fr-gran" aria-pressed={oyendo} aria-label={f(oyendo ? 'parar' : 'toca')} onClick={() => hablar()}><I n="micro" s={58} /></button>
           <b aria-live="polite">{f(oyendo ? 'oyendo' : 'toca')}</b>
-          {!oyendo && <small>{f('ph')}</small>}
+          <small>{f('ph')}</small>
         </>}
         <div className="fr-linea">
-          <textarea ref={caja} rows={texto.length > 34 || !Voz ? 2 : 1} maxLength={200} value={texto} placeholder={oyendo ? f('oyendo') : Voz && !r ? f('escribe') : f('ph')} aria-label={f('titulo')} enterKeyHint="search" readOnly={oyendo}
+          <textarea ref={caja} rows={texto.length > 34 || !Voz ? 2 : 1} maxLength={200} value={texto} placeholder={oyendo ? f('oyendo') : Voz && !r ? f('escribe') : f('ph')} aria-label={f('titulo')} enterKeyHint="search" onPointerDown={() => voz.current?.abort()} onKeyDownCapture={() => voz.current?.abort()}
             onChange={(ev) => setTexto(ev.target.value.replace(/\n/g, ' '))} onKeyDown={(ev) => { if (ev.key === 'Enter' && !ev.nativeEvent.isComposing) { ev.preventDefault(); lanzar(texto) } }} />
           {texto.trim() && !oyendo && texto !== buscado && <button className="fr-ir" aria-label={f('buscar')}><I n="sube" s={22} /></button>}
         </div>

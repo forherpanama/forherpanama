@@ -2,8 +2,9 @@
 // Usa las mismas tablas y reglas que el panel web del salón.
 import { useEffect, useState } from 'react'
 import { mover, vibrar } from '../movimiento.jsx'
-import { Ico, ZONAS, DIAS, ACTIVAS, dinero, nombreServ, serviciosDe, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
+import { Ico, itemsServ, ZONAS, DIAS, ACTIVAS, dinero, nombreServ, serviciosDe, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
 import { Hoja } from './Hoja.jsx'
+import { ListaServicios } from '../ListaServicios.jsx'
 import { avisarEquipo } from '../alta/Alta.jsx'
 
 const usarHoja = () => {
@@ -118,7 +119,7 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
       {!clave ? (
         <div className="pro-form-hoja">
           <p className="nota">Elige del catálogo de For Her.</p>
-          {Object.entries(ZONAS).map(([z, nombre]) => { const l = faltan.filter((c) => c.zona === z); return l.length > 0 && <div key={z}><h3 className="pro-sub">{nombre}</h3><div className="pro-chips">{l.map((c) => <button key={c.clave} className="chip" onClick={() => elegir(c)}>{nombreServ(c.clave)}</button>)}</div></div> })}
+          <ListaServicios items={faltan.map((c) => ({ clave: c.clave, zona: c.zona, nombre: nombreServ(c.clave) }))} zonas={Object.entries(ZONAS)} onElegir={(k) => elegir(faltan.find((c) => c.clave === k))} />
         </div>
       ) : (
         <form className="pro-form-hoja" onSubmit={guardar}>
@@ -226,12 +227,12 @@ function EditarPromo({ api, d, salon, cargar, setAviso, p, onCerrar }) {
   return (
     <Hoja titulo={nueva ? 'Nueva promoción' : 'Editar promoción'} onCerrar={onCerrar}>
       <form className="pro-form-hoja" onSubmit={guardar}>
-        {nueva && <div className="pro-chips">{Object.entries(TIPOS).map(([k, t]) => <button type="button" key={k} className={`chip ${f.tipo === k ? 'sel' : ''}`} aria-pressed={f.tipo === k} onClick={() => cambiarTipo(k)}>{t}</button>)}</div>}
+        {nueva && <label>Tipo<select value={f.tipo} onChange={(e) => cambiarTipo(e.target.value)}>{Object.entries(TIPOS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>}
         <p className="nota">{AYUDA[f.tipo]}</p>
         <label>Título<input value={f.titulo} maxLength={60} onChange={(e) => set('titulo', e.target.value)} placeholder={regalo ? `Tarjeta de regalo ${salon.nombre}` : '15 % en manicure'} /></label>
         {regalo ? <div className="dos"><label>Saldo ($)<input inputMode="decimal" value={f.saldo} disabled={!nueva} onChange={(e) => set('saldo', e.target.value)} /></label><label>Para (nombre)<input value={f.para_nombre ?? ''} onChange={(e) => set('para_nombre', e.target.value)} /></label></div>
           : <div className="dos"><label>Descuento<select value={f.descuento_tipo} onChange={(e) => set('descuento_tipo', e.target.value)}><option value="porcentaje">Porcentaje (%)</option><option value="monto">Menos $</option><option value="precio_fijo">Precio especial $</option></select></label><label>Valor<input inputMode="decimal" value={f.valor} onChange={(e) => set('valor', e.target.value)} /></label></div>}
-        {!regalo && d.servicios.length > 0 && <fieldset><legend>Servicios · {f.servicios.length ? `${f.servicios.length} elegidos` : 'todos'}</legend><div className="pro-chips">{d.servicios.map((s) => <button type="button" key={s.servicio_clave} className={`chip ${f.servicios.includes(s.servicio_clave) ? 'sel' : ''}`} onClick={() => alternar('servicios', s.servicio_clave)}>{nombreServ(s.servicio_clave)}</button>)}</div></fieldset>}
+        {!regalo && d.servicios.length > 0 && <fieldset><legend>Servicios · {f.servicios.length ? `${f.servicios.length} elegidos` : 'todos'}</legend><ListaServicios items={itemsServ(d, d.servicios)} zonas={Object.entries(ZONAS)} valor={f.servicios} onElegir={(k) => alternar('servicios', k)} /></fieldset>}
         {!regalo && <fieldset><legend>Días · {f.dias_semana.length ? 'solo los marcados' : 'todos'}</legend><div className="pro-dias">{[1, 2, 3, 4, 5, 6, 0].map((w) => <button type="button" key={w} className={`chip ${f.dias_semana.includes(w) ? 'sel' : ''}`} onClick={() => alternar('dias_semana', w)}>{DIAS[w]}</button>)}</div></fieldset>}
         <div className="dos"><label>Vence<input type="date" min={hoyISO()} value={f.valida_hasta} onChange={(e) => set('valida_hasta', e.target.value)} /></label><label>Código promocional<input value={f.codigo} autoCapitalize="characters" onChange={(e) => set('codigo', e.target.value.toUpperCase())} /></label></div>
         {error && <p className="error" role="alert">{error}</p>}
