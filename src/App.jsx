@@ -249,7 +249,7 @@ export default function App() {
   } else if (salonId) {
     contenido = <SalonPerfil key={`${salonId}-${rebook?.reprogramar?.id ?? ''}`} {...ctx} salonId={salonId} misCitas={citasActivas} sinTerminar={sinTerminar} serviciosIniciales={elegidos} pedido={pedido} proInicial={rebook?.pro ?? ''} reprogramar={rebook?.reprogramar ?? null} codigoInicial={codigo}
       onVolver={() => mover('atras', () => { setSalonId(null); if (frase) { setPedido(null); setCodigo(''); setElegidos([]) } if (rebook) { setRebook(null); setTab('citas') } }, { clave: `salon-${salonId}`, scroll: altura.current })}
-      onReservado={async (faltan = []) => { await cargarCitasActivas(); mover('fundido', () => { setSalonId(null); setFrase(false); setPedido(null); setRebook(null); setCodigo(''); setElegidos(faltan); setVerRes(faltan.length > 0); setVerZonas(faltan.length > 0); setTab('inicio') }, { scroll: 0 }) }} pedirLogin={() => irLogin()} />
+      onReservado={async (faltan = []) => { await cargarCitasActivas(); mover('fundido', () => { setSalonId(null); setFrase(false); setPedido(null); setRebook(null); setCodigo(''); setElegidos(faltan); setVerRes(faltan.length > 0); setVerZonas(faltan.length > 0); setTab(faltan.length ? 'inicio' : 'citas'); if (!faltan.length) setPestanaCitas('proximas') }, { scroll: 0 }) }} pedirLogin={() => irLogin()} />
   } else if (tab === 'inicio' && frase) {
     contenido = <Frase {...ctx} horasLibres={horasLibres} memoria={fraseMem.current} onMemoria={(m) => { fraseMem.current = m }} onVolver={() => mover('atras', () => setFrase(false), { scroll: 0 })} onEvento={eventoDeFrase}
       onAbrir={(c, agenda) => abrirSalon(c.salon.id, () => { setRebook(null); setModalidad(c.modalidad); setElegidos(c.servicios); setCodigo(c.promo?.codigo ?? ''); setPedido({ fecha: c.dia, hora: c.hora, agenda }) })}
@@ -793,6 +793,13 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const setPaso = (p) => mover(p === 'perfil' || (p === 'agenda' && paso === 'pago') ? 'atras' : p === 'listo' ? 'fundido' : 'adelante', () => ponerPaso(p), { scroll: 0 })
   // Mientras falta elegir el pago y confirmar, la barra de abajo pregunta antes de salir
   useEffect(() => { if (sinTerminar) sinTerminar.current = paso === 'pago'; return () => { if (sinTerminar) sinTerminar.current = false } }, [paso, sinTerminar])
+  // Cita solicitada: unos segundos para leerla y pasa sola a Mis citas. Si quedaron servicios por buscar, espera a la clienta
+  const alReservar = useRef(onReservado); alReservar.current = onReservado
+  useEffect(() => {
+    if (paso !== 'listo' || faltan.length) return
+    const id = setTimeout(() => alReservar.current?.(), 7800)
+    return () => clearTimeout(id)
+  }, [paso, faltan.length])
   // «Atrás» del teléfono o del navegador en el pago: vuelve a la hora elegida en vez de salir de la app
   useEffect(() => {
     if (paso !== 'pago') return
@@ -942,6 +949,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       const { error: e3 } = await api.from('direcciones').insert({ etiqueta: 'Otra', direccion: lugarServicio, principal: !dirs.length })
       if (e3) setAviso(t('dir_no_guardada'))
     }
+    try { sessionStorage.setItem('fh_cita_nueva', `${salon.id}|${instantePanama(fecha, hora).getTime()}`) } catch { /* sin almacenamiento */ }
     entregarAvisos(api)
     setEnviando(false)
     setPaso('listo')
@@ -994,7 +1002,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
 
   // I7b · Cita solicitada
   if (paso === 'listo') return (
-    <section className="paso">
+    <section className="paso cita-lista">
       <Celebracion titulo={reprogramar ? t('reprogramada') : t('cita_solicitada')} sub={`${fechaHora(instantePanama(fecha, hora).toISOString(), lang)} · ${salon.nombre}`}><Mariposa size={120} aletea /></Celebracion>
       <div className="exito solicitada" role="status">
         <span className="solicitada-ico"><Icono n="check" size={28} /></span>
@@ -1004,10 +1012,11 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       </div>
       <div className="pago-elegido"><span className="medio-ico"><IconoPago n={medio} /></span><p><b>{t('pagaras_con').replace('{m}', t(`mp_${medio}`))}</b><small>{t(`mn_${medio}`)}</small></p></div>
       <div className="fila-total"><span>{t('total')}</span><span>{dinero(total - descuento)}</span></div>
-      <div className="pie-paso">
-        {faltan.length > 0 && <button className="btn primario" onClick={() => onReservado(faltan)}>{t('buscar_falta').replace('{x}', faltan.map((c) => servicioNombre(c, lang)).join(', '))}</button>}
-        <button className={faltan.length ? 'btn link' : 'btn primario'} onClick={() => onReservado()}>{t('listo_reserve')}</button>
-      </div>
+      {!faltan.length && <p className="cita-lista-va">{t('a_mis_citas')}<i aria-hidden="true" /></p>}
+      {faltan.length > 0 && <div className="pie-paso">
+        <button className="btn primario" onClick={() => onReservado(faltan)}>{t('buscar_falta').replace('{x}', faltan.map((c) => servicioNombre(c, lang)).join(', '))}</button>
+        <button className="btn link" onClick={() => onReservado()}>{t('listo_reserve')}</button>
+      </div>}
     </section>
   )
 
@@ -1177,13 +1186,27 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
   }, [api, sesion])
   useEffect(() => { cargar(); const id = setInterval(cargar, 25000); return () => clearInterval(id) }, [cargar])
   useRefrescar(cargar)
+  const activas = ['solicitada', 'aceptada', 'en_curso']
+  // Recién reservada: la lista baja hasta ella y la resalta un momento
+  const [nueva, setNueva] = useState(null)
+  useEffect(() => {
+    if (!completo) return
+    let clave = null; try { clave = sessionStorage.getItem('fh_cita_nueva'); sessionStorage.removeItem('fh_cita_nueva') } catch { /* sin almacenamiento */ }
+    const c = clave && (citas ?? []).find((x) => activas.includes(x.estado) && `${x.salon_id}|${new Date(x.inicio).getTime()}` === clave)
+    if (c) setNueva(c.id)
+  }, [completo]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!nueva) return
+    const a = setTimeout(() => document.querySelector('.c1-cita.nueva')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350)
+    const b = setTimeout(() => setNueva(null), 6000)
+    return () => { clearTimeout(a); clearTimeout(b) }
+  }, [nueva])
 
   if (!sesion) return (
     <section><Cabecera titulo={t('mis_citas')} sinLogo derecha={<Mariposa size={40} />} /><p className="nota">{t('inicia_para_reservar')}</p>
       <button className="btn primario" onClick={pedirLogin}>{t('inicia_sesion')}</button></section>
   )
 
-  const activas = ['solicitada', 'aceptada', 'en_curso']
   // Si el negocio cancela una cita que venía, se queda en Próximas para que la clienta la vea y busque otra
   const avisada = (c) => c.estado === 'cancelada' && c.cancelada_por === 'negocio' && new Date(c.inicio) > new Date()
   const esProxima = (c) => activas.includes(c.estado) || avisada(c)
@@ -1228,7 +1251,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
           const proxima = pestana === 'proximas'
           const abiertaEsta = abierta === c.id
           return (
-            <li key={c.id} data-vt={`cita-${c.id}|tarjeta`} className={`c1-cita ${proxima && i === 0 ? 'destacada' : ''}`}>
+            <li key={c.id} data-vt={`cita-${c.id}|tarjeta`} className={`c1-cita ${proxima && i === 0 ? 'destacada' : ''} ${nueva === c.id ? 'nueva' : ''}`}>
               <div className="c1-fecha">
                 <b>{etiquetaCita(c, lang, t)}</b>
                 <span className={`chip-estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span>
