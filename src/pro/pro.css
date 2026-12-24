@@ -268,8 +268,8 @@ body { font-size: 15px; background: var(--fondo); }
 /* Encabezado: la misma estructura de For Her, con el logo morado del fondo claro */
 .pro-linea { min-width: 0; display: flex; align-items: center; gap: 10px; color: #5B2E8C; } .pro-linea > svg { flex: none; }
 .pro-linea > i { flex: none; width: 2px; height: 28px; border-radius: 2px; background: currentColor; opacity: .35; }
-.pro-linea-marca { font-size: 24px; font-weight: 500; line-height: 1; letter-spacing: -.6px; white-space: nowrap; }
-.pro-linea-marca em { font-style: italic; }
+.pro-linea-marca { color: #2A1B3D; font-size: 24px; font-weight: 500; line-height: 1; letter-spacing: -.6px; white-space: nowrap; }
+.pro-linea-marca em { color: #5B2E8C; font-style: italic; }
 .pro-linea h1 { margin: 0; font-size: 19px; color: var(--pro-noche); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pro-quien { text-align: center; margin: 2px 0 26px; } .pro-quien h1 { margin: 0; font-size: 26px; line-height: 1.15; text-wrap: balance; } .pro-quien p { margin: 5px 0 0; font-size: 14px; color: var(--gris); }
 .pro-cuantos { font-size: 15px; margin: 0; }

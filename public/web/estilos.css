@@ -35,10 +35,9 @@ p { margin: 0; }
 .cab { position: sticky; top: 0; z-index: 30; transition: background .3s, box-shadow .3s; }
 .cab.scroll { background: rgba(251, 247, 249, .96); backdrop-filter: saturate(160%) blur(14px); -webkit-backdrop-filter: saturate(160%) blur(14px); box-shadow: 0 1px 0 var(--borde); }
 .cab-in { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 76px; }
-.logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-.logo span { display: flex; flex-direction: column; line-height: 1; }
-.logo b { font-size: 22px; font-weight: 500; letter-spacing: -.01em; color: var(--fucsia); }
-.logo small { font-size: 9.5px; letter-spacing: .42em; font-weight: 700; color: var(--fucsia); margin-top: 3px; }
+.logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.logo b { display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 500; line-height: 1; letter-spacing: -.02em; color: var(--fucsia); white-space: nowrap; }
+.logo b::before { content: ''; width: 1.5px; height: 28px; border-radius: 1px; background: currentColor; opacity: .55; }
 .menu { display: flex; gap: 32px; }
 .menu a { text-decoration: none; font-size: 15px; color: var(--gris); transition: color .2s; }
 .menu a:hover { color: var(--fucsia); }
@@ -581,3 +580,4 @@ button.zona { appearance: none; border: 0; padding: 0; width: 100%; font: inheri
 .neg-contratos { margin-top: 28px; text-align: center; font-size: 16px; }
 @media (max-width: 760px) { .pie-in { grid-template-columns: 1fr 1fr; gap: 32px 20px; } .pie-marca { grid-column: 1 / -1; } .pie-base { gap: 16px 24px; margin-top: 40px; } .pie-col a, .pie-legal a { padding: 6px 0; } }
 #certificacion .sec-cab p { margin-top: 16px; }
+@media (max-width: 370px) { .cab .logo, .cab .logo b { gap: 8px; } .cab .logo b { font-size: 21px; } .cab .logo b::before { height: 22px; } .cab .logo img { width: 30px; height: 24px; } }
