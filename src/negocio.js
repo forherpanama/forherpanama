@@ -7,13 +7,17 @@ export async function contactos(api) {
 }
 export const conContacto = (salones, m) => (m.size ? salones.map((s) => (m.has(s.id) ? { ...s, ...m.get(s.id) } : s)) : salones)
 
-// Medios de pago. Yappy se ofrece cuando el negocio tiene su Yappy escrito; los demás los marca en Ajustes o Cobros
+// Medios de pago. Yappy se ofrece cuando el negocio tiene su número o su link; los demás los marca en Ajustes o Cobros
 export const METODOS = { yappy: 'Yappy', efectivo: 'Efectivo', tarjeta_local: 'Tarjeta', transferencia: 'Transferencia', ach_xpress: 'ACH Xpress' }
 export const mediosDe = (s) => {
-  const m = Object.keys(METODOS).filter((k) => (k === 'yappy' ? s?.acepta_yappy ?? !!s?.yappy : (s?.medios_pago ?? ['efectivo', 'tarjeta_local']).includes(k)))
+  const m = Object.keys(METODOS).filter((k) => (k === 'yappy' ? s?.acepta_yappy ?? !!(s?.yappy || s?.yappy_link) : (s?.medios_pago ?? ['efectivo', 'tarjeta_local']).includes(k)))
   return m.length ? m : ['efectivo']
 }
 
 // Una dirección guardada, en una línea: «calle · apartamento · indicaciones». El mapa usa solo la primera parte
 export const direccionCompleta = (d) => [d.direccion, d.detalle, d.indicaciones].map((x) => (x ?? '').trim()).filter(Boolean).join(' · ').slice(0, 300)
 export const paraMapa = (dir) => (dir ?? '').split(' · ')[0]
+
+// Link de pago de Yappy: solo se acepta el dominio de Yappy (la base de datos exige lo mismo)
+export const linkYappy = (x) => { const v = (x ?? '').trim(); return v && !/^https?:/i.test(v) ? `https://${v}` : v.replace(/^http:/i, 'https:') }
+export const linkYappyValido = (x) => /^https:\/\/([a-z0-9-]+\.)*yappy\.com\.pa\/[A-Za-z0-9._~/?&=%#+-]{1,300}$/.test(x ?? '')

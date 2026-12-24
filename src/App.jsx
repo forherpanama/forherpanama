@@ -13,7 +13,7 @@ import Mapa from './Mapa.jsx'
 import ElegirHora from './ElegirHora.jsx'
 import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
 import { PedirEvento, ListaEventos, DetalleEvento, BarrasEventos, useEventos, eventoVivo } from './Eventos.jsx'
-import { PUBLICO, contactos, conContacto, direccionCompleta, mediosDe } from './negocio.js'
+import { PUBLICO, contactos, conContacto, direccionCompleta, linkYappyValido, mediosDe } from './negocio.js'
 import './eventos.css'
 import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
 import { ruta } from './legal.js'
@@ -109,6 +109,8 @@ export default function App() {
   const [eventoId, setEventoId] = useState(null) // evento abierto en Mis citas
   const [pestanaCitas, setPestanaCitas] = useState('proximas')
   const [vuelta, setVuelta] = useState(0) // cambia en cada toque de la barra: la sección abre desde cero
+  const sinTerminar = useRef(false)
+  const [salirA, setSalirA] = useState(null) // pestaña a la que quería ir con una cita sin confirmar
   const altura = useRef(0) // scroll de la lista antes de abrir un salón
 
   const api = backend(lang || 'es')
@@ -216,6 +218,7 @@ export default function App() {
     }
   }, { scroll: 0 })
   // Barra inferior: cada botón abre siempre la pantalla principal de su sección, sin importar dónde se quedó
+  const tocarPestana = (k) => (sinTerminar.current ? setSalirA(k) : irAPestana(k))
   const irAPestana = (k) => mover('fundido', () => {
     setTab(k); setVuelta((n) => n + 1); setSalonId(null); setRebook(null); setElegidos([]); setCodigo('')
     setVerRes(false); setVerZonas(false); setNuevaCita(false); setCotizando(false); setEventoId(null); setPestanaCitas('proximas'); setSeccionPerfil(null)
@@ -229,7 +232,7 @@ export default function App() {
   } else if (tab === 'citas' && eventoId && eventos?.some((x) => x.id === eventoId)) {
     contenido = <DetalleEvento key={eventoId} {...ctx} ev={eventos.find((x) => x.id === eventoId)} cargar={cargarEventos} onVolver={() => mover('atras', () => setEventoId(null), { scroll: 0 })} />
   } else if (salonId) {
-    contenido = <SalonPerfil key={`${salonId}-${rebook?.reprogramar?.id ?? ''}`} {...ctx} salonId={salonId} serviciosIniciales={elegidos} proInicial={rebook?.pro ?? ''} reprogramar={rebook?.reprogramar ?? null} codigoInicial={codigo}
+    contenido = <SalonPerfil key={`${salonId}-${rebook?.reprogramar?.id ?? ''}`} {...ctx} salonId={salonId} sinTerminar={sinTerminar} serviciosIniciales={elegidos} proInicial={rebook?.pro ?? ''} reprogramar={rebook?.reprogramar ?? null} codigoInicial={codigo}
       onVolver={() => mover('atras', () => { setSalonId(null); if (rebook) { setRebook(null); setTab('citas') } }, { clave: `salon-${salonId}`, scroll: altura.current })}
       onReservado={async (faltan = []) => { await cargarCitasActivas(); mover('fundido', () => { setSalonId(null); setRebook(null); setCodigo(''); setElegidos(faltan); setVerRes(faltan.length > 0); setVerZonas(faltan.length > 0); setTab('inicio') }, { scroll: 0 }) }} pedirLogin={() => irLogin()} />
   } else if (tab === 'inicio' && verRes) {
@@ -273,7 +276,23 @@ export default function App() {
       {aviso && <div className="toast" role="status">{aviso}</div>}
       <Dock activo={tab}
         items={[['inicio', 'inicio', 'inicio'], ['citas', 'citas', 'mis_citas'], ['promos', 'promos', 'promociones'], ['perfil', 'perfil', 'perfil']].map(([k, ic, lbl]) => ({ k, txt: t(lbl), ico: <Icono n={ic} /> }))}
-        onElegir={irAPestana} />
+        onElegir={tocarPestana} />
+      {salirA && <SinConfirmar t={t} onSeguir={() => setSalirA(null)} onSalir={() => { const k = salirA; setSalirA(null); irAPestana(k) }} />}
+    </div>
+  )
+}
+
+// Quiso salir con la cita a medias: deja claro que todavía no está reservada
+function SinConfirmar({ t, onSeguir, onSalir }) {
+  const seguir = useRef(null)
+  useEffect(() => { seguir.current?.focus() }, [])
+  return (
+    <div className="velo-aviso" onClick={onSeguir} onKeyDown={(e) => { if (e.key === 'Escape') onSeguir() }}>
+      <div className="caja-aviso" role="alertdialog" aria-modal="true" aria-labelledby="sin-conf" aria-describedby="sin-conf-txt" onClick={(e) => e.stopPropagation()}>
+        <b id="sin-conf">{t('sin_reservar')}</b><p id="sin-conf-txt">{t('sin_reservar_txt')}</p>
+        <button ref={seguir} className="btn primario" onClick={onSeguir}>{t('seguir_cita')}</button>
+        <button className="btn link" onClick={onSalir}>{t('salir_sin_reservar')}</button>
+      </div>
     </div>
   )
 }
@@ -707,6 +726,21 @@ const TRAZOS_PAGO = {
   transferencia: 'M3 9.5L12 4l9 5.5zM5.5 10v7M10 10v7M14 10v7M18.5 10v7M3 20h18',
   ach_xpress: 'M13 2.5L5 13.5h6l-1 8 8-11h-6z',
 }
+// Pagar con Yappy una cita ya confirmada: abre el link del negocio; si no tiene, copia su número. El negocio la marca pagada
+function PagarYappy({ t, s, total, setAviso }) {
+  const conLink = linkYappyValido(s.yappy_link)
+  if (!conLink && !s.yappy) return null
+  const copiar = (x, m) => navigator.clipboard?.writeText(x).then(() => setAviso(m), () => {})
+  const monto = (total / 100).toFixed(2)
+  return (
+    <div className="pagar-yappy">
+      {conLink
+        ? <a className="btn primario" href={s.yappy_link} target="_blank" rel="noreferrer noopener" onClick={() => copiar(monto, t('monto_copiado').replace('{m}', dinero(total)))}><IconoPago n="yappy" />{t('pagar_yappy').replace('{m}', dinero(total))}</a>
+        : <button className="btn primario" onClick={() => copiar(s.yappy, t('yappy_copiado').replace('{n}', s.yappy))}><IconoPago n="yappy" />{t('copiar_yappy').replace('{n}', s.yappy)}</button>}
+      <small>{t(conLink ? 'pagar_yappy_txt' : 'copiar_yappy_txt').replace('{m}', dinero(total)).replace('{s}', s.nombre)}</small>
+    </div>
+  )
+}
 const IconoPago = ({ n }) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={TRAZOS_PAGO[n]} /></svg>
 
 // Horas libres de un día para esa duración: dentro del horario del negocio y sin cruzarse con lo ocupado
@@ -719,7 +753,7 @@ function horasLibres(salon, minutos, dia, ocupados, reprograma) {
 }
 
 // I5 · Perfil del salón → I6 · Agenda y confirmación → I7 · Pago
-function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIniciales = [], proInicial = '', reprogramar = null, codigoInicial = '', salonId, onVolver, onReservado, setAviso, pedirLogin, cargarDatos }) {
+function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIniciales = [], proInicial = '', reprogramar = null, codigoInicial = '', salonId, sinTerminar, onVolver, onReservado, setAviso, pedirLogin, cargarDatos }) {
   const salon = datos.salones.find((s) => s.id === salonId)
   const precios = datos.precios.filter((p) => p.salon_id === salonId)
   const equipo = datos.equipo.filter((e) => e.salon_id === salonId)
@@ -729,7 +763,9 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const [elegidos, setElegidos] = useState(() => serviciosIniciales.filter((c) => precios.some((p) => p.servicio_clave === c)))
   const faltan = reprogramar ? [] : serviciosIniciales.filter((c) => !precios.some((p) => p.servicio_clave === c))
   const [paso, ponerPaso] = useState(reprogramar ? 'agenda' : 'perfil')
-  const setPaso = (p) => mover(p === 'perfil' ? 'atras' : p === 'pago' ? 'fundido' : 'adelante', () => ponerPaso(p), { scroll: 0 })
+  const setPaso = (p) => mover(p === 'perfil' || (p === 'agenda' && paso === 'pago') ? 'atras' : p === 'listo' ? 'fundido' : 'adelante', () => ponerPaso(p), { scroll: 0 })
+  // Mientras falta elegir el pago y confirmar, la barra de abajo pregunta antes de salir
+  useEffect(() => { if (sinTerminar) sinTerminar.current = paso === 'pago'; return () => { if (sinTerminar) sinTerminar.current = false } }, [paso, sinTerminar])
   const [pestana, ponerPestana] = useState('servicios')
   const setPestana = (p) => mover('fundido', () => ponerPestana(p))
   const [semana, setSemana] = useState(0)
@@ -740,9 +776,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const [dirs, setDirs] = useState([]) // direcciones guardadas de la clienta, la principal primero
   const [dirId, setDirId] = useState('nueva')
   const [guardarDir, setGuardarDir] = useState(false)
-  const [metodo, setMetodo] = useState('')
-  const [citaId, setCitaId] = useState(null)
-  const metodoGuardado = useRef('')
+  const [metodo, setMetodo] = useState(reprogramar?.metodo_preferido ?? '')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [ocupados, setOcupados] = useState([])
@@ -751,6 +785,19 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const [codigoTxt, setCodigoTxt] = useState(codigoInicial)
   const [promo, setPromo] = useState(null)
   const [verCodigo, setVerCodigo] = useState(false)
+  const cajaCodigo = useRef(null)
+  const cerrarCodigo = () => { setCodigo(''); setCodigoTxt(''); setPromo(null); setVerCodigo(false) }
+  const pidiendoCodigo = paso === 'agenda' && !promo?.valido && (verCodigo || !!codigoTxt)
+  // Tocar afuera: si está vacío o el código no sirve, se cierra; si escribió uno sin aplicar, se revisa para no perder el descuento
+  useEffect(() => {
+    if (!pidiendoCodigo) return
+    const afuera = (e) => {
+      if (cajaCodigo.current?.contains(e.target)) return
+      if (codigoTxt.trim() && !promo) setCodigo(codigoTxt.trim().toUpperCase()); else cerrarCodigo()
+    }
+    const id = setTimeout(() => document.addEventListener('click', afuera))
+    return () => { clearTimeout(id); document.removeEventListener('click', afuera) }
+  }, [pidiendoCodigo, codigoTxt, promo]) // eslint-disable-line react-hooks/exhaustive-deps
   // Embudo del reporte de valor: vista del perfil e inicio de reserva (sin datos personales)
   useEffect(() => { if (api && salonId) api.from('visitas_perfil').insert({ salon_id: salonId, tipo: 'perfil' }).then(() => {}) }, [api, salonId])
   useEffect(() => { if (api && salonId && paso === 'agenda') api.from('visitas_perfil').insert({ salon_id: salonId, tipo: 'reserva' }).then(() => {}) }, [api, salonId, paso])
@@ -775,13 +822,14 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   useEffect(() => { if (paso !== 'agenda') return; const id = setInterval(cargarOcupados, 30000); return () => clearInterval(id) }, [paso, cargarOcupados])
   // El código se valida en el servidor cada vez que cambian los servicios, la fecha o la hora
   useEffect(() => {
-    if (!api || !codigo || !salonId || paso === 'pago') { if (!codigo) setPromo(null); return }
+    if (!api || !codigo || !salonId || paso === 'listo') { if (!codigo) setPromo(null); return }
     const sal = datos.salones.find((x) => x.id === salonId)
     const modoP = sal?.tipo === 'independiente' ? 'domicilio' : (modalidad === 'domicilio' && sal?.ofrece_domicilio ? 'domicilio' : 'salon')
     api.rpc('validar_codigo', { p_codigo: codigo, p_salon: salonId, p_servicios: elegidos, p_inicio: hora ? instantePanama(fecha, hora).toISOString() : null, p_modalidad: modoP })
       .then(({ data }) => setPromo(data ?? { valido: false, motivo: t('err_general') }))
   }, [api, codigo, salonId, elegidos, fecha, hora, paso])
   const uid = sesion?.user?.id
+  const dirPropuesta = useRef(false)
   useEffect(() => {
     if (!api || !uid || paso !== 'agenda') return
     let vivo = true
@@ -790,7 +838,8 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       const lista = data ?? [], antes = reprogramar?.modalidad === 'domicilio' ? reprogramar.direccion_servicio ?? '' : ''
       setDirs(lista)
       // Se propone la principal; al reprogramar, la misma de la cita. Lo que ya escribió no se toca
-      if (direccion.trim()) return
+      if (direccion.trim() || dirPropuesta.current) return
+      dirPropuesta.current = true
       const igual = antes && lista.find((d) => direccionCompleta(d) === antes)
       if (antes && !igual) { setDirId('nueva'); setDireccion(antes) } else setDirId((igual || lista[0])?.id ?? 'nueva')
     })
@@ -816,25 +865,34 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     const [a, pa] = hora12(hora, lang), [b, pb] = hora12(`${String(Math.floor(f / 60) % 24).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`, lang)
     return `${a}${pa !== pb ? ` ${pa}` : ''} ${t('hora_a')} ${b} ${pb}`.trim()
   })()
-  const medios = mediosDe(salon), medio = medios.includes(metodo) ? metodo : medios[0]
+  const medios = mediosDe(salon), medio = medios.includes(metodo) ? metodo : medios.length === 1 ? medios[0] : ''
   const estilista = equipo.find((e) => String(e.id) === pro)
   const distancia = distanciaKm(ubic, salon)
 
-  async function confirmar() {
+  // De la agenda al pago: aquí todavía no se crea nada
+  function continuar() {
     setError('')
+    if (codigoTxt.trim() && !promo) { setCodigo(codigoTxt.trim().toUpperCase()); return } // primero se revisa el código, para que vea el total correcto
     if (!sesion) { setAviso(t('inicia_para_reservar')); pedirLogin(); return }
     if (modo === 'domicilio' && lugarServicio.length < 3) { setError(t('falta_direccion')); return }
+    setPaso('pago')
+  }
+  // La cita se crea una sola vez, al final y con su medio de pago
+  async function confirmar() {
+    setError('')
+    if (!medio) { setError(t('elige_pago')); return }
     setEnviando(true)
-    const { data: nueva, error: e } = await api.from('citas').insert({
+    const { error: e } = await api.from('citas').insert({
       salon_id: salon.id, servicio_clave: elegidos[0], servicios: elegidos, inicio: instantePanama(fecha, hora).toISOString(),
       profesional_id: pro ? Number(pro) : null, modalidad: modo,
       direccion_servicio: modo === 'domicilio' ? lugarServicio : null,
       clienta_nombre: sesion.user?.name || '', idioma: lang || 'es',
-      codigo_promocion: promo?.valido ? promo.codigo : null,
-    }).select('id').single()
+      codigo_promocion: promo?.valido ? promo.codigo : null, metodo_preferido: medio,
+    })
     if (e && /cuenta está suspendida/i.test(e.message ?? '')) { setEnviando(false); setError(t('cuenta_suspendida')); return }
     if (e && /recibiendo solicitudes/i.test(e.message ?? '')) { setEnviando(false); setError(t('no_recibe')); cargarDatos(); return }
-    if (e) { setEnviando(false); const ocupado = e.code === 'WRITE_CONFLICT' || /ocupado/i.test(e.message ?? ''); setError(ocupado ? t('horario_ocupado') : /código/i.test(e.message ?? '') ? e.message.replace(/^.*Código no válido: /, '') : t('err_general')); if (ocupado) { setHora(''); cargarOcupados() } return }
+    if (e && /medio de pago/i.test(e.message ?? '')) { setEnviando(false); setMetodo(''); setError(t('elige_pago')); cargarDatos(); return }
+    if (e) { setEnviando(false); const ocupado = e.code === 'WRITE_CONFLICT' || /ocupado/i.test(e.message ?? ''); setError(ocupado ? t('horario_ocupado') : /código/i.test(e.message ?? '') ? e.message.replace(/^.*Código no válido: /, '') : t('err_general')); if (ocupado) { setHora(''); setPaso('agenda') } return }
     if (reprogramar) {
       const { error: e2 } = await api.from('citas').update({ estado: 'cancelada' }).eq('id', reprogramar.id)
       if (e2) setAviso(t('no_reprogramada'))
@@ -844,21 +902,56 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       if (e3) setAviso(t('dir_no_guardada'))
     }
     entregarAvisos(api)
-    setCitaId(nueva?.id ?? null)
     setEnviando(false)
-    setPaso('pago')
-  }
-  // La preferencia de pago se guarda en la cita al tocarla, y al salir si dejó la sugerida: el negocio la ve
-  async function elegirMetodo(k) {
-    setMetodo(k)
-    if (!citaId || metodoGuardado.current === k) return
-    metodoGuardado.current = k
-    const { error: e } = await api.from('citas').update({ metodo_preferido: k }).eq('id', citaId)
-    if (e) { metodoGuardado.current = ''; setAviso(t('metodo_no')) }
+    setPaso('listo')
   }
 
-  // I7 · Pago
+  const boton = (activo, texto, icono, accion, nombre) => (
+    <button className="confirma" disabled={!activo || enviando} aria-busy={enviando} onClick={accion} aria-label={nombre}>
+      <span className="confirma-tecla"><span className="confirma-aro"><Icono n={icono} size={30} /></span></span>
+      <span className="confirma-placa">{enviando ? t('cargando') : texto}</span>
+    </button>
+  )
+  const detalle = (
+    <>
+      <ul className="lineas">
+        {lineas.map((p) => <li key={p.servicio_clave}><span>{servicioNombre(p.servicio_clave, lang)}</span><span>{dinero(p.precio_centavos)}</span></li>)}
+        {descuento > 0 && <li className="rebaja"><span>{promo.codigo}</span><span>−{dinero(descuento)}</span></li>}
+      </ul>
+      <b data-hora={hora} className={hora ? 'cuando' : 'cuando falta'}>{partesDia(fecha, lang).join(' ')} · {hora ? rango : t('elige_hora')}{estilista ? ` · ${estilista.nombre}` : ''}</b>
+    </>
+  )
+  const politica = <details className="politica-linea"><summary>{t('cancela_gratis')} <u>{t('ver_politica')}</u></summary><p><b>{t('politica_titulo')}</b> {t('politica_txt')}</p></details>
+
+  // I7 · Pago: último paso antes de reservar
   if (paso === 'pago') return (
+    <section className="paso">
+      <Cabecera titulo={t('como_pagar')} onVolver={() => { setError(''); setPaso('agenda') }} />
+      <div className="medios" role="radiogroup" aria-label={t('como_pagar')}>
+        {medios.map((k) => (
+          <button key={k} role="radio" aria-checked={medio === k} className={medio === k ? 'sel' : ''} onClick={() => { vibrar(5); setError(''); setMetodo(k) }}>
+            <span className="medio-ico"><IconoPago n={k} /></span><span>{t(`mp_${k}`)}</span>
+          </button>
+        ))}
+      </div>
+      <p className="medio-nota" aria-live="polite">{medio ? t(`mn_${medio}`) : t('elige_pago_txt')}</p>
+      <div className="cierre">
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="cierre-par">
+          <div className="caja resumen" aria-label={t('resumen')} role="group">
+            {detalle}
+            <p className="lugar-texto">{salon.nombre}{modo === 'domicilio' ? ` · ${guardada ? guardada.direccion : lugarServicio}` : ` · ${salon.direccion || salon.zona_texto}`}</p>
+            <div className="cierre-total"><span>{t('total')}</span><span className="cierre-cifra"><Cifra centavos={total - descuento} formato={dinero} /></span></div>
+          </div>
+          {boton(!!medio, medio ? t('confirmar') : t('elige_pago_corto'), 'check', confirmar, medio ? t('confirmar_cita') : t('elige_pago'))}
+        </div>
+        {politica}
+      </div>
+    </section>
+  )
+
+  // I7b · Cita solicitada
+  if (paso === 'listo') return (
     <section className="paso">
       <Celebracion titulo={reprogramar ? t('reprogramada') : t('cita_solicitada')} sub={`${fechaHora(instantePanama(fecha, hora).toISOString(), lang)} · ${salon.nombre}`}><Mariposa size={120} aletea /></Celebracion>
       <div className="exito solicitada" role="status">
@@ -867,20 +960,11 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
         <small>{lineas.map((p) => servicioNombre(p.servicio_clave, lang)).join(' + ')}<br />{partesDia(fecha, lang).join(' ')} · {rango} · {salon.nombre}</small>
         <small>{t('salon_confirmara')}</small>
       </div>
-      <h3 className="como-pagar" id="como-pagar">{t('como_pagar')}</h3>
-      <div className="medios" role="radiogroup" aria-labelledby="como-pagar">
-        {medios.map((k) => (
-          <button key={k} role="radio" aria-checked={medio === k} className={medio === k ? 'sel' : ''} onClick={() => { vibrar(5); elegirMetodo(k) }}>
-            <span className="medio-ico"><IconoPago n={k} /></span><span>{t(`mp_${k}`)}</span>
-          </button>
-        ))}
-      </div>
-      <p className="medio-nota" aria-live="polite">{t(`mn_${medio}`)}</p>
-      {descuento > 0 && <p className="nota">{t('promo_aplicada')} · {promo.codigo}: −{dinero(descuento)}</p>}
+      <div className="pago-elegido"><span className="medio-ico"><IconoPago n={medio} /></span><p><b>{t('pagaras_con').replace('{m}', t(`mp_${medio}`))}</b><small>{t(`mn_${medio}`)}</small></p></div>
       <div className="fila-total"><span>{t('total')}</span><span>{dinero(total - descuento)}</span></div>
       <div className="pie-paso">
-        {faltan.length > 0 && <button className="btn primario" onClick={() => { elegirMetodo(medio); onReservado(faltan) }}>{t('buscar_falta').replace('{x}', faltan.map((c) => servicioNombre(c, lang)).join(', '))}</button>}
-        <button className={faltan.length ? 'btn link' : 'btn primario'} onClick={() => { elegirMetodo(medio); onReservado() }}>{t('listo_reserve')}</button>
+        {faltan.length > 0 && <button className="btn primario" onClick={() => onReservado(faltan)}>{t('buscar_falta').replace('{x}', faltan.map((c) => servicioNombre(c, lang)).join(', '))}</button>}
+        <button className={faltan.length ? 'btn link' : 'btn primario'} onClick={() => onReservado()}>{t('listo_reserve')}</button>
       </div>
     </section>
   )
@@ -912,11 +996,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
         {error && <p className="error" role="alert">{error}</p>}
         <div className="cierre-par">
           <div className="caja resumen" aria-label={t('resumen')} role="group">
-            <ul className="lineas">
-              {lineas.map((p) => <li key={p.servicio_clave}><span>{servicioNombre(p.servicio_clave, lang)}</span><span>{dinero(p.precio_centavos)}</span></li>)}
-              {descuento > 0 && <li className="rebaja"><span>{promo.codigo}</span><span>−{dinero(descuento)}</span></li>}
-            </ul>
-            <b data-hora={hora} className={hora ? 'cuando' : 'cuando falta'}>{partesDia(fecha, lang).join(' ')} · {hora ? rango : t('elige_hora')}{estilista ? ` · ${estilista.nombre}` : ''}</b>
+            {detalle}
             {modo === 'domicilio' ? (
               <div className="lugar-servicio">
                 {dirs.length > 0 && (
@@ -936,23 +1016,21 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
             )}
             {promo && !promo.valido && <small className="error" role="alert">{promo.motivo}</small>}
             <div className="cierre-total">
-              {promo?.valido ? <button className="btn link mini" onClick={() => { setCodigo(''); setCodigoTxt(''); setPromo(null); setVerCodigo(false) }}>{t('quitar')} {promo.codigo}</button>
+              {promo?.valido ? <button className="btn link mini" onClick={cerrarCodigo}>{t('quitar')} {promo.codigo}</button>
                 : !verCodigo && !codigoTxt ? <button className="btn link mini" onClick={() => setVerCodigo(true)}>{t('mas_codigo')}</button>
                 : (
-                  <form className="fila-codigo" onSubmit={(e) => { e.preventDefault(); setCodigo(codigoTxt.trim().toUpperCase()) }}>
-                    <input autoFocus={verCodigo} value={codigoTxt} onChange={(e) => setCodigoTxt(e.target.value.toUpperCase())} placeholder={t('codigo')} aria-label={t('codigo_ph')} autoComplete="off" />
+                  <form ref={cajaCodigo} className="fila-codigo" onSubmit={(e) => { e.preventDefault(); setCodigo(codigoTxt.trim().toUpperCase()) }} onKeyDown={(e) => { if (e.key === 'Escape') cerrarCodigo() }}>
+                    <button type="button" className="cierra-codigo" aria-label={t('codigo_cerrar')} onClick={cerrarCodigo}>×</button>
+                    <input autoFocus={verCodigo} value={codigoTxt} onChange={(e) => { setPromo(null); setCodigo(''); setCodigoTxt(e.target.value.toUpperCase()) }} placeholder={t('codigo_promo')} aria-label={t('codigo_promo')} autoComplete="off" />
                     <button className="btn mini secundario" disabled={!codigoTxt.trim()}>{t('aplicar')}</button>
                   </form>
                 )}
               <span className="cierre-cifra"><Cifra centavos={total - descuento} formato={dinero} /></span>
             </div>
           </div>
-          <button className="confirma" disabled={!hora || enviando} aria-busy={enviando} onClick={confirmar} aria-label={hora ? t('confirmar_cita') : t('elige_hora')}>
-            <span className="confirma-tecla"><span className="confirma-aro"><Icono n="check" size={30} /></span></span>
-            <span className="confirma-placa">{enviando ? t('cargando') : hora ? t('confirmar') : t('elige_hora')}</span>
-          </button>
+          {boton(!!hora, hora ? t('continuar') : t('elige_hora'), 'flecha', continuar, hora ? t('continuar') : t('elige_hora'))}
         </div>
-        <details className="politica-linea"><summary>{t('cancela_gratis')} <u>{t('ver_politica')}</u></summary><p><b>{t('politica_titulo')}</b> {t('politica_txt')}</p></details>
+        {politica}
       </div>
     </section>
   )
@@ -1117,6 +1195,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
               {proxima && ['aceptada', 'en_curso'].includes(c.estado) && (s?.telefono || s?.yappy) && <p className="c1-contacto">{s.telefono && <a href={`https://wa.me/${paraWa(s.telefono)}`} target="_blank" rel="noreferrer">WhatsApp {s.telefono}</a>}{s.yappy && <span>Yappy {s.yappy}</span>}</p>}
               {s && <div className="c1-estrellas">{prom ? <><Estrellas valor={prom} size={15} /><span>{prom.toFixed(1)} · {notas.length} {t('resenas')}</span></> : <span>{t('nuevo')}</span>}</div>}
               {c.estado === 'cancelada' && c.cancelada_por === 'negocio' && <p className="i4-aviso" role="status">{t(`cancelo_${c.motivo_cancelacion ?? 'negocio'}`).replace('{n}', s?.nombre ?? '')}</p>}
+              {!c.pagada && c.metodo_preferido === 'yappy' && ['aceptada', 'en_curso', 'completada'].includes(c.estado) && s && <PagarYappy {...{ t, s, setAviso }} total={c.precio_centavos} />}
               {proxima && s && c.estado !== 'cancelada' && (
                 <div className="c1-mapa"><Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo /></div>
               )}

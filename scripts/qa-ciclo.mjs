@@ -59,8 +59,8 @@ await paso('Profesional entra', async () => {
 
 const cita = async (id) => (await pro.from('citas').select('*').eq('id', id).single()).data
 const ultima = async () => (await cli.from('citas').select('*').eq('salon_id', val.id).order('id', { ascending: false }).limit(1)).data[0]
-// Las solicitudes van en cajitas: se abre la de hoy a esa hora y se responde en el detalle
-const responder = async (hora, accion) => { await P.locator('.pro-caja', { hasText: 'Hoy' }).filter({ hasText: hora }).first().click(); await P.locator('.pro-responder').getByRole('button', { name: accion }).click() }
+// Las solicitudes van en cajitas: se abre la de esa hora (de noche puede ser la de mañana) y se responde en el detalle
+const responder = async (hora, accion) => { await P.locator('.pro-caja', { hasText: hora }).first().click(); await P.locator('.pro-responder').getByRole('button', { name: accion }).click() }
 const menu = (p, n) => p.getByRole('button', { name: n, exact: true }).last().click()
 async function buscar() {
   if (await C.locator('.i2a-opcion').count() === 0) { await menu(C, 'Mis citas'); await C.locator('.agendar-oscuro').click() }
@@ -77,9 +77,16 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   const hora = await C.locator('.cierre .cuando').getAttribute('data-hora')
   const nueva = C.locator('.lugar-chips button').last(); if (await nueva.count()) await nueva.click()
   await C.locator('.caja-input').fill('PH de prueba, Costa del Este, apto 4B')
-  await C.locator('.confirma').click(); await C.locator('.exito').waitFor()
-  const medio = C.locator('.medios button').last(); await medio.click(); await C.waitForTimeout(700)
-  const c = await ultima(); if (!c.metodo_preferido) check('La cita guarda cómo prefiere pagar la clienta', false)
+  await C.locator('.confirma').click(); await C.locator('.medios').waitFor(); await C.waitForTimeout(500)
+  if (!cual) { // sin medio de pago no hay cita, y salir por la barra de abajo avisa
+    const antes = (await ultima())?.id
+    check('Sin elegir el pago no se puede confirmar', await C.locator('.confirma').isDisabled())
+    await C.locator('.dock button, nav button').first().click(); await C.locator('.caja-aviso').waitFor()
+    check('Salir por el menú avisa que la cita no está reservada', (await ultima())?.id === antes)
+    await C.locator('.caja-aviso .btn.primario').click()
+  }
+  await C.locator('.medios button').last().click(); await C.locator('.confirma').click(); await C.locator('.exito').waitFor()
+  const c = await ultima(); check('La cita nace con su medio de pago', !!c.metodo_preferido)
   await C.locator('.pie-paso .btn').last().click(); await C.waitForTimeout(600); return { hora, c }
 }
 

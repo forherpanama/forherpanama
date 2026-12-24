@@ -639,3 +639,16 @@ html { scroll-padding-top: 78px; }
 .linea-marcas span:first-child { transform: none; } .linea-marcas span:last-child:not(:first-child) { transform: translateX(-100%); }
 .linea-leyenda { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 12px; color: var(--gris); }
 .linea-leyenda i { width: 14px; height: 14px; border-radius: 4px; }
+.cierra-codigo { flex: none; width: 32px; min-height: 40px; margin-left: -8px; padding: 0; border: 0; background: none; color: var(--gris); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.cierre-total .fila-codigo input { text-transform: none; }
+.cierre-total .fila-codigo input:not(:placeholder-shown) { text-transform: uppercase; }
+.pago-elegido { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1.5px solid #F3D3E4; border-radius: 16px; background: var(--fondo); }
+.pago-elegido p { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.pago-elegido small { font-size: 13px; line-height: 1.4; color: #4F4252; }
+.velo-aviso { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 20px; background: rgba(43, 27, 46, .55); }
+.caja-aviso { width: 100%; max-width: 360px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 24px 20px 14px; border-radius: 22px; background: #fff; text-align: center; }
+.caja-aviso > b { font-size: 19px; line-height: 1.25; }
+.caja-aviso p { margin: 0 0 6px; font-size: 15px; line-height: 1.45; color: #4F4252; }
+.pagar-yappy { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.pagar-yappy .btn { width: 100%; box-sizing: border-box; gap: 8px; text-align: center; }
+.pagar-yappy small { font-size: 13px; line-height: 1.4; color: #4F4252; text-align: center; }
