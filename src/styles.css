@@ -600,13 +600,7 @@ html { scroll-padding-top: 78px; }
 .exito .solicitada-ico { width: 52px; height: 52px; border-radius: 50%; background: #1E7F4F; color: #fff; display: grid; place-items: center; }
 .solicitada-ico svg { color: #fff; }
 .como-pagar { margin: 12px 0 0; font-size: 17px; }
-.medios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.medios button { min-height: 64px; border: 1.5px solid var(--borde); border-radius: 16px; background: #fff; color: var(--ciruela); display: flex; align-items: center; gap: 11px; padding: 10px 12px; font: inherit; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: left; cursor: pointer; }
-.medios button:nth-child(odd):first-child:nth-last-child(odd) { grid-column: 1 / -1; }
-.medios button.sel { border-color: var(--fucsia); background: #FFF3F9; }
 .medio-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--fucsia-claro); color: var(--fucsia-osc); display: grid; place-items: center; }
-.medios button.sel .medio-ico { background: var(--fucsia); color: #fff; }
-.medio-nota { margin: 0; font-size: 14px; line-height: 1.45; color: #4F4252; min-height: 41px; }
 .lugar-servicio { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .lugar-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0; }
 .lugar-chips button { flex: none; min-height: 40px; padding: 6px 11px; border: 1.5px solid var(--borde); border-radius: 999px; background: #fff; color: var(--ciruela); font: inherit; font-size: 13px; cursor: pointer; }
@@ -710,3 +704,13 @@ html { scroll-padding-top: 78px; }
 /* Zonas de la cita: círculos encimados; el borde del color de la tarjeta los separa sin tapar el dibujo */
 .i2b-zonas { flex: none; display: flex; --hueco: var(--fucsia-claro); } .i2b-zonas .i2b-avatar { box-sizing: border-box; width: 36px; height: 36px; border-radius: 50%; border: 2px solid #fff; } .i2b-zonas .i2b-avatar + .i2b-avatar { margin-left: -9px; }
 .i2b-barra.curso .i2b-zonas { --hueco: #fff; } .i2b-barra.curso .i2b-zonas .i2b-avatar { background: #fff; color: var(--fucsia); border-color: var(--fucsia); }
+
+/* Método de pago: un solo control con las opciones en una línea y su explicación, también en una línea */
+.medios { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); border: 1.5px solid var(--borde); border-radius: 18px; padding: 4px; background: #fff; }
+.medios button { min-width: 0; min-height: 70px; border: 0; border-radius: 14px; background: none; color: var(--ciruela); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px 2px; font: inherit; font-size: clamp(11px, 3.7vw, 15px); font-weight: 500; line-height: 1.1; cursor: pointer; transition: color .18s; }
+.medios button svg { color: var(--fucsia); transition: color .18s; } .medios button svg { width: 24px; height: 24px; } .medios button { position: relative; } .medios button + button::before { content: ''; position: absolute; left: -.75px; top: 14px; bottom: 14px; width: 1.5px; background: var(--borde); } .medios button.sel::before, .medios button.sel + button::before { background: transparent; }
+.medios button.sel, .medios button.sel svg { color: #fff; } .medios button.sel { font-weight: 700; }
+.medios button:focus-visible { outline: 3px solid var(--ciruela); outline-offset: 1px; } .medios .desliza { background: var(--fucsia); border-radius: 14px; }
+.pago-guia { margin: 0; min-height: 22px; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; font-size: min(15px, 3.5vw); font-weight: 700; color: var(--fucsia-osc); }
+.pago-guia.lista { font-weight: 500; color: #4F4252; } .pago-guia svg { flex: none; color: #17663A; }
+@media (max-width: 479px) { .pago-favor { display: none; } .pago-favor + span::first-letter { text-transform: uppercase; } .pago-favor + span { display: inline-block; } }

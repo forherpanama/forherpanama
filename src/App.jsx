@@ -983,14 +983,15 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   if (paso === 'pago') return (
     <section className="paso">
       <Cabecera titulo={t('como_pagar')} onVolver={() => { setError(''); setPaso('agenda') }} />
-      <div className="medios" role="radiogroup" aria-label={t('como_pagar')}>
+      {/* Una sola línea: primero dice qué hacer y, al elegir, cuándo se paga */}
+      <p className={`pago-guia ${medio ? 'lista' : ''}`} role="status">{medio ? <><Icono n="check" size={16} />{t(`mc_${medio}`)}</> : <><span className="pago-favor">{t('por_favor')}</span><span>{t('pago_guia')}</span></>}</p>
+      <Deslizante className="medios" role="radiogroup" aria-label={t('como_pagar')} style={{ '--n': medios.length }}>
         {medios.map((k) => (
-          <button key={k} role="radio" aria-checked={medio === k} className={medio === k ? 'sel' : ''} onClick={() => { vibrar(5); setError(''); setMetodo(k) }}>
-            <span className="medio-ico"><IconoPago n={k} /></span><span>{t(`mp_${k}`)}</span>
+          <button key={k} type="button" role="radio" aria-checked={medio === k} className={medio === k ? 'sel' : ''} onClick={() => { vibrar(5); setError(''); setMetodo(k) }}>
+            <IconoPago n={k} /><span aria-label={t(`mp_${k}`)}>{medios.length > 3 && ['transferencia', 'ach_xpress'].includes(k) ? t(`mb_${k}`) : t(`mp_${k}`)}</span>
           </button>
         ))}
-      </div>
-      <p className="medio-nota" aria-live="polite">{medio ? t(`mn_${medio}`) : t('elige_pago_txt')}</p>
+      </Deslizante>
       <div className="cierre">
         {avisoChoca}
         {error && <p className="error" role="alert">{error}</p>}
