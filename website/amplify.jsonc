@@ -1,0 +1,10 @@
+// For Her Panamá · website (www.forherpanama.com)
+// Proyecto aparte de la app: solo páginas, sin base de datos. Un cambio aquí nunca toca las reservas.
+// El contenido sale de public/web con: node scripts/website.mjs <carpeta>
+{
+  "name": "forherpanama-website",
+  "deploy": { "install": "true", "build": "true", "output_directory": "public" },
+  "routes": {
+__RUTAS__
+  }
+}

@@ -2,7 +2,7 @@
 :root { --pro-noche: #2A1B3D; --pro-rosa: #F2B8D8; }
 body { font-size: 15px; background: var(--fondo); }
 .pro, .pro-acceso, .pro-centro { max-width: 520px; margin: 0 auto; min-height: 100svh; }
-.pro-centro { display: grid; place-items: center; align-content: center; gap: 10px; background: var(--pro-noche); color: #fff; }
+.pro-centro { position: relative; display: grid; place-content: center; justify-items: center; gap: 8px; background: var(--pro-noche); color: #fff; }
 
 /* Verificación en 2 pasos reutilizada del panel: una sola columna en el celular */
 .acceso { grid-template-columns: 1fr; }
@@ -12,8 +12,12 @@ body { font-size: 15px; background: var(--fondo); }
 /* Acceso y "¿Cómo trabajas?" */
 .pro-acceso { background: var(--pro-noche); display: flex; flex-direction: column; padding: 32px 18px 24px; gap: 18px; }
 .pro-marca { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; text-align: center; }
-.pro-marca b { font-size: 26px; letter-spacing: .3px; }
-.pro-marca b span { color: var(--pro-rosa); font-weight: 300; }
+/* El nombre conserva las proporciones del logo de For Her; «pro» va más liviano y en rosa */
+.wordmark { font-weight: 500; font-size: 44px; line-height: 1.15; letter-spacing: -1px; color: #fff; white-space: nowrap; }
+.wordmark i { font-style: normal; font-weight: 300; color: var(--pro-rosa); }
+.pro-centro .nota { position: absolute; left: 0; right: 0; bottom: 15%; margin: 0; text-align: center; font-size: 16px; color: #D9C9E4; }
+.pro-marca .wordmark { font-size: 36px; line-height: 1.1; }
+.pro-marca small { font-size: 15px; }
 .pro-marca small { color: #d9c9e4; }
 .pro-form { background: #fff; border-radius: 22px; padding: 22px 18px; display: flex; flex-direction: column; gap: 12px; }
 .pro-form form { display: flex; flex-direction: column; gap: 12px; }
