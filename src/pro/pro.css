@@ -105,7 +105,7 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-proxima .boton:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 .pro-cita { background: #fff; border: 1px solid var(--borde); border-radius: 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; padding-right: 10px; }
-.pro-cita.es-completada, .pro-cita.es-cancelada { opacity: .7; }
+.pro-cita.es-cancelada { opacity: .7; }
 .pro-cita-cuerpo { flex: 1; border: 0; background: none; display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px; cursor: pointer; min-width: 0; }
 .pro-hora { display: flex; flex-direction: column; font-weight: 700; font-size: 16px; min-width: 50px; }
 .pro-hora small { font-weight: 400; font-size: 12px; }
@@ -343,3 +343,8 @@ body { font-size: 15px; background: var(--fondo); }
 @media (max-width: 379px) { .pro-fila > .pro-cuantos { font-size: 18px; } .pro-fila > .pro-cuantos + .boton { font-size: 17px; padding: 0 18px 0 14px; } }
 .pro-cuenta.activo { background: #5B2E8C; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #5B2E8C; } .pro-cuenta:focus-visible { outline: 3px solid var(--pro-noche); outline-offset: 2px; }
 @media (max-width: 350px) { .pro-quien p { font-size: 16px; } }
+/* Marca de cada cita: pendiente, en curso o atendida */
+.pro-cita { overflow: hidden; } .pro-cita:has(.pro-marca-cita) { padding-right: 0; }
+.pro-marca-cita { flex: none; margin-left: auto; display: grid; justify-items: center; gap: 5px; min-width: 74px; } .pro-marca-cita svg { width: 32px; height: 32px; stroke: currentColor; stroke-width: 2.4; }
+.pro-marca-cita .estado { margin: 0; padding: 0; background: none; font-size: 13px; line-height: 1; font-weight: 700; color: inherit; }
+.m-completada svg { stroke: #fff; stroke-width: 3; } .m-completada svg circle { fill: #1B8A4F; stroke: #1B8A4F; stroke-width: 2.4; } .m-en_curso .punto-curso { fill: currentColor; stroke: none; } .m-aceptada svg circle { fill: #fff; }

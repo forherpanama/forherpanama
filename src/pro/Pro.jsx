@@ -297,12 +297,25 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   )
 }
 
+// Para la profesional una cita confirmada está «Pendiente» de atender: la misma palabra que lleva el resumen bajo su nombre
+const NOMBRE_ESTADO = { aceptada: 'Pendiente' }
+const EstadoPro = ({ e }) => (NOMBRE_ESTADO[e] ? <span className={`estado es-${e}`}>{NOMBRE_ESTADO[e]}</span> : <Estado e={e} />)
+
+// A la derecha de cada cita: círculo vacío si falta, con punto si está en curso y con check si ya se atendió. Informa, no se toca aparte
+const Marca = ({ e }) => (
+  <span className={`pro-marca-cita m-${e}`}>
+    <svg viewBox="0 0 32 32" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.6" />{e === 'en_curso' && <circle className="punto-curso" cx="16" cy="16" r="6" />}{e === 'completada' && <path d="M9.8 16.6l4.3 4.3 8.2-8.8" />}</svg>
+    <EstadoPro e={e} />
+  </span>)
+
 function TarjetaCita({ c, abrir, accion, vt = true, fecha = false }) {
+  const marca = !accion && ['aceptada', 'en_curso', 'completada'].includes(c.estado)
   return (
     <div data-vt={vt ? `orden|cita-${c.id}` : undefined} className={`pro-cita es-${c.estado}`}>
       <button className="pro-cita-cuerpo" onClick={() => abrir(c.id)}>
         <span className="pro-hora">{horaDe(c.inicio)}{c.fin && <small>{horaDe(c.fin)}</small>}</span>
-        <span className="pro-info"><b data-vt={vt ? `cita-${c.id}|titulo` : undefined}>{nombresCita(c)}</b><small>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? 'A domicilio' : 'En salón'}</small>{fecha && diaDe(c.inicio) !== hoyISO() && <small>{fechaLarga(diaDe(c.inicio)).replace(/^./, (x) => x.toUpperCase())}</small>}<Estado e={c.estado} /></span>
+        <span className="pro-info"><b data-vt={vt ? `cita-${c.id}|titulo` : undefined}>{nombresCita(c)}</b><small>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? 'A domicilio' : 'En salón'}</small>{fecha && diaDe(c.inicio) !== hoyISO() && <small>{fechaLarga(diaDe(c.inicio)).replace(/^./, (x) => x.toUpperCase())}</small>}{!marca && <EstadoPro e={c.estado} />}</span>
+        {marca && <Marca e={c.estado} />}
       </button>
       {accion}
     </div>
@@ -694,7 +707,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
   return (
     <Hoja titulo={nombresCita(c)} vt={`cita-${c.id}|titulo`} onCerrar={onCerrar}>
       <div className="pro-detalle">
-        <Estado e={c.estado} />
+        <EstadoPro e={c.estado} />
         <p><b>{fechaLarga(diaDe(c.inicio))}</b> · {horaDe(c.inicio)}{c.fin ? ` a ${horaDe(c.fin)}` : ''}</p>
         <p>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? 'A domicilio' : 'En salón'}</p>
         {c.modalidad === 'domicilio' && <p>{verDireccion ? (c.direccion_servicio || 'Dirección por confirmar') : `${c.direccion_servicio || 'A domicilio'} · verás la dirección exacta al aceptar.`}</p>}
