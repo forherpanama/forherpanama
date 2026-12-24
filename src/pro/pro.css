@@ -274,9 +274,9 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-linea-marca { color: #2A1B3D; font-size: 24px; font-weight: 500; line-height: 1; letter-spacing: -.6px; white-space: nowrap; }
 .pro-linea-marca em { color: #5B2E8C; font-style: italic; }
 .pro-linea h1 { margin: 0; font-size: 19px; color: var(--pro-noche); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pro-quien { margin: 2px 0 20px; } .pro-quien h1 { margin: 0; font-size: 26px; line-height: 1.15; } .pro-quien p { margin: 5px 0 0; font-size: 15px; color: var(--gris); } .pro-quien p b { color: #4C2478; font-weight: 700; }
+.pro-quien { margin: 2px 0 20px; } .pro-quien h1 { margin: 0; font-size: 32px; line-height: 1.1; } .pro-quien p { margin: 5px 0 0; font-size: 15px; color: var(--gris); } .pro-quien p b { color: #4C2478; font-weight: 700; }
 .pro-cuantos { font-size: 15px; margin: 0; }
-@media (max-width: 350px) { .pro-linea { gap: 7px; } .pro-linea-marca { font-size: 20px; } .pro-quien h1 { font-size: 23px; } }
+@media (max-width: 350px) { .pro-linea { gap: 7px; } .pro-linea-marca { font-size: 20px; } .pro-quien h1 { font-size: 27px; } }
 @media (max-width: 350px) { .pro-principal .boton { font-size: 16px; padding-inline: 6px; } }
 .pro-fila:has(> .pro-cuantos) { margin-bottom: 12px; }
 
@@ -332,6 +332,6 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-fila > .pro-cuantos + .boton { flex: none; min-height: 50px; padding: 0 22px 0 18px; gap: 9px; font-size: 17px; font-weight: 700; } .pro-fila > .pro-cuantos + .boton svg { width: 23px; height: 23px; }
 
 /* Bloquear: blanco, borde negro y candado sobre amarillo */
-.pro-semana .pro-fila .pro-bloquear { flex: none; display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 18px 0 7px; border: 2px solid #1A1A1A; background: #fff; color: #1A1A1A; font-size: 16px; font-weight: 700; }
+.pro-semana .pro-fila .pro-bloquear { flex: none; display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 18px 0 7px; border: 1.5px solid #1A1A1A; background: #fff; color: #1A1A1A; font-size: 16px; font-weight: 700; }
 .pro-bloquear i { flex: none; display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; background: #FFC20E; } .pro-bloquear svg { width: 19px; height: 19px; }
 @media (hover: hover) and (pointer: fine) { .pro-semana .pro-fila .pro-bloquear:hover { background: #FFF4D1; border-color: #1A1A1A; color: #1A1A1A; } } .pro-semana .pro-fila .pro-bloquear:active { background: #FFC20E; border-color: #1A1A1A; color: #1A1A1A; }

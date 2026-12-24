@@ -597,7 +597,7 @@ function Negocio({ d, indep, salon, api, cargar, setAviso, irA }) {
       <Deslizante className="pro-periodo">{[[0, 'Hoy'], [7, 'Semana'], [30, 'Mes'], [365, 'Año']].map(([n, txt]) => <button key={n} className={periodo === n ? 'sel' : ''} aria-pressed={periodo === n} onClick={() => setPeriodo(n)}>{txt}</button>)}</Deslizante>
       <div className="pro-kpis dos-col">
         {indep && <div><b><Cifra centavos={ingresos} formato={dinero} /></b><span>{periodo ? 'ingresos' : 'cobrado hoy'}</span></div>}
-        <div><b>{atendidas.length}</b><span>servicios hechos</span></div>
+        <div><b>{atendidas.length}</b><span>{atendidas.length === 1 ? 'servicio completado' : 'servicios completados'}</span></div>
         <div><b>{prom ? prom.toFixed(1) : '—'}</b><span>calificación ({d.resenas.length})</span></div>
         {indep && <div><b>{aceptacion == null ? '—' : `${aceptacion}%`}</b><span>aceptación</span></div>}
       </div>
