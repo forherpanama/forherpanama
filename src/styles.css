@@ -658,3 +658,7 @@ html { scroll-padding-top: 78px; }
 .linea-corto { background: #fff radial-gradient(circle, #c9a3b7 1.1px, transparent 1.4px) 0 0 / 7px 7px; box-shadow: inset 0 0 0 1px #ecd3e0; pointer-events: none; }
 .linea-leyenda .linea-corto { margin-left: 14px; }
 .linea-porque { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--gris); }
+/* Pestañas de Favoritos, Mis reseñas y Mis direcciones: una sola marcada (v95) */
+.pantalla-perfil .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.pantalla-perfil .chips button.chip { border: 2px solid var(--borde); background: #fff; color: var(--ciruela); padding: 6px 13px; cursor: pointer; }
+.pantalla-perfil .chips button.chip.sel { border-color: var(--fucsia); background: var(--fucsia); color: #fff; }

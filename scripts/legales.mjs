@@ -49,7 +49,7 @@ for (const lang of ['es', 'en', 'pt']) for (const d of DOCS) {
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/svg+xml" href="${sube}favicon.svg">
   <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="${sube}estilos.css?v=51">
+  <link rel="stylesheet" href="${sube}estilos.css?v=53">
 </head>
 <body>
   <header class="cab scroll"><div class="cont cab-in"><a class="logo" href="/web/${pre}"><img src="${sube}img/mariposa.svg" alt="" width="38" height="30"><span><b>for her</b><small>PANAMÁ</small></span></a><nav class="legal-idiomas" aria-label="Idioma · Language">${['es', 'en', 'pt'].map((l) => `<a${l === lang ? ' aria-current="true"' : ''} href="/web/${l === 'es' ? '' : `${l}/`}${d}/" hreflang="${l}" lang="${l}">${l.toUpperCase()}</a>`).join('')}</nav></div></header>

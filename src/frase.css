@@ -1,0 +1,66 @@
+/* «Dilo en una frase» */
+.fr-boton { display: flex; align-items: center; gap: 12px; width: auto; min-height: 56px; border: 0; border-radius: 18px; padding: 9px 14px; background: var(--ciruela); color: #fff; text-align: left; }
+.fr-boton > svg:first-child { color: #FF8CC8; flex: none; } .fr-boton > svg:last-child { flex: none; opacity: .85; }
+.fr-boton span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .fr-boton b { font-size: 14px; } .fr-boton small { font-size: 11.5px; color: #EBDDE8; }
+.fr-boton:hover { background: #3B2740; }
+.i2a > .fr-boton { margin: 0 16px 6px; flex: none; }
+.i3 > .fr-boton { margin-top: 14px; } .i3 > .fr-boton + .i3-pregunta { margin-top: 10px; }
+.contenido > section.fr { gap: 12px; padding-bottom: 24px; }
+.fr .cabecera { padding-bottom: 0; }
+.fr-caja { margin: 0; border: 2px solid var(--ciruela); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #fff; }
+.fr-caja:focus-within, .fr-caja.oyendo { border-color: var(--fucsia); }
+.fr-caja textarea { border: 0; outline: 0; resize: none; width: 100%; font: inherit; font-size: 17px; line-height: 1.35; color: var(--ciruela); background: none; padding: 2px; }
+.fr-caja textarea::placeholder { color: var(--gris); opacity: 1; }
+.fr-caja > div { display: flex; gap: 8px; } .fr-caja .btn { flex: 1; gap: 8px; }
+.fr-micro { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 2px solid var(--fucsia); border-radius: 999px; background: #fff; color: var(--fucsia-osc); font-weight: 700; font-size: 15px; }
+.fr-micro[aria-pressed=true] { background: var(--fucsia); color: #fff; animation: fr-late 1.2s ease-in-out infinite; }
+@keyframes fr-late { 50% { box-shadow: 0 0 0 7px rgba(217, 4, 127, .16); } }
+.fr-rapidas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fr-rapidas button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 2px solid var(--borde); border-radius: 14px; background: #fff; color: var(--ciruela); font-size: 13px; font-weight: 500; text-align: left; }
+.fr-rapidas svg { color: var(--fucsia); flex: none; } .fr-rapidas button:hover, .fr-rapidas button[aria-pressed=true] { border-color: var(--fucsia); } .fr-rapidas button[aria-pressed=true] { background: var(--fucsia-claro); }
+.fr-ejemplos { display: flex; flex-direction: column; margin-top: 6px; } .fr-ejemplos > b { font-size: 14px; padding-bottom: 4px; }
+.fr-ejemplos button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--borde); background: none; text-align: left; font-size: 14px; } .fr-ejemplos svg { flex: none; color: var(--fucsia); }
+.fr-ejemplos small { margin-top: 10px; font-size: 12px; line-height: 1.4; }
+.fr-entendi { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; } .fr-entendi > span { color: var(--gris); }
+.fr-entendi button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; border: 0; border-radius: 999px; padding: 4px 11px; background: var(--fucsia-claro); color: var(--ciruela); font-size: 13px; } .fr-entendi i { font-style: normal; color: var(--fucsia-osc); font-size: 15px; line-height: 1; }
+.fr-hallados { margin: 2px 0 0; font-weight: 700; font-size: 15px; }
+.fr-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.fr-lista > li { border: 2px solid var(--borde); border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: #fff; } .fr-lista > li:first-child { border-color: var(--ciruela); }
+.fr-quien { display: flex; gap: 10px; align-items: flex-start; } .fr-quien > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; } .fr-quien small { font-size: 12px; }
+.fr-precio { display: flex; flex-direction: column; align-items: flex-end; font-size: 18px; font-variant-numeric: tabular-nums; } .fr-precio s { font-size: 12px; color: var(--gris); }
+.fr-promo { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--fucsia-osc); font-weight: 500; }
+.fr-accion { display: grid; grid-template-columns: auto 1fr; gap: 8px; } .fr-accion .btn { padding: 6px 16px; font-size: 14px; } .fr-accion .primario span { display: flex; flex-direction: column; line-height: 1.2; } .fr-accion .primario small { color: #fff; font-weight: 500; font-size: 12.5px; }
+.fr-nada, .fr-evento, .fr-pregunta { border-radius: 18px; background: var(--fucsia-claro); padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; } .fr-nada p, .fr-evento p { margin: 0; }
+.fr-evento ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; } .fr-evento li small { display: block; } .fr-evento > b, .fr-pregunta > b { font-size: 15px; }
+.fr-pregunta div { display: flex; flex-wrap: wrap; gap: 8px; } .fr-pregunta .chip-claro { font-size: 13px; padding: 8px 13px; }
+@media (prefers-reduced-motion: reduce) { .fr-micro { animation: none !important; } }
+@media (max-height: 700px) { .i2a .fr-boton small { display: none; } .i2a .fr-boton { min-height: 46px; } }
+
+/* Resultados: la tarjeta dice que se abre */
+.i4-ver { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 2px; border: 1.5px solid var(--fucsia); border-radius: 999px; padding: 6px 7px 6px 11px; font-size: 12px; font-weight: 700; color: var(--fucsia-osc); white-space: nowrap; }
+.i4-lista button:hover .i4-ver, .i4-lista button:focus-visible .i4-ver, .i4-lista button.sel .i4-ver { background: var(--fucsia); color: #fff; }
+.i4-lista .i4-txt { min-width: 0; }
+
+/* Ficha del negocio */
+.salon-cab > div { min-width: 0; } .salon-cab small { display: block; font-size: 13px; margin-top: 2px; }
+.fp { display: flex; flex-direction: column; gap: 12px; }
+.fp-puntaje { display: grid; grid-template-columns: 1fr 1px 1fr; gap: 14px; align-items: center; }
+.fp-puntaje > i { height: 40px; background: var(--borde); }
+.fp-puntaje button { border: 0; background: none; padding: 4px 0; min-height: 44px; text-align: left; display: flex; align-items: center; gap: 10px; } .fp-puntaje button span { display: flex; flex-direction: column; } .fp-puntaje button b { font-size: 15px; } .fp-puntaje small { font-size: 12px; }
+.fp-cifra, .fp-puntaje b.fp-cifra { font-size: 32px; line-height: 1; font-weight: 700; letter-spacing: -.02em; }
+.fp-estrellas { position: relative; display: inline-block !important; white-space: nowrap; line-height: 0; width: max-content; color: #EBDDE6; } .fp-estrellas > span { display: block !important; white-space: nowrap; } .fp-estrellas > span + span { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: #F5A300; }
+.fp-datos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; } .fp-datos li, .fp-datos button { display: inline-flex; align-items: center; gap: 5px; } .fp-datos button { border: 0; background: none; padding: 0; } .fp-datos svg { color: var(--fucsia); flex: none; } .fp-datos span { color: var(--gris); }
+.fp-habla { margin: 0; display: flex; align-items: baseline; font-size: 13px; } .fp-habla > span { color: var(--gris); margin-right: 8px; }
+.fp-habla b { font-weight: 500; padding-bottom: 2px; border-bottom: 2px solid var(--fucsia); } .fp-habla b + b { margin-left: 12px; } .fp-habla em { margin-left: auto; font-style: normal; color: var(--gris); }
+.perfil-salon .pestanas { overflow-x: auto; scrollbar-width: none; gap: 16px; } .perfil-salon .pestanas::-webkit-scrollbar { display: none; } .perfil-salon .pestanas button { flex: none; min-height: 40px; }
+.equipo-intro { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.fp-resumen { display: flex; flex-direction: column; gap: 10px; } .fp-resumen > small { font-size: 12px; }
+.fp-reparto { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; } .fp-reparto > div { display: flex; flex-direction: column; gap: 5px; max-width: 110px; } .fp-reparto small { font-size: 11.5px; }
+.fp-reparto ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; } .fp-reparto li { display: grid; grid-template-columns: 26px 1fr 38px; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; } .fp-reparto li span:last-child { text-align: right; color: var(--gris); } .fp-reparto i { height: 7px; border-radius: 4px; background: var(--borde); overflow: hidden; } .fp-reparto u { display: block; height: 100%; background: var(--fucsia); border-radius: 4px; }
+.fp-marcas { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; } .fp-marcas b { color: var(--fucsia-osc); }
+.fp-cert { display: flex; flex-direction: column; gap: 20px; padding-bottom: 90px; } .fp-cert section { display: flex; flex-direction: column; gap: 8px; } .fp-cert h3 { font-size: 15px; } .fp-cert p { margin: 0; } .fp-cert section > small { font-size: 12.5px; line-height: 1.4; }
+.fp-cert ul, .fp-cert ol { list-style: none; margin: 0; padding: 0; } .fp-cert li, .fp-cert section > p { display: flex; gap: 12px; align-items: flex-start; padding: 9px 0; font-size: 14px; } .fp-cert li + li { border-top: 1px solid var(--borde); } .fp-cert li > span:last-child, .fp-cert section > p > span { display: flex; flex-direction: column; gap: 1px; } .fp-cert li small, .fp-cert section > p small { font-size: 12.5px; line-height: 1.35; } .fp-cert svg { flex: none; color: var(--gris); } .fp-si svg { color: var(--verde); }
+.fp-nivel-ico { flex: none; width: 48px; display: flex; } .fp-nivel-ico svg { color: var(--fucsia); }
+.info-salon > p { margin: 0 0 6px; line-height: 1.45; } .info-salon dl { margin: 0 0 12px; } .info-salon dl > div { display: grid; grid-template-columns: 118px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--borde); } .info-salon dt { color: var(--gris); } .info-salon dd { margin: 0; }
+@media (max-width: 350px) { .i4-ver { padding: 5px 5px 5px 8px; font-size: 11px; } }
+@media (max-height: 700px) { .perfil-salon .portada { height: 180px; } }

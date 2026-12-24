@@ -139,7 +139,7 @@
   // Portada de Negocios: recorrido por el panel del salón y For Her Pro
   const rec = document.querySelector('[data-recorrido]')
   if (rec) {
-    const panel = rec.querySelector('.rec-panel'), foto = panel.querySelector('img'), cel = rec.querySelector('.rec-cel'), pausa = rec.querySelector('[data-rec-pausa]')
+    const panel = rec.querySelector('.rec-panel'), foto = panel.querySelector('img'), cel = rec.querySelector('.rec-cel')
     const frases = rec.querySelectorAll('.rec-frases li'), lupas = rec.querySelectorAll('.rec-lupas i'), botones = rec.querySelectorAll('[data-rec]')
     const CAMARA = [[1, 0, 0], [1.9, 400, 200], [2.9, 1257, 190], [2.9, 1257, 600]] // acercamiento y esquina, en píxeles de la captura
     let i = 0, reloj, parado = matchMedia('(prefers-reduced-motion: reduce)').matches, encima = false, visible = false
@@ -152,15 +152,18 @@
       botones.forEach((b, k) => { const va = (k === 1) === pro; b.setAttribute('aria-pressed', va); if (va) { const l = b.querySelector('i'); l.replaceWith(l.cloneNode()) } })
       seguir()
     }
-    const rotulo = () => { pausa.textContent = parado ? T.continuar : T.pausar }
     botones.forEach((b) => b.addEventListener('click', () => ir(+b.dataset.rec)))
-    pausa.addEventListener('click', () => { parado = !parado; rotulo(); seguir() })
+    // Sin botón de pausa: se detiene con el mouse encima, con el teclado dentro o al tocar la imagen (otro toque la reanuda)
+    const escena = rec.querySelector('.rec-escena')
+    rec.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { encima = true; seguir() } }); rec.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { encima = false; seguir() } })
+    rec.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) { encima = true; seguir() } }); rec.addEventListener('focusout', () => { encima = false; seguir() })
+    escena.addEventListener('click', () => { if (matchMedia('(hover: none)').matches) { parado = !parado; seguir() } })
     document.querySelectorAll('.neg-hero .puerta').forEach((p, k) => {
       const entra = () => { encima = true; ir(k ? 4 : 0) }, sale = () => { encima = false; seguir() }
       p.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') entra() }); p.addEventListener('pointerleave', sale)
       p.addEventListener('focus', entra); p.addEventListener('blur', sale)
     })
-    rotulo(); rec.querySelector('.rec-ctl').hidden = false
+    rec.querySelector('.rec-ctl').hidden = false
     new IntersectionObserver(([x]) => { visible = x.isIntersecting; seguir() }, { threshold: .3 }).observe(rec)
   }
 })()

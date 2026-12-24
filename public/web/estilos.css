@@ -537,7 +537,7 @@ button.zona { appearance: none; border: 0; padding: 0; width: 100%; font: inheri
 .rec-cel { inset: 0; display: flex; align-items: center; justify-content: center; gap: 32px; } .rec-cel .movil { height: 100%; width: auto; aspect-ratio: 736 / 1574; flex: none; border-radius: 38px; } .rec-cel picture, .rec-cel .movil img { display: block; height: 100%; width: 100%; object-fit: cover; }
 .fuera { opacity: 0; pointer-events: none; } .rec-panel.fuera { transform: translateX(-7%) scale(.94); } .rec-cel.fuera { transform: translateX(12%) scale(.94); }
 .rec-lupas { display: grid; gap: 26px; align-content: center; width: min(330px, 24vw); flex: none; }
-.rec-lupas i { display: block; border-radius: 20px; box-shadow: var(--sombra); background: #fff url(img/app/pro.webp?v=94) no-repeat; opacity: .35; transform: scale(.94); transition: opacity .6s var(--ease), transform .6s var(--ease); } .rec-lupas i.va { opacity: 1; transform: none; outline: 3px solid var(--fucsia); outline-offset: 3px; }
+.rec-lupas i { display: block; border-radius: 20px; box-shadow: var(--sombra); background: #fff url(img/app/pro.webp?v=95) no-repeat; opacity: .35; transform: scale(.94); transition: opacity .6s var(--ease), transform .6s var(--ease); } .rec-lupas i.va { opacity: 1; transform: none; outline: 3px solid var(--fucsia); outline-offset: 3px; }
 .lupa-1 { aspect-ratio: 660 / 423; background-size: 109.1% auto !important; background-position: 50% 19.47% !important; } .lupa-2 { aspect-ratio: 720 / 253; background-size: 100% auto !important; background-position: 0 52.26% !important; }
 .rec-frases { list-style: none; margin: 20px 0 0; padding: 0; display: grid; text-align: center; font-size: 19px; font-weight: 500; line-height: 1.4; min-height: 54px; } .rec-frases li { grid-area: 1 / 1; opacity: 0; transition: opacity .4s; } .rec-frases li.va { opacity: 1; }
 .rec-ctl { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
@@ -565,3 +565,19 @@ button.zona { appearance: none; border: 0; padding: 0; width: 100%; font: inheri
   .neg-hero { padding: 20px 0 72px; } .rec-escena { aspect-ratio: .86; } .rec-cel { gap: 14px; } .rec-cel .movil { border-width: 6px; border-radius: 28px; } .rec-lupas { width: 36vw; } .rec-frases { font-size: 17px; } .rec-ctl button { padding: 0 13px; font-size: 14px; }
   .neg-acc .btn { width: 100%; } #empezar { padding: 80px 0; } .barra-movil b { font-size: 15px; }
 }
+
+/* Certificación For Her: tres niveles */
+.cert { list-style: none; margin: 56px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: end; }
+.cert > li { background: #fff; border-radius: 24px; padding: 28px 28px 20px; border-top: 5px solid var(--rosa-clara); } .cert > li:nth-child(2) { padding-top: 48px; border-color: #EC6FB3; } .cert > li:nth-child(3) { padding-top: 68px; border-color: var(--fucsia); }
+.cert-est { display: flex; gap: 4px; } .cert-est i { width: 24px; height: 24px; background: var(--fucsia); clip-path: polygon(50% 3%, 63% 36%, 98% 38%, 71% 60%, 80% 95%, 50% 75%, 20% 95%, 29% 60%, 2% 38%, 37% 36%); }
+.cert h3 { font-size: 27px; margin: 14px 0 6px; } .cert p { color: var(--gris); margin: 0; font-size: 17px; }
+.cert dl { margin: 18px 0 0; } .cert dl div { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 11px 0; border-top: 1px solid var(--rosa-clara); font-size: 15.5px; } .cert dt { color: var(--gris); } .cert dd { margin: 0; font-weight: 500; }
+.cert-que { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 40px; margin-top: 40px; } .cert-que p { margin: 0; color: var(--gris); font-size: 17px; } .cert-que b { color: var(--ciruela); }
+@media (max-width: 900px) { .cert, .cert-que { grid-template-columns: 1fr; } .cert { margin-top: 32px; } .cert > li, .cert > li:nth-child(n) { padding: 24px 22px 14px; } }
+
+/* Pie simplificado */
+.pie-in { grid-template-columns: 2fr 1fr 1fr; } .pie-correo { display: inline-block; margin-top: 14px; color: #fff; } .pie-correo[hidden] { display: none; }
+.pie-base { align-items: center; } .pie-legal { display: flex; gap: 20px; } .pie-legal a { text-decoration: none; } .pie-legal a:hover { color: #fff; }
+.neg-contratos { margin-top: 28px; text-align: center; font-size: 16px; }
+@media (max-width: 760px) { .pie-in { grid-template-columns: 1fr 1fr; gap: 32px 20px; } .pie-marca { grid-column: 1 / -1; } .pie-base { gap: 16px 24px; margin-top: 40px; } .pie-col a, .pie-legal a { padding: 6px 0; } }
+#certificacion .sec-cab p { margin-top: 16px; }

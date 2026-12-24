@@ -102,7 +102,7 @@ export function EditorFotos({ api, salon, setAviso }) {
         <div><b>{indep ? 'Foto de perfil' : 'Logo del salón'}</b><small>{indep ? 'Un retrato claro, de frente. Sale en la lista y en tu perfil.' : 'Cuadrado. Sale en la lista junto al mapa y en el perfil.'}</small>
           <label className="boton">{perfil ? 'Cambiar' : 'Subir'}<input type="file" accept="image/*" disabled={ocupado} onChange={(e) => { ponerPerfil(e.target.files[0]); e.target.value = '' }} /></label></div>
       </div>
-      <div><b>Galería</b><small className="fotos-nota">{galeria.length} de 8 fotos. La primera es la portada.</small></div>
+      <div><b>Galería</b><small className="fotos-nota">{galeria.length} de 8 fotos. La primera es la portada. {indep ? 'Orden recomendado: tú atendiendo, trabajos terminados, tus herramientas e implementos, y tu espacio.' : 'Orden recomendado: el salón, el equipo atendiendo, trabajos terminados, y los productos e implementos.'}</small></div>
       <ul className="fotos-galeria">
         {galeria.map((f, n) => (
           <li key={f.id}><Foto src={f.archivo} alt={`Foto ${n + 1} de ${salon.nombre}`} />

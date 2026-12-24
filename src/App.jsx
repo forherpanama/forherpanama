@@ -6,6 +6,8 @@ import { Mariposa } from './Marca.jsx'
 import { IconoSalon, IconoDomicilio, IconoOcasiones, IconoZona } from './IconosInicio.jsx'
 import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { listaIdiomas } from './Idiomas.jsx'
+import Frase, { BotonFrase } from './Frase.jsx'
+import { CabeceraFicha, ResumenResenas, Certificacion, InfoFicha, tipoFicha, textoFicha } from './FichaPerfil.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion } from './backend.js'
 import { registrar } from './claveSegura.js'
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio, hora12 } from './util.js'
@@ -111,6 +113,9 @@ export default function App() {
   const [cotizando, setCotizando] = useState(false) // pedir cotizaciones para un evento
   const [eventoId, setEventoId] = useState(null) // evento abierto en Mis citas
   const [pestanaCitas, setPestanaCitas] = useState('proximas')
+  const [frase, setFrase] = useState(false) // «Dilo en una frase» abierta
+  const fraseMem = useRef(null) // lo que ya escribió y encontró, para volver tal cual desde un perfil
+  const [pedido, setPedido] = useState(null) // { fecha, hora, agenda }: hora elegida en «Dilo en una frase»
   const [vuelta, setVuelta] = useState(0) // cambia en cada toque de la barra: la sección abre desde cero
   const sinTerminar = useRef(false)
   const [salirA, setSalirA] = useState(null) // pestaña a la que quería ir con una cita sin confirmar
@@ -225,10 +230,16 @@ export default function App() {
   const tocarPestana = (k) => (sinTerminar.current ? setSalirA(k) : irAPestana(k))
   const irAPestana = (k) => mover('fundido', () => {
     setTab(k); setVuelta((n) => n + 1); setSalonId(null); setRebook(null); setElegidos([]); setCodigo('')
+    setFrase(false); setPedido(null); fraseMem.current = null
     setVerRes(false); setVerZonas(false); setNuevaCita(false); setCotizando(false); setEventoId(null); setPestanaCitas('proximas'); setSeccionPerfil(null)
   }, { scroll: 0 })
   const cotizar = () => { pedirUbicacion(); mover('adelante', () => { setTab('inicio'); setEventoId(null); setCotizando(true) }, { scroll: 0 }) }
   const abrirEvento = (id) => mover('adelante', () => { setTab('citas'); setPestanaCitas('eventos'); setEventoId(id) }, { scroll: 0 })
+  const abrirFrase = () => { vibrar(); pedirUbicacion(); fraseMem.current = null; mover('adelante', () => setFrase(true), { scroll: 0 }) }
+  const eventoDeFrase = (x) => {
+    if (x) try { sessionStorage.setItem('fh_evento', JSON.stringify(x)) } catch { /* sin almacenamiento */ }
+    cotizar()
+  }
   let contenido
   if (cotizando && tab === 'inicio') {
     contenido = <PedirEvento {...ctx} onVolver={() => mover('atras', () => setCotizando(false), { scroll: 0 })} pedirLogin={() => irLogin()}
@@ -236,20 +247,24 @@ export default function App() {
   } else if (tab === 'citas' && eventoId && eventos?.some((x) => x.id === eventoId)) {
     contenido = <DetalleEvento key={eventoId} {...ctx} ev={eventos.find((x) => x.id === eventoId)} cargar={cargarEventos} onVolver={() => mover('atras', () => setEventoId(null), { scroll: 0 })} />
   } else if (salonId) {
-    contenido = <SalonPerfil key={`${salonId}-${rebook?.reprogramar?.id ?? ''}`} {...ctx} salonId={salonId} sinTerminar={sinTerminar} serviciosIniciales={elegidos} proInicial={rebook?.pro ?? ''} reprogramar={rebook?.reprogramar ?? null} codigoInicial={codigo}
-      onVolver={() => mover('atras', () => { setSalonId(null); if (rebook) { setRebook(null); setTab('citas') } }, { clave: `salon-${salonId}`, scroll: altura.current })}
-      onReservado={async (faltan = []) => { await cargarCitasActivas(); mover('fundido', () => { setSalonId(null); setRebook(null); setCodigo(''); setElegidos(faltan); setVerRes(faltan.length > 0); setVerZonas(faltan.length > 0); setTab('inicio') }, { scroll: 0 }) }} pedirLogin={() => irLogin()} />
+    contenido = <SalonPerfil key={`${salonId}-${rebook?.reprogramar?.id ?? ''}`} {...ctx} salonId={salonId} sinTerminar={sinTerminar} serviciosIniciales={elegidos} pedido={pedido} proInicial={rebook?.pro ?? ''} reprogramar={rebook?.reprogramar ?? null} codigoInicial={codigo}
+      onVolver={() => mover('atras', () => { setSalonId(null); if (frase) { setPedido(null); setCodigo(''); setElegidos([]) } if (rebook) { setRebook(null); setTab('citas') } }, { clave: `salon-${salonId}`, scroll: altura.current })}
+      onReservado={async (faltan = []) => { await cargarCitasActivas(); mover('fundido', () => { setSalonId(null); setFrase(false); setPedido(null); setRebook(null); setCodigo(''); setElegidos(faltan); setVerRes(faltan.length > 0); setVerZonas(faltan.length > 0); setTab('inicio') }, { scroll: 0 }) }} pedirLogin={() => irLogin()} />
+  } else if (tab === 'inicio' && frase) {
+    contenido = <Frase {...ctx} horasLibres={horasLibres} memoria={fraseMem.current} onMemoria={(m) => { fraseMem.current = m }} onVolver={() => mover('atras', () => setFrase(false), { scroll: 0 })} onEvento={eventoDeFrase}
+      onAbrir={(c, agenda) => abrirSalon(c.salon.id, () => { setRebook(null); setModalidad(c.modalidad); setElegidos(c.servicios); setCodigo(c.promo?.codigo ?? ''); setPedido({ fecha: c.dia, hora: c.hora, agenda }) })}
+      onMapa={(x) => mover('adelante', () => { setElegidos(x.servicios); if (x.modalidad) setModalidad(x.modalidad); setFrase(false); setNuevaCita(false); setVerZonas(true); setVerRes(true) }, { scroll: 0 })} />
   } else if (tab === 'inicio' && verRes) {
     contenido = <Resultados {...ctx} servicio={elegidos} setElegidos={setElegidos} onVolver={() => mover('atras', () => setVerRes(false), { scroll: 0 })} onAbrir={(id) => abrirSalon(id)} />
   } else if (tab === 'inicio' && !verZonas && !nuevaCita && sesion && (citasActivas.length || eventos?.some(eventoVivo))) {
-    contenido = <InicioConCitas {...ctx} nombre={primerNombre} citas={citasActivas} eventos={eventos} onOcasion={cotizar} onEvento={abrirEvento} onElegir={elegirModalidad}
+    contenido = <InicioConCitas {...ctx} nombre={primerNombre} citas={citasActivas} eventos={eventos} onOcasion={cotizar} onFrase={abrirFrase} onEvento={abrirEvento} onElegir={elegirModalidad}
       onVerCitas={(c) => mover('adelante', () => setTab('citas'), { clave: c ? `cita-${c.id}` : [], scroll: 0 })} />
   } else if (tab === 'inicio' && !verZonas) {
-    return <InicioSinCita t={t} nombre={primerNombre} modalidad={modalidad} onElegir={elegirModalidad}
+    return <InicioSinCita t={t} lang={lang} onFrase={abrirFrase} nombre={primerNombre} modalidad={modalidad} onElegir={elegirModalidad}
       onOcasion={cotizar} aviso={aviso}
       onVolver={nuevaCita ? () => mover('atras', () => { setNuevaCita(false); setTab('citas') }, { scroll: 0 }) : null} />
   } else if (tab === 'inicio') {
-    contenido = <Inicio {...ctx} elegidos={elegidos} setElegidos={setElegidos} onVer={() => mover('adelante', () => setVerRes(true), { scroll: 0 })} />
+    contenido = <Inicio {...ctx} onFrase={abrirFrase} elegidos={elegidos} setElegidos={setElegidos} onVer={() => mover('adelante', () => setVerRes(true), { scroll: 0 })} />
   } else if (tab === 'citas') {
     contenido = <MisCitas {...ctx} iniciales={citasActivas} pestanaInicial={pestanaCitas} onPestana={setPestanaCitas} eventos={eventos} onCotizar={cotizar} onEvento={abrirEvento} onAgendar={() => mover('adelante', () => { setTab('inicio'); setElegidos([]); setCodigo(''); setVerRes(false); setVerZonas(false); setNuevaCita(true) }, { scroll: 0 })} onRepetir={(c) => abrirSalon(c.salon_id, () => { setElegidos(serviciosDe(c)); setRebook({ pro: c.profesional_id ?? '' }) })}
       onReprogramar={(c) => abrirSalon(c.salon_id, () => { setElegidos(serviciosDe(c)); setRebook({ pro: c.profesional_id ?? '', reprogramar: c }) })}
@@ -430,7 +445,7 @@ async function conDireccion(api, citas) {
 }
 const MarcaLinea = () => <span className="i2b-marca"><Mariposa size={40} /><i aria-hidden="true" /><span>for her</span></span>
 
-function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion, aviso, onVolver }) {
+function InicioSinCita({ t, lang, onFrase, nombre, modalidad, onElegir, onOcasion, aviso, onVolver }) {
   return (
     <section className="i2a">
       <header className="i2a-cab">
@@ -438,6 +453,7 @@ function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion, aviso, onVol
         <MarcaLinea />
         <h2><b>{nombre ? t('hola_nombre').replace('{n}', nombre) : t('hola_sin')}</b><span>{t('como_servicio')}</span></h2>
       </header>
+      <BotonFrase lang={lang} onClick={onFrase} />
       <div className="i2a-opciones" data-grupo>
         <button className={`i2a-opcion ${modalidad !== 'domicilio' ? 'sel' : ''}`} onClick={(e) => enfocar(e, () => onElegir('salon'))}>
           <IconoSalon /><b>{t('en_salon')}</b><small>{t('en_salon_sub')}</small>
@@ -468,7 +484,7 @@ function etiquetaCita(c, lang, t) {
 }
 
 // I2B · Inicio con cita(s) activa(s)
-function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onEvento, onElegir, onVerCitas }) {
+function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onFrase, onEvento, onElegir, onVerCitas }) {
   const corto = (nombre || '').trim().split(/\s+/)[0]
   const visibles = citas.slice(0, 3)
   return (
@@ -497,6 +513,7 @@ function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onE
       <BarrasEventos eventos={eventos} lang={lang} onAbrir={onEvento} />
       <div className="i2b-agendar">
         <div className="i2b-titulo">{t('agendar_nueva')}</div>
+        <BotonFrase lang={lang} onClick={onFrase} />
         <div className="i2b-caja" data-grupo>
           <button onClick={(e) => enfocar(e, () => onElegir('salon'))}><IconoSalon ancho={64} alto={58} /><b>{t('en_salon_corto')}</b></button>
           <span className="i2b-sep" />
@@ -538,7 +555,7 @@ function ToggleModalidad({ t, modalidad, setModalidad }) {
 }
 
 // I3A / I3B · Inicio por zonas
-function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos, onVer }) {
+function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos, onVer, onFrase }) {
   const [zona, setZona] = useState(null)
   const serviciosZona = datos.servicios.filter((s) => s.zona === zona)
   const alternar = (c) => { vibrar(); setElegidos((xs) => (xs.includes(c) ? xs.filter((x) => x !== c) : [...xs, c])) }
@@ -550,6 +567,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
   return (
     <section className="i3">
       <header className="i3-cab"><MarcaLinea /><ToggleModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} /></header>
+      <BotonFrase lang={lang} onClick={onFrase} />
       <h2 className="i3-pregunta">{t('zona_q')}</h2>
       <div className="i3-zonas" data-grupo>
         {ZONAS.map((z) => (
@@ -711,6 +729,7 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
                 <small>{t('habla')} {listaIdiomas(it.salon.idiomas)}</small>
                 <span>{t('abierto')} · {hhmm(it.salon.hora_apertura)}–{hhmm(it.salon.hora_cierre)}</span>
               </span>
+              <span className="i4-ver">{t('ver_perfil')}<Icono n="flecha" size={14} /></span>
             </button>
           </li>
         ))}
@@ -761,7 +780,7 @@ function horasLibres(salon, minutos, dia, ocupados, reprograma) {
 }
 
 // I5 · Perfil del salón → I6 · Agenda y confirmación → I7 · Pago
-function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIniciales = [], proInicial = '', reprogramar = null, codigoInicial = '', salonId, sinTerminar, onVolver, onReservado, setAviso, pedirLogin, cargarDatos }) {
+function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIniciales = [], pedido = null, proInicial = '', reprogramar = null, codigoInicial = '', salonId, sinTerminar, onVolver, onReservado, setAviso, pedirLogin, cargarDatos }) {
   const salon = datos.salones.find((s) => s.id === salonId)
   const precios = datos.precios.filter((p) => p.salon_id === salonId)
   const equipo = datos.equipo.filter((e) => e.salon_id === salonId)
@@ -770,15 +789,15 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const galeria = useGaleria(api, salonId)
   const [elegidos, setElegidos] = useState(() => serviciosIniciales.filter((c) => precios.some((p) => p.servicio_clave === c)))
   const faltan = reprogramar ? [] : serviciosIniciales.filter((c) => !precios.some((p) => p.servicio_clave === c))
-  const [paso, ponerPaso] = useState(reprogramar ? 'agenda' : 'perfil')
+  const [paso, ponerPaso] = useState(reprogramar || pedido?.agenda ? 'agenda' : 'perfil')
   const setPaso = (p) => mover(p === 'perfil' || (p === 'agenda' && paso === 'pago') ? 'atras' : p === 'listo' ? 'fundido' : 'adelante', () => ponerPaso(p), { scroll: 0 })
   // Mientras falta elegir el pago y confirmar, la barra de abajo pregunta antes de salir
   useEffect(() => { if (sinTerminar) sinTerminar.current = paso === 'pago'; return () => { if (sinTerminar) sinTerminar.current = false } }, [paso, sinTerminar])
   const [pestana, ponerPestana] = useState('servicios')
   const setPestana = (p) => mover('fundido', () => ponerPestana(p))
-  const [semana, setSemana] = useState(0)
-  const [fecha, setFecha] = useState(hoyPanamaISO())
-  const [hora, setHora] = useState('')
+  const [semana, setSemana] = useState(() => (pedido ? Math.max(0, Math.floor((Date.parse(pedido.fecha) - Date.parse(hoyPanamaISO())) / 6048e5)) : 0))
+  const [fecha, setFecha] = useState(pedido?.fecha ?? hoyPanamaISO())
+  const [hora, setHora] = useState(pedido?.hora ?? '')
   const [pro, setPro] = useState(proInicial ? String(proInicial) : '')
   const [direccion, setDireccion] = useState('')
   const [dirs, setDirs] = useState([]) // direcciones guardadas de la clienta, la principal primero
@@ -788,7 +807,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [ocupados, setOcupados] = useState([])
-  const [buscaDia, setBuscaDia] = useState(true) // al abrir la agenda busca el primer día con espacio; se apaga al elegir
+  const [buscaDia, setBuscaDia] = useState(!pedido) // al abrir la agenda busca el primer día con espacio; se apaga al elegir
   const [codigo, setCodigo] = useState(codigoInicial)
   const [codigoTxt, setCodigoTxt] = useState(codigoInicial)
   const [promo, setPromo] = useState(null)
@@ -874,6 +893,9 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     return `${a}${pa !== pb ? ` ${pa}` : ''} ${t('hora_a')} ${b} ${pb}`.trim()
   })()
   const medios = mediosDe(salon), medio = medios.includes(metodo) ? metodo : medios.length === 1 ? medios[0] : ''
+  const indep = salon.tipo === 'independiente', ficha = textoFicha(lang)
+  // Quien trabaja sola no tiene equipo que elegir: la cita es con ella
+  const conEquipo = !indep && equipo.length > 1
   const estilista = equipo.find((e) => String(e.id) === pro)
   const distancia = distanciaKm(ubic, salon)
 
@@ -1053,16 +1075,14 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       </div>
       <div className="salon-cab">
         {salon.foto && <FotoPerfil src={salon.foto} nombre={salon.nombre} className="perfil-logo" />}
-        <h2 className="perfil-nombre" data-vt={`salon-${salon.id}|titulo`}>{salon.nombre}</h2>
+        <div>
+          <h2 className="perfil-nombre" data-vt={`salon-${salon.id}|titulo`}>{salon.nombre}</h2>
+          <small>{tipoFicha(salon, lang)}{salon.es_demo && <i className="ejemplo">{t('ejemplo_perfil')}</i>}</small>
+        </div>
       </div>
-      <div className="chips-perfil">
-        <button className="chip-claro" onClick={() => setPestana('resenas')}>{prom ? `${prom.toFixed(1)} ★ · ${resenas.length} ${t('resenas')}` : t('nuevo')}</button>
-        <span className="chip-claro">{distancia.toFixed(1)} {t('km')}</span>
-        {salon.es_demo ? <span className="chip-claro ejemplo">{t('ejemplo_perfil')}</span> : salon.verificado && <span className="chip-claro">✓ {t('verificado')}</span>}
-        <span className="chip-claro">{t('habla')} {listaIdiomas(salon.idiomas)}</span>
-      </div>
+      <CabeceraFicha {...{ t, lang, salon, resenas, precios, distancia, onPestana: setPestana }} />
       <Deslizante className="pestanas" role="tablist">
-        {['servicios', 'equipo', 'resenas', 'info'].map((k) => (
+        {['servicios', conEquipo && 'equipo', 'resenas', 'certificacion', 'info'].filter(Boolean).map((k) => (
           <button key={k} role="tab" aria-selected={pestana === k} className={pestana === k ? 'sel' : ''} onClick={() => setPestana(k)}>{t(k)}</button>
         ))}
       </Deslizante>
@@ -1087,12 +1107,13 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           })}
         </ul>
       )}
+      {pestana === 'equipo' && <div className="equipo-intro"><b>{ficha('equipo_q')}</b><small>{ficha('equipo_txt')}</small></div>}
       {pestana === 'equipo' && (
         <ul className="filas-equipo">
           {[{ id: '', nombre: t('sin_preferencia'), especialidad: '' }, ...equipo].map((e) => (
             <li key={e.id || 'x'}>
               <button className={pro === String(e.id) ? 'sel' : ''} aria-pressed={pro === String(e.id)} onClick={() => setPro(String(e.id))}>
-                <span className="avatar">{e.id ? e.nombre[0] : '·'}</span>
+                <span className="avatar">{e.id ? e.nombre[0] : <Mariposa size={22} />}</span>
                 <span><b>{e.nombre}</b>{e.especialidad && <small>{e.especialidad}</small>}</span>
                 <span className="radio" aria-hidden="true" />
               </button>
@@ -1100,6 +1121,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           ))}
         </ul>
       )}
+      {pestana === 'resenas' && <ResumenResenas {...{ t, lang, resenas }} />}
       {pestana === 'resenas' && (
         <ul className="resenas">
           {!resenas.length && <li className="nota">{t('sin_resenas')}</li>}
@@ -1113,16 +1135,8 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           ))}
         </ul>
       )}
-      {pestana === 'info' && (
-        <div className="info-salon">
-          <p className="nota">{salon.descripcion}</p>
-          <p><b>{t('horario')}:</b> {salon.hora_apertura.slice(0, 5)}–{salon.hora_cierre.slice(0, 5)}</p>
-          <p><b>{t('donde')}</b> {salon.direccion || salon.zona_texto}</p>
-          {salon.ofrece_domicilio && <p><b>{t('llega_a')}</b> {Number(salon.radio_km)} {t('km')}</p>}
-          {salon.telefono && <p><b>{t('telefono')}:</b> {salon.telefono}</p>}
-          {salon.yappy && <p><b>{t('yappy')}:</b> {salon.yappy}</p>}
-        </div>
-      )}
+      {pestana === 'certificacion' && <Certificacion {...{ lang, salon, precios }} />}
+      {pestana === 'info' && <InfoFicha {...{ t, lang, salon }} />}
 
       <div className="barra-total">
         <div><small>{cuantos(elegidos.length, t)}</small><b><Cifra centavos={total} formato={dinero} /></b></div>

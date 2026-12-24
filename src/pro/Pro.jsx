@@ -10,7 +10,7 @@ import { Suspendido } from '../salon/Suspendido.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from '../backend.js'
 import { registrar } from '../claveSegura.js'
 import { makeT } from '../i18n.js'
-import { Mariposa } from '../Marca.jsx'
+import { Mariposa, MarcaPro } from '../Marca.jsx'
 import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto } from '../movimiento.jsx'
 import { DosPasos } from '../salon/Acceso.jsx'
 import { PUBLICO, contactos, conContacto, METODOS, paraMapa } from '../negocio.js'
@@ -73,10 +73,10 @@ export default function Pro() {
   const salir = async () => { await quitarPush(api); await api.auth.signOut(); setSesion(null); setModos(null) }
 
   if (!backendDisponible()) return <Centro><p>El backend no está configurado en este despliegue.</p></Centro>
-  if (sesion === undefined) return <Centro><Mariposa size={120} color="#F2B8D8" gira /><span className="wordmark">for her <i>pro</i></span></Centro>
+  if (sesion === undefined) return <Centro><Mariposa size={120} color="#F2B8D8" gira /><MarcaPro /></Centro>
   if (dosPasos) return <DosPasos api={api} metodos={dosPasos} onListo={leerSesion} onVolver={() => setDosPasos(null)} />
   if (!sesion) return <Entrar api={api} onListo={leerSesion} onDosPasos={setDosPasos} />
-  if (modos === null) return <Centro><Mariposa size={120} color="#F2B8D8" /><span className="wordmark">for her <i>pro</i></span><p className="nota">Preparando tu agenda</p></Centro>
+  if (modos === null) return <Centro><Mariposa size={120} color="#F2B8D8" /><MarcaPro /><p className="nota">Preparando tu agenda</p></Centro>
   if (!modos.length) return <ComoTrabajas api={api} sesion={sesion} onListo={cargarModos} onSalir={salir} />
 
   const modo = modos.find((m) => m.clave === elegido) ?? modos[0]
@@ -113,11 +113,11 @@ function Entrar({ api, onListo, onDosPasos }) {
       await onListo()
     } finally { setEnviando(false) }
   }
-  if (confirmar) return <div className="pro-acceso"><div className="pro-marca"><Mariposa size={64} color="#F2B8D8" /><span className="wordmark">for her <i>pro</i></span></div><div className="pro-form"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={`${window.location.origin}/pro/`} x={TEXTO_CONFIRMA.es}
+  if (confirmar) return <div className="pro-acceso"><div className="pro-marca"><Mariposa size={64} color="#F2B8D8" /><MarcaPro ancho={108} /></div><div className="pro-form"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={`${window.location.origin}/pro/`} x={TEXTO_CONFIRMA.es}
     onEntrar={(r) => (r.data?.twoFactorRedirect ? onDosPasos(r.data.twoFactorMethods ?? ['totp']) : onListo())} onVolver={() => { setConfirmar(false); setRegistro(true) }} /></div></div>
   return (
     <div className="pro-acceso">
-      <div className="pro-marca"><Mariposa size={92} color="#F2B8D8" /><span className="wordmark">for her <i>pro</i></span><small>Tu agenda, tus clientas y tu negocio</small></div>
+      <div className="pro-marca"><Mariposa size={92} color="#F2B8D8" /><MarcaPro ancho={108} /><small>Tu agenda, tus clientas y tu negocio</small></div>
       <form className="pro-form" onSubmit={enviar}>
         <h1>{registro ? 'Crea tu cuenta' : 'Bienvenida'}</h1>
         <p className="nota">{registro ? 'Para profesionales independientes y estilistas de salón.' : 'Entra con la misma cuenta que usas en For Her.'}</p>
@@ -169,7 +169,7 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
   return (
     <div className="pro-acceso">
       {onVolver && <button className="icono pro-volver" aria-label="Volver" onClick={() => (paso === 'elegir' ? onVolver() : setPaso('elegir'))}><Ico n="izq" size={22} /></button>}
-      <div className="pro-marca"><Mariposa size={64} color="#F2B8D8" /><span className="wordmark">for her <i>pro</i></span></div>
+      <div className="pro-marca"><Mariposa size={64} color="#F2B8D8" /><MarcaPro ancho={108} /></div>
       <div className="pro-form">
         {paso === 'elegir' && <>
           <h1>¿Cómo trabajas?</h1>
