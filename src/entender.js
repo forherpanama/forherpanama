@@ -79,6 +79,7 @@ export function entender(frase, { hoy }) {
     if (mes >= 0 && (m = q.match(new RegExp(`(\\d{1,2})(?:st|nd|rd|th)? (?:de |of )?(?:${MES[mes].join('|')})\\b`)) || q.match(new RegExp(`(?:${MES[mes].join('|')}) (\\d{1,2})`)))) {
       const f = (a) => `${a}-${String(mes + 1).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`, a = Number(hoy.slice(0, 4))
       if (Number(m[1]) >= 1 && Number(m[1]) <= 31) r.dias = [f(a) >= hoy ? f(a) : f(a + 1)]
+      q = q.replace(m[0], ' ~ ') // «January 16, bride» no son 16 novias
     } else if ((m = q.match(/\b(\d{1,2})\/(\d{1,2})\b/)) && Number(m[2]) >= 1 && Number(m[2]) <= 12) { const f = (a) => `${a}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`, a = Number(hoy.slice(0, 4)); r.dias = [f(a) >= hoy ? f(a) : f(a + 1)] }
     else { const d = DIA.findIndex((xs) => xs.some((x) => new RegExp(`\\b${x}s?\\b`).test(q))); if (d >= 0) r.dias = [mas(hoy, (d - semana(hoy) + 7) % 7 || (/proxim|next|que viene/.test(q) ? 7 : 0))] }
   }
@@ -93,7 +94,7 @@ export function entender(frase, { hoy }) {
   const ev = EVENTOS.find(([, re]) => re.test(q)), invitada = /invitada a|\b(voy|vou|ir) a (un|una|uma)\b|going to a|guest at|convidada/.test(q)
   const grupos = []
   for (const [rol, re] of ROL) {
-    const x = q.match(new RegExp(`\\b${N} (?:de (?:mis|las) )?(?:${re.source.replace(/\\b/g, '')})`))
+    const x = q.match(new RegExp(`\\b${N} (?:de (?:mis|las) )?(?:${re.source})`))
     if (x || re.test(q)) grupos.push({ rol, cantidad: Math.min(50, x ? num(x[1]) : 1) })
   }
   const gente = grupos.reduce((n, g) => n + g.cantidad, 0) + (/\b(yo|me|eu)\b|para mi\b/.test(q) && grupos.length ? 1 : 0)
