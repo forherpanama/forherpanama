@@ -307,11 +307,12 @@ function TarjetaCita({ c, abrir, accion, vt = true, fecha = false }) {
 }
 
 function Avanzar({ c, indep, cambiar, abrir, visto }) {
-  const ico = visto ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5" /></svg> : null
+  // El billete anuncia el cobro, por eso solo lo ve la independiente; la estilista de salón no cobra y ve el check
+  const ico = visto ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{indep ? <><rect x="2" y="5" width="20" height="14" rx="2.6" /><circle cx="12" cy="12" r="3" /><path d="M5.7 12h.01M18.3 12h.01" /></> : <><circle cx="12" cy="12" r="9.4" /><path d="M7.7 12.4l3 3 5.6-6" /></>}</svg> : null
   if (c.estado === 'aceptada') return <button className="boton primario" onClick={() => cambiar(c, { estado: 'en_curso' }, 'Cita iniciada')}>Iniciar</button>
   if (c.estado === 'en_curso') return indep
-    ? <button className="boton primario" onClick={() => abrir(c.id)}>{ico}Terminar y cobrar</button>
-    : <button className="boton primario" onClick={() => cambiar(c, { estado: 'completada' }, 'Cita terminada. Recepción registra el cobro.')}>{ico}Terminar</button>
+    ? <button className="boton primario" onClick={() => abrir(c.id)}><span className="pro-fin">{ico}Finalizar servicio</span></button>
+    : <button className="boton primario" onClick={() => cambiar(c, { estado: 'completada' }, 'Cita terminada. Recepción registra el cobro.')}><span className="pro-fin">{ico}Finalizar servicio</span></button>
   return null
 }
 
@@ -694,12 +695,12 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
         {indep && c.estado === 'aceptada' && <button className="boton texto" onClick={() => noPuedo(c.id)}>No puedo atender</button>}
         {indep && (c.estado === 'en_curso' || (c.estado === 'completada' && !c.pagada)) && (
           <div className="pro-cobro">
-            <b>{c.estado === 'en_curso' ? 'Terminar y cobrar' : 'Registrar cobro'}</b>
+            <b>{c.estado === 'en_curso' ? 'Finalizar servicio' : 'Registrar cobro'}</b>
             <label>¿Cómo te pagó?<select className="lista-uno" value={metodo} onChange={(e) => setMetodo(e.target.value)}>{Object.entries(METODOS).map(([k, txt]) => <option key={k} value={k}>{txt}</option>)}</select></label>
             <button className="boton primario grande" onClick={terminar}>Cobrar {dinero(c.precio_centavos)}</button>
           </div>
         )}
-        {!indep && c.estado === 'en_curso' && <button className="boton primario grande" onClick={async () => { if (await cambiar(c, { estado: 'completada' }, 'Cita terminada. Recepción registra el cobro.')) onCerrar() }}>Terminar servicio</button>}
+        {!indep && c.estado === 'en_curso' && <button className="boton primario grande" onClick={async () => { if (await cambiar(c, { estado: 'completada' }, 'Cita terminada. Recepción registra el cobro.')) onCerrar() }}>Finalizar servicio</button>}
         {!c.pagada && c.metodo_preferido && c.estado !== 'completada' && <p>Prefiere pagar con <b>{METODOS[c.metodo_preferido]}</b></p>}
         {c.pagada && <p className="nota">Pagada · {METODOS[c.metodo_pago] ?? ''}</p>}
       </div>

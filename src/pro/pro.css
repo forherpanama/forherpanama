@@ -92,12 +92,15 @@ body { font-size: 15px; background: var(--fondo); }
 /* El botón se ve plano, pero el área que se toca mide 44 px */
 .pro-secundarias .boton::after { content: ''; position: absolute; inset: -8px 0; }
 .pro-proxima .boton { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.4); color: #fff; }
-/* «Terminar y cobrar»: blanco, a la par del deslizador. Nunca cambia de tamaño: responde con el color y, al presionar, se hunde */
+/* «Finalizar servicio»: siempre blanco y del mismo tamaño. Con el cursor crecen solo el ícono y el texto; al presionar, se hunde */
 .pro-proxima .boton.primario, .pro-proxima .boton.primario:is(:hover, :focus, :active) { background: #fff; color: var(--fucsia-osc); border: 1px solid #fff; transform: none !important; }
 .pro-principal .boton.primario { gap: 10px; box-shadow: 0 2px 0 rgb(74 0 42 / .55); }
-.pro-principal .boton.primario svg { width: 24px; height: 24px; flex: none; }
-@media (hover: hover) and (pointer: fine) { .pro-proxima .pro-principal .boton.primario:hover { background: #FFE3F1; border-color: #FFE3F1; box-shadow: 0 2px 0 rgb(74 0 42 / .55), inset 0 0 0 2px var(--fucsia); } }
-.pro-proxima .pro-principal .boton.primario:active { background: #FBC9E1; border-color: #FBC9E1; box-shadow: inset 0 3px 8px rgb(74 0 42 / .28); }
+.pro-fin { display: inline-flex; align-items: center; gap: 13px; font-size: 22px; line-height: 1.1; white-space: nowrap; transition: transform .18s ease; } .pro-fin svg { width: 40px; height: 40px; flex: none; }
+@media (max-width: 339px) { .pro-fin { font-size: 19px; gap: 10px; } .pro-fin svg { width: 34px; height: 34px; } }
+@media (hover: hover) and (pointer: fine) { .pro-principal .boton.primario:hover .pro-fin { transform: scale(1.1); -webkit-text-stroke: .5px currentColor; } .pro-principal .boton.primario:hover .pro-fin svg { stroke-width: 2.5; } }
+.pro-principal .boton.primario:focus-visible .pro-fin { transform: scale(1.1); }
+@media (prefers-reduced-motion: reduce) { .pro-fin { transition: none; } }
+.pro-proxima .pro-principal .boton.primario:active { background: #fff; border-color: #fff; box-shadow: inset 0 3px 8px rgb(74 0 42 / .28); } .pro-principal .boton.primario:active .pro-fin { transform: scale(1.03); }
 .pro-proxima .boton:not(.primario):is(:hover, :focus, :active) { background: rgba(255,255,255,.24); border-color: #fff; color: #fff; }
 .pro-proxima .boton:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 

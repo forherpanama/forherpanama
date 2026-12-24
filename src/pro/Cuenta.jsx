@@ -166,7 +166,7 @@ const FAQ = [
   ['No puedo llegar a una cita', 'En la tarjeta de tu próxima cita toca «No puedo atender», elige el motivo y la clienta recibe el aviso.'],
   ['¿Cómo agrego un servicio?', 'En Servicios, súmalo con su precio y duración. Si pide certificado, adjúntalo: aparece en la app cuando For Her lo aprueba.'],
   ['¿Cómo bloqueo un descanso?', 'En Agenda, toca «Bloquear horas». Las clientas no verán ese horario.'],
-  ['¿Cuándo me pagan?', 'La clienta te paga a ti, por Yappy o en persona, al terminar la cita. Regístralo con «Terminar y cobrar».'],
+  ['¿Cuándo me pagan?', 'La clienta te paga a ti, por Yappy o en persona, al terminar la cita. Regístralo con «Finalizar servicio».'],
 ]
 function Ayuda({ api, sesion, setAviso }) {
   const [r, setR] = useState(null)
