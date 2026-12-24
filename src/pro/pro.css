@@ -280,3 +280,4 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-bloque, .pro-semana { border-top: 1.5px solid #DCCFDD; margin-top: 22px; padding-top: 20px; }
 .pro-bloque:empty { display: none; }
 .pro-bloque > :first-child, .pro-bloque > :first-child > :first-child, .pro-semana > .pro-fila { margin-top: 0; } .pro-bloque > :last-child { margin-bottom: 0; }
+.pro-sub.con-zona { display: flex; align-items: center; gap: 8px; } .pro-sub.con-zona svg { flex: none; color: var(--fucsia); }

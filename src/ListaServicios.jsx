@@ -1,6 +1,7 @@
 // Lista de servicios agrupada por zona. Reemplaza las nubes de botones: una zona abierta a la vez y una fila por servicio.
 import { useState } from 'react'
 import { vibrar } from './movimiento.jsx'
+import { IconoZona } from './IconosInicio.jsx'
 import './listaservicios.css'
 
 // items: [{ clave, nombre, zona, detalle }] · zonas: [[clave, nombre]] · valor: claves elegidas (sin valor: solo elegir uno)
@@ -18,7 +19,7 @@ export function ListaServicios({ items, zonas, valor, onElegir, tope }) {
         return (
           <div key={z} className={`ls-zona ${on ? 'abierta' : ''}`}>
             <button type="button" className="ls-cab" aria-expanded={on} onClick={() => { vibrar(5); setAbierta(on ? null : z) }}>
-              <b>{nombre}</b>{n > 0 ? <i>{n}</i> : <small>{xs.length}</small>}<Punta />
+              {z !== 'otros' && <span className="ls-icono"><IconoZona zona={z} size={26} /></span>}<b>{nombre}</b>{n > 0 ? <i>{n}</i> : <small>{xs.length}</small>}<Punta />
             </button>
             {on && <ul>{xs.map((s) => { const sel = valor?.includes(s.clave); return (
               <li key={s.clave}><button type="button" className={sel ? 'sel' : ''} aria-pressed={valor ? !!sel : undefined} disabled={!!(lleno && !sel)} onClick={() => { vibrar(5); onElegir(s.clave) }}>

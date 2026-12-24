@@ -25,3 +25,4 @@
 .lista-uno:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }
 
 .formulario fieldset > .ls { border: 0; border-radius: 10px; }
+.ls-icono { flex: none; width: 28px; display: grid; place-items: center; color: var(--fucsia); }

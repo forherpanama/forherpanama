@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { mover, vibrar } from '../movimiento.jsx'
 import { Ico, itemsServ, ZONAS, DIAS, ACTIVAS, dinero, nombreServ, serviciosDe, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
 import { Hoja } from './Hoja.jsx'
+import { IconoZona } from '../IconosInicio.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
 import { avisarEquipo } from '../alta/Alta.jsx'
 
@@ -62,7 +63,7 @@ export function Servicios({ api, d, salon, cargar, setAviso, certificados = fals
         if (!lista.length) return null
         return (
           <div key={z}>
-            <h2 className="pro-sub">{nombre}</h2>
+            <h2 className="pro-sub con-zona"><IconoZona zona={z} size={26} />{nombre}</h2>
             <ul className="pro-filas">{lista.map((s) => (
               <li key={s.servicio_clave} className={s.activo || s.revision === 'rechazado' ? '' : 'apagado'}>
                 <button className="pro-fila-cuerpo" onClick={() => setHoja(s)}>

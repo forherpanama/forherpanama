@@ -49,7 +49,7 @@ alter table public.citas disable trigger user;
 delete from public.citas where nota = 'Ejemplo de agenda' and estado in ('solicitada','aceptada') and inicio > now();
 with clientas as (
   select u.id, trim(split_part(u.name, '(', 1)) nombre, row_number() over (order by u.id) - 1 n, count(*) over () t
-    from auth."user" u where u.email like '%@example.com' and u.email !~ '^(prueba-|salon-|administracion)'
+    from auth."user" u where u.email like '%@example.com' and u.email !~ '^(prueba-|salon-|equipo-|administracion)'
      and not exists (select 1 from public.salones s where s.owner_id = u.id)
 ), huecos as (
   select s.id salon, s.ofrece_domicilio and (s.tipo = 'independiente' or h.i % 3 = 0) dom, h.*,
