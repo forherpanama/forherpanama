@@ -373,6 +373,8 @@ if (SITIO) {
   const buzon = nuevo()
   const eb = await buzon.auth.signIn.email({ email: 'success@simulator.amazonses.com', password: PASS })
   check('Cuenta del buzón simulador lista', !eb.error, eb.error?.message)
+  // Cierra las que dejaron corridas anteriores: el tope es de 15 solicitudes abiertas por cuenta
+  if (eb.data?.user?.id) await buzon.from('citas').update({ estado: 'cancelada' }).eq('clienta_id', eb.data.user.id).eq('estado', 'solicitada')
   const cb = await buzon.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: new Date(Date.now() + (20 + Math.random() * 300) * 86400000).toISOString(), metodo_preferido: 'efectivo', clienta_nombre: 'Buzón (prueba)', idioma: 'pt' }).select().single()
   check('Reserva del buzón', !!cb.data, cb.error?.message)
   const avisar = async (c, id, ruta = 'cita-confirmada') => {

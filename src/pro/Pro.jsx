@@ -314,7 +314,7 @@ function Avanzar({ c, indep, cambiar, abrir }) {
   return null
 }
 
-// Encendido: solo la tecla negra se toca. La placa de abajo informa el estado: verde «Disponible», rojo claro «No disponible».
+// Encendido, junto al saludo: solo la tecla negra se toca. La placa de al lado informa el estado: verde «Disponible», rojo claro «No disponible».
 function Encendido({ on, ocupado, onCambio }) {
   return (
     <div className={`pro-encendido ${on ? 'on' : 'off'}`}>
@@ -339,6 +339,28 @@ function Esperando({ indep, salon, porResponder }) {
   )
 }
 
+// Deslizar para iniciar: evita que una cita empiece por un toque sin querer. Con teclado o lector de pantalla basta activarlo.
+function Deslizar({ texto, nombre, onListo }) {
+  const caja = useRef(null), g = useRef(null), [va, setVa] = useState(false)
+  const max = () => caja.current.clientWidth - 68
+  const poner = (d) => caja.current?.style.setProperty('--b', `${d}px`)
+  async function listo() { if (va) return; setVa(true); poner(max()); const bien = await onListo(); if (!bien) { setVa(false); poner(0) } }
+  const soltar = (e, cancelado) => {
+    if (g.current === null || va) return
+    const d = e.clientX - g.current; g.current = null; caja.current.classList.remove('tira')
+    if (!cancelado && d > max() * .8) listo(); else poner(0)
+  }
+  return (
+    <button type="button" ref={caja} className="pro-desliza" aria-label={nombre} aria-busy={va} onClick={(e) => { if (e.detail === 0) listo() }}
+      onPointerDown={(e) => { if (va || e.button > 0) return; g.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.classList.add('tira') }}
+      onPointerMove={(e) => { if (g.current !== null) poner(Math.max(0, Math.min(max(), e.clientX - g.current))) }}
+      onPointerUp={(e) => soltar(e)} onPointerCancel={(e) => soltar(e, true)}>
+      <span className="pro-desliza-texto" aria-hidden="true">{texto}</span>
+      <span className="pro-desliza-tecla" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg></span>
+    </button>
+  )
+}
+
 function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
   const dia = diaDe(c.inicio), esHoy = dia === hoyISO(), enCurso = c.estado === 'en_curso'
   const cuando = esHoy ? '' : dia === sumarDias(hoyISO(), 1) ? 'Mañana · ' : `${fechaLarga(dia).replace(/^./, (x) => x.toUpperCase())} · `
@@ -349,7 +371,9 @@ function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
         <b>{cuando}{horaDe(c.inicio)} · {nombresCita(c)}</b>
         <span>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? (c.direccion_servicio || 'A domicilio') : salon.nombre}</span>
       </button>
-      {esHoy && <div className="pro-principal"><Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} /></div>}
+      {enCurso ? <div className="pro-principal"><Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} /></div>
+        : esHoy ? <Deslizar key={c.id} texto="Desliza para iniciar" nombre="Deslizar para iniciar" onListo={() => cambiar(c, { estado: 'en_curso' }, 'Cita iniciada')} />
+          : <p className="pro-despues">Podrás iniciarla ese día</p>}
       {!enCurso && <div className="pro-secundarias">
         <a className="boton" href={mapa(c, salon)} target="_blank" rel="noreferrer">Cómo llegar</a>
         {indep && <button className="pro-no-puedo" onClick={() => noPuedo(c.id)}>No puedo atender</button>}
@@ -367,7 +391,7 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
   const saludo = ((indep ? salon.nombre_profesional : modo.nombre) || sesion.user.name || '').trim().split(/\s+/)[0]
   const porResponder = indep ? d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).length : 0
   const hoyVan = d.citas.filter((c) => ['aceptada', 'en_curso', 'completada'].includes(c.estado) && diaDe(c.inicio) === hoyISO()).length
-  const resumen = [!indep && [salon.nombre, ''], porResponder > 0 && [porResponder === 1 ? '1 solicitud' : `${porResponder} solicitudes`, 'por responder'], hoyVan > 0 && [hoyVan === 1 ? '1 cita' : `${hoyVan} citas`, 'hoy']].filter(Boolean)
+  const resumen = [!indep && [salon.nombre, ''], porResponder > 0 && [porResponder === 1 ? '1 solicitud' : `${porResponder} solicitudes`, hoyVan > 0 ? '' : 'por responder'], hoyVan > 0 && [hoyVan === 1 ? '1 cita' : `${hoyVan} citas`, 'hoy']].filter(Boolean)
   const [cambiando, setCambiando] = useState(false)
   async function disponible() {
     if (salon.verificado === false) { setAviso(salon.alta === 'en_revision' ? 'Tu perfil se publica cuando For Her apruebe tu primer certificado' : 'Tu negocio está suspendido'); return }
@@ -381,12 +405,13 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
   }
   return (
     <section>
-      <div className="pro-quien"><h1>Hola{saludo && `, ${saludo}`}</h1><p>{resumen.length > (indep ? 0 : 1) ? resumen.map(([x, y], k) => <span key={y}>{k > 0 && ' · '}<b>{x}</b> {y}</span>) : indep ? 'Sin pendientes por hoy' : `${salon.nombre} · Sin citas hoy`}</p></div>
+      <div className="pro-cabeza"><div className="pro-quien"><h1>Hola{saludo && `, ${saludo}`}</h1><p>{resumen.length > (indep ? 0 : 1) ? resumen.map(([x, y], k) => <span key={x}>{k > 0 && ' · '}<b>{x}</b> {y}</span>) : indep ? 'Sin pendientes por hoy' : `${salon.nombre} · Sin citas hoy`}</p></div>
+        {indep && salon.alta !== 'en_revision' && <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} onCambio={disponible} />}
+      </div>
       {indep && <Suspendido api={api} salon={salon} />}
       {indep && salon.alta === 'en_revision' && <Pasos {...{ d, salon, irA }} />}
       {(!indep || salon.alta !== 'en_revision' || proxima) && (
-        <div className={`pro-mando ${indep && salon.alta !== 'en_revision' ? 'par' : ''}`}>
-          {indep && salon.alta !== 'en_revision' && <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} onCambio={disponible} />}
+        <div className="pro-mando">
           {proxima ? <Proxima {...{ c: proxima, indep, salon, cambiar, abrir, noPuedo }} /> : <Esperando {...{ indep, salon, porResponder }} />}
         </div>
       )}

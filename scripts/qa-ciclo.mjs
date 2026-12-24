@@ -164,10 +164,14 @@ console.log('\n5 · Iniciar, terminar y cobrar')
 await paso('Cobrar', async () => {
   // «Iniciar» solo sale el mismo día. De noche la cita cae mañana, y la base no deja moverle la hora: esta parte se corre de día.
   if (new Date(a.c.inicio).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) !== hoy) throw new Error('la cita quedó para mañana; repetir la prueba antes de las 10 p. m.')
-  await P.locator('.pro-proxima').getByRole('button', { name: 'Iniciar', exact: true }).click()
+  const desliza = P.locator('.pro-desliza'), estadoAhora = async () => (await cita(a.c.id)).estado
+  await desliza.scrollIntoViewIfNeeded(); const caja = await desliza.boundingBox(), mitad = caja.y + caja.height / 2
+  const arrastrar = async (hasta) => { await P.mouse.move(caja.x + 24, mitad); await P.mouse.down(); await P.mouse.move(caja.x + hasta, mitad, { steps: 8 }); await P.mouse.up(); await P.waitForTimeout(700) }
+  await arrastrar(caja.width * .4); check('Deslizar a medias no inicia la cita', await estadoAhora() === 'aceptada')
+  await arrastrar(caja.width - 6)
   check('Iniciar guarda «en curso»', await espera(async () => (await cita(a.c.id)).estado === 'en_curso', 9000) > 0)
   const fin = P.locator('.pro-proxima').getByRole('button', { name: 'Terminar y cobrar' }); await fin.waitFor()
-  const col = await fin.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color].join('|')); check('«Terminar y cobrar» se lee justo después de tocar', col.startsWith('rgb(255, 255, 255)|') && !col.endsWith('|rgb(255, 255, 255)'), col)
+  const col = await fin.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color].join('|')); check('«Terminar y cobrar» se lee justo después de iniciar', col === 'rgba(0, 0, 0, 0)|rgb(255, 255, 255)', col)
   const sigue = async (n) => check(n, await P.getByRole('switch').getAttribute('aria-checked') === 'true' && (await pro.from('salones').select('activo').eq('id', val.id).single()).data.activo)
   await sigue('Iniciar no cambia la disponibilidad')
   await fin.click(); await P.locator('.pro-cobro select').selectOption('efectivo'); await P.locator('.pro-cobro').getByRole('button', { name: /^Cobrar/ }).click()
