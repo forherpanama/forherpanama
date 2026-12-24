@@ -481,7 +481,7 @@ console.log('\nNotificaciones a los negocios')
   let n = (await suyas()).data
   check('Una solicitud nueva deja su aviso en la bandeja de la dueña', n?.length === 1 && n[0].tipo === 'solicitud' && n[0].datos.nombre === 'Laura', JSON.stringify(n))
   check('El aviso no lleva dirección, teléfono ni apellido', n?.[0] && !/direccion|telefono|prueba/.test(JSON.stringify(n[0].datos)))
-  check('La clienta NO ve los avisos del negocio', !(await laura.c.from('notificaciones').select('id')).data?.length)
+  check('La clienta NO ve los avisos del negocio', !(await laura.c.from('notificaciones').select('id').neq('rol', 'clienta')).data?.length)
   check('Nadie puede inventar un aviso', !!(await laura.c.from('notificaciones').insert({ usuario_id: duena.id, salon_id: casa.id, rol: 'negocio', tipo: 'solicitud' })).error)
   check('La dueña no puede cambiar el texto de un aviso', !!(await duena.c.from('notificaciones').update({ datos: {} }).eq('id', n[0].id).select()).error)
   check('Solo el servidor puede tomar la bandeja', !!(await duena.c.rpc('avisos_tomar', { p_max: 1 })).error)

@@ -16,7 +16,8 @@
 /* Citas: el botón de agendar al doble de alto y con aire antes de los filtros */
 .c1 .agendar-oscuro { box-sizing: border-box; min-height: 142px; padding: 20px 22px; gap: 18px; border-radius: 22px; } .c1 .agendar-oscuro span { gap: 6px; } .c1 .agendar-oscuro b { font-size: 23px; line-height: 1.15; } .c1 .agendar-oscuro small { font-size: 15px; line-height: 1.35; } .c1 .agendar-oscuro > svg { flex: none; }
 .c1 .chips-fila { margin-top: 16px; }
-.cab-marca:has(> .solo-lector) > .cta-foto { margin-left: auto; }
+.cta-campana { flex: none; margin-left: auto; color: var(--ciruela); } .cta-campana + .cta-foto { margin-left: 0; } .i2b-cab:has(> .cta-campana) { gap: 6px; } .i3-cab:has(> .cta-campana) { gap: 6px; }
+.av-clienta .av-leer { min-height: 40px; padding: 0; border: 0; background: none; color: var(--fucsia-osc); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; } .av-clienta { max-width: none; } .av-clienta ul { max-height: min(58vh, 520px); overflow-y: auto; }
 @media (max-width: 350px) { .c1 .agendar-oscuro { padding: 18px 16px; gap: 14px; } .c1 .agendar-oscuro b { font-size: 20px; } .c1 .agendar-oscuro small { font-size: 14px; } }
 /* Promociones: la caja del código, igual de alta que «Agendar nueva cita», y aire antes del listado */
 .promos .canjear { box-sizing: border-box; min-height: 142px; justify-content: center; gap: 10px; padding: 14px 16px; border-radius: 22px; } .promos .canjear b { font-size: 18px; line-height: 1.2; } .promos .canjear small { font-size: 13px; line-height: 1.3; }

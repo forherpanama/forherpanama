@@ -7,11 +7,13 @@ import { vibrar } from './movimiento.jsx'
 export const CuentaCtx = createContext({ foto: '', letra: '', activo: false, etiqueta: 'Mi cuenta', ir: () => {} })
 const Persona = () => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" /></svg>
 
-// Foto de la clienta; si no tiene, su inicial; sin sesión, un ícono que la lleva a entrar
+const Campana = () => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 2H4.4zM10 21h4" /></svg>
+
+// Con sesión, primero la campanita. Foto de la clienta; si no tiene, su inicial; sin sesión, un ícono que la lleva a entrar
 export function BotonCuenta() {
-  const { foto, letra, activo, etiqueta, ir } = useContext(CuentaCtx)
-  return <button type="button" className={`cta-foto ${activo ? 'activo' : ''}`} aria-label={etiqueta} aria-current={activo ? 'page' : undefined} onClick={() => { vibrar(6); ir() }}>
-    <FotoPerfil src={foto} key={foto?.slice(-40)}>{letra || <Persona />}</FotoPerfil></button>
+  const { foto, letra, activo, etiqueta, ir, avisos } = useContext(CuentaCtx)
+  return <>{avisos && <button type="button" className="av-campana cta-campana" aria-label={avisos.etiqueta} onClick={() => { vibrar(5); avisos.abrir() }}><Campana />{avisos.n > 0 && <em>{avisos.n > 9 ? '9+' : avisos.n}</em>}</button>}<button type="button" className={`cta-foto ${activo ? 'activo' : ''}`} aria-label={etiqueta} aria-current={activo ? 'page' : undefined} onClick={() => { vibrar(6); ir() }}>
+    <FotoPerfil src={foto} key={foto?.slice(-40)}>{letra || <Persona />}</FotoPerfil></button></>
 }
 
 // `sola`: solo la mariposa. La pestaña de abajo ya dice dónde estás; el título queda para lectores de pantalla

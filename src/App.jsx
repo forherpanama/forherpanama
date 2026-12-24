@@ -11,6 +11,7 @@ import { IconoSalon, IconoDomicilio, IconoOcasiones, IconoZona } from './IconosI
 import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { listaIdiomas } from './Idiomas.jsx'
 import { anchoTexto } from './anchotexto.js'
+import { BandejaClienta, tituloCampana, useAvisosClienta } from './AvisosClienta.jsx'
 import { FiltroIdioma } from './FiltroIdioma.jsx'
 import Frase from './Frase.jsx'
 import { CabeceraFicha, ResumenResenas, Certificacion, InfoFicha, tipoFicha, textoFicha } from './FichaPerfil.jsx'
@@ -203,6 +204,8 @@ export default function App() {
   }, [api, sesion])
   useEffect(() => { verNovedades(); const id = setInterval(() => { if (!document.hidden) verNovedades() }, 45000); return () => clearInterval(id) }, [verNovedades])
   useRefrescar(verNovedades)
+  const [bandeja, setBandeja] = useState(false)
+  const avisos = useAvisosClienta({ api, sesion, lang: lang || 'es', onAviso: setAviso })
   const enCitas = tab === 'citas' && !salonId && pestanaCitas === 'proximas'
   const avisadas = useRef(new Set())
   useEffect(() => {
@@ -330,7 +333,13 @@ export default function App() {
       onEntrar={() => irLogin()} />
   }
 
-  const cuenta = { foto: fotoPropia, guardar: guardarFoto, letra: sesion ? (nombreUsuaria || sesion.user.email || '?')[0].toUpperCase() : '', activo: tab === 'perfil' && !salonId, etiqueta: t(sesion ? 'mi_cuenta' : 'inicia_sesion'),
+  const cerrarBandeja = () => mover('hoja', () => setBandeja(false), { clave: 'hoja' })
+  // Cada aviso lleva a donde se ve: un evento a su cotización; una cita ya atendida o de una fecha que pasó, a Anteriores
+  const verAviso = (n) => {
+    if (n.evento_id) { cargarEventos?.(); setBandeja(false); abrirEvento(n.datos?.solicitud); return }
+    irAPestana('citas'); setBandeja(false); if (n.tipo === 'cita_completada' || new Date(n.datos?.inicio) < new Date()) setPestanaCitas('pasadas')
+  }
+  const cuenta = { avisos: sesion ? { n: avisos.sinLeer, etiqueta: tituloCampana(avisos.sinLeer, lang), abrir: () => mover('hoja', () => setBandeja(true), { clave: 'hoja' }) } : null, foto: fotoPropia, guardar: guardarFoto, letra: sesion ? (nombreUsuaria || sesion.user.email || '?')[0].toUpperCase() : '', activo: tab === 'perfil' && !salonId, etiqueta: t(sesion ? 'mi_cuenta' : 'inicia_sesion'),
     ir: () => tocarPestana(tab === 'perfil' && !seccionPerfil && !verCupones && !salonId ? 'inicio' : 'perfil') }
   return (
     <CuentaCtx.Provider value={cuenta}>
@@ -338,6 +347,7 @@ export default function App() {
       {!backendDisponible() && <div className="banner">{t('sin_backend')}</div>}
       <main className="contenido" key={vuelta}>{contenido}</main>
       {aviso && <div className="toast" role="status">{aviso}</div>}
+      {bandeja && <BandejaClienta avisos={avisos} lang={lang} cerrar={t('cerrar')} onCerrar={cerrarBandeja} onVer={verAviso} />}
       <Dock activo={enDilo ? '' : tab}
         accion={<>{pista && tab === 'inicio' && !enDilo && !salonId && <button type="button" className="dock-pista" onClick={quitarPista}>{t('dilo_pista')}</button>}
           <button type="button" className={`dock-accion ${enDilo ? 'activo' : ''} ${enDilo && oyendo ? 'oyendo' : ''}`} aria-label={t(enDilo && oyendo ? 'dilo_parar' : 'dilo_nombre')} aria-current={enDilo ? 'page' : undefined} onClick={tocarDilo}><Icono n="micro" size={26} /><span aria-hidden="true">{t(enDilo && oyendo ? 'dilo_parar' : 'dilo')}</span></button></>}

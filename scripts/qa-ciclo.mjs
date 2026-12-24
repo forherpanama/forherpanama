@@ -113,6 +113,12 @@ console.log('\n3 · Aceptar y rechazar')
 await paso('Aceptar', async () => {
   await responder(a.hora, 'Aceptar')
   check('Aceptar guarda «aceptada»', await espera(async () => (await cita(a.c.id)).estado === 'aceptada', 9000) > 0)
+  const suyo = (await cli.from('notificaciones').select('tipo, rol, datos').eq('cita_id', a.c.id)).data ?? []
+  check('A la clienta le queda su aviso de cita confirmada', suyo.length === 1 && suyo[0].tipo === 'cita_confirmada' && suyo[0].rol === 'clienta', JSON.stringify(suyo))
+  check('El negocio no ve la bandeja de la clienta', !(await pro.from('notificaciones').select('id').eq('rol', 'clienta')).data?.length)
+  check('Nadie puede inventar un aviso a una clienta', !!(await pro.from('notificaciones').insert({ usuario_id: a.c.clienta_id, salon_id: val.id, rol: 'clienta', tipo: 'cita_confirmada' })).error)
+  const enCampana = await espera(async () => await C.locator('.cta-campana em').count() > 0, 45000)
+  await C.locator('.cta-campana').click(); check('La campanita de la clienta muestra el aviso sin recargar', enCampana > 0 && await C.locator('.av-clienta li.nueva').count() > 0); await C.locator('.av-clienta').waitFor(); await C.keyboard.press('Escape')
   check('Al aceptar, el negocio recibe la dirección exacta', /4B/.test((await cita(a.c.id)).direccion_servicio))
   check('Al aceptar, la clienta recibe el contacto', (await cli.rpc('contactos_negocio')).data?.some((x) => x.salon_id === val.id))
   check('Pasa a «Tu próxima cita»', await espera(async () => (await P.locator('.pro-proxima').innerText()).includes(a.hora), 9000) > 0, await P.locator('.pro-proxima').innerText().catch(() => 'no hay tarjeta'))
