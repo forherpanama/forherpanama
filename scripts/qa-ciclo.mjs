@@ -59,8 +59,8 @@ await paso('Profesional entra', async () => {
 
 const cita = async (id) => (await pro.from('citas').select('*').eq('id', id).single()).data
 const ultima = async () => (await cli.from('citas').select('*').eq('salon_id', val.id).order('id', { ascending: false }).limit(1)).data[0]
-// Las solicitudes van en cajitas: se abre la de esa hora (de noche puede ser la de mañana) y se responde en el detalle
-const responder = async (hora, accion) => { await P.locator('.pro-caja', { hasText: hora }).first().click(); await P.locator('.pro-responder').getByRole('button', { name: accion }).click() }
+// Las solicitudes van una a la vez: se abre la de esa hora (de noche puede ser la de mañana) y se responde en el detalle
+const responder = async (hora, accion) => { await P.locator('.pro-sol', { hasText: hora }).first().locator('.pro-sol-datos').dispatchEvent('click'); await P.locator('.pro-responder').getByRole('button', { name: accion }).click() }
 const menu = (p, n) => p.getByRole('button', { name: n, exact: true }).last().click()
 async function buscar() {
   if (await C.locator('.i2a-opcion').count() === 0) { await menu(C, 'Mis citas'); await C.locator('.agendar-oscuro').click() }
@@ -102,7 +102,7 @@ await paso('Reserva', async () => {
   const exacta = async (x) => (await x.from('citas_direccion').select('direccion').eq('cita_id', a.c.id)).data?.[0]?.direccion ?? ''
   check('La dirección exacta la lee la clienta y no el negocio', /4B/.test(await exacta(cli)) && !(await exacta(pro)))
   check('Nadie lee el teléfono ni el Yappy desde la tabla de negocios', !!(await cli.from('salones').select('telefono, yappy').limit(1)).error && !!(await anon.from('salones').select('telefono, yappy').limit(1)).error)
-  const s = await espera(async () => await P.locator('.pro-caja', { hasText: a.hora }).count() > 0)
+  const s = await espera(async () => await P.locator('.pro-sol', { hasText: a.hora }).count() > 0)
   check(`La solicitud aparece en For Her Pro sin recargar (${s} s)`, s > 0)
 })
 console.log('\n3 · Aceptar y rechazar')
@@ -119,7 +119,7 @@ await paso('Aceptar', async () => {
 await paso('Rechazar', async () => {
   b = await reservar(-1)
   check('La hora aceptada ya no se ofrece a otra clienta', b.c.inicio !== a.c.inicio, JSON.stringify([a.c.inicio, b.c?.inicio]))
-  await espera(async () => await P.locator('.pro-caja', { hasText: b.hora }).count() > 0)
+  await espera(async () => await P.locator('.pro-sol', { hasText: b.hora }).count() > 0)
   await responder(b.hora, 'Rechazar')
   check('Rechazar guarda «rechazada»', await espera(async () => (await cita(b.c.id)).estado === 'rechazada', 9000) > 0)
   const { data: oc } = await anon.rpc('horarios_ocupados', { p_salon: val.id, p_dia: hoy })

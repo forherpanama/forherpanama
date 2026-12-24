@@ -348,10 +348,15 @@ function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
 }
 
 // P6 · Agenda. Una sola pantalla, de lo urgente a lo planificado: disponibilidad y próxima cita, solicitudes, cobros pendientes y la semana día por día
-function Agenda({ abrirEvento, d, indep, modo, salon, cambiar, abrir, setAviso, api, cargar, irA, noPuedo, sinSoltar, ultimo }) {
+function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, setAviso, api, cargar, irA, noPuedo, sinSoltar, ultimo }) {
   const pendientes = d.citas.filter((c) => c.estado === 'en_curso' || (c.estado === 'aceptada' && diaDe(c.inicio) >= hoyISO())).sort((a, b) => a.inicio.localeCompare(b.inicio))
   const proxima = pendientes.find((c) => c.estado === 'en_curso') ?? pendientes[0]
   const porCobrar = d.citas.filter((c) => c.estado === 'completada' && !c.pagada)
+  // Saludo con lo que hay para hoy
+  const saludo = (sesion.user.name || '').trim().split(/\s+/)[0]
+  const porResponder = indep ? d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).length : 0
+  const hoyVan = d.citas.filter((c) => ['aceptada', 'en_curso', 'completada'].includes(c.estado) && diaDe(c.inicio) === hoyISO()).length
+  const resumen = [!indep && [salon.nombre, ''], porResponder > 0 && [porResponder === 1 ? '1 solicitud' : `${porResponder} solicitudes`, 'por responder'], hoyVan > 0 && [hoyVan === 1 ? '1 cita' : `${hoyVan} citas`, 'hoy']].filter(Boolean)
   const [cambiando, setCambiando] = useState(false)
   async function disponible() {
     if (salon.verificado === false) { setAviso(salon.alta === 'en_revision' ? 'Tu perfil se publica cuando For Her apruebe tu primer certificado' : 'Tu negocio está suspendido'); return }
@@ -365,7 +370,7 @@ function Agenda({ abrirEvento, d, indep, modo, salon, cambiar, abrir, setAviso, 
   }
   return (
     <section>
-      <div className="pro-quien"><h1>{indep ? salon.nombre : modo.nombre}</h1><p>{indep ? 'Profesional de la belleza' : `Estilista · ${salon.nombre}`}</p></div>
+      <div className="pro-quien"><h1>Hola{saludo && `, ${saludo}`}</h1><p>{resumen.length > (indep ? 0 : 1) ? resumen.map(([x, y], k) => <span key={y}>{k > 0 && ' · '}<b>{x}</b> {y}</span>) : indep ? 'Sin pendientes por hoy' : `${salon.nombre} · Sin citas hoy`}</p></div>
       {indep && <Suspendido api={api} salon={salon} />}
       {indep && salon.alta === 'en_revision' && <Pasos {...{ d, salon, irA }} />}
       {((indep && salon.alta !== 'en_revision') || proxima) && (
@@ -377,7 +382,7 @@ function Agenda({ abrirEvento, d, indep, modo, salon, cambiar, abrir, setAviso, 
       {indep && salon.alta !== 'en_revision' && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>Agrega tus servicios</b><small>Sin servicios activos las clientas no pueden reservarte.</small></span><Ico n="der" /></button>}
       {/* Tres bloques separados por una línea: lo de ahora, lo que espera respuesta y la semana */}
       <div className="pro-bloque">
-      <Solicitudes d={d} indep={indep} abrir={abrir} />
+      <Solicitudes d={d} indep={indep} abrir={abrir} cambiar={cambiar} />
       <EventosPro d={d} abrir={abrirEvento} />
       {indep && porCobrar.length > 0 && <>
         <h2 className="pro-sub">Por cobrar</h2>
@@ -403,36 +408,66 @@ function Pasos({ d, salon, irA }) {
 
 // P7 · Solicitudes: van primero en Agenda, porque la clienta está esperando respuesta.
 // Ocupan una sola línea de cajitas para no confundirse con las citas de hoy, que van una debajo de otra.
-const CAJAS = 6
-function Solicitudes({ d, indep, abrir }) {
-  const [todas, setTodas] = useState(false)
-  const linea = useRef(null)
-  const mover = (s) => linea.current?.scrollBy({ left: s * 232, behavior: 'smooth' })
-  const nuevas = d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).sort((a, b) => a.inicio.localeCompare(b.inicio))
-  if (!nuevas.length) return null
+function Solicitudes({ d, indep, abrir, cambiar }) {
+  const carril = useRef(null), espera = useRef(null)
+  const [i, setI] = useState(0)
+  const [quitada, setQuitada] = useState(null) // rechazada con «Deshacer» a la vista: todavía no se guarda ni se avisa
+  const guardar = useRef(cambiar); guardar.current = cambiar
+  // Rechazar se guarda al cerrarse el «Deshacer», al responder otra o al salir de la pantalla
+  const cerrar = async () => {
+    const p = espera.current; if (!p) return
+    clearTimeout(p.reloj); espera.current = null
+    const enviar = () => guardar.current(p.c, { estado: 'rechazada' }, 'Solicitud rechazada; el horario queda libre')
+    if (!(await enviar())) { await new Promise((r) => setTimeout(r, 900)); await enviar() }
+    setQuitada((q) => (q?.id === p.c.id ? null : q))
+  }
+  const salir = useRef(cerrar); salir.current = cerrar
+  useEffect(() => {
+    const oculta = () => { if (document.visibilityState === 'hidden') salir.current() }
+    document.addEventListener('visibilitychange', oculta)
+    return () => { document.removeEventListener('visibilitychange', oculta); salir.current() }
+  }, [])
+  const rechazar = async (c) => { vibrar(14); await cerrar(); setQuitada(c); espera.current = { c, reloj: setTimeout(() => salir.current(), 6000) } }
+  const deshacer = () => { vibrar(5); clearTimeout(espera.current?.reloj); espera.current = null; const c = quitada; setQuitada(null)
+    requestAnimationFrame(() => requestAnimationFrame(() => { const x = [...(carril.current?.children ?? [])].findIndex((e) => e.dataset.id === String(c.id)); if (x >= 0) carril.current.scrollTo({ left: x * (carril.current.clientWidth + 12) }) })) }
+
+  const nuevas = d.citas.filter((c) => c.estado === 'solicitada' && c.id !== quitada?.id && new Date(c.inicio) > new Date()).sort((a, b) => a.inicio.localeCompare(b.inicio))
+  const n = nuevas.length, actual = Math.min(i, Math.max(0, n - 1))
+  const ir = (x) => { vibrar(5); const c = carril.current; c?.scrollTo({ left: x * (c.clientWidth + 12), behavior: 'smooth' }) }
   const cuando = (dia) => dia === hoyISO() ? 'Hoy' : dia === sumarDias(hoyISO(), 1) ? 'Mañana' : new Date(`${dia}T12:00:00-05:00`).toLocaleDateString('es-PA', { weekday: 'short', day: 'numeric', timeZone: 'America/Panama' }).replace(',', '').replace('.', '').replace(/^./, (x) => x.toUpperCase())
-  const visibles = todas || nuevas.length <= CAJAS ? nuevas : nuevas.slice(0, CAJAS)
+  if (!n && !quitada) return null
   return (
     <div className="pro-nuevas">
-      <div className="pro-nuevas-cab">
-        <h2 className="pro-sub">{indep ? (nuevas.length === 1 ? '1 solicitud nueva' : `${nuevas.length} solicitudes nuevas`) : 'Por confirmar en recepción'}</h2>
-        {/* Solo con ratón: en el teléfono la línea se desliza con el dedo */}
-        {nuevas.length > 3 && <span className="pro-flechas"><button aria-label="Ver las anteriores" onClick={() => mover(-1)}>‹</button><button aria-label="Ver las siguientes" onClick={() => mover(1)}>›</button></span>}
-      </div>
-      <div className="pro-cajas entra" ref={linea}>
-        {visibles.map((c) => {
-          const [primero, ...otros] = nombresCita(c).split(' + ')
-          return (
-            <button key={c.id} className="pro-caja" onClick={() => { vibrar(5); abrir(c.id) }} aria-label={`${indep ? 'Responder: ' : ''}${nombresCita(c)}, ${fechaLarga(diaDe(c.inicio))}, ${horaDe(c.inicio)}`}>
-              <small>{cuando(diaDe(c.inicio))}</small>
-              <b>{horaDe(c.inicio)}</b>
-              <span data-vt={`cita-${c.id}|titulo`}>{primero}{otros.length > 0 && ` +${otros.length}`}</span>
-              {c.precio_centavos != null && <em>{dinero(c.precio_centavos)}</em>}
-            </button>
-          )
-        })}
-        {visibles.length < nuevas.length && <button className="pro-caja mas" onClick={() => setTodas(true)}><b>+{nuevas.length - visibles.length}</b><span>Ver todas</span></button>}
-      </div>
+      {n > 0 && <>
+        <div className="pro-nuevas-cab">
+          <h2 className="pro-sub">{!indep ? 'En recepción' : n === 1 ? 'Solicitud' : 'Solicitudes'}</h2>
+          {n > 1 && <span className="pro-pasos">
+            <button aria-label="Solicitud anterior" disabled={!actual} onClick={() => ir(actual - 1)}>‹</button>
+            <span aria-live="polite">{actual + 1} de {n}</span>
+            <button aria-label="Solicitud siguiente" disabled={actual >= n - 1} onClick={() => ir(actual + 1)}>›</button>
+          </span>}
+        </div>
+        <div className={`pro-mazo ${n > 2 ? 'tres' : n > 1 ? 'dos' : ''}`}>
+          <div className="pro-carril" ref={carril} onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / (e.currentTarget.clientWidth + 12)))}>
+            {nuevas.map((c, k) => {
+              const quien = (c.clienta_nombre || 'Clienta').trim().split(/\s+/)[0]
+              return (
+                <article key={c.id} data-id={c.id} className="pro-sol" inert={k !== actual}>
+                  <button className="pro-sol-datos" onClick={() => { vibrar(5); abrir(c.id) }} aria-label={`Ver detalle: ${nombresCita(c)}, ${fechaLarga(diaDe(c.inicio))}, ${horaDe(c.inicio)}`}>
+                    <span className="pro-sol-hora">{cuando(diaDe(c.inicio))}<b>{horaDe(c.inicio)}</b></span>
+                    <span className="pro-sol-que"><b data-vt={`cita-${c.id}|titulo`}>{nombresCita(c)}</b><small>{[c.precio_centavos != null && dinero(c.precio_centavos), quien, c.modalidad === 'domicilio' ? c.direccion_servicio || 'A domicilio' : indep ? 'En tu espacio' : ''].filter(Boolean).join(' · ')}</small></span>
+                  </button>
+                  {indep && <>
+                    <button className="pro-sol-no" aria-label={`Rechazar la solicitud de ${quien}`} onClick={() => rechazar(c)}><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg></button>
+                    <button className="pro-sol-si" aria-label={`Aceptar la solicitud de ${quien}`} onClick={() => cambiar(c, { estado: 'aceptada' }, `Cita de ${quien} confirmada`)}><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>
+                  </>}
+                </article>
+              )
+            })}
+          </div>
+        </div>
+      </>}
+      {quitada && <div className="pro-deshacer" role="status"><span>Solicitud de {(quitada.clienta_nombre || 'Clienta').trim().split(/\s+/)[0]} rechazada</span><button onClick={deshacer}>Deshacer</button></div>}
     </div>
   )
 }
