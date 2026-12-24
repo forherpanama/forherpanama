@@ -99,7 +99,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
       api.from('equipo').select('*').eq('salon_id', salon.id).order('id').then(async (r) => { if (r.error || !r.data) return r; const { data: pv } = await api.from('equipo_privado').select('*').in('equipo_id', r.data.map((e) => e.id)); const m = new Map((pv ?? []).map((x) => [x.equipo_id, x])); return { ...r, data: r.data.map((e) => ({ ...e, telefono: m.get(e.id)?.telefono ?? '', ausencias: m.get(e.id)?.ausencias ?? '' })) } }),
       api.from('citas').select('*').eq('salon_id', salon.id).gte('inicio', desde).order('inicio'),
       api.from('resenas').select('*').eq('salon_id', salon.id).order('created_at', { ascending: false }),
-      api.from('calificaciones_clienta').select('*').eq('salon_id', salon.id),
+      api.from('notas_clienta').select('clienta_id, nota').eq('salon_id', salon.id),
       api.from('eventos').select('*').eq('salon_id', salon.id).order('fecha'),
       api.from('bloqueos').select('*').eq('salon_id', salon.id).order('inicio'),
       api.from('visitas_perfil').select('tipo, created_at').eq('salon_id', salon.id).gte('created_at', desde),
@@ -112,7 +112,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
     ])
     setD({
       catalogo: cat.data ?? [], servicios: ss.data ?? [], equipo: eq.data ?? [], citas: ci.data ?? [], resenas: re.data ?? [],
-      calificaciones: ca.data ?? [], eventos: ev.data ?? [], bloqueos: bl.data ?? [], visitas: vi.data ?? [], nps: np.data ?? [], promociones: pr.data ?? [], canjes: cj.data ?? [], vinculos: vp.data ?? [], invitaciones: ip.data ?? [], tareas: ta.data ?? [],
+      notas: ca.data ?? [], eventos: ev.data ?? [], bloqueos: bl.data ?? [], visitas: vi.data ?? [], nps: np.data ?? [], promociones: pr.data ?? [], canjes: cj.data ?? [], vinculos: vp.data ?? [], invitaciones: ip.data ?? [], tareas: ta.data ?? [],
     })
   }, [api, salon.id])
   useEffect(() => { cargar(); const id = setInterval(cargar, 30000); return () => clearInterval(id) }, [cargar])

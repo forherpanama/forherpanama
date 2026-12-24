@@ -18,6 +18,7 @@ begin
       when 'equipo' then format('exists (select 1 from public.salones s where s.id = x.salon_id and ((s.activo and s.verificado) or s.owner_id = %L)) or exists (select 1 from public.citas c where c.salon_id = x.salon_id and c.clienta_id = %1$L) or exists (select 1 from public.vinculos_pro v where v.salon_id = x.salon_id and v.usuario_id = %1$L)', uid)
       when 'fotos_salon' then format('exists (select 1 from public.salones s where s.id = x.salon_id and ((s.activo and s.verificado) or s.owner_id = %L)) or exists (select 1 from public.citas c where c.salon_id = x.salon_id and c.clienta_id = %1$L) or exists (select 1 from public.vinculos_pro v where v.salon_id = x.salon_id and v.usuario_id = %1$L)', uid)
       when 'citas' then format('clienta_id = %L or exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %1$L) or exists (select 1 from public.vinculos_pro v where v.equipo_id = x.profesional_id and v.usuario_id = %1$L)', uid)
+      when 'cita_tareas' then format('exists (select 1 from public.citas c join public.salones s on s.id = c.salon_id where c.id = x.cita_id and s.owner_id = %L) or exists (select 1 from public.vinculos_pro v where v.equipo_id = x.equipo_id and v.usuario_id = %1$L)', uid)
       when 'citas_direccion' then format('exists (select 1 from public.citas c where c.id = x.cita_id and c.clienta_id = %L)', uid)
       when 'canjes' then format('clienta_id = %L or exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %1$L)', uid)
       when 'equipo_privado' then format('exists (select 1 from public.equipo e join public.salones s on s.id = e.salon_id where e.id = x.equipo_id and s.owner_id = %L)', uid)
@@ -26,7 +27,7 @@ begin
       else null end;
     if regla is null then
       select string_agg(format('%I = %L', attname, uid), ' or ') into regla from pg_attribute where attrelid = ('public.' || t.tabla)::regclass and attname in ('usuario_id', 'clienta_id') and attnum > 0 and t.tabla in ('perfiles','direcciones','favoritos','notificaciones','ajustes_avisos','dispositivos_push','reportes','nps','aceptaciones','administradoras','cuentas_suspendidas','cupones_clienta','solicitudes_evento','fotos_clienta');
-      if regla is null and t.tabla in ('certificados','calificaciones_clienta','eventos','invitaciones_pro','negocios_suspendidos','visitas_perfil') then regla := format('exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %L)', uid); end if;
+      if regla is null and t.tabla in ('certificados','notas_clienta','eventos','invitaciones_pro','negocios_suspendidos','visitas_perfil') then regla := format('exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %L)', uid); end if;
       regla := coalesce(regla, 'false');
     end if;
     execute format('select count(*) from public.%I x where %s', t.tabla, regla) into esperado;
@@ -41,7 +42,7 @@ begin
     reset role;
     -- cambiar y borrar: cuántas filas AJENAS toca. Lo suyo es lo que puede ver como dueño, nunca lo público.
     regla := case when t.tabla in ('salones') then format('owner_id = %L', uid)
-                  when t.tabla in ('servicios_salon','equipo','fotos_salon','promociones','eventos','bloqueos','invitaciones_pro','calificaciones_clienta','certificados') then format('exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %L)', uid)
+                  when t.tabla in ('servicios_salon','equipo','fotos_salon','promociones','eventos','bloqueos','invitaciones_pro','calificaciones_clienta','notas_clienta','certificados') then format('exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %L)', uid)
                   when t.tabla = 'resenas' then format('autora_id = %L or exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %1$L)', uid)
                   else regla end;
     execute format('create temp table ajenas on commit drop as select x.ctid::text id from public.%I x where not coalesce((%s), false)', t.tabla, regla);

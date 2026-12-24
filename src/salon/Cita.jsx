@@ -1,10 +1,10 @@
 // Detalle de una cita y acciones del salón (usado en Agenda, Solicitudes y Clientas)
 import { METODOS } from '../negocio.js'
 import { useState } from 'react'
-import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, Estrellas, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
+import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
 import { avisarConfirmacion, avisarCancelacion } from '../backend.js'
 import { DEMO } from '../demo.js'
-import { Calificar } from './Resenas.jsx'
+import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
 
 // Quién hace un servicio: las marcadas en el servicio; si no hay, las que lo tienen en su ficha; una ficha vacía hace de todo
 export function hace(d, e, clave) {
@@ -38,9 +38,7 @@ export function historialClienta(d, cita) {
   const suyas = cita.origen === 'manual' ? d.citas.filter((c) => c.origen === 'manual' && c.clienta_nombre === cita.clienta_nombre) : d.citas.filter((c) => c.clienta_id === cita.clienta_id)
   const atendidas = suyas.filter((c) => c.estado === 'completada').length
   const noShows = suyas.filter((c) => c.estado === 'no_show').length
-  const cal = d.calificaciones.filter((x) => suyas.some((c) => c.id === x.cita_id))
-  const ultima = cal.sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
-  return { total: suyas.length, atendidas, noShows, nueva: atendidas === 0, valoracion: ultima?.estrellas ?? null }
+  return { total: suyas.length, atendidas, noShows, nueva: atendidas === 0 }
 }
 
 export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, setAviso, inline = false }) {
@@ -52,11 +50,11 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
   const sinGuardar = tareas.some((t) => deQuien(t) !== (t.equipo_id ?? ''))
   const [rechazando, setRechazando] = useState(false)
   const [motivo, setMotivo] = useState('')
-  const [calificando, setCalificando] = useState(false)
+  const [reportando, setReportando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const hist = historialClienta(d, cita)
   const lineas = serviciosDe(cita).map((k) => ({ k, p: d.servicios.find((s) => s.servicio_clave === k) }))
-  const yaCalificada = d.calificaciones.some((x) => x.cita_id === cita.id)
+  const conCuenta = !!cita.clienta_id && cita.origen !== 'manual'
 
   // Primero el reparto y después el estado: si alguien no puede, la cita no cambia
   async function repartir() {
@@ -70,7 +68,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
     if (error) { setAviso(error.message || 'No se pudo asignar'); return }
     setCambio({}); setAviso('Asignación guardada'); await recargar(); if (!inline) onCerrar()
   }
-  async function cambiar(cambios, ok, luego) {
+  async function cambiar(cambios, ok) {
     setOcupado(true)
     const e1 = await repartir()
     if (e1) { setOcupado(false); setAviso(e1.message || 'No se pudo asignar'); return }
@@ -79,10 +77,10 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
     if (error) { setAviso('No se pudo guardar: ' + (error.message || 'error')); return }
     if (cambios.estado === 'aceptada') avisarConfirmacion(api, cita.id)
     if ((cambios.estado === 'cancelada' && cita.estado === 'aceptada') || (cambios.estado === 'rechazada' && cita.cambio_de_agendada)) avisarCancelacion(api, cita.id)
-    setAviso(ok); await recargar(); if (luego) luego(); else if (!inline) onCerrar()
+    setAviso(ok); await recargar(); if (!inline) onCerrar()
   }
 
-  if (calificando) return <Calificar api={api} cita={cita} onCerrar={() => setCalificando(false)} onListo={async () => { setAviso('Calificación guardada'); await recargar(); onCerrar() }} />
+  if (reportando) return <Modal titulo="Reportar un problema" onCerrar={() => setReportando(false)}><p className="nota">{cita.clienta_nombre || 'Clienta'} · {fechaCorta(cita.inicio)} {horaDe(cita.inicio)}</p><FormReporte api={api} cita={cita} clase="opciones-pro" onVolver={() => setReportando(false)} onListo={(x) => { setAviso(x); setReportando(false) }} /></Modal>
 
   return (
     <Envoltura inline={inline} titulo={serviciosDe(cita).map(nombreServ).join(' + ')} onCerrar={onCerrar} ancho={620}>
@@ -90,8 +88,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
         <span className="avatar">{(cita.clienta_nombre || '?')[0]}</span>
         <div>
           <b>{cita.clienta_nombre || 'Clienta'}</b>
-          <small>{hist.nueva ? 'Clienta nueva' : `Recurrente · ${hist.atendidas} visitas`} · {hist.noShows} no show{hist.noShows === 1 ? '' : 's'}
-            {hist.valoracion && <> · valoración <Estrellas v={hist.valoracion} /></>}</small>
+          <small>{hist.nueva ? 'Clienta nueva' : `Recurrente · ${hist.atendidas} visitas`} · {hist.noShows} no show{hist.noShows === 1 ? '' : 's'}</small>
         </div>
         <Estado e={cita.estado} />
       </div>
@@ -140,8 +137,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
           <button className="boton" disabled={ocupado} onClick={guardarReparto}>Guardar asignación</button>
         )}
         {cita.estado === 'aceptada' && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'en_curso' }, cita.modalidad === 'domicilio' ? 'Marcada en camino' : 'Cita en curso')}>{cita.modalidad === 'domicilio' ? 'En camino' : 'Iniciar'}</button>}
-        {['aceptada', 'en_curso'].includes(cita.estado) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'completada' }, 'Cita atendida', cita.origen !== 'manual' ? () => setCalificando(true) : null)}>Marcar atendida</button>}
-        {cita.estado === 'completada' && !yaCalificada && <button className="boton primario" onClick={() => setCalificando(true)}>Calificar a la clienta</button>}
+        {['aceptada', 'en_curso'].includes(cita.estado) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'completada' }, 'Cita atendida')}>Marcar atendida</button>}
         {cita.estado === 'aceptada' && <button className="boton texto" disabled={ocupado} onClick={() => cambiar({ estado: 'cancelada' }, 'Cita cancelada')}>Cancelar cita</button>}
       </div>
 
@@ -166,7 +162,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
       {cita.estado === 'aceptada' && new Date(cita.inicio).getTime() < Date.now() + 30 * 60000 && (
         <div className="bloque punteado">
           <b><Ico n="alerta" size={16} /> ¿La clienta no llega?</b>
-          <p className="nota">Tolerancia de 15 minutos. El no show queda en el historial de la clienta y no se califica.</p>
+          <p className="nota">Tolerancia de 15 minutos. El no show queda en el historial de la clienta.</p>
           <div className="fila">
             <label>Cargo acordado $<input className="corto" inputMode="decimal" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="0" /></label>
             <button className="boton" disabled={ocupado} onClick={() => cambiar({ estado: 'no_show', cargo_no_show_centavos: cargo ? Math.round(Number(cargo) * 100) : null }, 'No show registrado')}>Marcar no show</button>
@@ -177,6 +173,8 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
           </div>
         </div>
       )}
+      {conCuenta && cita.estado !== 'solicitada' && <NotaServicio key={cita.clienta_id} api={api} salonId={salon.id} clientaId={cita.clienta_id} nota={d.notas.find((x) => x.clienta_id === cita.clienta_id)?.nota} onGuardada={(x, bien) => { setAviso(x); if (bien) recargar() }} />}
+      {conCuenta && ['aceptada', 'en_curso', 'completada', 'no_show'].includes(cita.estado) && <BotonReportar onClick={() => setReportando(true)} />}
     </Envoltura>
   )
 }

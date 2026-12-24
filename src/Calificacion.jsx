@@ -27,12 +27,3 @@ export function ComentarioOpcional({ valor, onCambio, abrir, ph }) {
 }
 
 export const PedirRevision = ({ valor, onCambio, texto }) => <label className="cal-revisar"><input type="checkbox" checked={valor} onChange={(e) => onCambio(e.target.checked)} />{texto}</label>
-
-export const PALABRAS_CLIENTA = ['Muy difícil', 'Difícil', 'Normal', 'Buena', 'Excelente']
-
-// La calificación que un negocio da a su clienta. Devuelve el error, si lo hubo
-export async function guardarCalificacion(api, cita, { estrellas, nota = '', etiquetas = [], revisar = false }) {
-  const { error } = await api.from('calificaciones_clienta').upsert({ cita_id: cita.id, salon_id: cita.salon_id, clienta_id: cita.clienta_id, estrellas, nivel: estrellas >= 4 ? 'excelente' : estrellas === 3 ? 'normal' : 'dificil', etiquetas, nota: nota.trim() }, { onConflict: 'cita_id' })
-  if (!error && revisar && estrellas <= 2) await api.from('reportes').insert({ tipo: 'clienta', cita_id: cita.id, detalle: nota.trim() || `Calificó con ${estrellas} de 5 y pidió que For Her lo revise.` })
-  return error
-}
