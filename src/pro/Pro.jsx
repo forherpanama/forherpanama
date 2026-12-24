@@ -329,8 +329,6 @@ function TarjetaCita({ c, abrir, accion, vt = true, fecha = false }) {
   )
 }
 
-// Billete con el signo $: solo en el botón que de verdad cobra
-const Billete = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="1.3" y="4.6" width="21.4" height="14.8" rx="1.6" /><path d="M14.3 9.7c-.4-.8-1.2-1.2-2.3-1.2-1.3 0-2.3.6-2.3 1.7 0 2.5 4.7 1.1 4.7 3.6 0 1.1-1 1.7-2.4 1.7-1.2 0-2.1-.5-2.5-1.3M12 7.2v9.6" /><path d="M4.6 12h.01M19.4 12h.01" /></svg>
 
 function Avanzar({ c, indep, cambiar, abrir, visto }) {
   const ico = visto ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.4" /><path d="M7.7 12.4l3 3 5.6-6" /></svg> : null
@@ -742,6 +740,7 @@ function NoPuedo({ cita: c, cambiar, onVolver, onListo }) {
 
 function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
   // Los medios que ella acepta, más el que pidió la clienta si ya no estuviera en la lista. Sale marcado el que la clienta eligió
+  const cobrando = indep && !!c && (c.estado === 'en_curso' || (c.estado === 'completada' && !c.pagada))
   const pedido = c?.metodo_pago ?? c?.metodo_preferido, acepta = mediosDe(salon)
   const medios = !pedido || acepta.includes(pedido) ? acepta : [...acepta, pedido]
   const [metodo, setMetodo] = useState(pedido ?? medios[0])
@@ -759,10 +758,11 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
         <p>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? 'A domicilio' : 'En salón'}</p>
         {c.modalidad === 'domicilio' && <p>{verDireccion ? (c.direccion_servicio || 'Dirección por confirmar') : `${c.direccion_servicio || 'A domicilio'} · verás la dirección exacta al aceptar.`}</p>}
         {c.nota && <p className="nota">Nota: {c.nota}</p>}
-        {(indep || c.precio_centavos != null) && (
+        {/* Al cobrar, el total va grande junto al botón: aquí solo queda el descuento, si hubo */}
+        {(indep || c.precio_centavos != null) && (!cobrando || c.descuento_centavos > 0) && (
           <div className="pro-total-det">
             {c.descuento_centavos > 0 && <span>Subtotal {dinero(c.subtotal_centavos)} · descuento −{dinero(c.descuento_centavos)}{c.codigo_promocion ? ` (${c.codigo_promocion})` : ''}</span>}
-            <b>Total {dinero(c.precio_centavos)}</b>
+            {!cobrando && <b>Total {dinero(c.precio_centavos)}</b>}
           </div>
         )}
         {indep && c.estado === 'solicitada' && (
@@ -776,16 +776,20 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
         {c.estado === 'aceptada' && <button className="boton primario grande" disabled={d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id)} onClick={async () => { if (await cambiar(c, { estado: 'en_curso' }, 'Cita iniciada')) onCerrar() }}>Iniciar servicio</button>}
         {c.estado === 'aceptada' && d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id) && <p className="nota">Primero termina la cita en curso.</p>}
         {indep && c.estado === 'aceptada' && <button className="boton texto" onClick={() => noPuedo(c.id)}>No puedo atender</button>}
-        {indep && (c.estado === 'en_curso' || (c.estado === 'completada' && !c.pagada)) && (
+        {cobrando && (
           <div className="pro-cobro">
             <b>{c.estado === 'en_curso' ? 'Finalizar servicio' : 'Registrar cobro'}</b>
-            <span>¿Cómo te pagó?</span>
+            <span>¿Cómo te pagó?{c.metodo_preferido && !c.pagada && <small> Prefería {METODOS[c.metodo_preferido] === 'Yappy' ? 'Yappy' : METODOS[c.metodo_preferido].toLowerCase()}.</small>}</span>
             <BotonesPago medios={medios} nombres={METODOS} valor={metodo} elegir={(k) => { vibrar(5); setMetodo(k) }} titulo="¿Cómo te pagó?" />
-            <button className="boton primario grande pro-cobrar" onClick={terminar}><span><Billete />Cobrar {dinero(c.precio_centavos)}</span></button>
+            {/* El total mide lo mismo que el botón: «Total» al ras de arriba y la cifra al ras de abajo */}
+            <div className="pro-cierre">
+              <p className={`pro-cierre-total l${Math.min(7, dinero(c.precio_centavos).length)}`}><span>Total</span><strong>{dinero(c.precio_centavos)}</strong></p>
+              <button className="boton primario grande pro-cobrar" aria-label={`Cobrar ${dinero(c.precio_centavos)}`} onClick={terminar}><span>Cobrar</span></button>
+            </div>
           </div>
         )}
         {!indep && c.estado === 'en_curso' && <button className="boton primario grande" onClick={async () => { if (await cambiar(c, { estado: 'completada' }, 'Cita terminada. Recepción registra el cobro.')) onCerrar() }}>Finalizar servicio</button>}
-        {!c.pagada && c.metodo_preferido && c.estado !== 'completada' && <p>Prefiere pagar con <b>{METODOS[c.metodo_preferido]}</b></p>}
+        {!c.pagada && c.metodo_preferido && ['solicitada', 'aceptada'].includes(c.estado) && <p>Prefiere pagar con <b>{METODOS[c.metodo_preferido]}</b></p>}
         {c.pagada && <p className="nota">Pagada · {METODOS[c.metodo_pago] ?? ''}</p>}
       </div>
     </Hoja>
