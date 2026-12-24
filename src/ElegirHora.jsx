@@ -1,61 +1,19 @@
-// Elegir la hora de la cita. Tres formas en comparación, solo en la vista previa (A, B, C); en producción va una sola.
-//  A · Por horas: mañana, tarde o noche, la hora y, si hace falta, «y media». Todo a la vista.
-//  B · Línea del día: el turno se desliza sobre el horario del negocio, con lo ocupado sombreado.
-//  C · Tres sugeridas y «Otra hora» en una lista.
-import { useRef, useState } from 'react'
-import { hora12, instantePanama, sugerirHoras } from './util.js'
+// Elegir la hora de la cita sobre la línea del día: el turno, con su duración real, se toca o se desliza
+// y se acomoda en la media hora libre más cercana. Lo ocupado y lo que ya pasó salen sombreados.
+import { useRef } from 'react'
+import { hora12, instantePanama } from './util.js'
 import { vibrar } from './movimiento.jsx'
 
-const PRUEBA = typeof window !== 'undefined' && /^(preview-|localhost)/.test(window.location.hostname)
-const ELEGIDA = 'A'
 const min = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5))
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
-const parte = (m) => (m < 720 ? 'manana' : m < 1080 ? 'tarde' : 'noche')
 
 export default function ElegirHora(p) {
-  const [forma, setForma] = useState(() => { try { return (PRUEBA && localStorage.getItem('fh_hora')) || ELEGIDA } catch { return ELEGIDA } })
-  const cambiar = (k) => { setForma(k); try { localStorage.setItem('fh_hora', k) } catch { /* sin almacenamiento */ } }
   const { t, slots } = p
-  const Forma = { A: PorHoras, B: LineaDia, C: Sugeridas }[forma] ?? PorHoras
   return (
     <div className="elige-hora">
       <div className="fila-titulo elegir-hora"><b>{t('hora')}</b>{slots.length > 0 && <small>{slots.length === 1 ? t('hora_libre') : t('horas_libres').replace('{n}', slots.length)}</small>}</div>
-      {slots.length ? <Forma {...p} key={forma} /> : <p className="nota">{t('sin_horarios')}</p>}
-      {PRUEBA && <div className="comparar" role="group" aria-label="Comparar formas de elegir la hora"><span>Solo en prueba:</span>{['A', 'B', 'C'].map((k) => <button key={k} aria-pressed={forma === k} className={forma === k ? 'sel' : ''} onClick={() => cambiar(k)}>{k}</button>)}</div>}
+      {slots.length ? <LineaDia {...p} /> : <p className="nota">{t('sin_horarios')}</p>}
     </div>
-  )
-}
-
-function PorHoras({ t, lang, salon, minutos, slots, hora, onHora }) {
-  const abre = min(salon.hora_apertura), cierra = min(salon.hora_cierre), todas = []
-  for (let m = abre; m + minutos <= cierra; m += 30) todas.push(m)
-  const partes = ['manana', 'tarde', 'noche'].filter((k) => todas.some((m) => parte(m) === k))
-  const libre = (m) => slots.includes(hhmm(m))
-  const [vista, setVista] = useState(null)
-  const actual = vista ?? parte(min(hora || slots[0]))
-  const horas = [...new Set(todas.filter((m) => parte(m) === actual).map((m) => Math.floor(m / 60)))]
-  const elegida = hora ? Math.floor(min(hora) / 60) : null
-  // Los inicios de cada hora según cuándo abre el negocio (:00 y :30, o :15 y :45)
-  const inicios = (h) => todas.filter((m) => Math.floor(m / 60) === h)
-  const tocar = (m) => { vibrar(5); onHora(hhmm(m)) }
-  return (
-    <>
-      {partes.length > 1 && (
-        <div className="partes" role="tablist" aria-label={t('hora')} style={{ '--n': partes.length }}>
-          {partes.map((k) => <button key={k} role="tab" aria-selected={actual === k} className={actual === k ? 'sel' : ''} disabled={!slots.some((h) => parte(min(h)) === k)} onClick={() => { vibrar(5); setVista(k) }}>{t(k)}</button>)}
-        </div>
-      )}
-      <div className="reloj-horas" role="group" aria-label={t(actual)} style={{ '--n': Math.max(4, Math.min(6, horas.length)) }}>
-        {horas.map((h) => {
-          const l = inicios(h).filter(libre), sel = elegida === h, [hh, ap] = hora12(hhmm(h * 60), lang)
-          return <button key={h} disabled={!l.length} aria-pressed={sel} aria-label={`${hh.replace(':00', '')} ${ap}`.trim()} className={sel ? 'sel' : ''} onClick={() => { if (!sel) tocar(l[0]) }}>{hh.replace(':00', '')}</button>
-        })}
-      </div>
-      <div className="reloj-medias" role="group" aria-label={t('hora_exacta')}>
-        {elegida != null && horas.includes(elegida) ? inicios(elegida).map((m) => <button key={m} disabled={!libre(m)} aria-pressed={hora === hhmm(m)} className={hora === hhmm(m) ? 'sel' : ''} onClick={() => tocar(m)}>{hora12(hhmm(m), lang).join(' ').trim()}</button>)
-          : <p className="nota">{t('toca_hora')}</p>}
-      </div>
-    </>
   )
 }
 
@@ -90,30 +48,5 @@ function LineaDia({ t, lang, salon, minutos, fecha, slots, ocupados, hora, onHor
       <div className="linea-marcas" aria-hidden="true">{marcas.map((m) => <span key={m} style={{ left: pct(m) }}>{lang === 'pt' ? `${m / 60}h` : hora12(hhmm(m), lang).join(' ').replace(':00', '')}</span>)}</div>
       {tapado.length > 0 && <p className="linea-leyenda"><i className="linea-ocupado" />{t('ocupado')}</p>}
     </div>
-  )
-}
-
-function Sugeridas({ t, lang, slots, hora, onHora }) {
-  const sugeridas = sugerirHoras(slots), otras = slots.filter((h) => !sugeridas.some(([x]) => x === h))
-  return (
-    <>
-      <div className="horas" role="group" aria-label={t('hora')}>
-        {sugeridas.map(([h, k]) => {
-          const [hh, ap] = hora12(h, lang)
-          return <button key={h} aria-pressed={hora === h} className={hora === h ? 'sel' : ''} onClick={() => { vibrar(5); onHora(h) }}><small>{t(k)}</small><b>{hh}</b>{ap && <small>{ap}</small>}</button>
-        })}
-      </div>
-      {otras.length > 0 && (
-        <div className={`otra-hora${otras.includes(hora) ? ' sel' : ''}`}>
-          <select aria-label={t('otra_hora')} value={otras.includes(hora) ? hora : ''} onChange={(e) => { vibrar(5); onHora(e.target.value) }}>
-            <option value="">{t('otra_hora')}</option>
-            {['manana', 'tarde', 'noche'].map((k) => [k, otras.filter((h) => parte(min(h)) === k)]).map(([k, l]) => l.length > 0 && (
-              <optgroup key={k} label={t(k)}>{l.map((h) => <option key={h} value={h}>{hora12(h, lang).join(' ').trim()}</option>)}</optgroup>
-            ))}
-          </select>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
-        </div>
-      )}
-    </>
   )
 }

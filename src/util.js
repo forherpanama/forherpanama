@@ -59,16 +59,6 @@ export function hora12(hhmm, lang) {
   const p = PERIODO[lang === 'pt' ? 'pt' : lang === 'en' ? 'en' : 'es']
   return p ? [`${(h + 11) % 12 + 1}:${String(m).padStart(2, '0')}`, p[h < 12 ? 0 : 1]] : [hhmm, '']
 }
-// Tres horas sugeridas: la primera, la más cercana a las 12:30 y la última. Con 3 o menos se muestran todas
-export function sugerirHoras(slots) {
-  if (slots.length <= 1) return slots.map((h) => [h, 'unica'])
-  const min = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3)), ult = slots.length - 1
-  if (ult === 1) return [[slots[0], 'primera'], [slots[1], 'ultima']]
-  const cerca = slots.slice(1, ult).reduce((a, b) => (Math.abs(min(b) - 750) < Math.abs(min(a) - 750) ? b : a))
-  const medio = Math.abs(min(cerca) - 750) <= 60 ? [cerca, 'mediodia'] : [slots[Math.round(ult / 2)], 'intermedia']
-  return [[slots[0], 'primera'], medio, [slots[ult], 'ultima']]
-}
-
 export function promedio(resenas) {
   if (!resenas?.length) return null
   return resenas.reduce((a, r) => a + r.estrellas, 0) / resenas.length

@@ -175,7 +175,7 @@ small { color: var(--gris); }
 .dias button { border: 2px solid var(--borde); background: #fff; border-radius: 14px; padding: 8px 0; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-transform: capitalize; }
 .dias button span { font-size: 12px; color: var(--gris); }
 .dias button b { font-size: 17px; }
-.dias button.sel, .horas button.sel { border-color: var(--fucsia); background: var(--fucsia); color: #fff; font-weight: 700; }
+.dias button.sel { border-color: var(--fucsia); background: var(--fucsia); color: #fff; font-weight: 700; }
 .dias button.sel span { color: #fff; }
 .btn.confirmar { width: 100%; margin-bottom: 8px; }
 .resumen { border: 2px solid var(--fucsia-claro); background: var(--fondo); border-radius: var(--radio); padding: 14px; }
@@ -565,19 +565,9 @@ html { scroll-padding-top: 78px; }
 
 .c1-contacto { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 2px 0 6px; font-size: 14px; } .c1-contacto a { color: var(--fucsia); font-weight: 600; }
 
-/* Elegir hora y confirmar: tres horas sugeridas, resumen (70 %) y botón cuadrado (30 %) */
+/* Elegir hora y confirmar: resumen (70 %) y botón cuadrado (30 %) */
 .elegir-hora { margin-top: 10px; }
 .elegir-hora small { font-size: 13px; color: var(--gris); }
-.horas { display: grid; gap: 8px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-.horas button { border: 2px solid transparent; border-radius: 18px; background: var(--fondo); color: var(--ciruela); min-height: 92px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
-.horas button.sel { background: var(--fucsia); border-color: var(--fucsia); color: #fff; }
-.horas button.sel small { color: #fff; }
-.horas button b { font-size: 24px; letter-spacing: -.4px; }
-.horas button small { font-size: 12px; font-weight: 400; }
-.otra-hora { position: relative; color: var(--fucsia-osc); }
-.otra-hora select { appearance: none; -webkit-appearance: none; width: 100%; height: 50px; border: 2px solid var(--borde); border-radius: 14px; background: #fff; color: var(--ciruela); font: inherit; font-size: 16px; padding: 0 44px 0 16px; }
-.otra-hora.sel select { border-color: var(--fucsia); color: var(--fucsia-osc); font-weight: 700; }
-.otra-hora svg { position: absolute; right: 16px; top: 16px; pointer-events: none; }
 .cierre { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); margin-top: auto; padding-top: 12px; background: #fff; display: flex; flex-direction: column; gap: 6px; z-index: 5; }
 .cierre .error { margin: 0; }
 .cierre-par { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); gap: 8px; }
@@ -611,7 +601,7 @@ html { scroll-padding-top: 78px; }
 .politica-linea p { margin: 0 0 6px; text-align: left; }
 .cierre-total .fila-codigo .btn { flex: none; min-height: 40px; padding: 6px 10px; width: auto; }
 .cierre .caja-input::placeholder { text-overflow: ellipsis; }
-@media (max-height: 740px) { .cierre { position: static; } .horas button { min-height: 80px; } }
+@media (max-height: 740px) { .cierre { position: static; } }
 .exito.solicitada { flex-direction: column; align-items: center; text-align: center; gap: 6px; border: 0; border-radius: 22px; background: #F0FAF4; color: var(--ciruela); padding: 20px 16px; margin-top: 8px; }
 .solicitada > b { font-size: 20px; line-height: 1.25; }
 .solicitada small { font-size: 14px; line-height: 1.45; color: #4F4252; }
@@ -633,18 +623,6 @@ html { scroll-padding-top: 78px; }
 .lugar-guardar { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 13px; cursor: pointer; }
 .lugar-guardar input { width: 18px; height: 18px; margin: 0; accent-color: var(--fucsia); }
 .elige-hora { display: flex; flex-direction: column; gap: 12px; }
-.partes { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); background: var(--fucsia-claro); border-radius: 999px; padding: 3px; }
-.partes button { min-height: 44px; border: 0; border-radius: 999px; background: none; color: #6B3A56; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
-.partes button.sel { background: #fff; color: var(--fucsia-osc); font-weight: 700; box-shadow: 0 2px 8px -3px rgba(43, 27, 46, .3); }
-.partes button:disabled { opacity: .5; cursor: default; }
-.reloj-horas { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
-.reloj-horas button { height: 56px; border: 0; border-radius: 14px; background: var(--fondo); color: var(--ciruela); font: inherit; font-size: 20px; font-weight: 700; padding: 0; cursor: pointer; }
-.reloj-horas button.sel { background: var(--fucsia); color: #fff; }
-.reloj-horas button:disabled, .reloj-medias button:disabled { background: #fff; color: #857A88; font-weight: 400; text-decoration: line-through; cursor: default; }
-.reloj-medias { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 48px; align-items: center; }
-.reloj-medias .nota { grid-column: 1 / -1; margin: 0; }
-.reloj-medias button { height: 48px; border: 1.5px solid var(--borde); border-radius: 14px; background: #fff; color: var(--ciruela); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
-.reloj-medias button.sel { border-color: var(--fucsia); background: #FFF3F9; color: var(--fucsia-osc); font-weight: 700; }
 .linea-mando { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .linea-mando button { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--borde); background: #fff; color: var(--fucsia-osc); font-size: 24px; padding: 0; cursor: pointer; }
 .linea-mando button:disabled { color: #857A88; cursor: default; }
@@ -661,6 +639,3 @@ html { scroll-padding-top: 78px; }
 .linea-marcas span:first-child { transform: none; } .linea-marcas span:last-child:not(:first-child) { transform: translateX(-100%); }
 .linea-leyenda { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 12px; color: var(--gris); }
 .linea-leyenda i { width: 14px; height: 14px; border-radius: 4px; }
-.comparar { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--gris); }
-.comparar button { width: 40px; height: 36px; border: 1.5px dashed var(--gris); border-radius: 10px; background: #fff; color: var(--ciruela); font: inherit; font-size: 13px; cursor: pointer; }
-.comparar button.sel { background: var(--ciruela); color: #fff; border-style: solid; font-weight: 700; }
