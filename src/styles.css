@@ -437,7 +437,6 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 .fila-codigo input { flex: 1; min-width: 0; border: 2px solid var(--borde); border-radius: 12px; padding: 10px 12px; font: inherit; letter-spacing: 1px; text-transform: uppercase; }
 .canjear .ok { margin: 0; color: var(--verde); font-size: 13px; }
 .canjear .error, .codigo-reserva .error { margin: 0; font-size: 13px; }
-.chips-fila.desplazable { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
 .lista-promos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .lista-promos li > button, .lista-promos li.promo-regalo, .lista-promos li:not(:has(> button)) { width: 100%; display: flex; gap: 12px; align-items: center; border: 2px solid var(--borde); border-radius: 16px; padding: 10px; background: #fff; text-align: left; color: var(--ciruela); }
 .lista-promos li.apagada { opacity: .55; }
@@ -702,3 +701,8 @@ html { scroll-padding-top: 78px; }
 .i4-modo button.sel { color: var(--fucsia-osc); font-weight: 700; background: var(--fucsia-claro); }
 .i4-modo.deslizante button.sel { background: transparent; } .i4-modo .desliza { background: var(--fucsia-claro); border-radius: 11px; }
 @media (max-height: 720px) { .contenido .i3-zona { min-height: 0; height: 116px; } .i3 .i3-pregunta { margin-block: 4px; } .i3 > .dos-ver { gap: 5px; } }
+
+.promo-filtro { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.promo-filtro > b { font-size: 15px; }
+.promo-filtro select { appearance: none; min-height: 44px; max-width: 210px; padding: 0 36px 0 14px; border: 2px solid var(--borde); border-radius: 12px; font: inherit; font-size: 15px; font-weight: 500; color: var(--ciruela); cursor: pointer; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A8005F' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center / 17px; }
+.promo-filtro select:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }

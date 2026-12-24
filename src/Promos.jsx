@@ -101,10 +101,15 @@ export default function Promociones({ t, lang, api, datos, sesion, ubic, onReser
     <section className="promos">
       <CabezaMarca titulo={t('promociones')} />
       <CanjearCodigo t={t} api={api} sesion={sesion} pedirLogin={pedirLogin} onGuardado={(r) => setAviso(`${r.titulo} · ${t('guardado_billetera')}`)} />
-      <div className="chips-fila desplazable">
-        {[['todas', t('todas')], ['cabello', t('cabello')], ['rostro', t('rostro')], ['manos_pies', t('manos_pies')], ['cuerpo', t('cuerpo')], ['cerca', t('cerca_de_mi')], ['hoy', t('hoy')], ['domicilio', t('a_domicilio_corto2')]].map(([k, txt]) => (
-          <button key={k} className={filtro === k ? 'chip-oscuro' : 'chip-claro'} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{txt}</button>
-        ))}
+      {/* Un solo menú en vez de una fila de botones: no se desliza ni ocupa varias líneas */}
+      <div className="promo-filtro">
+        <b role="status">{promos === null ? '' : lista.length === 1 ? t('promo_1') : t('promos_n').replace('{n}', lista.length)}</b>
+        <label><span className="solo-lector">{t('filtrar_promos')}</span>
+          <select value={filtro} onChange={(e) => setFiltro(e.target.value)}>
+            <option value="todas">{t('todas')}</option>
+            <optgroup label={t('por_zona')}>{['cabello', 'rostro', 'manos_pies', 'cuerpo'].map((k) => <option key={k} value={k}>{t(k)}</option>)}</optgroup>
+            <optgroup label={t('por_lugar_dia')}><option value="cerca">{t('cerca_de_mi')}</option><option value="domicilio">{t('a_domicilio_corto2')}</option><option value="hoy">{t('valen_hoy')}</option></optgroup>
+          </select></label>
       </div>
       {promos === null && <Esqueleto n={3} alto={88} />}
       {promos && !lista.length && <p className="nota">{t('sin_promos')}</p>}
