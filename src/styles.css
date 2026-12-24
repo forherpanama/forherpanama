@@ -706,3 +706,7 @@ html { scroll-padding-top: 78px; }
 .promo-filtro > b { font-size: 15px; }
 .promo-filtro select { appearance: none; min-height: 44px; max-width: 210px; padding: 0 36px 0 14px; border: 2px solid var(--borde); border-radius: 12px; font: inherit; font-size: 15px; font-weight: 500; color: var(--ciruela); cursor: pointer; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A8005F' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center / 17px; }
 .promo-filtro select:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }
+
+/* Zonas de la cita: círculos encimados; el borde del color de la tarjeta los separa sin tapar el dibujo */
+.i2b-zonas { flex: none; display: flex; --hueco: var(--fucsia-claro); } .i2b-zonas .i2b-avatar { box-sizing: border-box; width: 36px; height: 36px; border-radius: 50%; border: 2px solid #fff; } .i2b-zonas .i2b-avatar + .i2b-avatar { margin-left: -9px; }
+.i2b-barra.curso .i2b-zonas { --hueco: #fff; } .i2b-barra.curso .i2b-zonas .i2b-avatar { background: #fff; color: var(--fucsia); border-color: var(--fucsia); }

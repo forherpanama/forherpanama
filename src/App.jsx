@@ -498,6 +498,13 @@ function etiquetaCita(c, lang, t) {
   return `${sem.charAt(0).toUpperCase() + sem.slice(1)} ${num} · ${hora}`
 }
 
+// Un ícono por zona de la cita, no por servicio: manicure y pedicure son una sola uña. Son cuatro zonas como máximo
+function ZonasCita({ c, datos, letra }) {
+  const zonas = ZONAS.filter((z) => serviciosDe(c).some((k) => datos.servicios.find((s) => s.clave === k)?.zona === z))
+  if (!zonas.length) return <span className="i2b-avatar">{letra}</span>
+  return <span className="i2b-zonas" aria-hidden="true">{zonas.map((z) => <span key={z} className="i2b-avatar"><IconoZona zona={z} size={22} /></span>)}</span>
+}
+
 // I2B · Inicio con cita(s) activa(s)
 function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onEvento, onElegir, onVerCitas }) {
   const corto = (nombre || '').trim().split(/\s+/)[0]
@@ -515,7 +522,7 @@ function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onE
           const enCurso = c.estado === 'en_curso'
           return (
             <button key={c.id} data-vt={`cita-${c.id}|tarjeta`} className={`i2b-barra ${enCurso ? 'curso' : ''}`} onClick={() => onVerCitas(c)}>
-              <span className="i2b-avatar">{(quien || '·').charAt(0)}</span>
+              <ZonasCita c={c} datos={datos} letra={(quien || '·').charAt(0)} />
               <span className="i2b-texto">
                 <b>{enCurso ? `${quien} · ${t('est_en_curso').toLowerCase()}` : `${etiquetaCita(c, lang, t)} · ${quien ?? ''}`}</b>
                 <small>{nombresServicios(c, lang)}{c.modalidad === 'domicilio' ? ` ${t('a_domicilio_corto')}` : ''} · {t(`est_${c.estado}`).toLowerCase()}</small>
