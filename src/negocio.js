@@ -13,3 +13,7 @@ export const mediosDe = (s) => {
   const m = Object.keys(METODOS).filter((k) => (k === 'yappy' ? s?.acepta_yappy ?? !!s?.yappy : (s?.medios_pago ?? ['efectivo', 'tarjeta_local']).includes(k)))
   return m.length ? m : ['efectivo']
 }
+
+// Una dirección guardada, en una línea: «calle · apartamento · indicaciones». El mapa usa solo la primera parte
+export const direccionCompleta = (d) => [d.direccion, d.detalle, d.indicaciones].map((x) => (x ?? '').trim()).filter(Boolean).join(' · ').slice(0, 300)
+export const paraMapa = (dir) => (dir ?? '').split(' · ')[0]

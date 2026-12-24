@@ -71,8 +71,13 @@ async function buscar() {
 }
 async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   await buscar(); await C.locator('.i4-lista button', { hasText: NOMBRE }).first().click()
-  await C.locator('.barra-total .btn').click(); await C.locator('.horas button').first().waitFor()
-  const h = C.locator('.horas button').nth(cual); const hora = await h.getAttribute('data-hora'); await h.click()
+  await C.locator('.barra-total .btn').click(); await C.locator('.reloj-horas button').first().waitFor()
+  // 0 = la primera libre; -1 = la última: última parte del día, última hora y su último inicio
+  const pt = C.locator('.partes button:not([disabled])'); if (cual && await pt.count()) await pt.last().click()
+  const hs = C.locator('.reloj-horas button:not([disabled])'); await (cual ? hs.last() : hs.first()).click()
+  if (cual) await C.locator('.reloj-medias button:not([disabled])').last().click()
+  const hora = await C.locator('.cierre .cuando').getAttribute('data-hora')
+  const nueva = C.locator('.lugar-chips button').last(); if (await nueva.count()) await nueva.click()
   await C.locator('.caja-input').fill('PH de prueba, Costa del Este, apto 4B')
   await C.locator('.confirma').click(); await C.locator('.exito').waitFor()
   const medio = C.locator('.medios button').last(); await medio.click(); await C.waitForTimeout(700)

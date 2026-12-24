@@ -8,11 +8,12 @@ import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { listaIdiomas } from './Idiomas.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion } from './backend.js'
 import { registrar } from './claveSegura.js'
-import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio, hora12, sugerirHoras } from './util.js'
+import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio, hora12 } from './util.js'
 import Mapa from './Mapa.jsx'
+import ElegirHora from './ElegirHora.jsx'
 import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
 import { PedirEvento, ListaEventos, DetalleEvento, BarrasEventos, useEventos, eventoVivo } from './Eventos.jsx'
-import { PUBLICO, contactos, conContacto, mediosDe } from './negocio.js'
+import { PUBLICO, contactos, conContacto, direccionCompleta, mediosDe } from './negocio.js'
 import './eventos.css'
 import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
 import { ruta } from './legal.js'
@@ -708,6 +709,15 @@ const TRAZOS_PAGO = {
 }
 const IconoPago = ({ n }) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={TRAZOS_PAGO[n]} /></svg>
 
+// Horas libres de un día para esa duración: dentro del horario del negocio y sin cruzarse con lo ocupado
+function horasLibres(salon, minutos, dia, ocupados, reprograma) {
+  if (!minutos) return []
+  return horarios(salon.hora_apertura.slice(0, 5), salon.hora_cierre.slice(0, 5), minutos, dia).filter((h) => {
+    const ini = instantePanama(dia, h).getTime(), fin = ini + minutos * 60000
+    return !ocupados.some((o) => !(reprograma && o.propia) && new Date(o.inicio).getTime() < fin && ini < new Date(o.fin ?? o.inicio).getTime() + (o.fin ? 0 : 1800000))
+  })
+}
+
 // I5 · Perfil del salón → I6 · Agenda y confirmación → I7 · Pago
 function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIniciales = [], proInicial = '', reprogramar = null, codigoInicial = '', salonId, onVolver, onReservado, setAviso, pedirLogin, cargarDatos }) {
   const salon = datos.salones.find((s) => s.id === salonId)
@@ -727,12 +737,16 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const [hora, setHora] = useState('')
   const [pro, setPro] = useState(proInicial ? String(proInicial) : '')
   const [direccion, setDireccion] = useState('')
+  const [dirs, setDirs] = useState([]) // direcciones guardadas de la clienta, la principal primero
+  const [dirId, setDirId] = useState('nueva')
+  const [guardarDir, setGuardarDir] = useState(false)
   const [metodo, setMetodo] = useState('')
   const [citaId, setCitaId] = useState(null)
   const metodoGuardado = useRef('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [ocupados, setOcupados] = useState([])
+  const [buscaDia, setBuscaDia] = useState(true) // al abrir la agenda busca el primer día con espacio; se apaga al elegir
   const [codigo, setCodigo] = useState(codigoInicial)
   const [codigoTxt, setCodigoTxt] = useState(codigoInicial)
   const [promo, setPromo] = useState(null)
@@ -740,11 +754,23 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   // Embudo del reporte de valor: vista del perfil e inicio de reserva (sin datos personales)
   useEffect(() => { if (api && salonId) api.from('visitas_perfil').insert({ salon_id: salonId, tipo: 'perfil' }).then(() => {}) }, [api, salonId])
   useEffect(() => { if (api && salonId && paso === 'agenda') api.from('visitas_perfil').insert({ salon_id: salonId, tipo: 'reserva' }).then(() => {}) }, [api, salonId, paso])
+  const dias28 = Array.from({ length: 28 }, (_, i) => hoyPanamaISO(i))
   const cargarOcupados = useCallback(async () => {
     if (!api || !salonId) return
     const { data } = await api.rpc('horarios_ocupados', { p_salon: salonId, p_dia: fecha })
-    setOcupados(data ?? [])
-  }, [api, salonId, fecha])
+    const lista = data ?? []
+    if (buscaDia) {
+      const sal = datos.salones.find((x) => x.id === salonId), i = dias28.indexOf(fecha)
+      const min = datos.precios.filter((p) => p.salon_id === salonId && elegidos.includes(p.servicio_clave)).reduce((n, p) => n + p.duracion_min, 0)
+      // Si este día no tiene espacio, pasa al siguiente que lo tenga por horario; el efecto vuelve a revisar sus citas
+      if (sal && min && i >= 0 && !horasLibres(sal, min, fecha, lista, !!reprogramar).length) {
+        const sig = dias28.findIndex((d, k) => k > i && horasLibres(sal, min, d, [], false).length)
+        if (sig > 0) { setFecha(dias28[sig]); setSemana(Math.floor(sig / 7)); return }
+      }
+      setBuscaDia(false)
+    }
+    setOcupados(lista)
+  }, [api, salonId, fecha, buscaDia, datos, elegidos, reprogramar]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (paso === 'agenda') cargarOcupados() }, [paso, cargarOcupados])
   useEffect(() => { if (paso !== 'agenda') return; const id = setInterval(cargarOcupados, 30000); return () => clearInterval(id) }, [paso, cargarOcupados])
   // El código se valida en el servidor cada vez que cambian los servicios, la fecha o la hora
@@ -755,8 +781,25 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     api.rpc('validar_codigo', { p_codigo: codigo, p_salon: salonId, p_servicios: elegidos, p_inicio: hora ? instantePanama(fecha, hora).toISOString() : null, p_modalidad: modoP })
       .then(({ data }) => setPromo(data ?? { valido: false, motivo: t('err_general') }))
   }, [api, codigo, salonId, elegidos, fecha, hora, paso])
+  const uid = sesion?.user?.id
+  useEffect(() => {
+    if (!api || !uid || paso !== 'agenda') return
+    let vivo = true
+    api.from('direcciones').select('*').eq('usuario_id', uid).order('principal', { ascending: false }).order('created_at').then(({ data }) => {
+      if (!vivo) return
+      const lista = data ?? [], antes = reprogramar?.modalidad === 'domicilio' ? reprogramar.direccion_servicio ?? '' : ''
+      setDirs(lista)
+      // Se propone la principal; al reprogramar, la misma de la cita. Lo que ya escribió no se toca
+      if (direccion.trim()) return
+      const igual = antes && lista.find((d) => direccionCompleta(d) === antes)
+      if (antes && !igual) { setDirId('nueva'); setDireccion(antes) } else setDirId((igual || lista[0])?.id ?? 'nueva')
+    })
+    return () => { vivo = false }
+  }, [api, uid, paso]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!salon) return null
 
+  const guardada = dirs.find((d) => d.id === dirId)
+  const lugarServicio = guardada ? direccionCompleta(guardada) : direccion.trim()
   const modo = salon.tipo === 'independiente' ? 'domicilio' : (modalidad === 'domicilio' && salon.ofrece_domicilio ? 'domicilio' : 'salon')
   const lineas = elegidos.map((c) => precios.find((p) => p.servicio_clave === c)).filter(Boolean)
   const descuento = promo?.valido ? promo.descuento_centavos : 0
@@ -765,13 +808,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const alternar = (c) => { vibrar(); setElegidos((xs) => (xs.includes(c) ? xs.filter((x) => x !== c) : [...xs, c])); setHora('') }
   const dias = [0, 1, 2, 3, 4, 5, 6].map((i) => hoyPanamaISO(semana * 7 + i))
   // Oculta los horarios que se cruzan con citas activas de otras clientas (y, al reprogramar, no con la propia)
-  const libre = (h) => {
-    const ini = instantePanama(fecha, h).getTime(), fin = ini + minutos * 60000
-    return !ocupados.some((o) => !(reprogramar && o.propia) && new Date(o.inicio).getTime() < fin && ini < new Date(o.fin ?? o.inicio).getTime() + (o.fin ? 0 : 1800000))
-  }
-  const slots = minutos ? horarios(salon.hora_apertura.slice(0, 5), salon.hora_cierre.slice(0, 5), minutos, fecha).filter(libre) : []
-  const sugeridas = sugerirHoras(slots)
-  const otras = slots.filter((h) => !sugeridas.some(([x]) => x === h))
+  const slots = horasLibres(salon, minutos, fecha, ocupados, !!reprogramar)
   // «12:30 a 2:15 p. m.»: el periodo se repite solo si cambia entre el inicio y el fin
   const rango = (() => {
     if (!hora) return ''
@@ -786,12 +823,12 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   async function confirmar() {
     setError('')
     if (!sesion) { setAviso(t('inicia_para_reservar')); pedirLogin(); return }
-    if (modo === 'domicilio' && !direccion.trim()) { setError(t('falta_direccion')); return }
+    if (modo === 'domicilio' && lugarServicio.length < 3) { setError(t('falta_direccion')); return }
     setEnviando(true)
     const { data: nueva, error: e } = await api.from('citas').insert({
       salon_id: salon.id, servicio_clave: elegidos[0], servicios: elegidos, inicio: instantePanama(fecha, hora).toISOString(),
       profesional_id: pro ? Number(pro) : null, modalidad: modo,
-      direccion_servicio: modo === 'domicilio' ? direccion.trim() : null,
+      direccion_servicio: modo === 'domicilio' ? lugarServicio : null,
       clienta_nombre: sesion.user?.name || '', idioma: lang || 'es',
       codigo_promocion: promo?.valido ? promo.codigo : null,
     }).select('id').single()
@@ -801,6 +838,10 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     if (reprogramar) {
       const { error: e2 } = await api.from('citas').update({ estado: 'cancelada' }).eq('id', reprogramar.id)
       if (e2) setAviso(t('no_reprogramada'))
+    }
+    if (modo === 'domicilio' && !guardada && guardarDir) {
+      const { error: e3 } = await api.from('direcciones').insert({ etiqueta: 'Otra', direccion: lugarServicio, principal: !dirs.length })
+      if (e3) setAviso(t('dir_no_guardada'))
     }
     entregarAvisos(api)
     setCitaId(nueva?.id ?? null)
@@ -851,42 +892,22 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       <div className="fila-titulo">
         <b>{t('fecha')}</b>
         <span className="navegar-semana">
-          <button type="button" aria-label={t('semana_ant')} disabled={semana === 0} onClick={() => { setSemana(semana - 1); setFecha(hoyPanamaISO((semana - 1) * 7)); setHora('') }}>‹</button>
-          <span className="mes">{mesDe(dias[0], lang)}</span>
-          <button type="button" aria-label={t('semana_sig')} disabled={semana >= 3} onClick={() => { setSemana(semana + 1); setFecha(hoyPanamaISO((semana + 1) * 7)); setHora('') }}>›</button>
+          <button type="button" aria-label={t('semana_ant')} disabled={semana === 0} onClick={() => { setBuscaDia(false); setSemana(semana - 1); setFecha(hoyPanamaISO((semana - 1) * 7)); setHora('') }}>‹</button>
+          <span className="mes">{mesDe(dias.includes(fecha) ? fecha : dias[0], lang)}</span>
+          <button type="button" aria-label={t('semana_sig')} disabled={semana >= 3} onClick={() => { setBuscaDia(false); setSemana(semana + 1); setFecha(hoyPanamaISO((semana + 1) * 7)); setHora('') }}>›</button>
         </span>
       </div>
       <Deslizante className="dias" role="listbox" aria-label={t('fecha')}>
         {dias.map((d) => {
           const [sem, num] = partesDia(d, lang)
           return (
-            <button key={d} role="option" aria-selected={fecha === d} className={fecha === d ? 'sel' : ''} onClick={() => { vibrar(5); setFecha(d); setHora('') }}>
+            <button key={d} role="option" aria-selected={fecha === d} className={fecha === d ? 'sel' : ''} onClick={() => { vibrar(5); setBuscaDia(false); setFecha(d); setHora('') }}>
               <span>{sem}</span><b>{num}</b>
             </button>
           )
         })}
       </Deslizante>
-      <div className="fila-titulo elegir-hora"><b>{t('hora')}</b>{slots.length > 0 && <small>{slots.length === 1 ? t('hora_libre') : t('horas_libres').replace('{n}', slots.length)}</small>}</div>
-      {!slots.length && <p className="nota">{t('sin_horarios')}</p>}
-      {slots.length > 0 && (
-        <div className="horas" role="group" aria-label={t('hora')}>
-          {sugeridas.map(([h, k]) => {
-            const [hh, ap] = hora12(h, lang)
-            return <button key={h} data-hora={h} aria-pressed={hora === h} className={hora === h ? 'sel' : ''} onClick={() => { vibrar(5); setHora(h) }}><small>{t(k)}</small><b>{hh}</b>{ap && <small>{ap}</small>}</button>
-          })}
-        </div>
-      )}
-      {otras.length > 0 && (
-        <div className={`otra-hora${otras.includes(hora) ? ' sel' : ''}`}>
-          <select aria-label={t('otra_hora')} value={otras.includes(hora) ? hora : ''} onChange={(e) => { vibrar(5); setHora(e.target.value) }}>
-            <option value="">{t('otra_hora')}</option>
-            {[['manana', otras.filter((h) => h < '12:00')], ['tarde', otras.filter((h) => h >= '12:00')]].map(([k, l]) => l.length > 0 && (
-              <optgroup key={k} label={t(k)}>{l.map((h) => <option key={h} value={h}>{hora12(h, lang).join(' ').trim()}</option>)}</optgroup>
-            ))}
-          </select>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
-        </div>
-      )}
+      {!buscaDia && <ElegirHora {...{ t, lang, salon, minutos, fecha, slots, hora }} key={fecha} ocupados={reprogramar ? ocupados.filter((o) => !o.propia) : ocupados} onHora={setHora} />}
       <div className="cierre">
         {error && <p className="error" role="alert">{error}</p>}
         <div className="cierre-par">
@@ -895,9 +916,20 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
               {lineas.map((p) => <li key={p.servicio_clave}><span>{servicioNombre(p.servicio_clave, lang)}</span><span>{dinero(p.precio_centavos)}</span></li>)}
               {descuento > 0 && <li className="rebaja"><span>{promo.codigo}</span><span>−{dinero(descuento)}</span></li>}
             </ul>
-            <b className={hora ? 'cuando' : 'cuando falta'}>{partesDia(fecha, lang).join(' ')} · {hora ? rango : t('elige_hora')}{estilista ? ` · ${estilista.nombre}` : ''}</b>
+            <b data-hora={hora} className={hora ? 'cuando' : 'cuando falta'}>{partesDia(fecha, lang).join(' ')} · {hora ? rango : t('elige_hora')}{estilista ? ` · ${estilista.nombre}` : ''}</b>
             {modo === 'domicilio' ? (
-              <input className="caja-input" value={direccion} onChange={(e) => setDireccion(e.target.value)} placeholder={t('tu_direccion')} aria-label={t('direccion_servicio')} autoComplete="street-address" />
+              <div className="lugar-servicio">
+                {dirs.length > 0 && (
+                  <div className="lugar-chips" role="radiogroup" aria-label={t('direccion_servicio')}>
+                    {dirs.map((d) => <button key={d.id} role="radio" aria-checked={dirId === d.id} className={dirId === d.id ? 'sel' : ''} title={d.direccion} onClick={() => { vibrar(5); setError(''); setDirId(d.id) }}>{t(`etq_${d.etiqueta}`) === `etq_${d.etiqueta}` ? d.etiqueta : t(`etq_${d.etiqueta}`)}</button>)}
+                    <button role="radio" aria-checked={!guardada} className={!guardada ? 'sel' : ''} onClick={() => { vibrar(5); setError(''); setDirId('nueva') }}>{t('dir_nueva')}</button>
+                  </div>
+                )}
+                {guardada ? <p className="lugar-texto">{[guardada.direccion, guardada.detalle].filter(Boolean).join(' · ')}</p> : <>
+                  <input className="caja-input" value={direccion} maxLength={160} onChange={(e) => { setError(''); setDireccion(e.target.value) }} placeholder={t('tu_direccion')} aria-label={t('direccion_servicio')} autoComplete="street-address" />
+                  {uid && direccion.trim().length > 2 && <label className="lugar-guardar"><input type="checkbox" checked={guardarDir} onChange={(e) => setGuardarDir(e.target.checked)} />{t('dir_guardar')}</label>}
+                </>}
+              </div>
             ) : (
               <div className="fila-donde"><span>{salon.direccion || salon.zona_texto}</span>
                 <a href={`https://www.google.com/maps/dir/?api=1&destination=${salon.lat},${salon.lng}`} target="_blank" rel="noreferrer" aria-label={t('como_llegar')}>{t('ir')}</a></div>

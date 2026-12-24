@@ -625,3 +625,42 @@ html { scroll-padding-top: 78px; }
 .medio-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--fucsia-claro); color: var(--fucsia-osc); display: grid; place-items: center; }
 .medios button.sel .medio-ico { background: var(--fucsia); color: #fff; }
 .medio-nota { margin: 0; font-size: 14px; line-height: 1.45; color: #4F4252; min-height: 41px; }
+.lugar-servicio { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lugar-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0; }
+.lugar-chips button { flex: none; min-height: 40px; padding: 6px 11px; border: 1.5px solid var(--borde); border-radius: 999px; background: #fff; color: var(--ciruela); font: inherit; font-size: 13px; cursor: pointer; }
+.lugar-chips button.sel { border-color: var(--fucsia); background: var(--fucsia-claro); color: var(--fucsia-osc); font-weight: 700; }
+.lugar-texto { margin: 0; font-size: 13px; line-height: 1.35; color: var(--gris); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.lugar-guardar { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 13px; cursor: pointer; }
+.lugar-guardar input { width: 18px; height: 18px; margin: 0; accent-color: var(--fucsia); }
+.elige-hora { display: flex; flex-direction: column; gap: 12px; }
+.partes { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); background: var(--fucsia-claro); border-radius: 999px; padding: 3px; }
+.partes button { min-height: 44px; border: 0; border-radius: 999px; background: none; color: #6B3A56; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.partes button.sel { background: #fff; color: var(--fucsia-osc); font-weight: 700; box-shadow: 0 2px 8px -3px rgba(43, 27, 46, .3); }
+.partes button:disabled { opacity: .5; cursor: default; }
+.reloj-horas { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+.reloj-horas button { height: 56px; border: 0; border-radius: 14px; background: var(--fondo); color: var(--ciruela); font: inherit; font-size: 20px; font-weight: 700; padding: 0; cursor: pointer; }
+.reloj-horas button.sel { background: var(--fucsia); color: #fff; }
+.reloj-horas button:disabled, .reloj-medias button:disabled { background: #fff; color: #857A88; font-weight: 400; text-decoration: line-through; cursor: default; }
+.reloj-medias { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 48px; align-items: center; }
+.reloj-medias .nota { grid-column: 1 / -1; margin: 0; }
+.reloj-medias button { height: 48px; border: 1.5px solid var(--borde); border-radius: 14px; background: #fff; color: var(--ciruela); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+.reloj-medias button.sel { border-color: var(--fucsia); background: #FFF3F9; color: var(--fucsia-osc); font-weight: 700; }
+.linea-mando { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.linea-mando button { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--borde); background: #fff; color: var(--fucsia-osc); font-size: 24px; padding: 0; cursor: pointer; }
+.linea-mando button:disabled { color: #857A88; cursor: default; }
+.linea-mando output { font-size: 20px; color: var(--fucsia-osc); }
+.linea-mando output b { font-size: 36px; letter-spacing: -.8px; }
+.linea-pista { position: relative; height: 56px; border-radius: 14px; background: #FFF0F7; overflow: hidden; cursor: pointer; touch-action: pan-y; user-select: none; }
+.linea-pista:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }
+.linea-ocupado { background: repeating-linear-gradient(135deg, #CDBECA 0 4px, #EFE7ED 4px 9px); }
+.linea-pista .linea-ocupado { position: absolute; top: 0; bottom: 0; }
+.linea-turno { position: absolute; top: 0; bottom: 0; border-radius: 14px; background: var(--fucsia); display: grid; place-items: center; }
+.linea-turno u { width: 4px; height: 22px; border-radius: 4px; background: rgba(255, 255, 255, .8); }
+.linea-marcas { position: relative; height: 18px; margin: 8px 0 0; font-size: 12px; color: var(--gris); }
+.linea-marcas span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.linea-marcas span:first-child { transform: none; } .linea-marcas span:last-child:not(:first-child) { transform: translateX(-100%); }
+.linea-leyenda { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 12px; color: var(--gris); }
+.linea-leyenda i { width: 14px; height: 14px; border-radius: 4px; }
+.comparar { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--gris); }
+.comparar button { width: 40px; height: 36px; border: 1.5px dashed var(--gris); border-radius: 10px; background: #fff; color: var(--ciruela); font: inherit; font-size: 13px; cursor: pointer; }
+.comparar button.sel { background: var(--ciruela); color: #fff; border-style: solid; font-weight: 700; }

@@ -11,7 +11,7 @@ import { makeT } from '../i18n.js'
 import { Mariposa } from '../Marca.jsx'
 import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto } from '../movimiento.jsx'
 import { DosPasos } from '../salon/Acceso.jsx'
-import { PUBLICO, contactos, conContacto, METODOS } from '../negocio.js'
+import { PUBLICO, contactos, conContacto, METODOS, paraMapa } from '../negocio.js'
 import { Hoja } from './Hoja.jsx'
 import { Servicios, Promociones } from './Gestion.jsx'
 import { PuertaLegal } from '../PuertaLegal.jsx'
@@ -32,7 +32,7 @@ const PESTANAS = {
   estilista: [['hoy', 'Hoy', 'reloj'], ['agenda', 'Agenda', 'agenda'], ['negocio', 'Mi trabajo', 'valor'], ['perfil', 'Perfil', 'clientas']],
 }
 const mapa = (c, s) => (c.direccion_servicio
-  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.direccion_servicio)}`
+  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(paraMapa(c.direccion_servicio))}`
   : `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`)
 
 export default function Pro() {
