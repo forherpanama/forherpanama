@@ -1,4 +1,4 @@
-// Perfil › Seguridad de la app de clientas: passkeys, verificación en 2 pasos y contraseña. Todo es opcional.
+// Cuenta › Seguridad de la app de clientas: passkeys, verificación en 2 pasos y contraseña. Todo es opcional.
 // PasoDos es la segunda pantalla del inicio de sesión para quien activó la verificación en cualquiera de las apps.
 import { useState } from 'react'
 import { MisPasskeys, usePasskeys } from './passkeys.jsx'

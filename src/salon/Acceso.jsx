@@ -19,7 +19,7 @@ export function Splash() {
     <div className="splash-salon" role="img" aria-label="For Her Panamá para salones">
       <Mariposa size={132} color="#fff" />
       <span className="wordmark">for her</span>
-      <span className="panama">PANAMÁ · PARA SALONES</span>
+      <span className="panama">PARA SALONES</span>
     </div>
   )
 }
@@ -33,7 +33,7 @@ function Marca() {
   ]
   return (
     <aside className="acceso-marca">
-      <div className="acceso-logo"><Mariposa size={84} color="#fff" /><div><span className="wordmark">for her</span><span className="panama">PANAMÁ</span></div></div>
+      <div className="acceso-logo"><Mariposa size={84} color="#fff" /><span className="wordmark">for her</span></div>
       <h1>Tu salón, organizado en una sola pantalla.</h1>
       <ul>{puntos.map(([i, txt]) => <li key={i}><span className="punto"><Ico n={i} /></span>{txt}</li>)}</ul>
       <p className="pie">Plataforma web para salones y profesionales de belleza · Mismo sistema que la app de las clientas</p>
@@ -106,8 +106,8 @@ export function Entrar({ api, onListo, onDosPasos }) {
           <h2>{modo === 'login' ? 'Bienvenida de vuelta' : 'Empieza con For Her'}</h2>
           <p className="nota">{modo === 'login' ? 'Entra al panel de tu salón.' : 'Con esta cuenta administras tu salón o tu servicio a domicilio.'}</p>
           {modo === 'login' && <EntrarPasskey api={api} onListo={() => onListo({})} onDosPasos={onDosPasos} onError={setError} />}
-          <Google onClick={conGoogle} activo={google} cargando={enviando} />
-          <div className="separador"><span>o con tu correo</span></div>
+          {google && <><Google onClick={conGoogle} activo cargando={enviando} />
+          <div className="separador"><span>o con tu correo</span></div></>}
           {modo === 'registro' && <label>Nombre<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} autoComplete="name" /></label>}
           <label>Correo<input type="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} autoComplete="email" autoFocus /></label>
           <label>Contraseña<input type="password" required minLength={modo === 'registro' ? 10 : 1} value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} autoComplete={modo === 'registro' ? 'new-password' : 'current-password'} /></label>

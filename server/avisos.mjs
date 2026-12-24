@@ -20,7 +20,7 @@ export function correoAviso(n, salon, app, SITIO) {
     text: [titulo, texto, '', `${boton}: ${url}`, '', 'Puedes apagar estos correos en Notificaciones.'].join('\n'),
     html: `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="margin:0;background:#FCE6F1;font-family:Ubuntu,Arial,sans-serif;color:#2B1B2E">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:520px;border-radius:20px"><tr><td style="padding:32px">
-<img src="${SITIO}/web/img/correo/logo.png" width="120" alt="For Her" style="display:block;margin-bottom:24px"><p style="margin:0 0 6px;font-size:14px;color:#6E5E6B">${escapar(salon)}</p>
+<img src="${SITIO}/web/img/correo/logo-2.png" width="120" alt="For Her" style="display:block;margin-bottom:24px;padding:12px 18px;border-radius:14px;background:#D9047F;color:#ffffff"><p style="margin:0 0 6px;font-size:14px;color:#6E5E6B">${escapar(salon)}</p>
 <h1 style="margin:0 0 10px;font-size:24px;line-height:1.25">${escapar(titulo)}</h1><p style="margin:0 0 24px;font-size:16px;line-height:1.5">${escapar(texto)}</p>
 <a href="${escapar(url)}" style="display:inline-block;padding:14px 26px;border-radius:999px;background:#D9047F;color:#ffffff;font-weight:700;text-decoration:none">${escapar(boton)}</a>
 <p style="margin:28px 0 0;font-size:13px;color:#6E5E6B">Recibes este correo porque atiendes con For Her. Puedes apagarlo en Notificaciones.</p></td></tr></table></td></tr></table></body></html>`,

@@ -131,7 +131,7 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
           <fieldset><legend>Dónde lo ofreces</legend>
             <label className="pro-check"><input type="checkbox" checked={f.a_domicilio} disabled={!salon.ofrece_domicilio} onChange={(e) => setF({ ...f, a_domicilio: e.target.checked })} />A domicilio</label>
             <label className="pro-check"><input type="checkbox" checked={f.en_salon} disabled={!salon.ofrece_salon} onChange={(e) => setF({ ...f, en_salon: e.target.checked })} />En mi espacio</label>
-            {(!salon.ofrece_salon || !salon.ofrece_domicilio) && <small className="nota">Cambia dónde atiendes en Mi negocio › Mi perfil.</small>}
+            {(!salon.ofrece_salon || !salon.ofrece_domicilio) && <small className="nota">Cambia dónde atiendes en Negocio › Mi perfil.</small>}
           </fieldset>
           <label>Qué incluye (opcional)<input maxLength={140} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} placeholder="Limado, cutícula y esmalte" /></label>
           <label className="pro-check"><input type="checkbox" checked={f.pide_anticipo} onChange={(e) => setF({ ...f, pide_anticipo: e.target.checked })} />Pedir anticipo por Yappy para apartar</label>

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 import { dirname, join, resolve } from 'node:path'
 import QR from 'qrcode'
 
-const APP = 'https://forherpanama.amplify.app' // dirección de la app; pasa a https://app.forherpanama.com con su próxima versión
+const APP = 'https://app.forherpanama.com'
 const SITIO = 'https://www.forherpanama.com'
 const R = new URL('../', import.meta.url).pathname
 const destino = process.argv[2] && resolve(process.argv[2])

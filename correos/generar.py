@@ -6,7 +6,7 @@ Cambia textos o diseño aquí y corre:  python3 correos/generar.py
 """
 import json, os, sys
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITIO = 'https://forherpanama.amplify.app'
+SITIO = 'https://app.forherpanama.com'
 F = "'Ubuntu', 'Trebuchet MS', Helvetica, Arial, sans-serif"
 FUCSIA, CIRUELA, BLUSH, GRIS, LINEA = '#D9047F', '#2B1B2E', '#FCE6F1', '#65555F', '#E6D9E1'
 
@@ -58,7 +58,7 @@ def pagina(lang, c, cuerpo):
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">{c['previa']}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{BLUSH}"><tr><td align="center" style="padding:32px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="max-width:560px;border-radius:24px;overflow:hidden">
-<tr><td class="lado" bgcolor="{FUCSIA}" style="padding:28px 40px"><img src="{SITIO}/web/img/correo/logo.png" width="150" height="46" alt="for her Panamá" style="display:block;border:0;font:500 24px/46px {F};color:#ffffff"></td></tr>
+<tr><td class="lado" bgcolor="{FUCSIA}" style="padding:28px 40px"><img src="{SITIO}/web/img/correo/logo-2.png" width="150" height="46" alt="for her" style="display:block;border:0;font:500 24px/46px {F};color:#ffffff"></td></tr>
 <tr><td class="lado" style="padding:40px 40px 36px">
 <h1 class="t" style="margin:0 0 16px;font:500 32px/1.15 {F};letter-spacing:-.5px;color:{CIRUELA}">{c['titulo']}</h1>
 {cuerpo}

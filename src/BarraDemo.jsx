@@ -5,7 +5,7 @@ import './alta/alta.css'
 const PRUEBA = typeof window !== 'undefined' && window.location.hostname.startsWith('preview-')
 export function FranjaPrueba() {
   if (!PRUEBA || DEMO) return null
-  return <div className="franja-prueba" role="note"><b>Versión de prueba.</b> Tus citas de aquí no llegan a la app real. <a href={`https://forherpanama.amplify.app${window.location.pathname}`}>Abrir For Her</a></div>
+  return <div className="franja-prueba" role="note"><b>Versión de prueba.</b> Tus citas de aquí no llegan a la app real. <a href={`https://app.forherpanama.com${window.location.pathname}`}>Abrir For Her</a></div>
 }
 
 // Franja que recuerda que es una demostración e invita a unirse

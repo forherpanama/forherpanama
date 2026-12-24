@@ -371,7 +371,7 @@ function Idioma({ t, onElegir }) {
 function Bienvenida({ t, onCrear, onEntrar, onExplorar }) {
   return (
     <section className="pantalla bienvenida">
-      <div className="logo-grande"><Mariposa size={110} /><span className="wordmark rosa">for her</span><span className="panama">PANAMÁ</span></div>
+      <div className="logo-grande"><Mariposa size={110} /><span className="wordmark rosa">for her</span></div>
       <h2>{t('lema')}</h2>
       <p className="sub">{t('bienvenida_sub')}</p>
       <div className="acciones">
