@@ -1229,9 +1229,9 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
   // La lista puede llegar un instante antes que la cita: se sigue buscando hasta que aparece
   const claveNueva = useRef(null)
   useEffect(() => {
-    try { const k = sessionStorage.getItem('fh_cita_nueva'); if (k) { claveNueva.current = k; sessionStorage.removeItem('fh_cita_nueva') } } catch { /* sin almacenamiento */ }
+    try { claveNueva.current = sessionStorage.getItem('fh_cita_nueva') } catch { /* sin almacenamiento */ }
     const c = completo && claveNueva.current && (citas ?? []).find((x) => activas.includes(x.estado) && `${x.salon_id}|${new Date(x.inicio).getTime()}` === claveNueva.current)
-    if (c) { claveNueva.current = null; setNueva(c.id) }
+    if (c) { claveNueva.current = null; try { sessionStorage.removeItem('fh_cita_nueva') } catch { /* sin almacenamiento */ } setNueva(c.id) }
   }, [completo, citas]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!nueva) return

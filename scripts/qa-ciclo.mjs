@@ -86,9 +86,11 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
     await C.locator('.caja-aviso .btn.primario').click()
   }
   await C.locator('.medios button').last().click(); await C.locator('.confirma').click(); await C.locator('.exito').waitFor()
+  // El resaltado dura 6 segundos: se espera desde ya, para que una consulta lenta no lo deje pasar
+  const resaltada = C.locator('.c1-cita.nueva').waitFor({ timeout: 25000 }).then(() => true, () => false)
   const c = await ultima(); check('La cita nace con su medio de pago', !!c.metodo_preferido)
   check('La confirmación no pide otro toque', await C.locator('.cita-lista .pie-paso').count() === 0)
-  check('Pasa sola a Citas y resalta la nueva', await C.locator('.c1-cita.nueva').waitFor({ timeout: 15000 }).then(() => true, () => false))
+  check('Pasa sola a Citas y resalta la nueva', await resaltada)
   return { hora, c }
 }
 

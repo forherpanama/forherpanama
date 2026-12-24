@@ -162,7 +162,7 @@ function Preferencias({ indep }) {
     <p className="nota">Se guardan en este teléfono. Los avisos de solicitudes se ajustan en Notificaciones.</p></div>
 }
 const FAQ = [
-  ['¿Cómo dejo de recibir solicitudes?', 'En Hoy, toca el botón de encendido hasta que diga «No disponible». Tus citas confirmadas siguen igual.'],
+  ['¿Cómo dejo de recibir solicitudes?', 'En Agenda, toca el botón de encendido hasta que diga «No disponible». Tus citas confirmadas siguen igual.'],
   ['No puedo llegar a una cita', 'En la tarjeta de tu próxima cita toca «No puedo atender», elige el motivo y la clienta recibe el aviso.'],
   ['¿Cómo agrego un servicio?', 'En Servicios, súmalo con su precio y duración. Si pide certificado, adjúntalo: aparece en la app cuando For Her lo aprueba.'],
   ['¿Cómo bloqueo un descanso?', 'En Agenda, toca «Bloquear horas». Las clientas no verán ese horario.'],
