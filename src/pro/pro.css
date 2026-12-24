@@ -52,7 +52,7 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-vacio { background: #fff; border: 1px dashed var(--borde); border-radius: 14px; padding: 18px; text-align: center; color: var(--gris); }
 .pro-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
 
-/* Mando de Hoy: encendido (30 %) y próxima cita (70 %). Tecla y placa se leen como una sola pieza: rectas donde se tocan, redondas por fuera; sin cita, el botón queda solo y centrado */
+/* Mando de Hoy: encendido (30 %) y próxima cita (70 %). Tecla y placa se leen como una sola pieza: rectas donde se tocan, redondas por fuera y, sin cita, la caja informativa del mismo tamaño */
 .pro-mando { display: grid; gap: 10px; margin-bottom: 16px; }
 .pro-mando.par { grid-template-columns: minmax(0, 1fr) minmax(0, 1.95fr); align-items: stretch; }
 .pro-encendido { width: 100%; min-height: 150px; display: grid; grid-template-rows: minmax(0, 1fr) 34px; gap: 3px; }
@@ -65,11 +65,8 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-tecla:active { background: linear-gradient(160deg, #26222b, #0c0a0e); } .pro-tecla:active .pro-aro { transform: scale(.92); }
 @media (hover: hover) and (pointer: fine) { .pro-tecla:hover:not(:active) .pro-aro { transform: scale(1.06); } }
 .pro-tecla:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 3px; }
-.pro-mando:not(.par) .pro-encendido { width: 168px; height: 196px; margin: 0 auto; }
-.pro-mando:not(.par) .pro-encendido { grid-template-rows: minmax(0, 1fr) 40px; } .pro-mando:not(.par) .pro-placa { font-size: 17px; }
 .pro-aro { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; color: var(--luz); border: 3px solid var(--luz); background: radial-gradient(circle at 50% 35%, #2c2731, #0d0b10); box-shadow: 0 0 16px rgb(var(--halo) / .6), inset 0 0 10px rgb(var(--halo) / .35); transition: color .25s, border-color .25s, box-shadow .25s, transform .12s; }
 .pro-aro svg { width: 54%; height: 54%; filter: drop-shadow(0 0 5px rgb(var(--halo) / .85)); }
-.pro-mando:not(.par) .pro-aro { width: 98px; height: 98px; border-width: 4px; }
 .pro-encendido.off .pro-aro { box-shadow: 0 0 8px rgb(var(--halo) / .38), inset 0 0 6px rgb(var(--halo) / .2); }
 .pro-tecla[aria-busy="true"] .pro-aro { animation: pro-latido .7s ease-in-out infinite alternate; }
 @keyframes pro-latido { to { opacity: .45; } }
@@ -281,3 +278,11 @@ body { font-size: 15px; background: var(--fondo); }
 @media (max-width: 359px) { .pro-sol { gap: 7px; padding: 11px 9px 11px 11px; } .pro-sol-datos { gap: 8px; } .pro-sol-hora { min-width: 50px; } .pro-sol-no, .pro-sol-si { width: 44px; height: 44px; } }
 /* Teléfonos angostos: la próxima cita gana ancho para que sus dos acciones queden en una línea */
 @media (max-width: 379px) { .pro-mando.par { grid-template-columns: 98px minmax(0, 1fr); gap: 8px; } .pro-mando.par .pro-placa { font-size: 13.5px; } .pro-mando.par .pro-aro { width: 66px; height: 66px; } .pro-proxima .pro-secundarias { gap: 2px; } }
+/* Caja sin citas: solo informa */
+.pro-espera { min-width: 0; min-height: 150px; background: #fff; border: 1.5px solid var(--borde); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: center; gap: 5px; cursor: default; }
+.pro-espera b { font-size: 19px; line-height: 1.2; } .pro-espera span { font-size: 14px; line-height: 1.35; color: var(--gris); }
+.pro-maripositas { margin-top: 12px; height: 20px; display: flex; align-items: center; gap: 8px; }
+.pro-maripositas svg { animation: pro-mariposita 1.8s infinite both; } .pro-maripositas svg:nth-child(2) { animation-delay: .2s; } .pro-maripositas svg:nth-child(3) { animation-delay: .4s; }
+@keyframes pro-mariposita { 0%, 70%, 100% { opacity: .22; transform: scale(.88); } 30% { opacity: 1; transform: scale(1); } }
+@media (max-width: 379px) { .pro-espera { padding: 12px; } .pro-espera b { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { .pro-maripositas svg { animation: none; opacity: .6; } }

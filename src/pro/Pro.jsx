@@ -327,6 +327,18 @@ function Encendido({ on, ocupado, onCambio }) {
   )
 }
 
+// Sin cita próxima: informa, no se toca. Tres mariposas aparecen en orden mientras espera; apagada, quedan quietas y no salen
+function Esperando({ indep, salon, porResponder }) {
+  const on = !indep || (salon.activo && salon.verificado !== false)
+  return (
+    <div className="pro-espera" role="status">
+      <b>{on ? 'Esperando citas' : 'Sin citas agendadas'}</b>
+      <span>{porResponder > 0 ? (porResponder === 1 ? 'Tienes 1 solicitud por responder' : `Tienes ${porResponder} solicitudes por responder`) : !indep ? 'Aquí verás la próxima que te asigne el salón' : salon.verificado === false ? 'Tu negocio está en pausa' : on ? 'Te avisamos apenas llegue una solicitud' : 'Enciende tu disponibilidad para recibir solicitudes'}</span>
+      {on && <div className="pro-maripositas" aria-hidden="true">{[0, 1, 2].map((k) => <Mariposa key={k} size={21} />)}</div>}
+    </div>
+  )
+}
+
 function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
   const dia = diaDe(c.inicio), esHoy = dia === hoyISO(), enCurso = c.estado === 'en_curso'
   const cuando = esHoy ? '' : dia === sumarDias(hoyISO(), 1) ? 'Mañana · ' : `${fechaLarga(dia).replace(/^./, (x) => x.toUpperCase())} · `
@@ -372,10 +384,10 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
       <div className="pro-quien"><h1>Hola{saludo && `, ${saludo}`}</h1><p>{resumen.length > (indep ? 0 : 1) ? resumen.map(([x, y], k) => <span key={y}>{k > 0 && ' · '}<b>{x}</b> {y}</span>) : indep ? 'Sin pendientes por hoy' : `${salon.nombre} · Sin citas hoy`}</p></div>
       {indep && <Suspendido api={api} salon={salon} />}
       {indep && salon.alta === 'en_revision' && <Pasos {...{ d, salon, irA }} />}
-      {((indep && salon.alta !== 'en_revision') || proxima) && (
-        <div className={`pro-mando ${indep && proxima ? 'par' : ''}`}>
+      {(!indep || salon.alta !== 'en_revision' || proxima) && (
+        <div className={`pro-mando ${indep && salon.alta !== 'en_revision' ? 'par' : ''}`}>
           {indep && salon.alta !== 'en_revision' && <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} onCambio={disponible} />}
-          {proxima && <Proxima {...{ c: proxima, indep, salon, cambiar, abrir, noPuedo }} />}
+          {proxima ? <Proxima {...{ c: proxima, indep, salon, cambiar, abrir, noPuedo }} /> : <Esperando {...{ indep, salon, porResponder }} />}
         </div>
       )}
       {indep && salon.alta !== 'en_revision' && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>Agrega tus servicios</b><small>Sin servicios activos las clientas no pueden reservarte.</small></span><Ico n="der" /></button>}
