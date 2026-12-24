@@ -3,6 +3,7 @@ import { ComoLlegar } from './ComoLlegar.jsx'
 import { entregarAvisos } from './avisosCliente.js'
 import { buscarNegocios, buscarPorNombre, repartir, modoDe, ofreceEn } from './buscar.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Carrusel, FotoPerfil, useGaleria } from './Fotos.jsx'
 import { BotonCuenta, CabezaMarca, CuentaCtx, MiFoto, useFotoPropia } from './Cabeza.jsx'
 import { Mariposa } from './Marca.jsx'
@@ -340,25 +341,29 @@ export default function App() {
           <button type="button" className={`dock-accion ${enDilo ? 'activo' : ''} ${enDilo && oyendo ? 'oyendo' : ''}`} aria-label={t(enDilo && oyendo ? 'dilo_parar' : 'dilo_nombre')} aria-current={enDilo ? 'page' : undefined} onClick={tocarDilo}><Icono n="micro" size={26} /><span aria-hidden="true">{t(enDilo && oyendo ? 'dilo_parar' : 'dilo')}</span></button></>}
         items={[['inicio', 'inicio', 'inicio'], ['citas', 'citas', 'menu_citas'], ['promos', 'promos', 'promociones']].map(([k, ic, lbl]) => ({ k, txt: t(lbl), ico: <Icono n={ic} />, aviso: k === 'citas' ? novedades.length : 0 }))}
         onElegir={tocarPestana} />
-      {salirA && <SinConfirmar t={t} onSeguir={() => setSalirA(null)} onSalir={() => { const k = salirA; setSalirA(null); irAPestana(k) }} />}
+      {salirA && <Pregunta titulo={t(rebook?.reprogramar ? 'sin_cambiar' : 'sin_reservar')} texto={rebook?.reprogramar ? t('sin_cambiar_txt').replace('{f}', fechaHora(rebook.reprogramar.inicio, lang)) : t('sin_reservar_txt')} no={t('seguir_cita')} si={t(rebook?.reprogramar ? 'salir_sin_cambiar' : 'salir_sin_reservar')} onNo={() => setSalirA(null)} onSi={() => { const k = salirA; setSalirA(null); irAPestana(k) }} />}
     </div>
     </CuentaCtx.Provider>
   )
 }
 
-// Quiso salir con la cita a medias: deja claro que todavía no está reservada
-function SinConfirmar({ t, onSeguir, onSalir }) {
-  const seguir = useRef(null)
-  useEffect(() => { seguir.current?.focus() }, [])
-  return (
-    <div className="velo-aviso" onClick={onSeguir} onKeyDown={(e) => { if (e.key === 'Escape') onSeguir() }}>
-      <div className="caja-aviso" role="alertdialog" aria-modal="true" aria-labelledby="sin-conf" aria-describedby="sin-conf-txt" onClick={(e) => e.stopPropagation()}>
-        <b id="sin-conf">{t('sin_reservar')}</b><p id="sin-conf-txt">{t('sin_reservar_txt')}</p>
-        <button ref={seguir} className="btn primario" onClick={onSeguir}>{t('seguir_cita')}</button>
-        <button className="btn link" onClick={onSalir}>{t('salir_sin_reservar')}</button>
+// Pregunta corta antes de algo que no se deshace. El foco cae en la opción que no cambia nada
+function Pregunta({ titulo, texto, si, no, ocupado, onSi, onNo }) {
+  const seguro = useRef(null)
+  useEffect(() => { const antes = document.activeElement; seguro.current?.focus(); return () => antes?.focus?.() }, [])
+  const cerrar = () => { if (!ocupado) onNo() }
+  const tecla = (e) => {
+    if (e.key === 'Escape') cerrar()
+    if (e.key === 'Tab') { const b = [...e.currentTarget.querySelectorAll('button')], k = b.indexOf(document.activeElement); e.preventDefault(); b[(k + (e.shiftKey ? b.length - 1 : 1)) % b.length]?.focus() }
+  }
+  return createPortal(
+    <div className="velo-aviso" onClick={cerrar} onKeyDown={tecla}>
+      <div className="caja-aviso" role="alertdialog" aria-modal="true" aria-labelledby="pregunta" aria-describedby="pregunta-txt" onClick={(e) => e.stopPropagation()}>
+        <b id="pregunta">{titulo}</b><p id="pregunta-txt">{texto}</p>
+        <button ref={seguro} className="btn primario" disabled={ocupado} onClick={cerrar}>{no}</button>
+        <button className="btn cancela" disabled={ocupado} aria-busy={ocupado} onClick={onSi}>{si}</button>
       </div>
-    </div>
-  )
+    </div>, document.body)
 }
 
 /* ---------------------------------------------------------------- primer uso */
@@ -857,8 +862,10 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   }, [paso]) // eslint-disable-line react-hooks/exhaustive-deps
   const [pestana, ponerPestana] = useState('servicios')
   const setPestana = (p) => mover('fundido', () => ponerPestana(p))
-  const [semana, setSemana] = useState(() => (pedido ? Math.max(0, Math.floor((Date.parse(pedido.fecha) - Date.parse(hoyPanamaISO())) / 6048e5)) : 0))
-  const [fecha, setFecha] = useState(pedido?.fecha ?? hoyPanamaISO())
+  // Al reprogramar se abre en el día de la cita, no en hoy
+  const diaInicial = pedido?.fecha ?? (reprogramar && new Date(reprogramar.inicio) > new Date() ? new Date(reprogramar.inicio).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) : hoyPanamaISO())
+  const [semana, setSemana] = useState(() => Math.max(0, Math.floor((Date.parse(diaInicial) - Date.parse(hoyPanamaISO())) / 6048e5)))
+  const [fecha, setFecha] = useState(diaInicial)
   const [hora, setHora] = useState(pedido?.hora ?? '')
   const [pro, setPro] = useState(proInicial ? String(proInicial) : '')
   const [direccion, setDireccion] = useState('')
@@ -947,6 +954,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const dias = [0, 1, 2, 3, 4, 5, 6].map((i) => hoyPanamaISO(semana * 7 + i))
   // Oculta los horarios que se cruzan con citas activas de otras clientas (y, al reprogramar, no con la propia)
   const slots = horasLibres(salon, minutos, fecha, ocupados, !!reprogramar)
+    .filter((h) => !reprogramar || instantePanama(fecha, h).getTime() !== new Date(reprogramar.inicio).getTime()) // la hora que ya tiene no es un cambio
   // «12:30 a 2:15 p. m.»: el periodo se repite solo si cambia entre el inicio y el fin
   const rango = (() => {
     if (!hora) return ''
@@ -1076,6 +1084,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   if (paso === 'agenda') return (
     <section className="paso">
       <Cabecera titulo={t('elige_fecha_hora')} onVolver={() => (reprogramar ? onVolver() : setPaso('perfil'))} />
+      {reprogramar && <p className="cita-actual" role="note"><Icono n="citas" size={20} /><span><b>{t('cita_actual').replace('{f}', fechaHora(reprogramar.inicio, lang))}</b>{t('cita_actual_txt')}</span></p>}
       <div className="fila-titulo">
         <b>{t('fecha')}</b>
         <span className="navegar-semana">
@@ -1281,9 +1290,13 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
     if (error) setAviso(t('err_general')); else setAviso(t('pagaras_con').replace('{m}', t(`mp_${k}`)))
     cargar()
   }
+  const [porCancelar, setPorCancelar] = useState(null) // cita que quiere cancelar: primero se le pregunta
+  const [cancelando, setCancelando] = useState(false)
   async function cancelar(c) {
+    setCancelando(true)
     const { error } = await api.from('citas').update({ estado: 'cancelada' }).eq('id', c.id)
-    if (error) setAviso(t('err_general')); else avisarCancelacion(api, c.id)
+    if (error) setAviso(t('err_general')); else { avisarCancelacion(api, c.id); setAviso(t('cita_cancelada_ok')) }
+    setCancelando(false); setPorCancelar(null)
     cargar()
   }
 
@@ -1345,7 +1358,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
               <div className="c1-acciones">
                 {['solicitada', 'aceptada'].includes(c.estado) && <>
                   <button className="btn mini suave" onClick={() => onReprogramar(c)}>{t('reprogramar')}</button>
-                  <button className="btn mini cancela" onClick={() => cancelar(c)}>{t('cancelar_cita')}</button>
+                  <button className="btn mini cancela" onClick={() => setPorCancelar(c)}>{t('cancelar_cita')}</button>
                 </>}
                 {c.estado === 'completada' && !calificadas.has(c.id) && <button className="btn mini primario" onClick={() => setCalificando(c)}>{t('calificar')}</button>}
                 {c.estado === 'completada' && calificadas.has(c.id) && <span className="chip">{t('ya_calificada')}</span>}
@@ -1356,6 +1369,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
           )
         })}
       </ul>}
+      {porCancelar && <Pregunta titulo={t('cancelar_q')} texto={t(porCancelar.estado === 'aceptada' ? 'cancelar_txt' : 'cancelar_txt_sol').replace('{n}', datos.salones.find((x) => x.id === porCancelar.salon_id)?.nombre ?? '').replace('{f}', fechaHora(porCancelar.inicio, lang))} no={t('cancelar_no')} si={t('cancelar_si')} ocupado={cancelando} onNo={() => setPorCancelar(null)} onSi={() => cancelar(porCancelar)} />}
       {calificando && <Calificar t={t} api={api} sesion={sesion} cita={calificando} onCerrar={() => setCalificando(null)}
         onListo={async () => { setCalificando(null); setAviso(t('gracias_resena')); await cargarDatos(); cargar() }} />}
     </section>

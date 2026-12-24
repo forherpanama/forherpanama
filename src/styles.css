@@ -635,7 +635,8 @@ html { scroll-padding-top: 78px; }
 .pago-elegido p { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
 .pago-elegido small { font-size: 13px; line-height: 1.4; color: #4F4252; }
 .velo-aviso { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 20px; background: rgba(43, 27, 46, .55); }
-.caja-aviso { width: 100%; max-width: 360px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 24px 20px 14px; border-radius: 22px; background: #fff; text-align: center; }
+.caja-aviso { width: 100%; max-width: 360px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 24px 20px 20px; border-radius: 22px; background: #fff; text-align: center; }
+.cita-actual { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: var(--fucsia-claro); font-size: 13px; line-height: 1.4; } .cita-actual svg { flex: none; color: var(--fucsia); } .cita-actual span { display: grid; } .cita-actual b { font-size: 14px; }
 .caja-aviso > b { font-size: 19px; line-height: 1.25; }
 .caja-aviso p { margin: 0 0 6px; font-size: 15px; line-height: 1.45; color: #4F4252; }
 .pagar-yappy { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }

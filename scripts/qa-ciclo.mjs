@@ -214,6 +214,37 @@ await paso('No puedo atender', async () => {
   if (v) check('El horario queda libre', !v.some((o) => new Date(o.inicio).getTime() === ini.getTime()))
 })
 
+console.log('\n6c · Reprogramar y cancelar una cita agendada')
+await paso('Reprogramar y cancelar', async () => {
+  const dia = new Date(Date.now() + 3 * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Panama' })
+  const ini = new Date(`${dia}T11:00:00-05:00`)
+  const { data: x, error } = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: val.id, servicio_clave: 'manicura', inicio: ini.toISOString(), modalidad: 'domicilio', direccion_servicio: 'PH de prueba, Costa del Este, apto 4B', clienta_nombre: 'Mariana (ciclo)' }).select().single(); if (error) throw error
+  await pro.from('citas').update({ estado: 'aceptada' }).eq('id', x.id)
+  const tarjeta = (id) => C.locator(`[data-vt="cita-${id}|tarjeta"]`)
+  await C.reload(); await C.locator('.i2a, .i2b').first().waitFor({ timeout: 20000 }); await menu(C, 'Citas'); await tarjeta(x.id).waitFor()
+  await tarjeta(x.id).getByRole('button', { name: 'Reprogramar', exact: true }).click(); await C.locator('.cita-actual').waitFor(); await C.locator('.linea-pista').waitFor()
+  check('Reprogramar abre la agenda y recuerda la cita actual', /11:00/.test(await C.locator('.cita-actual').innerText()), await C.locator('.cita-actual').innerText())
+  const r = await C.locator('.linea-pista').boundingBox(); await C.locator('.linea-pista').click({ position: { x: r.width - 3, y: 20 } })
+  const hora = await C.locator('.cierre .cuando').getAttribute('data-hora')
+  await C.locator('.confirma').click(); await C.locator('.medios').waitFor(); await C.waitForTimeout(500)
+  check('Hasta confirmar, la cita anterior sigue igual', (await cita(x.id)).estado === 'aceptada')
+  await C.locator('.confirma').click(); await C.locator('.exito').waitFor()
+  const y = await ultima()
+  check(`La cita nueva queda el mismo día a las ${hora}, con el mismo servicio y pago`, y.id !== x.id && hhmm(y.inicio) === hora && hora !== '11:00' && new Date(y.inicio).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) === dia && y.servicio_clave === x.servicio_clave && y.metodo_preferido === 'efectivo', JSON.stringify([y.inicio, hora]))
+  check('La anterior queda cancelada por la clienta y ligada a la nueva', y.reprogramada_de === x.id && y.cambio_de_agendada === true && (await cita(x.id)).estado === 'cancelada')
+  await tarjeta(y.id).waitFor({ timeout: 25000 })
+  check('En Próximas sale la nueva y ya no la anterior', await espera(async () => await tarjeta(y.id).count() === 1 && await tarjeta(x.id).count() === 0) > 0)
+  await menu(P, 'Agenda'); check('La profesional recibe el cambio de hora', await espera(async () => await P.locator('.pro-sol', { hasText: hora }).count() > 0) > 0)
+  await pro.from('citas').update({ estado: 'aceptada' }).eq('id', y.id)
+  // Cancelar pregunta primero
+  await tarjeta(y.id).getByRole('button', { name: 'Cancelar cita', exact: true }).click(); await C.locator('.caja-aviso').waitFor()
+  await C.getByRole('button', { name: 'No, conservar mi cita' }).click(); await C.locator('.caja-aviso').waitFor({ state: 'detached' })
+  check('Responder «No» conserva la cita', (await cita(y.id)).estado === 'aceptada')
+  await tarjeta(y.id).getByRole('button', { name: 'Cancelar cita', exact: true }).click(); await C.getByRole('button', { name: 'Sí, cancelar' }).click()
+  check('Responder «Sí» la cancela', await espera(async () => (await cita(y.id)).estado === 'cancelada', 9000) > 0 && (await cita(y.id)).cancelada_por === 'clienta')
+  check('Y sale de Próximas', await espera(async () => await tarjeta(y.id).count() === 0) > 0)
+})
+
 console.log('\n7 · Salón: la solicitud llega al panel web')
 await paso('Salón', async () => {
   const S = await pagina('salon', 1360, 850); const ini = new Date(Date.now() + 6 * 864e5); ini.setUTCHours(16, Math.floor(Math.random() * 12) * 5, 0, 0)
