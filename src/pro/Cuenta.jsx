@@ -102,11 +102,12 @@ function Atencion(p) {
     <Pie {...x} /></form>
 }
 function Cobros(p) {
-  const { f, set, guardar, ...x } = useNegocio(p, { yappy: p.salon.yappy ?? '', telefono: p.salon.telefono ?? '' })
-  return <form className="pro-form-hoja" onSubmit={(e) => guardar(e, () => '', { yappy: f.yappy.trim(), telefono: f.telefono.trim() })}>
+  const { f, set, guardar, ...x } = useNegocio(p, { yappy: p.salon.yappy ?? '', telefono: p.salon.telefono ?? '', medios_pago: p.salon.medios_pago ?? ['efectivo', 'tarjeta_local'] })
+  return <form className="pro-form-hoja" onSubmit={(e) => guardar(e, () => (!f.yappy.trim() && !f.medios_pago.length ? 'Marca al menos un medio de pago.' : ''), { yappy: f.yappy.trim(), telefono: f.telefono.trim(), medios_pago: f.medios_pago })}>
     <label>Tu Yappy<input value={f.yappy} maxLength={40} onChange={(e) => set('yappy', e.target.value)} placeholder="@tunegocio o celular" /></label>
+    <fieldset><legend>También acepto</legend>{[['efectivo', 'Efectivo'], ['tarjeta_local', 'Tarjeta en persona'], ['transferencia', 'Transferencia bancaria'], ['ach_xpress', 'ACH Xpress']].map(([k, txt]) => <label key={k} className="pro-check"><input type="checkbox" checked={f.medios_pago.includes(k)} onChange={(e) => set('medios_pago', e.target.checked ? [...f.medios_pago, k] : f.medios_pago.filter((x) => x !== k))} />{txt}</label>)}<small>La clienta elige uno al reservar. Para transferencias, dale tu cuenta por WhatsApp.</small></fieldset>
     <label>WhatsApp de tu negocio<input type="tel" value={f.telefono} maxLength={20} onChange={(e) => set('telefono', e.target.value)} placeholder="6000-0000" /><small>Lo ven las clientas para coordinar contigo.</small></label>
-    <p className="nota">La clienta te paga directo a ti, por Yappy o en persona. For Her no guarda ese dinero ni te pide datos del banco.</p>
+    <p className="nota">La clienta te paga directo a ti. For Her no guarda ese dinero ni te pide datos del banco.</p>
     <Pie {...x} /></form>
 }
 function VistaClienta({ salon, foto, d }) {

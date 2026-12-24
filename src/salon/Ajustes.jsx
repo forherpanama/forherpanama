@@ -11,7 +11,7 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
   const [f, setF] = useState({
     nombre: salon.nombre, descripcion: salon.descripcion ?? '', direccion: salon.direccion ?? '', zona_texto: salon.zona_texto ?? '',
     telefono: salon.telefono ?? '', yappy: salon.yappy ?? '', hora_apertura: (salon.hora_apertura ?? '09:00').slice(0, 5), hora_cierre: (salon.hora_cierre ?? '18:00').slice(0, 5),
-    ofrece_salon: salon.ofrece_salon, ofrece_domicilio: salon.ofrece_domicilio, radio_km: salon.radio_km ?? 0, color: salon.color ?? '#D9047F', idiomas: salon.idiomas ?? ['es'],
+    ofrece_salon: salon.ofrece_salon, ofrece_domicilio: salon.ofrece_domicilio, radio_km: salon.radio_km ?? 0, color: salon.color ?? '#D9047F', idiomas: salon.idiomas ?? ['es'], medios_pago: salon.medios_pago ?? ['efectivo', 'tarjeta_local'],
   })
   const [punto, setPunto] = useState(null)
   async function guardar(e) {
@@ -38,6 +38,7 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
           <label className="check"><input type="checkbox" checked={f.ofrece_domicilio} onChange={(e) => setF({ ...f, ofrece_domicilio: e.target.checked })} />Voy a domicilio</label>
           {f.ofrece_domicilio && <label>Radio (km)<input className="corto" inputMode="decimal" value={f.radio_km} onChange={(e) => setF({ ...f, radio_km: e.target.value })} /></label>}
         </div></fieldset>
+        <fieldset><legend>Medios de pago que aceptas</legend><div className="chips">{[['efectivo', 'Efectivo'], ['tarjeta_local', 'Tarjeta en persona'], ['transferencia', 'Transferencia bancaria'], ['ach_xpress', 'ACH Xpress']].map(([k, txt]) => <label key={k} className="check"><input type="checkbox" checked={f.medios_pago.includes(k)} onChange={(e) => setF({ ...f, medios_pago: e.target.checked ? [...f.medios_pago, k] : f.medios_pago.filter((x) => x !== k) })} />{txt}</label>)}</div><p className="nota">Yappy aparece solo cuando escribes tu Yappy arriba. La clienta elige uno al reservar y te paga directo a ti.</p></fieldset>
         <fieldset><legend>Idiomas en los que atiende tu equipo</legend><div className="chips"><ElegirIdiomas valor={f.idiomas} onCambio={(x) => setF({ ...f, idiomas: x })} /></div></fieldset>
         <p className="nota">La verificación del salón la hace el equipo de For Her; no se edita aquí.</p>
         <div className="acciones"><button className="boton primario" disabled={!f.idiomas.length}>Guardar cambios</button></div>

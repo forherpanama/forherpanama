@@ -11,7 +11,7 @@ import { makeT } from '../i18n.js'
 import { Mariposa } from '../Marca.jsx'
 import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto } from '../movimiento.jsx'
 import { DosPasos } from '../salon/Acceso.jsx'
-import { PUBLICO, contactos, conContacto } from '../negocio.js'
+import { PUBLICO, contactos, conContacto, METODOS } from '../negocio.js'
 import { Hoja } from './Hoja.jsx'
 import { Servicios, Promociones } from './Gestion.jsx'
 import { PuertaLegal } from '../PuertaLegal.jsx'
@@ -31,7 +31,6 @@ const PESTANAS = {
   independiente: [['hoy', 'Hoy', 'reloj'], ['agenda', 'Agenda', 'agenda'], ['servicios', 'Servicios', 'servicios'], ['promos', 'Promos', 'promociones'], ['negocio', 'Mi negocio', 'valor']],
   estilista: [['hoy', 'Hoy', 'reloj'], ['agenda', 'Agenda', 'agenda'], ['negocio', 'Mi trabajo', 'valor'], ['perfil', 'Perfil', 'clientas']],
 }
-const METODOS = { yappy: 'Yappy', efectivo: 'Efectivo', tarjeta_local: 'Tarjeta' }
 const mapa = (c, s) => (c.direccion_servicio
   ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.direccion_servicio)}`
   : `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`)
@@ -598,7 +597,7 @@ function NoPuedo({ cita: c, cambiar, onVolver, onListo }) {
 }
 
 function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
-  const [metodo, setMetodo] = useState(c?.metodo_pago ?? 'yappy')
+  const [metodo, setMetodo] = useState(c?.metodo_pago ?? c?.metodo_preferido ?? 'yappy')
   if (!c) return null
   const verDireccion = indep ? c.estado !== 'solicitada' : true
   async function terminar() {
@@ -637,6 +636,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
           </div>
         )}
         {!indep && c.estado === 'en_curso' && <button className="boton primario grande" onClick={async () => { if (await cambiar(c, { estado: 'completada' }, 'Cita terminada. Recepción registra el cobro.')) onCerrar() }}>Terminar servicio</button>}
+        {!c.pagada && c.metodo_preferido && c.estado !== 'completada' && <p>Prefiere pagar con <b>{METODOS[c.metodo_preferido]}</b></p>}
         {c.pagada && <p className="nota">Pagada · {METODOS[c.metodo_pago] ?? ''}</p>}
       </div>
     </Hoja>

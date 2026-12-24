@@ -8,11 +8,11 @@ import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { listaIdiomas } from './Idiomas.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion } from './backend.js'
 import { registrar } from './claveSegura.js'
-import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio } from './util.js'
+import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio, hora12, sugerirHoras } from './util.js'
 import Mapa from './Mapa.jsx'
 import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
 import { PedirEvento, ListaEventos, DetalleEvento, BarrasEventos, useEventos, eventoVivo } from './Eventos.jsx'
-import { PUBLICO, contactos, conContacto } from './negocio.js'
+import { PUBLICO, contactos, conContacto, mediosDe } from './negocio.js'
 import './eventos.css'
 import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
 import { ruta } from './legal.js'
@@ -408,7 +408,7 @@ function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion, aviso, onVol
       <header className="i2a-cab">
         {onVolver && <button className="icon-btn i2a-volver" onClick={onVolver} aria-label={t('mis_citas')}><Icono n="atras" /></button>}
         <MarcaLinea />
-        <h2><b>{nombre ? `${t('hola')}, ${nombre},` : t('hola_sin')}</b><span>{t('como_servicio')}</span></h2>
+        <h2><b>{nombre ? t('hola_nombre').replace('{n}', nombre) : t('hola_sin')}</b><span>{t('como_servicio')}</span></h2>
       </header>
       <div className="i2a-opciones" data-grupo>
         <button className={`i2a-opcion ${modalidad !== 'domicilio' ? 'sel' : ''}`} onClick={(e) => enfocar(e, () => onElegir('salon'))}>
@@ -698,6 +698,16 @@ function nombresServicios(c, lang) { return serviciosDe(c).map((k) => servicioNo
 const cuantos = (n, t) => `${n} ${n === 1 ? t('servicio_1') : t('servicios_n')}`
 function duracionTexto(min) { const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min` }
 
+// Iconos propios de los medios de pago
+const TRAZOS_PAGO = {
+  yappy: 'M9 2.5h6a2.5 2.5 0 0 1 2.5 2.5v14a2.5 2.5 0 0 1-2.5 2.5H9A2.5 2.5 0 0 1 6.5 19V5A2.5 2.5 0 0 1 9 2.5zM9.8 11.5l1.8 1.8 3-3.2M11 18.6h2',
+  efectivo: 'M4.5 6h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM14.8 12a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 0 1 5.6 0M5.8 12h.01M18.2 12h.01',
+  tarjeta_local: 'M5 5h14a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 19 19H5a2.5 2.5 0 0 1-2.5-2.5v-9A2.5 2.5 0 0 1 5 5zM2.5 9.8h19M6 15h4',
+  transferencia: 'M3 9.5L12 4l9 5.5zM5.5 10v7M10 10v7M14 10v7M18.5 10v7M3 20h18',
+  ach_xpress: 'M13 2.5L5 13.5h6l-1 8 8-11h-6z',
+}
+const IconoPago = ({ n }) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={TRAZOS_PAGO[n]} /></svg>
+
 // I5 · Perfil del salón → I6 · Agenda y confirmación → I7 · Pago
 function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIniciales = [], proInicial = '', reprogramar = null, codigoInicial = '', salonId, onVolver, onReservado, setAviso, pedirLogin, cargarDatos }) {
   const salon = datos.salones.find((s) => s.id === salonId)
@@ -717,13 +727,16 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const [hora, setHora] = useState('')
   const [pro, setPro] = useState(proInicial ? String(proInicial) : '')
   const [direccion, setDireccion] = useState('')
-  const [metodo, setMetodo] = useState('yappy')
+  const [metodo, setMetodo] = useState('')
+  const [citaId, setCitaId] = useState(null)
+  const metodoGuardado = useRef('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [ocupados, setOcupados] = useState([])
   const [codigo, setCodigo] = useState(codigoInicial)
   const [codigoTxt, setCodigoTxt] = useState(codigoInicial)
   const [promo, setPromo] = useState(null)
+  const [verCodigo, setVerCodigo] = useState(false)
   // Embudo del reporte de valor: vista del perfil e inicio de reserva (sin datos personales)
   useEffect(() => { if (api && salonId) api.from('visitas_perfil').insert({ salon_id: salonId, tipo: 'perfil' }).then(() => {}) }, [api, salonId])
   useEffect(() => { if (api && salonId && paso === 'agenda') api.from('visitas_perfil').insert({ salon_id: salonId, tipo: 'reserva' }).then(() => {}) }, [api, salonId, paso])
@@ -757,21 +770,31 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     return !ocupados.some((o) => !(reprogramar && o.propia) && new Date(o.inicio).getTime() < fin && ini < new Date(o.fin ?? o.inicio).getTime() + (o.fin ? 0 : 1800000))
   }
   const slots = minutos ? horarios(salon.hora_apertura.slice(0, 5), salon.hora_cierre.slice(0, 5), minutos, fecha).filter(libre) : []
+  const sugeridas = sugerirHoras(slots)
+  const otras = slots.filter((h) => !sugeridas.some(([x]) => x === h))
+  // «12:30 a 2:15 p. m.»: el periodo se repite solo si cambia entre el inicio y el fin
+  const rango = (() => {
+    if (!hora) return ''
+    const f = Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3)) + minutos
+    const [a, pa] = hora12(hora, lang), [b, pb] = hora12(`${String(Math.floor(f / 60) % 24).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`, lang)
+    return `${a}${pa !== pb ? ` ${pa}` : ''} ${t('hora_a')} ${b} ${pb}`.trim()
+  })()
+  const medios = mediosDe(salon), medio = medios.includes(metodo) ? metodo : medios[0]
   const estilista = equipo.find((e) => String(e.id) === pro)
   const distancia = distanciaKm(ubic, salon)
 
   async function confirmar() {
     setError('')
     if (!sesion) { setAviso(t('inicia_para_reservar')); pedirLogin(); return }
-    if (modo === 'domicilio' && !direccion.trim()) { setError(t('direccion_servicio')); return }
+    if (modo === 'domicilio' && !direccion.trim()) { setError(t('falta_direccion')); return }
     setEnviando(true)
-    const { error: e } = await api.from('citas').insert({
+    const { data: nueva, error: e } = await api.from('citas').insert({
       salon_id: salon.id, servicio_clave: elegidos[0], servicios: elegidos, inicio: instantePanama(fecha, hora).toISOString(),
       profesional_id: pro ? Number(pro) : null, modalidad: modo,
       direccion_servicio: modo === 'domicilio' ? direccion.trim() : null,
       clienta_nombre: sesion.user?.name || '', idioma: lang || 'es',
       codigo_promocion: promo?.valido ? promo.codigo : null,
-    })
+    }).select('id').single()
     if (e && /cuenta está suspendida/i.test(e.message ?? '')) { setEnviando(false); setError(t('cuenta_suspendida')); return }
     if (e && /recibiendo solicitudes/i.test(e.message ?? '')) { setEnviando(false); setError(t('no_recibe')); cargarDatos(); return }
     if (e) { setEnviando(false); const ocupado = e.code === 'WRITE_CONFLICT' || /ocupado/i.test(e.message ?? ''); setError(ocupado ? t('horario_ocupado') : /código/i.test(e.message ?? '') ? e.message.replace(/^.*Código no válido: /, '') : t('err_general')); if (ocupado) { setHora(''); cargarOcupados() } return }
@@ -780,37 +803,43 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       if (e2) setAviso(t('no_reprogramada'))
     }
     entregarAvisos(api)
+    setCitaId(nueva?.id ?? null)
     setEnviando(false)
     setPaso('pago')
+  }
+  // La preferencia de pago se guarda en la cita al tocarla, y al salir si dejó la sugerida: el negocio la ve
+  async function elegirMetodo(k) {
+    setMetodo(k)
+    if (!citaId || metodoGuardado.current === k) return
+    metodoGuardado.current = k
+    const { error: e } = await api.from('citas').update({ metodo_preferido: k }).eq('id', citaId)
+    if (e) { metodoGuardado.current = ''; setAviso(t('metodo_no')) }
   }
 
   // I7 · Pago
   if (paso === 'pago') return (
     <section className="paso">
       <Celebracion titulo={reprogramar ? t('reprogramada') : t('cita_solicitada')} sub={`${fechaHora(instantePanama(fecha, hora).toISOString(), lang)} · ${salon.nombre}`}><Mariposa size={120} aletea /></Celebracion>
-      <Cabecera titulo={t('pago')} />
-      <div className="exito" role="status"><Icono n="check" size={20} /><span><b>{reprogramar ? t('reprogramada') : t('cita_solicitada')}</b><small>{lineas.map((p) => servicioNombre(p.servicio_clave, lang)).join(' + ')} · {fechaHora(instantePanama(fecha, hora).toISOString(), lang)} · {salon.nombre}</small><small>{t('salon_confirmara')}</small></span></div>
-      <p className="nota">{t('pagas_directo')}</p>
-      <fieldset className="metodos">
-        <legend>{t('metodo')}</legend>
-        {salon.acepta_yappy && <label className={metodo === 'yappy' ? 'sel' : ''}><input type="radio" name="metodo" checked={metodo === 'yappy'} onChange={() => setMetodo('yappy')} />{t('yappy_salon')}</label>}
-        <label className={metodo === 'persona' || !salon.acepta_yappy ? 'sel' : ''}><input type="radio" name="metodo" checked={metodo === 'persona' || !salon.acepta_yappy} onChange={() => setMetodo('persona')} />{t('en_persona')}</label>
-      </fieldset>
-      {salon.acepta_yappy && !salon.yappy && <p className="nota">{t('yappy_luego')}</p>}
-      {salon.yappy && (
-        <div className="caja">
-          <b>{t('anticipo')}</b>
-          <p className="nota">{t('anticipo_txt')}</p>
-          <button className="yappy-copiar" onClick={() => { navigator.clipboard?.writeText(salon.yappy); setAviso(t('copiado')) }}>
-            {t('yappy')}: <b>{salon.yappy}</b> · {t('copiar')}
+      <div className="exito solicitada" role="status">
+        <span className="solicitada-ico"><Icono n="check" size={28} /></span>
+        <b>{reprogramar ? t('reprogramada') : t('cita_solicitada')}</b>
+        <small>{lineas.map((p) => servicioNombre(p.servicio_clave, lang)).join(' + ')}<br />{partesDia(fecha, lang).join(' ')} · {rango} · {salon.nombre}</small>
+        <small>{t('salon_confirmara')}</small>
+      </div>
+      <h3 className="como-pagar" id="como-pagar">{t('como_pagar')}</h3>
+      <div className="medios" role="radiogroup" aria-labelledby="como-pagar">
+        {medios.map((k) => (
+          <button key={k} role="radio" aria-checked={medio === k} className={medio === k ? 'sel' : ''} onClick={() => { vibrar(5); elegirMetodo(k) }}>
+            <span className="medio-ico"><IconoPago n={k} /></span><span>{t(`mp_${k}`)}</span>
           </button>
-        </div>
-      )}
+        ))}
+      </div>
+      <p className="medio-nota" aria-live="polite">{t(`mn_${medio}`)}</p>
       {descuento > 0 && <p className="nota">{t('promo_aplicada')} · {promo.codigo}: −{dinero(descuento)}</p>}
       <div className="fila-total"><span>{t('total')}</span><span>{dinero(total - descuento)}</span></div>
       <div className="pie-paso">
-        {faltan.length > 0 && <button className="btn primario" onClick={() => onReservado(faltan)}>{t('buscar_falta').replace('{x}', faltan.map((c) => servicioNombre(c, lang)).join(', '))}</button>}
-        <button className={faltan.length ? 'btn link' : 'btn primario'} onClick={() => onReservado()}>{t('listo_reserve')}</button>
+        {faltan.length > 0 && <button className="btn primario" onClick={() => { elegirMetodo(medio); onReservado(faltan) }}>{t('buscar_falta').replace('{x}', faltan.map((c) => servicioNombre(c, lang)).join(', '))}</button>}
+        <button className={faltan.length ? 'btn link' : 'btn primario'} onClick={() => { elegirMetodo(medio); onReservado() }}>{t('listo_reserve')}</button>
       </div>
     </section>
   )
@@ -837,49 +866,61 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           )
         })}
       </Deslizante>
-      <div className="titulo-linea">{t('horarios_disp')}</div>
+      <div className="fila-titulo elegir-hora"><b>{t('hora')}</b>{slots.length > 0 && <small>{slots.length === 1 ? t('hora_libre') : t('horas_libres').replace('{n}', slots.length)}</small>}</div>
       {!slots.length && <p className="nota">{t('sin_horarios')}</p>}
-      {[['manana', slots.filter((h) => h < '12:00')], ['tarde', slots.filter((h) => h >= '12:00')]].map(([k, lista]) => lista.length > 0 && (
-        <div key={k} className="grupo-horas">
-          <small>{t(k)}</small>
-          <div className="horas" role="listbox" aria-label={`${t('hora')} · ${t(k)}`}>
-            {lista.map((h) => <button key={h} role="option" aria-selected={hora === h} className={hora === h ? 'sel' : ''} onClick={() => { vibrar(5); setHora(h) }}>{h}</button>)}
-          </div>
-        </div>
-      ))}
-      <b className="subtitulo">{t('donde')}</b>
-      {modo === 'domicilio' ? (
-        <input className="caja-input" value={direccion} onChange={(e) => setDireccion(e.target.value)} placeholder={t('direccion_ph')} aria-label={t('direccion_servicio')} autoComplete="street-address" />
-      ) : (
-        <div className="caja fila-donde">
-          <Icono n="ubicacion" size={18} /><span>{salon.direccion || salon.zona_texto}</span>
-          <a href={`https://www.google.com/maps/dir/?api=1&destination=${salon.lat},${salon.lng}`} target="_blank" rel="noreferrer">{t('como_llegar')}</a>
+      {slots.length > 0 && (
+        <div className="horas" role="group" aria-label={t('hora')}>
+          {sugeridas.map(([h, k]) => {
+            const [hh, ap] = hora12(h, lang)
+            return <button key={h} data-hora={h} aria-pressed={hora === h} className={hora === h ? 'sel' : ''} onClick={() => { vibrar(5); setHora(h) }}><small>{t(k)}</small><b>{hh}</b>{ap && <small>{ap}</small>}</button>
+          })}
         </div>
       )}
-      <div className="caja resumen">
-        <b>{t('resumen')}</b>
-        <ul className="lineas">
-          {lineas.map((p) => <li key={p.servicio_clave}><span>{servicioNombre(p.servicio_clave, lang)} <small>{p.duracion_min} {t('min')}</small></span><span>{dinero(p.precio_centavos)}</span></li>)}
-        </ul>
-        {descuento > 0 && <ul className="lineas descuento"><li><span>{t('promo_aplicada')} · {promo.codigo}</span><span>−{dinero(descuento)}</span></li></ul>}
-        <small>{hora ? fechaHora(instantePanama(fecha, hora).toISOString(), lang) : '—'} · {estilista ? estilista.nombre : t('sin_preferencia')} · {t('duracion')}: {duracionTexto(minutos)}</small>
-        <div className="fila-total"><span>{t('total')}</span><Cifra centavos={total - descuento} formato={dinero} /></div>
-      </div>
-      <div className="caja codigo-reserva">
-        {promo?.valido ? (
-          <div className="fila-entre"><span>✓ <b>{promo.titulo}</b></span><button className="btn link mini" onClick={() => { setCodigo(''); setCodigoTxt(''); setPromo(null) }}>{t('quitar')}</button></div>
-        ) : (
-          <form className="fila-codigo" onSubmit={(e) => { e.preventDefault(); setCodigo(codigoTxt.trim().toUpperCase()) }}>
-            <input value={codigoTxt} onChange={(e) => setCodigoTxt(e.target.value.toUpperCase())} placeholder={t('codigo_ph')} aria-label={t('codigo_ph')} autoComplete="off" />
-            <button className="btn mini secundario" disabled={!codigoTxt.trim()}>{t('aplicar')}</button>
-          </form>
-        )}
-        {promo && !promo.valido && <small className="error">{promo.motivo}</small>}
-      </div>
-      <div className="caja politica"><b>{t('politica_titulo')}</b> {t('politica_txt')}</div>
-      {error && <p className="error" role="alert">{error}</p>}
-      <div className="pie-paso">
-        <button className="btn primario" disabled={!hora || enviando} onClick={confirmar}>{enviando ? t('cargando') : t('confirmar_cita')}</button>
+      {otras.length > 0 && (
+        <div className={`otra-hora${otras.includes(hora) ? ' sel' : ''}`}>
+          <select aria-label={t('otra_hora')} value={otras.includes(hora) ? hora : ''} onChange={(e) => { vibrar(5); setHora(e.target.value) }}>
+            <option value="">{t('otra_hora')}</option>
+            {[['manana', otras.filter((h) => h < '12:00')], ['tarde', otras.filter((h) => h >= '12:00')]].map(([k, l]) => l.length > 0 && (
+              <optgroup key={k} label={t(k)}>{l.map((h) => <option key={h} value={h}>{hora12(h, lang).join(' ').trim()}</option>)}</optgroup>
+            ))}
+          </select>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+        </div>
+      )}
+      <div className="cierre">
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="cierre-par">
+          <div className="caja resumen" aria-label={t('resumen')} role="group">
+            <ul className="lineas">
+              {lineas.map((p) => <li key={p.servicio_clave}><span>{servicioNombre(p.servicio_clave, lang)}</span><span>{dinero(p.precio_centavos)}</span></li>)}
+              {descuento > 0 && <li className="rebaja"><span>{promo.codigo}</span><span>−{dinero(descuento)}</span></li>}
+            </ul>
+            <b className={hora ? 'cuando' : 'cuando falta'}>{partesDia(fecha, lang).join(' ')} · {hora ? rango : t('elige_hora')}{estilista ? ` · ${estilista.nombre}` : ''}</b>
+            {modo === 'domicilio' ? (
+              <input className="caja-input" value={direccion} onChange={(e) => setDireccion(e.target.value)} placeholder={t('tu_direccion')} aria-label={t('direccion_servicio')} autoComplete="street-address" />
+            ) : (
+              <div className="fila-donde"><span>{salon.direccion || salon.zona_texto}</span>
+                <a href={`https://www.google.com/maps/dir/?api=1&destination=${salon.lat},${salon.lng}`} target="_blank" rel="noreferrer" aria-label={t('como_llegar')}>{t('ir')}</a></div>
+            )}
+            {promo && !promo.valido && <small className="error" role="alert">{promo.motivo}</small>}
+            <div className="cierre-total">
+              {promo?.valido ? <button className="btn link mini" onClick={() => { setCodigo(''); setCodigoTxt(''); setPromo(null); setVerCodigo(false) }}>{t('quitar')} {promo.codigo}</button>
+                : !verCodigo && !codigoTxt ? <button className="btn link mini" onClick={() => setVerCodigo(true)}>{t('mas_codigo')}</button>
+                : (
+                  <form className="fila-codigo" onSubmit={(e) => { e.preventDefault(); setCodigo(codigoTxt.trim().toUpperCase()) }}>
+                    <input autoFocus={verCodigo} value={codigoTxt} onChange={(e) => setCodigoTxt(e.target.value.toUpperCase())} placeholder={t('codigo')} aria-label={t('codigo_ph')} autoComplete="off" />
+                    <button className="btn mini secundario" disabled={!codigoTxt.trim()}>{t('aplicar')}</button>
+                  </form>
+                )}
+              <span className="cierre-cifra"><Cifra centavos={total - descuento} formato={dinero} /></span>
+            </div>
+          </div>
+          <button className="confirma" disabled={!hora || enviando} aria-busy={enviando} onClick={confirmar} aria-label={hora ? t('confirmar_cita') : t('elige_hora')}>
+            <span className="confirma-tecla"><span className="confirma-aro"><Icono n="check" size={30} /></span></span>
+            <span className="confirma-placa">{enviando ? t('cargando') : hora ? t('confirmar') : t('elige_hora')}</span>
+          </button>
+        </div>
+        <details className="politica-linea"><summary>{t('cancela_gratis')} <u>{t('ver_politica')}</u></summary><p><b>{t('politica_titulo')}</b> {t('politica_txt')}</p></details>
       </div>
     </section>
   )
@@ -1056,7 +1097,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
                 </ul>
                 {c.descuento_centavos > 0 && <ul className="lineas descuento"><li><span>{t('promo_aplicada')} · {c.codigo_promocion}</span><span>−{dinero(c.descuento_centavos)}</span></li></ul>}
                 <div className="fila-total"><span>{t('total')}</span><span>{dinero(c.precio_centavos)}</span></div>
-                <small>{c.pagada ? t('pagada') : t('pendiente_pago')}</small>
+                <small>{c.pagada ? t('pagada') : c.metodo_preferido && activas.includes(c.estado) ? t('pagaras_con').replace('{m}', t(`mp_${c.metodo_preferido}`)) : t('pendiente_pago')}</small>
               </div>
               <div className="c1-acciones">
                 {['solicitada', 'aceptada'].includes(c.estado) && <>

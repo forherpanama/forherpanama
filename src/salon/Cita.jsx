@@ -1,4 +1,5 @@
 // Detalle de una cita y acciones del salón (usado en Agenda, Solicitudes y Clientas)
+import { METODOS } from '../negocio.js'
 import { useState } from 'react'
 import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, NIVELES, ACTIVAS } from './comun.jsx'
 import { avisarConfirmacion, avisarCancelacion } from '../backend.js'
@@ -76,7 +77,7 @@ export default function CitaDetalle({ api, d, cita, onCerrar, recargar, setAviso
           {lineas.map(({ k, p }) => <tr key={k}><th>{nombreServ(k)}</th><td>{p ? `${p.duracion_min} min · ${dinero(p.precio_centavos)}` : '—'}</td></tr>)}
           {cita.descuento_centavos > 0 && <tr><th>Promoción · {cita.codigo_promocion}</th><td>−{dinero(cita.descuento_centavos)}</td></tr>}
           <tr className="total"><th>Total</th><td>{dinero(cita.precio_centavos)}</td></tr>
-          <tr><th>Pago</th><td>{cita.pagada ? `Pagada · ${{ yappy: 'Yappy', efectivo: 'Efectivo', tarjeta_local: 'Tarjeta' }[cita.metodo_pago] ?? cita.metodo_pago}` : 'Pendiente'}</td></tr>
+          <tr><th>Pago</th><td>{cita.pagada ? `Pagada · ${METODOS[cita.metodo_pago] ?? cita.metodo_pago}` : cita.metodo_preferido ? `Pendiente · prefiere ${METODOS[cita.metodo_preferido]}` : 'Pendiente'}</td></tr>
           {cita.cargo_no_show_centavos != null && <tr><th>Cargo por no show</th><td>{dinero(cita.cargo_no_show_centavos)}</td></tr>}
           {cita.llego_tarde_min != null && <tr><th>Llegó tarde</th><td>{cita.llego_tarde_min} min</td></tr>}
         </tbody>
@@ -118,7 +119,7 @@ export default function CitaDetalle({ api, d, cita, onCerrar, recargar, setAviso
       {['aceptada', 'en_curso', 'completada'].includes(cita.estado) && !cita.pagada && (
         <div className="bloque fila">
           <b>Marcar pagada</b>
-          {[['yappy', 'Yappy'], ['efectivo', 'Efectivo'], ['tarjeta_local', 'Tarjeta']].map(([k, txt]) => (
+          {Object.entries(METODOS).map(([k, txt]) => (
             <button key={k} className="boton chico" disabled={ocupado} onClick={() => cambiar({ pagada: true, metodo_pago: k }, 'Pago registrado')}>{txt}</button>
           ))}
         </div>

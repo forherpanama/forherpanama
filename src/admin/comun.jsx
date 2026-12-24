@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Modal, dinero } from '../salon/comun.jsx'
 
-export const METODOS = { yappy: 'Yappy', efectivo: 'Efectivo', tarjeta_local: 'Tarjeta' }
+export { METODOS } from '../negocio.js'
 export const TIPOS_CUENTA = { clienta: 'Clienta', salon: 'Dueña de salón', independiente: 'Independiente', estilista: 'Estilista de salón', administracion: 'Administración' }
 export const cuando = (x) => new Date(x).toLocaleString('es-PA', { timeZone: 'America/Panama', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
 export const fecha = (x) => new Date(x).toLocaleDateString('es-PA', { timeZone: 'America/Panama', day: 'numeric', month: 'short', year: 'numeric' })

@@ -72,10 +72,12 @@ async function buscar() {
 async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   await buscar(); await C.locator('.i4-lista button', { hasText: NOMBRE }).first().click()
   await C.locator('.barra-total .btn').click(); await C.locator('.horas button').first().waitFor()
-  const h = C.locator('.horas button').nth(cual); const hora = (await h.innerText()).trim(); await h.click()
+  const h = C.locator('.horas button').nth(cual); const hora = await h.getAttribute('data-hora'); await h.click()
   await C.locator('.caja-input').fill('PH de prueba, Costa del Este, apto 4B')
-  await C.locator('.pie-paso .btn').click(); await C.locator('.exito').waitFor()
-  const c = await ultima(); await C.locator('.pie-paso .btn').last().click(); await C.waitForTimeout(600); return { hora, c }
+  await C.locator('.confirma').click(); await C.locator('.exito').waitFor()
+  const medio = C.locator('.medios button').last(); await medio.click(); await C.waitForTimeout(700)
+  const c = await ultima(); if (!c.metodo_preferido) check('La cita guarda cómo prefiere pagar la clienta', false)
+  await C.locator('.pie-paso .btn').last().click(); await C.waitForTimeout(600); return { hora, c }
 }
 
 let a, b
