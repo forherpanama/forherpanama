@@ -1,7 +1,7 @@
 // Reporte de valor: lo que For Her le trajo al salón (justifica el plan)
 import { useMemo, useState } from 'react'
 import { Ico, Kpi, dinero, nombreServ, serviciosDe, diaDe, hoyISO, sumarDias, inicioMes, diaSemana, minDelDia, aMin, DIAS, ACTIVAS } from './comun.jsx'
-import { finSinComision } from './periodo.js'
+import { GRATIS, esFundadora, finFundadora, regla } from './periodo.js'
 
 const RESERVADA = ['solicitada', 'aceptada', 'en_curso', 'completada', 'no_show']
 const clave = (c) => (c.origen === 'manual' ? `m:${(c.clienta_nombre || '').trim().toLowerCase()}` : c.clienta_id)
@@ -49,6 +49,13 @@ export function calcularValor(d, desde, hasta) {
   }
 }
 
+// Clientas nuevas por For Her cuya primera cita ya fue atendida
+export function nuevasAtendidas(d) {
+  const primera = new Map()
+  for (const c of [...d.citas].filter((c) => c.origen !== 'manual' && RESERVADA.includes(c.estado)).sort((a, b) => a.inicio.localeCompare(b.inicio))) if (!primera.has(c.clienta_id)) primera.set(c.clienta_id, c)
+  return [...primera.values()].filter((c) => c.estado === 'completada').length
+}
+
 // Sugerencias a partir de la agenda, las reseñas y el catálogo del propio salón
 export function sugerencias(d, salon) {
   const out = []
@@ -83,9 +90,6 @@ export function sugerencias(d, salon) {
   return out.slice(0, 3)
 }
 
-// Periodo sin comisión. Fundadoras (cuentas creadas antes del lanzamiento): 6 meses contados desde el lanzamiento,
-// así que antes tampoco pagan. Las demás: 3 meses completos desde que crean su cuenta. Fechas en hora de Panamá.
-
 const PERIODOS = [['mes', 'Este mes'], ['anterior', 'Mes anterior'], ['seis', 'Últimos 6 meses'], ['todo', 'Todo el tiempo']]
 
 export default function Valor({ d, salon, setAviso, ir }) {
@@ -103,7 +107,8 @@ export default function Valor({ d, salon, setAviso, ir }) {
   })
   const max = Math.max(1, ...meses.map((x) => x.n))
   const mesTxt = (m) => new Date(`${m}-15T12:00:00-05:00`).toLocaleDateString('es-PA', { month: 'short' })
-  const fin = finSinComision(diaDe(salon.created_at)) // primer día en que ya hay comisión
+  const creada = diaDe(salon.created_at)
+  const gratisUsadas = useMemo(() => nuevasAtendidas(d), [d])
   const fechaTxt = (iso) => new Date(`${iso}T12:00:00-05:00`).toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Panama' })
   const sugs = sugerencias(d, salon)
 
@@ -175,7 +180,10 @@ export default function Valor({ d, salon, setAviso, ir }) {
         <div className="tarjeta plan">
           <h2>Tu plan y el resultado</h2>
           <p><b>Plan Básico · $0 para siempre</b></p>
-          <p>{hoyISO() < fin ? `Sin comisión hasta el ${fechaTxt(sumarDias(fin, -1))}.` : `Tu periodo sin comisión terminó el ${fechaTxt(sumarDias(fin, -1))}.`} {hoyISO() < fin ? 'Después' : 'Ahora'} solo se cobra la primera cita de cada clienta nueva que For Her te trae: 12 %, una sola vez y con un máximo de $10.</p>
+          <p>{esFundadora(creada)
+            ? (hoyISO() < finFundadora ? `Eres fundadora: sin comisión hasta el ${fechaTxt(sumarDias(finFundadora, -1))}. Después` : `Eres fundadora. Tu periodo sin comisión terminó el ${fechaTxt(sumarDias(finFundadora, -1))}. Ahora`)
+            : gratisUsadas < GRATIS ? `Tus primeras ${GRATIS} clientas nuevas no pagan comisión: llevas ${gratisUsadas} de ${GRATIS}. Después` : `Ya recibiste tus ${GRATIS} clientas nuevas sin comisión. Ahora`} solo se cobra la primera cita de cada clienta nueva que For Her te trae: {regla(creada).pct} %, una sola vez y con un máximo de ${regla(creada).tope}.</p>
+          <p className="nota">Eventos especiales: 10 % de la cotización aceptada, solo si el evento se realizó.</p>
           <p>Clientas nuevas que llegaron por For Her en este periodo: <b>{v.nuevas}</b></p>
           <p className="nota">Comparación con tu zona: se mostrará cuando haya al menos 10 salones similares, con datos agregados.</p>
         </div>

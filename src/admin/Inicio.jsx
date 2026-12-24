@@ -36,7 +36,7 @@ export function Inicio({ altas, inicio: [o, cargar, error], dias, setDias }) {
             <li key={x.dia} title={`${d.toLocaleDateString('es-PA', { day: 'numeric', month: 'long' })}: ${x.pedidas}`}><span className={o.por_dia.length > 10 ? 'oculto' : ''}>{x.pedidas}</span><i style={{ height: `${(x.pedidas / max) * 100}%` }} /><small>{(o.por_dia.length - 1 - i) % cada === 0 ? d.toLocaleDateString('es-PA', cada === 1 ? { weekday: 'short' } : { day: 'numeric', month: 'numeric' }) : '\u00a0'}</small></li>) })}</ol>
         </div>}
         <div className="tarjeta"><h2>Negocios en la app</h2>
-          <table className="tabla"><thead><tr><th>Tipo</th><th>Disponibles</th><th>No disponibles</th><th>Suspendidos</th></tr></thead><tbody>
+          <table className="tabla"><thead><tr><th>Tipo</th><th>Disponibles</th><th>Ocupados</th><th>Suspendidos</th></tr></thead><tbody>
             <tr><td><a className="enlace" href="#salones">Salones</a></td><td>{sa.disponibles ?? 0}</td><td>{sa.apagados ?? 0}</td><td>{sa.suspendidos ?? 0}</td></tr>
             <tr><td><a className="enlace" href="#profesionales">Profesionales</a></td><td>{ind.disponibles ?? 0}</td><td>{ind.apagados ?? 0}</td><td>{ind.suspendidos ?? 0}</td></tr>
           </tbody></table>

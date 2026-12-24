@@ -306,23 +306,24 @@ function TarjetaCita({ c, abrir, accion, vt = true, fecha = false }) {
   )
 }
 
-function Avanzar({ c, indep, cambiar, abrir }) {
+function Avanzar({ c, indep, cambiar, abrir, visto }) {
+  const ico = visto ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5" /></svg> : null
   if (c.estado === 'aceptada') return <button className="boton primario" onClick={() => cambiar(c, { estado: 'en_curso' }, 'Cita iniciada')}>Iniciar</button>
   if (c.estado === 'en_curso') return indep
-    ? <button className="boton primario" onClick={() => abrir(c.id)}>Terminar y cobrar</button>
-    : <button className="boton primario" onClick={() => cambiar(c, { estado: 'completada' }, 'Cita terminada. Recepción registra el cobro.')}>Terminar</button>
+    ? <button className="boton primario" onClick={() => abrir(c.id)}>{ico}Terminar y cobrar</button>
+    : <button className="boton primario" onClick={() => cambiar(c, { estado: 'completada' }, 'Cita terminada. Recepción registra el cobro.')}>{ico}Terminar</button>
   return null
 }
 
-// Encendido, junto al saludo: solo la tecla negra se toca. La placa de al lado informa el estado: verde «Disponible», rojo claro «No disponible».
+// Encendido, junto al saludo: solo la tecla negra se toca. La placa de al lado informa el estado: verde «Disponible», rojo claro «Ocupada».
 function Encendido({ on, ocupado, onCambio }) {
   return (
     <div className={`pro-encendido ${on ? 'on' : 'off'}`}>
-      <button type="button" role="switch" aria-checked={on} aria-busy={ocupado} aria-label={on ? 'Disponible. Apagar solicitudes nuevas' : 'No disponible. Encender solicitudes nuevas'}
+      <button type="button" role="switch" aria-checked={on} aria-busy={ocupado} aria-label={on ? 'Disponible. Apagar solicitudes nuevas' : 'Ocupada. Encender solicitudes nuevas'}
         className="pro-tecla" onClick={onCambio}>
         <span className="pro-aro" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 3.2v8.3M7.1 6.4a7.6 7.6 0 1 0 9.8 0" /></svg></span>
       </button>
-      <span className="pro-placa" aria-hidden="true">{on ? 'Disponible' : 'No disponible'}</span>
+      <span className="pro-placa" aria-hidden="true">{on ? 'Disponible' : 'Ocupada'}</span>
     </div>
   )
 }
@@ -371,7 +372,7 @@ function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
         <b>{cuando}{horaDe(c.inicio)} · {nombresCita(c)}</b>
         <span>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? (c.direccion_servicio || 'A domicilio') : salon.nombre}</span>
       </button>
-      {enCurso ? <div className="pro-principal"><Avanzar c={c} indep={indep} cambiar={cambiar} abrir={abrir} /></div>
+      {enCurso ? <div className="pro-principal"><Avanzar visto c={c} indep={indep} cambiar={cambiar} abrir={abrir} /></div>
         : esHoy ? <Deslizar key={c.id} texto="Desliza para iniciar" nombre="Deslizar para iniciar" onListo={() => cambiar(c, { estado: 'en_curso' }, 'Cita iniciada')} />
           : <p className="pro-despues">Podrás iniciarla ese día</p>}
       {!enCurso && <div className="pro-secundarias">
@@ -401,7 +402,7 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
     setCambiando(false); sinSoltar.current = false
     if (error) { setAviso('No se pudo cambiar. Revisa tu conexión e intenta otra vez.'); return }
     salon.activo = !salon.activo
-    setAviso(salon.activo ? 'Disponible: las clientas pueden pedirte citas' : 'No disponible: no recibes solicitudes nuevas'); cargar()
+    setAviso(salon.activo ? 'Disponible: las clientas pueden pedirte citas' : 'Ocupada: no recibes solicitudes nuevas'); cargar()
   }
   return (
     <section>

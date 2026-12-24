@@ -34,7 +34,7 @@ export function Buscar({ valor, onCambio, txt }) {
   return <label className="buscador"><span className="oculto">{txt}</span><input type="search" value={valor} onChange={(e) => onCambio(e.target.value)} placeholder={txt} /></label>
 }
 
-const SITUACION = { disponible: 'Disponible', apagado: 'No disponible', suspendido: 'Suspendido', revision: 'Por aprobar' }
+const SITUACION = { disponible: 'Disponible', apagado: 'Ocupado', suspendido: 'Suspendido', revision: 'Por aprobar' }
 export const situacion = (s) => (s.alta === 'en_revision' ? 'revision' : !s.verificado ? 'suspendido' : s.activo ? 'disponible' : 'apagado')
 export function Situacion({ s }) { const k = situacion(s); return <span className={`estado adm-${k}`}>{SITUACION[k]}</span> }
 

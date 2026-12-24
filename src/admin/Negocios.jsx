@@ -18,7 +18,7 @@ export function Negocios({ api, tipo }) {
     <section className="vista">
       <Cabecera titulo={tipo === 'salon' ? 'Salones' : 'Profesionales independientes'} nota="No atendidas: rechazó, canceló o no respondió a tiempo."><Periodo dias={dias} setDias={setDias} /></Cabecera>
       <div className="herramientas izquierda"><Buscar valor={q} onCambio={setQ} txt="Nombre, zona o idioma" />
-        <div className="chips">{[['', 'Todos', d?.length ?? 0], ['disponible', 'Disponibles', n('disponible')], ['apagado', 'No disponibles', n('apagado')], ['suspendido', 'Suspendidos', n('suspendido')]].map(([k, x, c]) => <button key={k} className={`chip ${f === k ? 'sel' : ''}`} aria-pressed={f === k} onClick={() => setF(k)}>{x} · {c}</button>)}</div></div>
+        <div className="chips">{[['', 'Todos', d?.length ?? 0], ['disponible', 'Disponibles', n('disponible')], ['apagado', 'Ocupados', n('apagado')], ['suspendido', 'Suspendidos', n('suspendido')]].map(([k, x, c]) => <button key={k} className={`chip ${f === k ? 'sel' : ''}`} aria-pressed={f === k} onClick={() => setF(k)}>{x} · {c}</button>)}</div></div>
       {!d ? <Cargando error={error} reintentar={cargar} /> : !lista.length ? <div className="tarjeta vacio"><p>Nadie coincide con estos filtros.</p></div> :
         <div className="tarjeta adm-tabla"><table className="tabla"><thead><tr><th>Negocio</th><th>Estado</th><th className="num">Atendidas</th><th className="num">No atendidas</th><th className="num">Cobrado</th><th className="num">Calificación</th><th className="num">Servicios</th></tr></thead><tbody>
           {lista.map((s) => <tr key={s.id} className="clic" onClick={() => { window.location.hash = `negocio/${s.id}` }}>

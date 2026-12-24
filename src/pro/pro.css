@@ -57,9 +57,9 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 16px; }
 .pro-cabeza .pro-quien { margin: 0; min-width: 0; }
 .pro-mando { display: grid; grid-auto-rows: minmax(216px, auto); margin-bottom: 16px; }
-.pro-encendido { flex: none; width: 134px; height: 52px; display: grid; grid-template-columns: 50px 1fr; gap: 2px; }
+.pro-encendido { flex: none; width: 142px; height: 52px; display: grid; grid-template-columns: 50px 1fr; gap: 2px; }
 .pro-tecla { width: 100%; padding: 0; border: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 12px 0 0 12px; display: grid; place-items: center; background: linear-gradient(160deg, #35303b, #131017); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); }
-.pro-placa { border-radius: 0 12px 12px 0; padding: 0 4px; display: grid; place-items: center; text-align: center; font-size: 13.5px; line-height: 1.15; font-weight: 700; letter-spacing: -.2px; cursor: default; user-select: none; -webkit-user-select: none; transition: background-color .25s, color .25s; }
+.pro-placa { border-radius: 0 12px 12px 0; padding: 0 4px; display: grid; place-items: center; text-align: center; white-space: nowrap; font-size: 15px; line-height: 1.15; font-weight: 700; letter-spacing: -.2px; cursor: default; user-select: none; -webkit-user-select: none; transition: background-color .25s, color .25s; }
 .pro-encendido.on .pro-placa { background: #D8F6E0; color: #0B6B2D; }
 .pro-encendido.off .pro-placa { background: #FDE1E0; color: #A81B1A; }
 .pro-encendido.on { --luz: #4CFF7A; --halo: 76 255 122; }
@@ -92,7 +92,12 @@ body { font-size: 15px; background: var(--fondo); }
 /* El botón se ve plano, pero el área que se toca mide 44 px */
 .pro-secundarias .boton::after { content: ''; position: absolute; inset: -8px 0; }
 .pro-proxima .boton { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.4); color: #fff; }
-.pro-proxima .boton.primario, .pro-proxima .boton.primario:is(:hover, :focus, :active) { background: transparent; color: #fff; border: 1.5px solid #fff; }
+/* «Terminar y cobrar»: blanco, a la par del deslizador. Nunca cambia de tamaño: responde con el color y, al presionar, se hunde */
+.pro-proxima .boton.primario, .pro-proxima .boton.primario:is(:hover, :focus, :active) { background: #fff; color: var(--fucsia-osc); border: 1px solid #fff; transform: none !important; }
+.pro-principal .boton.primario { gap: 10px; box-shadow: 0 2px 0 rgb(74 0 42 / .55); }
+.pro-principal .boton.primario svg { width: 24px; height: 24px; flex: none; }
+@media (hover: hover) and (pointer: fine) { .pro-proxima .pro-principal .boton.primario:hover { background: #FFE3F1; border-color: #FFE3F1; box-shadow: 0 2px 0 rgb(74 0 42 / .55), inset 0 0 0 2px var(--fucsia); } }
+.pro-proxima .pro-principal .boton.primario:active { background: #FBC9E1; border-color: #FBC9E1; box-shadow: inset 0 3px 8px rgb(74 0 42 / .28); }
 .pro-proxima .boton:not(.primario):is(:hover, :focus, :active) { background: rgba(255,255,255,.24); border-color: #fff; color: #fff; }
 .pro-proxima .boton:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
@@ -286,14 +291,15 @@ body { font-size: 15px; background: var(--fondo); }
 @media (max-width: 379px) { .pro-espera { padding: 12px; } }
 @media (prefers-reduced-motion: reduce) { .pro-maripositas svg { animation: none; opacity: .6; } }
 /* Deslizar para iniciar: caja con esquinas apenas curvas y el cuadrado separado del borde por los cuatro lados */
-.pro-desliza { --b: 0px; position: relative; display: block; width: 100%; height: 70px; padding: 0; overflow: hidden; border: 1px solid rgb(255 255 255 / .36); border-radius: 6px; background: rgb(255 255 255 / .12); color: #fff; font: inherit; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-.pro-desliza::before { content: ''; position: absolute; inset: 4px auto 4px 4px; width: calc(var(--b) + 4px); border-radius: 3px 0 0 3px; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .26)); opacity: 0; }
+.pro-desliza { --b: 0px; position: relative; display: block; width: 100%; height: 70px; padding: 0; overflow: hidden; border: 1px solid #fff; border-radius: 6px; background: #fff; color: var(--fucsia-osc); font: inherit; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.pro-desliza::before { content: ''; position: absolute; inset: 4px auto 4px 4px; width: calc(var(--b) + 4px); border-radius: 3px 0 0 3px; background: linear-gradient(90deg, transparent, rgb(217 4 127 / .26)); opacity: 0; }
 .pro-desliza.tira::before { opacity: 1; }
 .pro-desliza-texto { display: block; padding-left: 64px; text-align: center; font-size: 17px; font-weight: 500; -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--b) + 46px), #000 calc(var(--b) + 72px)); mask-image: linear-gradient(90deg, transparent calc(var(--b) + 46px), #000 calc(var(--b) + 72px)); }
-.pro-desliza-tecla { position: absolute; left: 4px; top: 4px; width: 60px; height: 60px; border-radius: 3px; background: #fff; color: var(--fucsia-osc); display: grid; place-items: center; transform: translateX(var(--b)); transition: transform .25s; }
+.pro-desliza-tecla { position: absolute; left: 4px; top: 4px; width: 60px; height: 60px; border-radius: 3px; background: var(--fucsia); color: #fff; display: grid; place-items: center; transform: translateX(var(--b)); transition: transform .25s; }
 .pro-desliza.tira .pro-desliza-tecla { transition: none; } .pro-desliza-tecla svg { width: 28px; height: 28px; animation: pro-pide 1.8s infinite; }
 .pro-desliza[aria-busy="true"] .pro-desliza-tecla svg { animation: pro-latido .5s ease-in-out infinite alternate; }
 @keyframes pro-pide { 0%, 60%, 100% { transform: none; } 30% { transform: translateX(4px); } }
 .pro-desliza:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .pro-despues { margin: 0; height: 70px; display: grid; place-items: center; border: 1px dashed rgb(255 255 255 / .4); border-radius: 6px; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .pro-desliza-tecla { transition: none; } .pro-desliza-tecla svg { animation: none; } }
+@media (max-width: 379px) { .pro-encendido { width: 130px; grid-template-columns: 46px 1fr; } .pro-placa { font-size: 14px; } .pro-cabeza { gap: 8px; } }

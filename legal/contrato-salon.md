@@ -1,6 +1,6 @@
 # Contrato de afiliación para salones de belleza
 
-Versión 0.9 (borrador para revisión legal) · 22 de diciembre de 2026
+Versión 0.10 (borrador para revisión legal) · 24 de diciembre de 2026
 
 > **Borrador.** Una abogada o un abogado idóneo en Panamá debe revisarlo antes de que alguien lo firme o de publicarlo como definitivo. Lo que está entre [CORCHETES] falta por completar.
 
@@ -12,7 +12,7 @@ Es el contrato entre For Her y un salón de belleza. Se puede firmar en papel o 
 | --- | --- |
 | Papel de cada parte | For Her pone la plataforma. El Salón presta el servicio y responde por él |
 | Costo | Plan Básico: $0, siempre |
-| Comisión | 12 % de la primera cita de cada clienta nueva, una vez, con un máximo de $10, después del periodo gratuito |
+| Comisión | Las primeras 5 clientas nuevas no pagan comisión. Después, 20 % de la primera cita de cada clienta nueva, una vez, con un máximo de $20. Fundadoras: 12 % con un máximo de $10, desde el 1 de octubre de 2027 |
 | Quién cobra a la clienta | El Salón, directo. For Her no recibe ese dinero |
 | Precios y horarios | Los decide el Salón |
 | Exclusividad | No hay |
@@ -80,7 +80,7 @@ For Her no garantiza una cantidad de clientas, citas ni ingresos.
 - El anticipo lo recibe el Salón directo y lo marca en la app el mismo día.
 - La dirección y el contacto de la clienta se usan solo para ese evento. Si no eligen su cotización, no la contacta por fuera.
 - Si el Salón cancela, devuelve el anticipo completo y responde por los daños que la ley reconozca.
-- **Comisión:** un evento cuenta como una cita. Si es lo primero que esa clienta contrata con el Salón, aplica la comisión del Anexo A con el mismo máximo de $10. [CONFIRMAR ESTA DECISIÓN].
+- **Comisión:** 10 % de la cotización aceptada, solo si el evento se realizó. Reemplaza la comisión por clienta nueva: nunca se cobran las dos. Las fundadoras no la pagan hasta el 30 de septiembre de 2027.
 
 ## 8. Servicio a domicilio
 
@@ -88,7 +88,7 @@ Si el Salón ofrece domicilio, envía solo a personal propio, identificado y con
 
 ## 9. Precio de la plataforma y comisión
 
-Se aplica el **Anexo A**. No hay cargos automáticos: al terminar el periodo gratuito, For Her envía un reporte y la comisión empieza cuando el Salón la acepta por escrito o en la app. Si no la acepta, puede retirarse sin costo.
+Se aplica el **Anexo A**. No hay cargos automáticos: al terminar lo gratuito, For Her envía un reporte y la comisión empieza cuando el Salón la acepta por escrito o en la app. Si no la acepta, puede retirarse sin costo.
 
 ## 10. Clientas propias y no elusión
 
@@ -150,23 +150,26 @@ La aceptación en línea vale como firma según la Ley 51 de 2008. La plataforma
 
 Primero, una conversación directa por hasta 15 días. Si no hay acuerdo, mediación en un centro autorizado de Panamá. Después, los tribunales competentes de la Ciudad de Panamá. Se aplica la ley de la República de Panamá. La versión en español es la oficial.
 
-## Anexo A. Plan, periodo gratuito y comisión
+## Anexo A. Plan, lo gratuito y comisión
 
 | Concepto | Condición |
 | --- | --- |
 | Plan Básico | $0 mientras la cuenta esté activa |
 | Periodo sin comisión, fundadoras | Hasta el 30 de septiembre de 2027 inclusive. Son los 4 salones piloto y las primeras 50 cuentas creadas antes del lanzamiento, el 1 de abril de 2027 |
-| Periodo sin comisión, demás cuentas | 3 meses desde la creación de la cuenta |
-| Comisión después | 12 % del precio de la primera cita atendida de cada clienta nueva |
-| Tope | $10 por clienta nueva, una sola vez |
+| Sin comisión, demás cuentas | Las primeras 5 clientas nuevas atendidas, sin límite de tiempo |
+| Comisión después, demás cuentas | 20 % del precio de la primera cita atendida de cada clienta nueva |
+| Tope, demás cuentas | $20 por clienta nueva, una sola vez |
+| Comisión después, fundadoras | 12 % del precio de la primera cita atendida de cada clienta nueva, mientras la cuenta siga activa |
+| Tope, fundadoras | $10 por clienta nueva, una sola vez |
+| Eventos especiales | 10 % de la cotización aceptada, si el evento se realizó. Reemplaza la comisión por clienta nueva |
 | Visitas siguientes | $0 |
-| Planes Plus y Élite | Opcionales, después del lanzamiento. Referencia para salones: $35 y $129 al mes |
+| Planes Plus y Élite | Opcionales, después del lanzamiento. Referencia para salones: Plus $35 y Élite desde $249 al mes, con cupo |
 | Impuestos | Se agregan si corresponden. [CONFIRMAR ITBMS CON CONTADOR] |
 | Cobro | Factura mensual, con [15] días para pagar u objetar |
 
 **Clienta nueva** es quien contrata por primera vez con el Salón a través de For Her y no estaba en su lista de clientas ni había sido atendida antes por el Salón. Si el Salón demuestra que ya era su clienta, no hay comisión. No hay comisión por citas canceladas, no asistidas o cargadas a mano.
 
-**Ejemplo.** Primera cita de $35: comisión de $4.20. Primera cita de $120: 12 % serían $14.40, así que se cobra el tope, $10.
+**Ejemplo.** Primera cita de $35: comisión de $7. Primera cita de $120: 20 % serían $24, así que se cobra el tope, $20. Con las condiciones de fundadora serían $4.20 y $10.
 
 ## Anexo B. Tratamiento de datos de clientas
 
