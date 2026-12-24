@@ -69,7 +69,7 @@ async function buscar() {
   if (!buscar.equis) { buscar.equis = true; const x = C.locator('button.cerrar-x').first(); const fondo = () => x.evaluate((e) => getComputedStyle(e).backgroundColor); const antes = await fondo(); await x.hover(); await C.mouse.down(); await C.waitForTimeout(250); const toque = await fondo(); const cx = await x.boundingBox(); await C.mouse.move(cx.x - 40, cx.y + 10); await C.mouse.up(); check('La X de cerrar se ilumina al presionarla', antes !== toque, `${antes} ${toque}`) }
   if (await man.getAttribute('aria-pressed') !== 'true') await man.click()
   await C.locator('.hoja-pie .btn.primario').click(); await C.locator('.i4-lista').waitFor(); await C.waitForTimeout(600)
-  if (!buscar.idioma) { buscar.idioma = true; const b = C.locator('.fi .lista-uno'), casas = C.locator('.fi-lista input'); const inicio = (await b.innerText()).trim(); await b.click(); const solo = [await casas.nth(0).isChecked(), await casas.nth(1).isChecked()]; await C.locator('.fi-lista label').nth(1).click(); await C.waitForTimeout(300); const dos = (await b.innerText()).trim(); await C.locator('.fi-lista label').nth(1).click(); await C.keyboard.press('Escape'); check('Idioma empieza en español y admite varios', inicio === 'Español' && solo[0] && !solo[1] && dos === 'Español +1' && await C.locator('.fi-lista').count() === 0, `${inicio} ${solo} ${dos}`) }
+  if (!buscar.idioma) { buscar.idioma = true; const casas = C.locator('.fi input'), estado = () => casas.evaluateAll((xs) => xs.map((x) => +x.checked).join('')); const inicio = await estado(); await casas.nth(1).click(); await C.waitForTimeout(400); const dos = await estado(); await casas.nth(1).click(); await C.waitForTimeout(400); await casas.nth(0).click({ force: true }); await C.waitForTimeout(300); check('Idioma: tres casillas, empieza en español, admite varios y nunca queda vacío', inicio === '100' && dos === '110' && await estado() === '100', `${inicio} ${dos} ${await estado()}`) }
 }
 async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   await buscar(); await C.locator('.i4-lista button', { hasText: NOMBRE }).first().click()
@@ -189,12 +189,12 @@ await paso('Cobrar', async () => {
   await menu(P, 'Negocio'); await P.locator('.pro-periodo').getByRole('button', { name: 'Hoy', exact: true }).click(); await P.waitForTimeout(1500)
   const k = (await P.locator('.pro-kpis').innerText()).replace(/\n/g, ' ')
   check(`El resumen muestra lo cobrado hoy y coincide con la base de datos ($${cob / 100})`, /cobrado hoy/i.test(k) && k.replace(/,/g, '').includes(String(cob / 100)), k)
-  await P.locator('.pro-periodo').getByRole('button', { name: 'Mes' }).click(); await P.getByText(/servicios? hechos?/i).first().waitFor({ timeout: 8000 }).catch(() => {}); check('Mi negocio suma el servicio', /servicios? hechos?/i.test(await P.locator('.pro-kpis').innerText())); await menu(P, 'Agenda')
+  await P.locator('.pro-periodo').getByRole('button', { name: 'Mes' }).click(); await P.getByText(/servicios? completados?/i).first().waitFor({ timeout: 8000 }).catch(() => {}); check('Mi negocio suma el servicio', /servicios? completados?/i.test(await P.locator('.pro-kpis').innerText())); await menu(P, 'Agenda')
 })
 
 console.log('\n6 · Reseña de la clienta')
 await paso('Reseña', async () => {
-  await menu(C, 'Citas'); await C.getByRole('button', { name: 'Pasadas' }).click()
+  await menu(C, 'Citas'); await C.getByRole('button', { name: 'Anteriores' }).click()
   const t = C.locator(`[data-vt="cita-${a.c.id}|tarjeta"]`).filter({ hasText: /pagad/i }).filter({ has: C.getByRole('button', { name: 'Calificar' }) })
   check('La clienta la ve completada y pagada', await espera(async () => await t.count() > 0) > 0)
   await t.getByRole('button', { name: 'Calificar' }).click(); await C.getByRole('radio', { name: '5' }).click()

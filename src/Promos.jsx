@@ -99,7 +99,7 @@ export default function Promociones({ t, lang, api, datos, sesion, ubic, onReser
 
   return (
     <section className="promos">
-      <CabezaMarca titulo={t('promociones')} />
+      <CabezaMarca titulo={t('promociones')} sola />
       <CanjearCodigo t={t} api={api} sesion={sesion} pedirLogin={pedirLogin} onGuardado={(r) => setAviso(`${r.titulo} · ${t('guardado_billetera')}`)} />
       {/* Un solo menú en vez de una fila de botones: no se desliza ni ocupa varias líneas */}
       <div className="promo-filtro">

@@ -328,10 +328,12 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-curso-total strong.largo { font-size: 23px; line-height: 1.6; }
 @media (max-width: 359px) { .pro-curso-lista { font-size: 15px; } .pro-curso-total { width: 108px; } }
 /* Encabezado de Servicios y Promociones: la cantidad como título y «Agregar» fácil de tocar */
-.pro-fila > .pro-cuantos { font-size: 22px; line-height: 1.2; font-weight: 700; color: var(--ciruela, #2a1730); }
+.pro-fila > .pro-cuantos { display: flex; align-items: center; gap: 11px; font-size: 18px; line-height: 1.12; font-weight: 700; color: var(--ciruela, #2a1730); } .pro-cuantos b { font-size: 46px; line-height: 1; color: var(--fucsia); font-variant-numeric: tabular-nums; }
 .pro-fila > .pro-cuantos + .boton { flex: none; min-height: 50px; padding: 0 22px 0 18px; gap: 9px; font-size: 17px; font-weight: 700; } .pro-fila > .pro-cuantos + .boton svg { width: 23px; height: 23px; }
 
 /* Bloquear: blanco, borde negro y candado sobre amarillo */
 .pro-semana .pro-fila .pro-bloquear { flex: none; display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 18px 0 7px; border: 1.5px solid #1A1A1A; background: #fff; color: #1A1A1A; font-size: 16px; font-weight: 700; }
 .pro-bloquear i { flex: none; display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; background: #FFC20E; } .pro-bloquear svg { width: 19px; height: 19px; }
 @media (hover: hover) and (pointer: fine) { .pro-semana .pro-fila .pro-bloquear:hover { background: #FFF4D1; border-color: #1A1A1A; color: #1A1A1A; } } .pro-semana .pro-fila .pro-bloquear:active { background: #FFC20E; border-color: #1A1A1A; color: #1A1A1A; }
+
+.pro-linea h1.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

@@ -739,7 +739,7 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
       <div className="i4-mapa"><Mapa lang={lang} centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={elegirEnMapa} /></div>
       {buscando && datos.cargado && <p className="i4-hallados" role="status">{porNombre.length ? t(porNombre.length === 1 ? 'hallado_1' : 'hallados_n').replace('{n}', porNombre.length) : t(porServicio.length ? 'sin_nombre_serv' : 'sin_nombre').replace('{x}', texto.trim())}</p>}
       {!buscando && <><div className="dos-listas">
-        <label>{t('ordenar_por')}<select className="lista-uno" value={orden} onChange={(e) => { const k = e.target.value; vibrar(5); reordenar(() => setOrden(k)) }}>
+        <label className="orden lista-uno"><span aria-hidden="true">{t(orden === 'disponibilidad' ? 'disponible_corto' : orden)}</span><select aria-label={t('ordenar_por')} value={orden} onChange={(e) => { const k = e.target.value; vibrar(5); reordenar(() => setOrden(k)) }}>
           {['disponibilidad', 'estrellas', 'precio', 'distancia'].map((k) => <option key={k} value={k}>{t(k)}</option>)}</select></label>
         <FiltroIdioma t={t} valor={habla} onCambio={(v) => { vibrar(5); reordenar(() => setHabla(v)) }} />
       </div></>}
@@ -1271,7 +1271,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
   }, [nueva])
 
   if (!sesion) return (
-    <section><CabezaMarca titulo={t('mis_citas')} /><p className="nota">{t('inicia_para_reservar')}</p>
+    <section><CabezaMarca titulo={t('mis_citas')} sola /><p className="nota">{t('inicia_para_reservar')}</p>
       <button className="btn primario" onClick={pedirLogin}>{t('inicia_sesion')}</button></section>
   )
 
@@ -1302,9 +1302,9 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
 
   return (
     <section className="c1">
-      <CabezaMarca titulo={t('mis_citas')} />
+      <CabezaMarca titulo={t('mis_citas')} sola />
       <button className="agendar-oscuro" onClick={onAgendar}>
-        <Icono n="citas" size={26} />
+        <Icono n="citas" size={40} />
         <span><b>{t('agendar_nueva')}</b><small>{t('agendar_sub')}</small></span>
         <Icono n="flecha" size={20} />
       </button>

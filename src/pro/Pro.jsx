@@ -33,6 +33,8 @@ const PESTANAS = {
   independiente: [['agenda', 'Agenda', 'agenda'], ['servicios', 'Servicios', 'servicios'], ['promos', 'Promociones', 'promociones'], ['negocio', 'Negocio', 'valor']],
   estilista: [['agenda', 'Agenda', 'agenda'], ['negocio', 'Trabajo', 'valor'], ['perfil', 'Perfil', 'clientas']],
 }
+// La pestaña de abajo y el contenido ya dicen dónde estás: arriba queda solo la mariposa (el título sigue para lectores de pantalla)
+const SOLO_MARIPOSA = ['servicios', 'promos', 'negocio']
 const mapa = (c, s) => (c.direccion_servicio
   ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(paraMapa(c.direccion_servicio))}`
   : `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`)
@@ -275,9 +277,9 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   return (
     <div className="pro">
       <header className="pro-cab">
-        <span className="pro-linea"><Mariposa size={40} color="#5B2E8C" aletea={!d} /><i aria-hidden="true" />{tab === 'agenda'
+        <span className="pro-linea"><Mariposa size={40} color="#5B2E8C" aletea={!d} />{!SOLO_MARIPOSA.includes(tab) && <i aria-hidden="true" />}{tab === 'agenda'
           ? <span className="pro-linea-marca">for her <em>pro</em></span>
-          : <h1 data-vt="cabecera|titulo">{PESTANAS[modo.tipo].find(([k]) => k === tab)?.[1] ?? 'Cuenta'}</h1>}</span>
+          : <h1 data-vt="cabecera|titulo" className={SOLO_MARIPOSA.includes(tab) ? 'solo-lector' : undefined}>{PESTANAS[modo.tipo].find(([k]) => k === tab)?.[1] ?? 'Cuenta'}</h1>}</span>
         <button className="av-campana" aria-label={avisos.sinLeer ? `Notificaciones: ${avisos.sinLeer} sin leer` : 'Notificaciones'} onClick={() => { vibrar(5); setBandeja(true) }}><Campanita />{avisos.sinLeer > 0 && <em>{avisos.sinLeer > 9 ? '9+' : avisos.sinLeer}</em>}</button>
         <button className={`pro-cuenta ${tab === 'perfil' ? 'activo' : ''}`} aria-label="Cuenta" onClick={() => setTab(tab === 'perfil' ? 'agenda' : 'perfil')}><FotoPerfil src={indep ? d?.foto : null} key={d?.foto?.slice(-40)}>{(indep ? salon.nombre_profesional || sesion.user.name || sesion.user.email : modo.nombre || sesion.user.email)[0].toUpperCase()}</FotoPerfil></button>
       </header>
