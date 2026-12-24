@@ -7,3 +7,6 @@
 .fi-lista small { display: block; padding: 6px 10px 8px; font-size: 13px; line-height: 1.35; font-weight: 400; color: var(--gris); }
 @media (hover: hover) and (pointer: fine) { .fi .fi-lista label:not(.fi-unico):hover { background: #FCE4F1; } }
 @keyframes fi-sale { from { opacity: 0; transform: translateY(-6px); } } @media (prefers-reduced-motion: reduce) { .fi-lista { animation: none; } }
+/* Mientras las tarjetas se reordenan, el menú se queda quieto y por encima */
+.fi-lista { view-transition-name: menu-idioma; }
+::view-transition-group(menu-idioma) { z-index: 5; animation-duration: 0s; } ::view-transition-old(menu-idioma) { display: none; } ::view-transition-new(menu-idioma) { animation: none; }

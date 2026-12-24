@@ -530,7 +530,7 @@ function Semana({ d, indep, salon, api, cargar, setAviso, cambiar, abrir, proxim
   const mayus = (x) => x.replace(/^./, (y) => y.toUpperCase())
   return (
     <div className="pro-semana">
-      <div className="pro-fila"><h2>Tu semana</h2>{indep && <button className="boton" onClick={() => setBloquear(true)}>Bloquear horas</button>}</div>
+      <div className="pro-fila"><h2>Tu semana</h2>{indep && <button className="boton pro-bloquear" onClick={() => setBloquear(true)}><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg></i>Bloquear</button>}</div>
       <div className="pro-semana-mes">
         <button aria-label="Semana anterior" disabled={!semana} onClick={() => irSemana(semana - 1)}>‹</button>
         <span aria-live="polite">{parte(dias[0], { day: 'numeric', month: 'short' })} a {parte(dias[6], { day: 'numeric', month: 'short' })}</span>

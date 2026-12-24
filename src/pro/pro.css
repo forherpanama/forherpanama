@@ -54,7 +54,7 @@ body { font-size: 15px; background: var(--fondo); }
 
 /* Curvas de la pantalla Agenda: 12 px en cada pieza, 6 px en lo que va dentro y 3 px en el cuadrado que se desliza */
 /* Sección de hoy, tres piezas: saludo, encendido (a la derecha, en esas dos líneas) y la cita a todo el ancho */
-.pro-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 16px; }
+.pro-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 30px; }
 .pro-cabeza .pro-quien { margin: 0; min-width: 0; }
 .pro-mando { display: grid; grid-auto-rows: minmax(216px, auto); margin-bottom: 16px; }
 .pro-encendido { flex: none; width: 142px; height: 52px; display: grid; grid-template-columns: 50px 1fr; gap: 2px; }
@@ -97,10 +97,10 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-principal .boton.primario { gap: 10px; box-shadow: 0 2px 0 rgb(74 0 42 / .55); }
 .pro-fin { display: inline-flex; align-items: center; gap: 13px; font-size: 22px; line-height: 1.1; white-space: nowrap; transition: transform .18s ease; } .pro-fin svg { width: 40px; height: 40px; flex: none; }
 @media (max-width: 339px) { .pro-fin { font-size: 19px; gap: 10px; } .pro-fin svg { width: 34px; height: 34px; } }
-@media (hover: hover) and (pointer: fine) { .pro-principal .boton.primario:hover .pro-fin { transform: scale(1.1); -webkit-text-stroke: .5px currentColor; } .pro-principal .boton.primario:hover .pro-fin svg { stroke-width: 2.5; } }
-.pro-principal .boton.primario:focus-visible .pro-fin { transform: scale(1.1); }
+@media (hover: hover) and (pointer: fine) { .pro-principal .boton.primario:hover .pro-fin { transform: scale(1.13); } }
+.pro-principal .boton.primario:focus-visible .pro-fin { transform: scale(1.13); }
 @media (prefers-reduced-motion: reduce) { .pro-fin { transition: none; } }
-.pro-proxima .pro-principal .boton.primario:active { background: #fff; border-color: #fff; box-shadow: inset 0 3px 8px rgb(74 0 42 / .28); } .pro-principal .boton.primario:active .pro-fin { transform: scale(1.03); }
+.pro-proxima .pro-principal .boton.primario:active { background: #fff; border-color: #fff; box-shadow: inset 0 3px 8px rgb(74 0 42 / .28); } .pro-principal .boton.primario:active .pro-fin { transform: scale(1.13); }
 .pro-proxima .boton:not(.primario):is(:hover, :focus, :active) { background: rgba(255,255,255,.24); border-color: #fff; color: #fff; }
 .pro-proxima .boton:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
@@ -311,7 +311,7 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-cobrar { min-height: 64px; justify-content: center; transform: none !important; }
 .pro-cobrar span { display: inline-flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; line-height: 1.1; white-space: nowrap; transition: transform .18s ease; }
 .pro-cobrar svg { width: 38px; height: 38px; flex: none; }
-@media (hover: hover) and (pointer: fine) { .pro-cobrar:hover span { transform: scale(1.1); } .pro-cobrar:hover svg { stroke-width: 2.1; } }
+@media (hover: hover) and (pointer: fine) { .pro-cobrar:hover span { transform: scale(1.13); } } .pro-cobrar:active span { transform: scale(1.13); }
 @media (prefers-reduced-motion: reduce) { .pro-cobrar span { transition: none; } }
 
 .pro-ruta { justify-content: center; min-height: 44px; }
@@ -330,3 +330,8 @@ body { font-size: 15px; background: var(--fondo); }
 /* Encabezado de Servicios y Promociones: la cantidad como título y «Agregar» fácil de tocar */
 .pro-fila > .pro-cuantos { font-size: 22px; line-height: 1.2; font-weight: 700; color: var(--ciruela, #2a1730); }
 .pro-fila > .pro-cuantos + .boton { flex: none; min-height: 50px; padding: 0 22px 0 18px; gap: 9px; font-size: 17px; font-weight: 700; } .pro-fila > .pro-cuantos + .boton svg { width: 23px; height: 23px; }
+
+/* Bloquear: blanco, borde negro y candado sobre amarillo */
+.pro-semana .pro-fila .pro-bloquear { flex: none; display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 18px 0 7px; border: 2px solid #1A1A1A; background: #fff; color: #1A1A1A; font-size: 16px; font-weight: 700; }
+.pro-bloquear i { flex: none; display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; background: #FFC20E; } .pro-bloquear svg { width: 19px; height: 19px; }
+@media (hover: hover) and (pointer: fine) { .pro-semana .pro-fila .pro-bloquear:hover { background: #FFF4D1; border-color: #1A1A1A; color: #1A1A1A; } } .pro-semana .pro-fila .pro-bloquear:active { background: #FFC20E; border-color: #1A1A1A; color: #1A1A1A; }

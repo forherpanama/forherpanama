@@ -100,7 +100,7 @@ function Atencion(p) {
     {f.ofrece_domicilio && <label>Voy hasta (km)<input inputMode="decimal" value={f.radio_km} onChange={(e) => set('radio_km', e.target.value)} /></label>}
     {f.ofrece_salon && <label>Dirección de mi espacio<input value={f.direccion} maxLength={160} onChange={(e) => set('direccion', e.target.value)} /><small>La ven todas las clientas en tu perfil.</small></label>}
     <div className="dos"><label>Empiezas<input type="time" value={f.hora_apertura} onChange={(e) => set('hora_apertura', e.target.value)} /></label><label>Terminas<input type="time" value={f.hora_cierre} onChange={(e) => set('hora_cierre', e.target.value)} /></label></div>
-    <p className="nota">Es el mismo horario todos los días. Para un descanso o un día libre, usa Agenda › Bloquear horas.</p>
+    <p className="nota">Es el mismo horario todos los días. Para un descanso o un día libre, usa Agenda › Bloquear.</p>
     <Pie {...x} /></form>
 }
 function Cobros(p) {
@@ -165,7 +165,7 @@ const FAQ = [
   ['¿Cómo dejo de recibir solicitudes?', 'En Agenda, toca el botón de encendido hasta que diga «Ocupada». Tus citas confirmadas siguen igual.'],
   ['No puedo llegar a una cita', 'En la tarjeta de tu próxima cita toca «No puedo atender», elige el motivo y la clienta recibe el aviso.'],
   ['¿Cómo agrego un servicio?', 'En Servicios, súmalo con su precio y duración. Si pide certificado, adjúntalo: aparece en la app cuando For Her lo aprueba.'],
-  ['¿Cómo bloqueo un descanso?', 'En Agenda, toca «Bloquear horas». Las clientas no verán ese horario.'],
+  ['¿Cómo bloqueo un descanso?', 'En Agenda, toca «Bloquear». Las clientas no verán ese horario.'],
   ['¿Cuándo me pagan?', 'La clienta te paga a ti, por Yappy o en persona, al terminar la cita. Regístralo con «Finalizar servicio».'],
 ]
 function Ayuda({ api, sesion, setAviso }) {
