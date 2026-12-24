@@ -902,7 +902,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   })()
   // Otra cita suya a la misma hora: se avisa, no se impide (puede ser para otra persona)
   const choca = hora && misCitas.find((c) => c.id !== reprogramar?.id && new Date(c.inicio) < new Date(instantePanama(fecha, hora).getTime() + minutos * 60000) && new Date(c.fin ?? c.inicio) > instantePanama(fecha, hora))
-  const avisoChoca = choca ? <p className="choca" role="status">{t('choca').replace('{n}', datos.salones.find((x) => x.id === choca.salon_id)?.nombre ?? '').replace('{h}', fechaHora(choca.inicio, lang))}</p> : null
+  const avisoChoca = choca ? <p className="choca" role="status">{t('choca').replace('{n}', datos.salones.find((x) => x.id === choca.salon_id)?.nombre ?? '').replace('{h}', fechaHora(choca.inicio, lang)).replace(/\.\.$/, '.')}</p> : null
   const medios = mediosDe(salon), medio = medios.includes(metodo) ? metodo : medios.length === 1 ? medios[0] : ''
   const indep = salon.tipo === 'independiente', ficha = textoFicha(lang)
   // Quien trabaja sola no tiene equipo que elegir: la cita es con ella

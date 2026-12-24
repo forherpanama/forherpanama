@@ -25,7 +25,7 @@ small { color: var(--gris); }
 .splash { position: fixed; inset: 0; background: var(--fucsia); display: grid; place-content: center; justify-items: center; gap: 8px; }
 .wordmark { font-weight: 500; font-size: 44px; color: #fff; letter-spacing: -1px; }
 .wordmark.rosa { color: var(--fucsia); }
-.panama { letter-spacing: 6px; font-size: 13px; font-weight: 700; color: var(--ciruela); }
+.panama { letter-spacing: 6px; font-size: 13px; font-weight: 700; color: var(--fucsia); }
 .cargando { display: grid; place-content: center; min-height: 100svh; color: var(--gris); }
 .pantalla { padding: 24px 20px 32px; display: flex; flex-direction: column; gap: 14px; min-height: 100svh; }
 .pantalla.centrada { justify-content: center; text-align: center; align-items: stretch; }
@@ -632,13 +632,16 @@ html { scroll-padding-top: 78px; }
 .linea-pista:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }
 .linea-ocupado { background: repeating-linear-gradient(135deg, #CDBECA 0 4px, #EFE7ED 4px 9px); }
 .linea-pista .linea-ocupado { position: absolute; top: 0; bottom: 0; }
-.linea-turno { position: absolute; top: 0; bottom: 0; border-radius: 14px; background: var(--fucsia); display: grid; place-items: center; }
+.linea-turno { position: absolute; top: 0; bottom: 0; width: 20px; border-radius: 9px; background: var(--fucsia); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(217, 4, 127, .35); }
+.linea-pista .linea-dura, .linea-pista .linea-cerrado { position: absolute; top: 0; bottom: 0; pointer-events: none; }
+.linea-dura { background: #F6A9D0; border-radius: 10px; }
+.linea-cerrado { background: #E7DFE5; } .linea-leyenda .linea-dura { background: linear-gradient(90deg, var(--fucsia) 45%, #F6A9D0 45%); }
 .linea-turno u { width: 4px; height: 22px; border-radius: 4px; background: rgba(255, 255, 255, .8); }
 .linea-marcas { position: relative; height: 18px; margin: 8px 0 0; font-size: 12px; color: var(--gris); }
 .linea-marcas span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-.linea-marcas span:first-child { transform: none; } .linea-marcas span:last-child:not(:first-child) { transform: translateX(-100%); }
-.linea-leyenda { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 12px; color: var(--gris); }
-.linea-leyenda i { width: 14px; height: 14px; border-radius: 4px; }
+.linea-marcas .izq { transform: none; } .linea-marcas .der { transform: translateX(-100%); } @media (max-width: 350px) { .linea-marcas { font-size: 11px; } }
+.linea-leyenda { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 6px 0 0; font-size: 12px; color: var(--gris); }
+.linea-leyenda span { display: inline-flex; align-items: center; gap: 6px; } .linea-leyenda i { width: 14px; height: 14px; border-radius: 4px; }
 .cierra-codigo { flex: none; width: 32px; min-height: 40px; margin-left: -8px; padding: 0; border: 0; background: none; color: var(--gris); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
 .cierre-total .fila-codigo input { text-transform: none; }
 .cierre-total .fila-codigo input:not(:placeholder-shown) { text-transform: uppercase; }
@@ -656,7 +659,6 @@ html { scroll-padding-top: 78px; }
 /* Hueco libre donde la cita no cabe completa: se ve distinto de lo libre y de lo ocupado */
 .linea-pista .linea-corto { position: absolute; top: 0; bottom: 0; }
 .linea-corto { background: #fff radial-gradient(circle, #c9a3b7 1.1px, transparent 1.4px) 0 0 / 7px 7px; box-shadow: inset 0 0 0 1px #ecd3e0; pointer-events: none; }
-.linea-leyenda .linea-corto { margin-left: 14px; }
 .linea-porque { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--gris); }
 /* Pestañas de Favoritos, Mis reseñas y Mis direcciones: una sola marcada (v95) */
 .pantalla-perfil .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }

@@ -1,6 +1,6 @@
-// Elegir la hora de la cita sobre la línea del día: el turno, con su duración real, se toca o se desliza
-// y se acomoda en la media hora libre más cercana, saltando lo ocupado. Lo ocupado y lo que ya pasó salen sombreados;
-// los huecos donde la cita no cabe salen punteados y con su explicación.
+// Elegir la hora de la cita sobre la línea del día. La escala es la misma para todos los negocios (7 a. m. a 10 p. m., y más
+// si alguno abre antes o cierra después), así un horario corto o largo se lee igual. El tirador marca la hora de inicio y la
+// banda clara detrás, lo que dura la cita. Cerrado y pasado van en gris, lo ocupado con rayas y los huecos cortos con puntos.
 import { useRef } from 'react'
 import { hora12, instantePanama } from './util.js'
 import { vibrar } from './movimiento.jsx'
@@ -22,26 +22,29 @@ const dura = (m) => [m >= 60 && `${Math.floor(m / 60)} h`, m % 60 > 0 && `${m % 
 
 function LineaDia({ t, lang, salon, minutos, varios, fecha, slots, ocupados, hora, onHora }) {
   const pista = useRef(null)
-  const abre = min(salon.hora_apertura), cierra = min(salon.hora_cierre), largo = cierra - abre
-  const i = slots.indexOf(hora), pct = (m) => `${Math.max(0, Math.min(100, ((m - abre) / largo) * 100))}%`
+  const abre = min(salon.hora_apertura), cierra = min(salon.hora_cierre)
+  const ini = Math.min(420, Math.floor(abre / 60) * 60), tope = Math.max(1320, Math.ceil(cierra / 60) * 60), largo = tope - ini
+  const i = slots.indexOf(hora), pct = (m) => `${Math.max(0, Math.min(100, ((m - ini) / largo) * 100))}%`
   const poner = (h) => { if (h && h !== hora) { vibrar(5); onHora(h) } }
   const llevar = (e) => {
-    const r = pista.current.getBoundingClientRect(), m = abre + ((e.clientX - r.left) / r.width) * largo - minutos / 2
+    const r = pista.current.getBoundingClientRect(), m = ini + ((e.clientX - r.left - 10) / r.width) * largo // el dedo toma el tirador por el centro
     poner(slots.reduce((a, b) => (Math.abs(min(b) - m) < Math.abs(min(a) - m) ? b : a)))
   }
   const cero = instantePanama(fecha, '00:00').getTime(), aMin = (x) => (new Date(x).getTime() - cero) / 60000
   const tapado = ocupados.map((o) => [aMin(o.inicio), o.fin ? aMin(o.fin) : aMin(o.inicio) + 30])
-  const ya = (Date.now() - cero) / 60000; if (ya > abre) tapado.push([abre, Math.min(ya, cierra)])
+  const ya = (Date.now() - cero) / 60000, paso = Math.min(ya, cierra) // lo que ya pasó hoy
+  const cerrado = [[ini, Math.max(abre, Math.min(paso, cierra))], [cierra, tope]].filter(([a, b]) => b > a)
   // Huecos libres donde esta cita no cabe completa
-  const cortos = []; let desde = abre
+  const cortos = []; let desde = Math.max(abre, paso)
   for (const [a, b] of [...tapado, [cierra, cierra]].sort((x, y) => x[0] - y[0])) {
     const z = Math.min(a, cierra)
     if (z - desde >= 15 && !slots.some((s) => min(s) < z && min(s) + minutos > desde)) cortos.push([desde, z])
     desde = Math.max(desde, b)
   }
   const enHora = (m) => hora12(hhmm(Math.ceil(m)), lang).join(' ')
-  const marcas = []; const salto = largo > 600 ? 180 : 120
-  for (let m = Math.ceil(abre / 60) * 60; m <= cierra; m += salto) marcas.push(m)
+  const marcas = [], salto = [180, 240, 360].find((x) => largo % x === 0 && largo / x <= 5) ?? 240 // etiquetas que no se encimen
+  for (let m = ini; m <= tope; m += salto) marcas.push(m)
+  const ultima = min(slots.at(-1)), alFinal = ultima + minutos + 30 > cierra // la última hora la fija el cierre, no otra cita
   const [hh, ap] = hora ? hora12(hora, lang) : ['', '']
   const tecla = (e) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); poner(slots[i < 0 ? 0 : i + d]) } }
   return (
@@ -53,12 +56,20 @@ function LineaDia({ t, lang, salon, minutos, varios, fecha, slots, ocupados, hor
       </div>
       <div className="linea-pista" ref={pista} role="slider" tabIndex={0} aria-label={t('hora')} aria-valuemin={0} aria-valuemax={slots.length - 1} aria-valuenow={Math.max(i, 0)} aria-valuetext={hora ? `${hh} ${ap}` : t('elige_hora')} onKeyDown={tecla}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); llevar(e) }} onPointerMove={(e) => { if (e.buttons || e.pressure > 0) llevar(e) }}>
+        {cerrado.map(([a, b]) => <i key={`x${a}`} className="linea-cerrado" style={{ left: pct(a), right: `calc(100% - ${pct(b)})` }} />)}
+        {hora && <span className="linea-dura" style={{ left: pct(min(hora)), right: `calc(100% - ${pct(min(hora) + minutos)})` }} />}
         {tapado.filter(([a, b]) => b > abre && a < cierra).map(([a, b], k) => <i key={k} className="linea-ocupado" style={{ left: pct(a), right: `calc(100% - ${pct(b)})` }} />)}
         {cortos.map(([a, b]) => <i key={`c${a}`} className="linea-corto" style={{ left: pct(a), right: `calc(100% - ${pct(b)})` }} />)}
-        {hora && <span className="linea-turno" style={{ left: pct(min(hora)), width: `${(minutos / largo) * 100}%` }}><u /></span>}
+        {hora && <span className="linea-turno" style={{ left: `min(${pct(min(hora))}, 100% - 20px)` }}><u /></span>}
       </div>
-      <div className="linea-marcas" aria-hidden="true">{marcas.map((m) => <span key={m} style={{ left: pct(m) }}>{lang === 'pt' ? `${m / 60}h` : hora12(hhmm(m), lang).join(' ').replace(':00', '')}</span>)}</div>
-      {tapado.length > 0 && <p className="linea-leyenda"><i className="linea-ocupado" />{t('ocupado')}{cortos.length > 0 && <><i className="linea-corto" />{t('no_cabe')}</>}</p>}
+      <div className="linea-marcas" aria-hidden="true">{marcas.map((m) => <span key={m} className={m === ini ? 'izq' : m === tope ? 'der' : undefined} style={{ left: pct(m) }}>{lang === 'pt' ? `${m / 60}h` : hora12(hhmm(m), lang).join(' ').replace(':00', '')}</span>)}</div>
+      <p className="linea-leyenda">
+        {hora && <span><i className="linea-dura" />{t('tu_cita')}</span>}
+        {tapado.length > 0 && <span><i className="linea-ocupado" />{t('ocupado')}</span>}
+        {cortos.length > 0 && <span><i className="linea-corto" />{t('no_cabe')}</span>}
+        {cerrado.length > 0 && <span><i className="linea-cerrado" />{t(ya > abre ? 'cerrado_paso' : 'cerrado')}</span>}
+      </p>
+      {alFinal && <p className="linea-porque">{t('ultima_hora').replace('{h}', enHora(ultima)).replace('{n}', dura(minutos)).replace('{c}', enHora(cierra))}</p>}
       {cortos.length > 0 && <p className="linea-porque">{cortos.slice(0, 2).map(([a, b]) => t('hueco_corto').replace('{a}', enHora(a)).replace('{b}', enHora(b)).replace('{libre}', dura(Math.floor(b - a)))).join(' ')} {t('cita_dura').replace('{n}', dura(minutos))} {t(varios ? 'corto_varios' : 'corto_dia')}</p>}
     </div>
   )
