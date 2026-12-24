@@ -1,0 +1,14 @@
+.cal-fila { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
+.cal-estrellas { display: inline-flex; margin-left: -8px; }
+.cal-estrellas button { width: 46px; height: 46px; padding: 7px; border: 0; background: none; cursor: pointer; border-radius: 12px; }
+.cal-estrellas svg { display: block; width: 100%; height: 100%; fill: none; stroke: #A08D9B; stroke-width: 1.5; stroke-linejoin: round; transition: fill .15s, stroke .15s, transform .15s; }
+.cal-estrellas button.on svg { fill: #F2A900; stroke: #D18F00; } .cal-estrellas button:active svg { transform: scale(1.18); }
+.cal-estrellas button:focus-visible { outline: 3px solid var(--fucsia); outline-offset: -3px; }
+.cal-palabra { font-weight: 500; color: var(--gris); }
+.cal-comentar { align-self: flex-start; min-height: 40px; border: 0; background: none; padding: 0; font: inherit; font-size: 14px; color: var(--gris); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cal-texto { width: 100%; box-sizing: border-box; border: 1.5px solid var(--borde); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; background: #fff; resize: none; }
+.cal-revisar { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px !important; min-height: 40px; font-size: 14px; cursor: pointer; } .cal-revisar input { width: 20px; height: 20px; margin: 0; accent-color: var(--fucsia); flex: none; }
+.cal-centro .cal-fila { flex-direction: column; } .cal-centro .cal-estrellas { margin: 0; } .cal-centro .cal-estrellas button { width: 54px; height: 54px; } .cal-centro .cal-palabra { min-height: 1.4em; } .cal-centro .cal-comentar { align-self: center; }
+@media (max-width: 340px) { .cal-centro .cal-estrellas button { width: 48px; height: 48px; } }
+@media (prefers-reduced-motion: reduce) { .cal-estrellas svg { transition: none; } }
+.cal-negocio { margin: -6px 0 2px; text-align: center; color: var(--gris); } .cal-centro .hoja-cab h3 { flex: 1; } .cal-etiquetas { justify-content: center; } .cal-centro .cal-revisar { align-self: center; }

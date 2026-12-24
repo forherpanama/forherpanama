@@ -58,7 +58,7 @@ body { font-size: 15px; background: var(--fondo); }
 /* Sección de hoy, tres piezas: saludo, encendido (a la derecha, en esas dos líneas) y la cita a todo el ancho */
 .pro-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 30px; }
 .pro-cabeza .pro-quien { margin: 0; min-width: 0; }
-.pro-mando { display: grid; grid-auto-rows: minmax(216px, auto); margin-bottom: 16px; }
+.pro-mando { display: grid; grid-auto-rows: minmax(220px, auto); margin-bottom: 16px; }
 .pro-encendido { flex: none; width: 157px; height: 52px; display: grid; grid-template-columns: 65px 1fr; gap: 2px; }
 .pro-tecla { width: 100%; padding: 0; border: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 12px 0 0 12px; display: grid; place-items: center; background: linear-gradient(160deg, #35303b, #131017); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); }
 .pro-placa { border-radius: 0 12px 12px 0; padding: 0 4px; display: grid; place-items: center; text-align: center; white-space: nowrap; font-size: 15px; line-height: 1.15; font-weight: 700; letter-spacing: -.2px; cursor: default; user-select: none; -webkit-user-select: none; transition: background-color .25s, color .25s; }
@@ -220,15 +220,15 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 .pro-promo footer code { white-space: normal; min-width: 0; } .pro-promo footer > :not(code) { flex: none; }
 
 /* No puedo atender */
-.pro-proxima .pro-no-puedo { border: 0; background: none; color: #fff; font: inherit; font-size: 13px; line-height: 1; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; margin: -6px 0 -8px; padding: 0; text-align: right; cursor: pointer; }
+.pro-proxima .pro-no-puedo { border: 0; background: none; color: #fff; font: inherit; font-size: 13px; line-height: 1; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; margin: -7px 0; padding: 0; text-align: right; cursor: pointer; }
 @media (max-width: 379px) { .pro-secundarias .boton, .pro-proxima .pro-no-puedo { font-size: 12px; } .pro-secundarias .boton { padding: 0 7px; } }
 .pro-proxima .pro-no-puedo:focus-visible { outline: 2px solid #fff; border-radius: 8px; }
 .pro-motivos { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; } .pro-motivos legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
 .pro-motivos label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid #CDBBC7; border-radius: 12px; cursor: pointer; }
 .pro-motivos label.sel { border-color: var(--fucsia); background: var(--fucsia-claro); } .pro-motivos input { accent-color: var(--fucsia); width: 18px; height: 18px; }
 
-/* «Cómo llegar» y «No puedo atender» respiran respecto de «Iniciar» sin cambiar el tamaño de la tarjeta */
-.pro-proxima .pro-secundarias { margin: 4px 0 -4px; }
+/* «Cómo llegar» y «No puedo atender» respiran respecto de «Iniciar», con el mismo margen a la izquierda y abajo */
+.pro-proxima .pro-secundarias { margin: 4px 0 0; }
 
 /* Mi cuenta */
 .pro-cuenta { padding: 0; overflow: hidden; } .pro-cuenta .foto-perfil { width: 100%; height: 100%; display: grid; place-items: center; } .pro-cuenta img, .pro-yo .avatar img, .pro-vista-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -377,3 +377,5 @@ html:root select.lista-uno { background-image: url("data:image/svg+xml,%3Csvg xm
 .pro-cierre-total.l4 strong { font-size: 50px; } .pro-cierre-total.l5 strong { font-size: 42px; } .pro-cierre-total.l6 strong { font-size: 38px; } .pro-cierre-total.l7 strong { font-size: 32px; }
 @supports (text-box: trim-both cap alphabetic) { .pro-cierre-total span, .pro-cierre-total strong { text-box: trim-both cap alphabetic; line-height: 1; } }
 @media (max-width: 379px) { .pro-cierre { gap: 14px; } .pro-cierre-total strong { font-size: 50px; } .pro-cierre-total.l4 strong { font-size: 42px; } .pro-cierre-total.l5 strong { font-size: 36px; } .pro-cierre-total.l6 strong { font-size: 30px; } .pro-cierre-total.l7 strong { font-size: 26px; } }
+
+.pro-calificar { margin-top: 14px; display: flex; flex-direction: column; gap: 4px; } .pro-calificar small { font-size: 13px; color: var(--gris); }

@@ -17,6 +17,7 @@ import { DosPasos } from '../salon/Acceso.jsx'
 import { PUBLICO, contactos, conContacto, METODOS, mediosDe, paraMapa } from '../negocio.js'
 import { Hoja } from './Hoja.jsx'
 import { BotonesPago } from '../MedioPago.jsx'
+import { ComentarioOpcional, EstrellasTocar, PALABRAS_CLIENTA, PedirRevision, guardarCalificacion } from '../Calificacion.jsx'
 import { Servicios, Promociones } from './Gestion.jsx'
 import { PuertaLegal } from '../PuertaLegal.jsx'
 import { Alta, ConfirmaCorreo, TEXTO_CONFIRMA } from '../alta/Alta.jsx'
@@ -233,7 +234,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       q = q.in('id', [0, ...new Set(mias.map((x) => x.cita_id))])
     }
     const nada = Promise.resolve({ data: [] })
-    const [ci, re, bl, sv, cat, pm, cj, sa, ev, ft, ce] = await Promise.all([
+    const [ci, re, bl, sv, cat, pm, cj, sa, ev, ft, ce, cc] = await Promise.all([
       q,
       api.from('resenas').select('*').eq('salon_id', salon.id).order('created_at', { ascending: false }),
       api.from('bloqueos').select('*').eq('salon_id', salon.id).gte('fin', new Date().toISOString()).order('inicio'),
@@ -245,6 +246,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       indep ? api.from('eventos').select('*').eq('salon_id', salon.id).order('fecha') : nada,
       indep ? api.from('fotos_salon').select('archivo').eq('salon_id', salon.id).eq('uso', 'perfil') : nada,
       indep && salon.alta === 'en_revision' ? api.from('certificados').select('servicio_clave').eq('salon_id', salon.id) : nada,
+      indep ? api.from('calificaciones_clienta').select('cita_id, estrellas, nota').eq('salon_id', salon.id) : nada,
     ])
     // La disponibilidad es la de la base de datos, también si se cambió desde otro teléfono
     if (typeof sa.data?.activo === 'boolean' && !sinSoltar.current) salon.activo = sa.data.activo
@@ -252,7 +254,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     // Ve lo que le toca a ella: sus servicios y su hora
     const citas = indep ? ci.data ?? [] : (ci.data ?? []).map((c) => { const xs = mias.filter((x) => x.cita_id === c.id); return xs.length ? { ...c, servicios: xs.map((x) => x.servicio_clave), servicio_clave: xs[0].servicio_clave, inicio: xs[0].inicio, fin: xs.at(-1).fin } : c }).sort((a, b) => a.inicio.localeCompare(b.inicio))
     const ids = new Set(citas.map((c) => c.id))
-    const nuevo = { foto: ft.data?.[0]?.archivo ?? null, eventos: (ev.data ?? []).filter((x) => x.solicitud_id), citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [], certificados: ce.data ?? [] }
+    const nuevo = { foto: ft.data?.[0]?.archivo ?? null, eventos: (ev.data ?? []).filter((x) => x.solicitud_id), citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [], certificados: ce.data ?? [], calificadas: cc.data ?? [] }
     if (animar || primera.current) mover(primera.current ? 'fundido' : 'orden', () => { setD(nuevo); setTocada(null) }, { clave: 'orden' })
     else setD(nuevo)
     primera.current = false
@@ -683,6 +685,12 @@ function Negocio({ d, indep, salon, api, cargar, setAviso, irA }) {
 }
 
 function Resena({ r, indep, api, cargar, setAviso }) {
+  const [reportada, setReportada] = useState(false)
+  async function reportar() {
+    if (!window.confirm('¿Reportar esta reseña? For Her la revisa. Una mala calificación por sí sola no es motivo para quitarla.')) return
+    const { error } = await api.from('reportes').insert({ tipo: 'resena', cita_id: r.cita_id, detalle: 'El negocio pide revisar esta reseña.' })
+    if (error) setAviso('No se pudo reportar'); else { setReportada(true); setAviso('Reseña reportada. Te respondemos por correo.') }
+  }
   const [txt, setTxt] = useState('')
   async function responder() {
     const { error } = await api.from('resenas').update({ respuesta_salon: txt.trim() }).eq('id', r.id)
@@ -696,6 +704,7 @@ function Resena({ r, indep, api, cargar, setAviso }) {
       {r.respuesta_salon ? <p className="pro-respuesta">Respuesta: {r.respuesta_salon}</p>
         : indep ? <div className="pro-responder"><input value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Agradece o responde…" /><button className="boton" disabled={!txt.trim()} onClick={responder}>Responder</button></div>
           : <small className="nota">Responde el salón.</small>}
+      {indep && !reportada && <button type="button" className="cal-comentar" onClick={reportar}>Reportar esta reseña</button>}
     </div>
   )
 }
@@ -740,18 +749,33 @@ function NoPuedo({ cita: c, cambiar, onVolver, onListo }) {
   )
 }
 
-function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza }) {
+function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza, api, cargar, setAviso }) {
   // Los medios que ella acepta, más el que pidió la clienta si ya no estuviera en la lista. Sale marcado el que la clienta eligió
   const cobrando = indep && !!c && ((c.estado === 'en_curso' && finaliza) || (c.estado === 'completada' && !c.pagada))
   const pedido = c?.metodo_pago ?? c?.metodo_preferido, acepta = mediosDe(salon)
   const medios = !pedido || acepta.includes(pedido) ? acepta : [...acepta, pedido]
   const [metodo, setMetodo] = useState(pedido ?? medios[0])
+  // La clienta se califica al cobrar, o después desde el detalle. Es opcional: nunca frena el cobro
+  const yaDada = d.calificadas?.find((x) => x.cita_id === c?.id)
+  const [estrellas, setEstrellas] = useState(yaDada?.estrellas ?? 0), [nota, setNota] = useState(yaDada?.nota ?? ''), [revisar, setRevisar] = useState(false)
+  const conCuenta = indep && !!c?.clienta_id && c.origen !== 'manual', nombre = (c?.clienta_nombre || 'la clienta').split(' ')[0]
   if (!c) return null
   const verDireccion = indep ? c.estado !== 'solicitada' : true
   async function terminar() {
     const cambios = c.estado === 'en_curso' ? { estado: 'completada', pagada: true, metodo_pago: metodo } : { pagada: true, metodo_pago: metodo }
-    if (await cambiar(c, cambios, `Cobro registrado: ${dinero(c.precio_centavos)} · ${METODOS[metodo]}`)) onCerrar()
+    if (await cambiar(c, cambios, `Cobro registrado: ${dinero(c.precio_centavos)} · ${METODOS[metodo]}`)) { if (estrellas && conCuenta) { await guardarCalificacion(api, c, { estrellas, nota, revisar }); cargar() } onCerrar() }
   }
+  async function calificarDespues() {
+    const e = await guardarCalificacion(api, c, { estrellas, nota, revisar })
+    setAviso(e ? 'No se pudo guardar la calificación' : `Calificaste a ${nombre}`); if (!e) { cargar(); onCerrar() }
+  }
+  const calificar = (
+    <div className="pro-calificar">
+      <span>¿Cómo fue {nombre}? <small>Opcional. Ella no la ve.</small></span>
+      <EstrellasTocar valor={estrellas} onCambio={setEstrellas} nombre={`Calificar a ${nombre}`} palabras={PALABRAS_CLIENTA} />
+      {estrellas > 0 && <ComentarioOpcional valor={nota} onCambio={setNota} abrir="Agregar un comentario" ph="Qué debe recordar tu negocio (opcional)" />}
+      {estrellas > 0 && estrellas <= 2 && <PedirRevision valor={revisar} onCambio={setRevisar} texto="Quiero que For Her lo revise" />}
+    </div>)
   return (
     <Hoja titulo={nombresCita(c)} vt={`cita-${c.id}|titulo`} onCerrar={onCerrar}>
       <div className="pro-detalle">
@@ -783,6 +807,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza 
             <b>{c.estado === 'en_curso' ? 'Finalizar servicio' : 'Registrar cobro'}</b>
             <span>¿Cómo te pagó?{c.metodo_preferido && !c.pagada && <small> Prefería {METODOS[c.metodo_preferido] === 'Yappy' ? 'Yappy' : METODOS[c.metodo_preferido].toLowerCase()}.</small>}</span>
             <BotonesPago medios={medios} nombres={METODOS} valor={metodo} elegir={(k) => { vibrar(5); setMetodo(k) }} titulo="¿Cómo te pagó?" />
+            {conCuenta && calificar}
             {/* El total mide lo mismo que el botón: «Total» al ras de arriba y la cifra al ras de abajo */}
             <div className="pro-cierre">
               <p className={`pro-cierre-total l${Math.min(7, dinero(c.precio_centavos).length)}`}><span>Total</span><strong>{dinero(c.precio_centavos)}</strong></p>
@@ -793,6 +818,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza 
         {c.estado === 'en_curso' && !cobrando && <p className="nota">Cuando termines, toca «Finalizar servicio» al inicio de tu agenda.</p>}
         {!c.pagada && c.metodo_preferido && !cobrando && ['solicitada', 'aceptada', 'en_curso'].includes(c.estado) && <p>Prefiere pagar con <b>{METODOS[c.metodo_preferido]}</b></p>}
         {c.pagada && <p className="nota">Pagada · {METODOS[c.metodo_pago] ?? ''}</p>}
+        {c.pagada && c.estado === 'completada' && conCuenta && <>{calificar}{estrellas > 0 && (estrellas !== yaDada?.estrellas || nota !== (yaDada?.nota ?? '')) && <button className="boton primario grande" onClick={calificarDespues}>Guardar calificación</button>}</>}
       </div>
     </Hoja>
   )

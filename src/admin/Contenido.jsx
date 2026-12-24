@@ -40,13 +40,27 @@ export function TablaResenas({ lista, hacer, sinNegocio }) {
 export function Resenas(ctx) {
   const [d, cargar, error] = useDatos(ctx.api, 'admin_resenas')
   const [f, setF] = useState('')
+  const [s] = useDatos(ctx.api, 'admin_seguimiento'), n = (s?.negocios.length ?? 0) + (s?.clientas.length ?? 0)
   const lista = (d ?? []).filter((r) => (f === 'bajas' ? r.estrellas <= 3 : f === 'ocultas' ? !r.visible : true))
   return <section className="vista"><Cabecera titulo="Reseñas" />
-    <div className="chips">{[['', 'Todas'], ['bajas', '3 estrellas o menos'], ['ocultas', 'Ocultas']].map(([k, x]) => <button key={k} className={`chip ${f === k ? 'sel' : ''}`} aria-pressed={f === k} onClick={() => setF(k)}>{x}</button>)}</div>
-    {!d ? <Cargando error={error} reintentar={cargar} /> : <TablaResenas lista={lista} hacer={async (...a) => { if (await accion(ctx, ...a)) await cargar() }} />}</section>
+    <div className="chips">{[['', 'Todas'], ['bajas', '3 estrellas o menos'], ['ocultas', 'Ocultas'], ['seguimiento', `Seguimiento${n ? ` (${n})` : ''}`]].map(([k, x]) => <button key={k} className={`chip ${f === k ? 'sel' : ''}`} aria-pressed={f === k} onClick={() => setF(k)}>{x}</button>)}</div>
+    {f === 'seguimiento' ? <Seguimiento s={s} /> : !d ? <Cargando error={error} reintentar={cargar} /> : <TablaResenas lista={lista} hacer={async (...a) => { if (await accion(ctx, ...a)) await cargar() }} />}</section>
 }
 
-const TIPOS_REPORTE = { cita: 'Una cita', salon: 'Un salón o profesional', pago: 'Un pago', app: 'La app', seguridad: 'Seguridad', borrar_cuenta: 'Borrar su cuenta', otro: 'Otro' }
+// Quién necesita atención por sus calificaciones. La tabla señala; la decisión es de una persona
+const NIVEL = { revision: ['Revisar el caso', 'es-no_show'], plan: ['Plan de mejora', 'es-solicitada'], atencion: ['Atención', 'es-en_curso'] }
+const Nivel = ({ n }) => <span className={`estado ${NIVEL[n][1]}`}>{NIVEL[n][0]}</span>
+function Seguimiento({ s }) {
+  if (!s) return <Cargando />
+  return <>
+    <div className="tarjeta adm-tabla"><h2>Salones y profesionales · últimos 90 días</h2>{!s.negocios.length ? <p className="nota">Ninguno necesita atención.</p> : <table className="tabla"><thead><tr><th>Negocio</th><th>Promedio</th><th className="num">Reseñas</th><th className="num">De 1 o 2</th><th className="num">Sin responder</th><th>Paso sugerido</th></tr></thead><tbody>
+      {s.negocios.map((x) => <tr key={x.id}><td><a className="enlace" href={`#negocio/${x.id}`}><b>{x.nombre}</b></a><small>{x.tipo === 'salon' ? 'Salón' : 'Independiente'}</small></td><td>{Number(x.promedio).toFixed(1)}</td><td className="num">{x.resenas}</td><td className="num">{x.bajas}</td><td className="num">{x.sin_responder}</td><td><Nivel n={x.nivel} /></td></tr>)}</tbody></table>}</div>
+    <div className="tarjeta adm-tabla"><h2>Clientas · últimos 180 días</h2>{!s.clientas.length ? <p className="nota">Ninguna necesita atención.</p> : <table className="tabla"><thead><tr><th>Clienta</th><th>Promedio</th><th className="num">De 1 o 2</th><th className="num">Negocios distintos</th><th className="num">No llegó</th><th>Paso sugerido</th></tr></thead><tbody>
+      {s.clientas.map((x) => <tr key={x.id}><td><b>{x.nombre}</b><small><a className="enlace" href={`mailto:${x.correo}`}>{x.correo}</a></small></td><td>{x.promedio == null ? '—' : Number(x.promedio).toFixed(1)}</td><td className="num">{x.bajas}</td><td className="num">{x.negocios}</td><td className="num">{x.no_llego}</td><td><Nivel n={x.nivel} /></td></tr>)}</tbody></table>}</div>
+    <p className="nota">Con menos de 5 reseñas no se sugiere un plan por el promedio. Antes de pausar a alguien, escucha a las dos partes. Las reglas están en el Manual de calificaciones.</p></>
+}
+
+const TIPOS_REPORTE = { cita: 'Una cita', salon: 'Un salón o profesional', clienta: 'Una clienta', resena: 'Una reseña', pago: 'Un pago', app: 'La app', seguridad: 'Seguridad', borrar_cuenta: 'Borrar su cuenta', otro: 'Otro' }
 const ESTADOS_REPORTE = { recibido: 'Nuevo', en_revision: 'En revisión', resuelto: 'Resuelto' }
 export function Reportes({ api, setAviso, inicio }) {
   const [d, cargar, error] = useDatos(api, 'admin_reportes', {}, 30000)

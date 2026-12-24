@@ -35,9 +35,11 @@ await pro.from('salones').update({ activo: true, hora_cierre: '23:45' }).eq('id'
 
 const nav = await chromium.launch()
 const errores = []
+// Citas de ciclos anteriores: la hoja de calificar ya se mostró para ellas
+const yaPedidas = ((await cli.from('notificaciones').select('cita_id').eq('tipo', 'cita_completada')).data ?? []).map((x) => x.cita_id)
 async function pagina(quien, ancho = 390, alto = 844) {
   const c = await nav.newContext({ viewport: { width: ancho, height: alto }, locale: 'es-PA', timezoneId: 'America/Panama', isMobile: ancho < 600, hasTouch: ancho < 600 })
-  await c.addInitScript(() => localStorage.setItem('fh_lang', 'es'))
+  await c.addInitScript(([k, xs]) => { localStorage.setItem('fh_lang', 'es'); localStorage.getItem(k) ?? localStorage.setItem(k, JSON.stringify(xs)) }, [`fh_calif_${cli.uid}`, yaPedidas])
   const p = await c.newPage(); p.setDefaultTimeout(15000)
   p.on('pageerror', (e) => errores.push(`${quien}: ${e.message}`))
   p.on('response', (r) => { if (r.status() >= 500) errores.push(`${quien}: ${r.status()} ${r.url().split('?')[0]}`) })
@@ -186,9 +188,14 @@ await paso('Cobrar', async () => {
   await sigue('Iniciar no cambia la disponibilidad')
   await P.locator('.pro-cita-cuerpo').filter({ has: P.locator('.punto-curso') }).or(P.locator('.pro-cita:has(.punto-curso) .pro-cita-cuerpo')).first().click(); const hoja = P.locator('[role="dialog"]').last(); await hoja.waitFor()
   check('Desde la agenda, la cita en curso es solo informativa', await hoja.locator('.pro-cobro').count() === 0 && await hoja.getByRole('button', { name: /Finalizar|Cobrar/ }).count() === 0 && /En curso/.test(await hoja.innerText()), await hoja.innerText()); await P.keyboard.press('Escape'); await hoja.waitFor({ state: 'detached', timeout: 5000 })
-  await fin.click(); await P.locator('.pro-cobro').getByRole('radio', { name: 'Efectivo' }).click(); check('El método de pago se elige con un toque', await P.locator('.pro-cobro').getByRole('radio', { name: 'Efectivo' }).getAttribute('aria-checked') === 'true'); check('Al finalizar ya no sale «Cómo llegar»', await P.locator('.hoja, [role="dialog"]').getByText('Cómo llegar').count() === 0); check('«Cobrar» va sin ícono y con el total del mismo alto', await P.locator('.pro-cobrar svg').count() === 0 && await P.evaluate(() => { const [t, b] = ['.pro-cierre-total', '.pro-cobrar'].map((q) => document.querySelector(q).getBoundingClientRect()); return Math.abs(t.top - b.top) < 1 && Math.abs(t.bottom - b.bottom) < 1 })); await P.locator('.pro-cobro').getByRole('button', { name: /^Cobrar/ }).click()
+  await fin.click(); await P.locator('.pro-cobro').getByRole('radio', { name: 'Efectivo' }).click(); check('El método de pago se elige con un toque', await P.locator('.pro-cobro').getByRole('radio', { name: 'Efectivo' }).getAttribute('aria-checked') === 'true'); check('Al finalizar ya no sale «Cómo llegar»', await P.locator('.hoja, [role="dialog"]').getByText('Cómo llegar').count() === 0); check('«Cobrar» va sin ícono y con el total del mismo alto', await P.locator('.pro-cobrar svg').count() === 0 && await P.evaluate(() => { const [t, b] = ['.pro-cierre-total', '.pro-cobrar'].map((q) => document.querySelector(q).getBoundingClientRect()); return Math.abs(t.top - b.top) < 1 && Math.abs(t.bottom - b.bottom) < 1 }))
+  const est = P.locator('.pro-calificar'); check('Al cobrar se puede calificar a la clienta con estrellas', await est.getByRole('radio').count() === 5 && await est.locator('textarea').count() === 0)
+  await est.getByRole('radio', { name: '4' }).click(); check('El comentario es opcional y solo aparece si se pide', await est.locator('textarea').count() === 0 && await est.getByRole('button', { name: 'Agregar un comentario' }).count() === 1)
+  await P.locator('.pro-cobro').getByRole('button', { name: /^Cobrar/ }).click()
   await espera(async () => (await cita(a.c.id)).estado === 'completada', 9000); const c = await cita(a.c.id)
   check('Queda completada, pagada y con el método', c.estado === 'completada' && c.pagada && c.metodo_pago === 'efectivo', JSON.stringify([c.estado, c.pagada, c.metodo_pago]))
+  await espera(async () => (await pro.from('calificaciones_clienta').select('estrellas').eq('cita_id', a.c.id)).data.length > 0, 9000); const { data: cc } = await pro.from('calificaciones_clienta').select('*').eq('cita_id', a.c.id); check('La calificación de la clienta queda guardada con 4 estrellas', cc?.length === 1 && cc[0].estrellas === 4 && cc[0].nivel === 'excelente', JSON.stringify(cc))
+  check('La clienta no ve cómo la calificaron', !(await cli.from('calificaciones_clienta').select('*')).data?.length)
   check('Queda la hora exacta del cobro', !!c.pagada_en && Date.now() - new Date(c.pagada_en) < 120000, 'no se guarda')
   await P.waitForTimeout(1200)
   await sigue('Al terminar y cobrar sigue disponible')
@@ -202,11 +209,13 @@ await paso('Cobrar', async () => {
 
 console.log('\n6 · Reseña de la clienta')
 await paso('Reseña', async () => {
+  const hoja = C.locator('.cal-centro'); check(`Al terminar, la app de la clienta pregunta sola cómo le fue`, await espera(async () => await hoja.count() > 0, 60000) > 0)
+  check('La hoja no exige comentario', await hoja.locator('textarea').count() === 0 && await hoja.getByRole('button', { name: 'Enviar' }).isDisabled()); await hoja.getByRole('button', { name: 'Cerrar' }).click(); await hoja.waitFor({ state: 'detached' })
   await menu(C, 'Citas'); await C.getByRole('button', { name: 'Anteriores' }).click()
   const t = C.locator(`[data-vt="cita-${a.c.id}|tarjeta"]`).filter({ hasText: /pagad/i }).filter({ has: C.getByRole('button', { name: 'Calificar' }) })
   check('La clienta la ve completada y pagada', await espera(async () => await t.count() > 0) > 0)
   await t.getByRole('button', { name: 'Calificar' }).click(); await C.getByRole('radio', { name: '5' }).click()
-  const txt = `Ciclo de prueba ${a.c.id}`; await C.locator('.hoja textarea').fill(txt); await C.getByRole('button', { name: 'Enviar' }).click()
+  const txt = `Ciclo de prueba ${a.c.id}`; await C.getByRole('button', { name: 'Agregar un comentario' }).click(); await C.locator('.hoja textarea').fill(txt); await C.getByRole('button', { name: 'Enviar' }).click()
   const { data: r } = await (await espera(async () => (await anon.from('resenas').select('id').eq('cita_id', a.c.id)).data.length > 0, 9000), anon.from('resenas').select('id, estrellas, salon_id, cita_id').eq('cita_id', a.c.id))
   check('La reseña queda ligada a esa cita, con 5 estrellas', r?.length === 1 && r[0].estrellas === 5 && r[0].salon_id === val.id)
   await menu(P, 'Negocio'); const s = await espera(async () => (await P.locator('.pro-main').innerText()).includes(txt)); check(`La profesional la recibe sin recargar (${s} s)`, s > 0)
@@ -286,7 +295,7 @@ await paso('Salón', async () => {
 
 console.log('\n8 · Administración de For Her')
 await paso('Administración', async () => {
-  const FN = ['admin_inicio', 'admin_citas', 'admin_cuentas', 'admin_reportes', 'admin_resenas', 'admin_promociones', 'admin_ver_actividad']
+  const FN = ['admin_inicio', 'admin_citas', 'admin_cuentas', 'admin_reportes', 'admin_resenas', 'admin_seguimiento', 'admin_promociones', 'admin_ver_actividad']
   const pasan = (await Promise.all([cli, pro, due].flatMap((u) => FN.map(async (f) => !!(await u.rpc(f, {})).data)))).filter(Boolean).length
   check('Clienta, profesional y dueña no pueden consultar la administración', pasan === 0, pasan)
   const ac = await due.rpc('admin_accion', { p_accion: 'suspender_negocio', p_id: String(val.id), p_datos: { motivo: 'prueba de permisos' } }); check('Una dueña no puede suspender a otra', !!ac.error)

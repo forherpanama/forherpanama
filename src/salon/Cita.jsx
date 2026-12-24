@@ -1,7 +1,7 @@
 // Detalle de una cita y acciones del salón (usado en Agenda, Solicitudes y Clientas)
 import { METODOS } from '../negocio.js'
 import { useState } from 'react'
-import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, NIVELES, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
+import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, Estrellas, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
 import { avisarConfirmacion, avisarCancelacion } from '../backend.js'
 import { DEMO } from '../demo.js'
 import { Calificar } from './Resenas.jsx'
@@ -40,7 +40,7 @@ export function historialClienta(d, cita) {
   const noShows = suyas.filter((c) => c.estado === 'no_show').length
   const cal = d.calificaciones.filter((x) => suyas.some((c) => c.id === x.cita_id))
   const ultima = cal.sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
-  return { total: suyas.length, atendidas, noShows, nueva: atendidas === 0, valoracion: ultima?.nivel ?? null }
+  return { total: suyas.length, atendidas, noShows, nueva: atendidas === 0, valoracion: ultima?.estrellas ?? null }
 }
 
 export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, setAviso, inline = false }) {
@@ -70,7 +70,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
     if (error) { setAviso(error.message || 'No se pudo asignar'); return }
     setCambio({}); setAviso('Asignación guardada'); await recargar(); if (!inline) onCerrar()
   }
-  async function cambiar(cambios, ok) {
+  async function cambiar(cambios, ok, luego) {
     setOcupado(true)
     const e1 = await repartir()
     if (e1) { setOcupado(false); setAviso(e1.message || 'No se pudo asignar'); return }
@@ -79,7 +79,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
     if (error) { setAviso('No se pudo guardar: ' + (error.message || 'error')); return }
     if (cambios.estado === 'aceptada') avisarConfirmacion(api, cita.id)
     if ((cambios.estado === 'cancelada' && cita.estado === 'aceptada') || (cambios.estado === 'rechazada' && cita.cambio_de_agendada)) avisarCancelacion(api, cita.id)
-    setAviso(ok); await recargar(); if (!inline) onCerrar()
+    setAviso(ok); await recargar(); if (luego) luego(); else if (!inline) onCerrar()
   }
 
   if (calificando) return <Calificar api={api} cita={cita} onCerrar={() => setCalificando(false)} onListo={async () => { setAviso('Calificación guardada'); await recargar(); onCerrar() }} />
@@ -91,7 +91,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
         <div>
           <b>{cita.clienta_nombre || 'Clienta'}</b>
           <small>{hist.nueva ? 'Clienta nueva' : `Recurrente · ${hist.atendidas} visitas`} · {hist.noShows} no show{hist.noShows === 1 ? '' : 's'}
-            {hist.valoracion && ` · valoración ${NIVELES[hist.valoracion].cara} ${NIVELES[hist.valoracion].txt}`}</small>
+            {hist.valoracion && <> · valoración <Estrellas v={hist.valoracion} /></>}</small>
         </div>
         <Estado e={cita.estado} />
       </div>
@@ -140,7 +140,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
           <button className="boton" disabled={ocupado} onClick={guardarReparto}>Guardar asignación</button>
         )}
         {cita.estado === 'aceptada' && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'en_curso' }, cita.modalidad === 'domicilio' ? 'Marcada en camino' : 'Cita en curso')}>{cita.modalidad === 'domicilio' ? 'En camino' : 'Iniciar'}</button>}
-        {['aceptada', 'en_curso'].includes(cita.estado) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'completada' }, 'Cita atendida')}>Marcar atendida</button>}
+        {['aceptada', 'en_curso'].includes(cita.estado) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'completada' }, 'Cita atendida', cita.origen !== 'manual' ? () => setCalificando(true) : null)}>Marcar atendida</button>}
         {cita.estado === 'completada' && !yaCalificada && <button className="boton primario" onClick={() => setCalificando(true)}>Calificar a la clienta</button>}
         {cita.estado === 'aceptada' && <button className="boton texto" disabled={ocupado} onClick={() => cambiar({ estado: 'cancelada' }, 'Cita cancelada')}>Cancelar cita</button>}
       </div>

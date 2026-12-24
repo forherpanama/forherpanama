@@ -1,6 +1,7 @@
 import './listaservicios.css'
 import { ComoLlegar } from './ComoLlegar.jsx'
 import { entregarAvisos } from './avisosCliente.js'
+import { ComentarioOpcional, EstrellasTocar, PedirRevision } from './Calificacion.jsx'
 import { buscarNegocios, buscarPorNombre, repartir, modoDe, ofreceEn } from './buscar.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -35,6 +36,10 @@ import { useRefrescar } from './barraSuperior.js'
 import { MisDatos, MisDirecciones, Favoritos, MisResenas, Avisos, Privacidad, Ayuda, BotonFavorito } from './PerfilSecciones.jsx'
 
 const ZONAS = ['cabello', 'rostro', 'manos_pies', 'cuerpo']
+// Citas por las que ya se preguntó «¿Cómo te fue?» en este teléfono: no se insiste
+const PEDIDAS = 'fh_calif_'
+const leerPedidas = (uid) => { try { return JSON.parse(localStorage.getItem(PEDIDAS + uid)) ?? [] } catch { return [] } }
+const guardarPedidas = (uid, xs) => { try { localStorage.setItem(PEDIDAS + uid, JSON.stringify(xs.slice(-60))) } catch { /* sin almacenamiento */ } }
 const ETIQUETAS = ['etq_puntual', 'etq_trato', 'etq_limpieza', 'etq_resultado', 'etq_precio', 'etq_ambiente']
 
 /* ---------------------------------------------------------------- iconos */
@@ -207,6 +212,25 @@ export default function App() {
   useRefrescar(verNovedades)
   const [bandeja, setBandeja] = useState(false)
   const avisos = useAvisosClienta({ api, sesion, lang: lang || 'es', onAviso: setAviso })
+  // Al terminar el servicio la hoja de calificar se abre sola, una vez por cita y nunca a mitad de una reserva
+  const [porCalificar, ponerPorCalificar] = useState(null)
+  const setPorCalificar = (c) => mover('hoja', () => ponerPorCalificar(c), { clave: 'hoja' })
+  const recordada = useRef(false)
+  const libre = !!sesion && datos.cargado && legalOk === sesion?.user?.id && !splash && pantalla !== 'hola' && !salonId && !cotizando && !frase && !bandeja && !porCalificar && !salirA && !eventoId
+  useEffect(() => {
+    if (!libre || !api) return
+    const vistas = leerPedidas(sesion.user.id), hace = (n) => Date.now() - new Date(n.creada)
+    // Lo recién terminado siempre se pregunta; lo de otros días, solo una cita por visita
+    const n = avisos.lista.find((x) => x.tipo === 'cita_completada' && x.cita_id && !vistas.includes(x.cita_id) && (hace(x) < 3 * 36e5 || (!recordada.current && hace(x) < 7 * 864e5)))
+    if (!n) return
+    let sigue = true
+    Promise.all([api.from('citas').select('*').eq('id', n.cita_id).maybeSingle(), api.from('resenas').select('id').eq('cita_id', n.cita_id)]).then(([c, r]) => {
+      if (!sigue || c.error || r.error) return
+      guardarPedidas(sesion.user.id, [...vistas, n.cita_id]); recordada.current = true
+      if (c.data?.estado === 'completada' && !r.data?.length && !document.querySelector('[role="dialog"], [role="alertdialog"]')) { vibrar([60, 40, 60]); setPorCalificar(c.data); if (!n.leida_en) avisos.leer([n.id]) }
+    })
+    return () => { sigue = false }
+  }, [libre, avisos.lista, api, sesion]) // eslint-disable-line react-hooks/exhaustive-deps
   const enCitas = tab === 'citas' && !salonId && pestanaCitas === 'proximas'
   const avisadas = useRef(new Set())
   useEffect(() => {
@@ -349,6 +373,8 @@ export default function App() {
       <main className="contenido" key={vuelta}>{contenido}</main>
       {aviso && <div className="toast" role="status">{aviso}</div>}
       {bandeja && <BandejaClienta avisos={avisos} lang={lang} cerrar={t('cerrar')} onCerrar={cerrarBandeja} onVer={verAviso} />}
+      {porCalificar && <Calificar t={t} api={api} sesion={sesion} cita={porCalificar} negocio={datos.salones.find((x) => x.id === porCalificar.salon_id)?.nombre} onCerrar={() => setPorCalificar(null)}
+        onListo={async (revisa) => { setPorCalificar(null); setAviso(t(revisa ? 'cal_revisamos' : 'gracias_resena')); await cargarDatos() }} />}
       <Dock activo={enDilo ? '' : tab}
         accion={<>{pista && tab === 'inicio' && !enDilo && !salonId && <button type="button" className="dock-pista" onClick={quitarPista}>{t('dilo_pista')}</button>}
           <button type="button" className={`dock-accion ${enDilo ? 'activo' : ''} ${enDilo && oyendo ? 'oyendo' : ''}`} aria-label={t(enDilo && oyendo ? 'dilo_parar' : 'dilo_nombre')} aria-current={enDilo ? 'page' : undefined} onClick={tocarDilo}><Icono n="micro" size={26} /><span aria-hidden="true">{t(enDilo && oyendo ? 'dilo_parar' : 'dilo')}</span></button></>}
@@ -1384,50 +1410,49 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
         })}
       </ul>}
       {porCancelar && <Pregunta titulo={t('cancelar_q')} texto={t(porCancelar.estado === 'aceptada' ? 'cancelar_txt' : 'cancelar_txt_sol').replace('{n}', datos.salones.find((x) => x.id === porCancelar.salon_id)?.nombre ?? '').replace('{f}', fechaHora(porCancelar.inicio, lang))} no={t('cancelar_no')} si={t('cancelar_si')} ocupado={cancelando} onNo={() => setPorCancelar(null)} onSi={() => cancelar(porCancelar)} />}
-      {calificando && <Calificar t={t} api={api} sesion={sesion} cita={calificando} onCerrar={() => setCalificando(null)}
-        onListo={async () => { setCalificando(null); setAviso(t('gracias_resena')); await cargarDatos(); cargar() }} />}
+      {calificando && <Calificar t={t} api={api} sesion={sesion} cita={calificando} negocio={datos.salones.find((x) => x.id === calificando.salon_id)?.nombre} onCerrar={() => setCalificando(null)}
+        onListo={async (revisa) => { setCalificando(null); setAviso(t(revisa ? 'cal_revisamos' : 'gracias_resena')); await cargarDatos(); cargar() }} />}
     </section>
   )
 }
-function Calificar({ t, api, sesion, cita, onCerrar, onListo }) {
+function Calificar({ t, api, sesion, cita, negocio, onCerrar, onListo }) {
   const [estrellas, setEstrellas] = useState(0)
   const [etq, setEtq] = useState([])
   const [comentario, setComentario] = useState('')
+  const [revisar, setRevisar] = useState(false)
   const [error, setError] = useState('')
+  const [ocupado, setOcupado] = useState(false)
 
   async function enviar() {
+    setOcupado(true)
     const { error: e } = await api.from('resenas').insert({
       cita_id: cita.id, salon_id: cita.salon_id, estrellas, etiquetas: etq, comentario: comentario.trim(),
       autora_nombre: (sesion.user?.name || '').split(' ')[0],
     })
-    if (e) { setError(e.code === 'WRITE_CONFLICT' ? t('ya_calificada') : t('err_general')); return }
-    entregarAvisos(api); onListo()
+    if (e) { setOcupado(false); setError(e.code === 'WRITE_CONFLICT' ? t('ya_calificada') : t('err_general')); return }
+    if (revisar && estrellas <= 2) await api.from('reportes').insert({ tipo: 'salon', cita_id: cita.id, detalle: comentario.trim() || `Calificó con ${estrellas} de 5 y pidió que For Her lo revise.` })
+    entregarAvisos(api); onListo(revisar && estrellas <= 2)
   }
 
   return (
     <div className="hoja-fondo" onClick={onCerrar}>
-      <div className="hoja" data-vt="hoja|hoja" role="dialog" aria-label={t('como_te_fue')} onClick={(e) => e.stopPropagation()}>
+      <div className="hoja cal-centro" data-vt="hoja|hoja" role="dialog" aria-label={t('como_te_fue')} onClick={(e) => e.stopPropagation()}>
         <Asa onCerrar={onCerrar} />
-        <h3>{t('como_te_fue')}</h3>
-        <div className="estrellas grandes" role="radiogroup" aria-label={t('calificar')}>
-          {[1, 2, 3, 4, 5].map((i) => (
-            <button key={i} role="radio" aria-checked={estrellas === i} aria-label={`${i}`} className={i <= estrellas ? 'on' : ''} style={{ transitionDelay: `${i * 35}ms` }} onClick={() => { vibrar(i * 4); setEstrellas(i) }}>
-              <Icono n="estrella" size={38} fill="currentColor" />
-            </button>
-          ))}
-        </div>
-        <p className="palabra">{estrellas ? t(`s${estrellas}`) : ' '}</p>
-        {estrellas > 0 && (
-          <div className="fila envolver">
+        <div className="hoja-cab"><h3>{t('como_te_fue')}</h3><button className="cerrar-x" aria-label={t('cerrar')} onClick={onCerrar}>×</button></div>
+        {negocio && <p className="cal-negocio">{negocio}</p>}
+        <EstrellasTocar valor={estrellas} onCambio={setEstrellas} nombre={t('calificar')} palabras={[1, 2, 3, 4, 5].map((n) => t(`s${n}`))} />
+        {estrellas > 2 && (
+          <div className="fila envolver cal-etiquetas">
             {ETIQUETAS.map((e) => (
               <button key={e} className={`chip btn-chip ${etq.includes(e) ? 'sel' : ''}`} aria-pressed={etq.includes(e)}
                 onClick={() => setEtq(etq.includes(e) ? etq.filter((x) => x !== e) : [...etq, e])}>{t(e)}</button>
             ))}
           </div>
         )}
-        <textarea value={comentario} onChange={(e) => setComentario(e.target.value)} placeholder={t('comentario_ph')} rows={3} maxLength={500} />
+        {estrellas > 0 && <ComentarioOpcional valor={comentario} onCambio={setComentario} abrir={t('cal_comentar')} ph={t('comentario_ph')} />}
+        {estrellas > 0 && estrellas <= 2 && <PedirRevision valor={revisar} onCambio={setRevisar} texto={t('cal_revisar')} />}
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn primario" disabled={!estrellas} onClick={enviar}>{t('enviar')}</button>
+        <button className="btn primario" disabled={!estrellas || ocupado} onClick={enviar}>{t('enviar')}</button>
       </div>
     </div>
   )

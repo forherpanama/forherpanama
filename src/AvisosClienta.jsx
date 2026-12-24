@@ -29,8 +29,8 @@ export function useAvisosClienta({ api, sesion, lang, onAviso }) {
     const { data, error } = await api.from('notificaciones').select('id, tipo, cita_id, evento_id, datos, creada, leida_en').eq('rol', 'clienta').order('id', { ascending: false }).limit(50)
     if (error || !data) return
     const tope = data[0]?.id ?? 0
-    // Lo rechazado o cancelado ya tiene su propio mensaje en la app («Hay novedades en tus citas»)
-    const nueva = ultimo.current !== null && data.find((n) => n.id > ultimo.current && !n.leida_en && !['cita_rechazada', 'cita_cancelada'].includes(n.tipo))
+    // Lo rechazado o cancelado ya tiene su propio mensaje en la app («Hay novedades en tus citas»); lo atendido abre la hoja de calificar
+    const nueva = ultimo.current !== null && data.find((n) => n.id > ultimo.current && !n.leida_en && !['cita_rechazada', 'cita_cancelada', 'cita_completada'].includes(n.tipo))
     if (nueva) { const x = texto(nueva, lang); vibrar([60, 40, 60]); f.current?.(`${x.titulo}. ${x.detalle}`) }
     ultimo.current = tope; setLista(data)
   }, [api, uid, lang])

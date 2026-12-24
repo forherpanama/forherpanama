@@ -203,10 +203,6 @@ input.corto { width: 90px; }
 .cotizacion label { flex-direction: row !important; align-items: center; }
 
 /* Reseñas */
-.caritas { display: flex; gap: 10px; }
-.caritas button { flex: 1; border: 1.5px solid var(--borde); border-radius: 14px; background: #fff; padding: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.caritas button span { font-size: 28px; }
-.caritas button.sel { border-color: var(--fucsia); background: var(--fucsia-claro); }
 .lista-resenas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .lista-resenas li { padding: 12px 0; border-bottom: 1.5px solid var(--borde); display: flex; flex-direction: column; gap: 6px; }
 .lista-resenas p { margin: 0; }

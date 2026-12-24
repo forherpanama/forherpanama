@@ -1,6 +1,6 @@
 // Clientas (CRM): historial, gasto, no shows, valoración interna y notas
 import { useMemo, useState } from 'react'
-import { Ico, Kpi, Modal, Estado, dinero, nombresCita, fechaCorta, horaDe, diaDe, hoyISO, sumarDias, NIVELES } from './comun.jsx'
+import { Ico, Kpi, Modal, Estado, dinero, nombresCita, fechaCorta, horaDe, diaDe, hoyISO, sumarDias, Estrellas } from './comun.jsx'
 import CitaDetalle from './Cita.jsx'
 
 const clave = (c) => (c.origen === 'manual' ? `m:${(c.clienta_nombre || '').trim().toLowerCase()}` : c.clienta_id)
@@ -25,7 +25,7 @@ export default function Clientas(ctx) {
       const ultima = at.map((c) => c.inicio).sort().at(-1)
       const proxima = x.citas.filter((c) => ['solicitada', 'aceptada'].includes(c.estado) && new Date(c.inicio) > new Date()).map((c) => c.inicio).sort()[0]
       return { ...x, visitas: at.length, gasto: at.reduce((n, c) => n + c.precio_centavos, 0), noShows: x.citas.filter((c) => c.estado === 'no_show').length,
-        valoracion: cal[0]?.nivel ?? null, etiquetas: [...new Set(cal.flatMap((z) => z.etiquetas))], notas: cal.filter((z) => z.nota).map((z) => z.nota), ultima, proxima }
+        valoracion: cal.length ? cal.reduce((n, z) => n + z.estrellas, 0) / cal.length : null, etiquetas: [...new Set(cal.flatMap((z) => z.etiquetas))], notas: cal.filter((z) => z.nota).map((z) => z.nota), ultima, proxima }
     }).sort((a, b) => (b.ultima ?? '').localeCompare(a.ultima ?? ''))
   }, [d])
 
@@ -58,7 +58,7 @@ export default function Clientas(ctx) {
               <tr key={x.k} onClick={() => setSel(x.k)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSel(x.k)}>
                 <td><span className="avatar chico">{x.nombre[0]}</span> <b>{x.nombre}</b></td><td>{x.origen}</td><td>{x.visitas}</td>
                 <td>{x.ultima ? fechaCorta(x.ultima) : '—'}</td><td>{x.proxima ? `${fechaCorta(x.proxima)} ${horaDe(x.proxima)}` : '—'}</td>
-                <td>{dinero(x.gasto)}</td><td>{x.noShows || '—'}</td><td>{x.valoracion ? `${NIVELES[x.valoracion].cara} ${NIVELES[x.valoracion].txt}` : '—'}</td>
+                <td>{dinero(x.gasto)}</td><td>{x.noShows || '—'}</td><td>{x.valoracion ? <Estrellas v={x.valoracion} /> : '—'}</td>
               </tr>
             ))}
             {!lista.length && <tr><td colSpan={8} className="nota">Sin clientas en esta vista.</td></tr>}
@@ -69,7 +69,7 @@ export default function Clientas(ctx) {
         <Modal titulo={actual.nombre} onCerrar={() => setSel(null)} ancho={680}>
           <div className="kpis mini">
             <Kpi valor={actual.visitas} txt="Visitas" /><Kpi valor={dinero(actual.gasto)} txt="Gasto" /><Kpi valor={actual.noShows} txt="No shows" />
-            <Kpi valor={actual.valoracion ? NIVELES[actual.valoracion].cara : '—'} txt="Valoración interna" />
+            <Kpi valor={actual.valoracion ? actual.valoracion.toFixed(1) : '—'} txt="Valoración interna" />
           </div>
           {actual.etiquetas.length > 0 && <p className="chips">{actual.etiquetas.map((e) => <span key={e} className="chip">{e}</span>)}</p>}
           {actual.notas.length > 0 && <div className="bloque"><b>Notas internas</b>{actual.notas.map((n, i) => <p key={i} className="nota">«{n}»</p>)}</div>}

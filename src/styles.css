@@ -695,7 +695,7 @@ html { scroll-padding-top: 78px; }
 .i4-modo button { border: 0; background: none; border-radius: 11px; min-height: 44px; font: inherit; font-size: 15px; color: var(--gris); cursor: pointer; }
 .i4-modo button.sel { color: var(--fucsia-osc); font-weight: 700; background: var(--fucsia-claro); }
 .i4-modo.deslizante button.sel { background: transparent; } .i4-modo .desliza { background: var(--fucsia-claro); border-radius: 11px; }
-@media (max-height: 720px) { .contenido .i3-zona { min-height: 0; height: 116px; } .i3 .i3-pregunta { margin-block: 4px; } .i3 > .dos-ver { gap: 5px; } }
+@media (max-height: 720px) { .i3 > .dos-ver { gap: 5px; } }
 
 .promo-filtro { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .promo-filtro > b { font-size: 15px; }
@@ -738,3 +738,14 @@ html { scroll-padding-top: 78px; }
 .hoja-mapa li + li { border-top: 1px solid var(--borde); }
 .hoja-mapa li a { display: flex; align-items: center; gap: 14px; min-height: 60px; font-size: 16px; font-weight: 500; color: var(--ciruela); text-decoration: none; }
 .hoja-mapa li i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--fucsia-claro); color: var(--fucsia-osc); }
+
+/* Inicio por zonas: los cuatro botones llenan el espacio entre la pregunta y «Ver salones», con la misma separación hacia los lados y hacia abajo en cualquier pantalla */
+.i3 .i3-pregunta { margin: clamp(4px, 3.5svh, 30px) 0 clamp(4px, 2.4svh, 20px); }
+.i3 .i3-zonas { --s: clamp(12px, min(2.9svh, 6.2vw), 24px); gap: var(--s); flex: 1 1 auto; grid-auto-rows: minmax(108px, 1fr); max-height: 520px; margin-bottom: clamp(12px, 4svh, 34px); }
+.contenido .i3-zona { height: auto; min-height: 0; min-width: 0; } .i3-zona > span:last-child { max-width: 100%; }
+.i3-zona small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 340px) { .i3-zona { padding: 10px; } .i3-zona b { font-size: 16px; } }
+@media (max-height: 660px) { .i3 .i3-zonas { --s: 12px; grid-auto-rows: minmax(94px, 1fr); margin-bottom: 10px; } .i3 .i3-pregunta { margin-block: 0 4px; } .i3 > .dos-ver { gap: 4px; margin-bottom: 4px; } }
+/* Ícono al centro: 72 en un teléfono de 390 × 844 y proporcional al alto del botón en los demás */
+.contenido .i3-zona { container-type: size; align-items: center; justify-content: space-evenly; text-align: center; padding: 8px 10px; }
+.contenido .i3-zona svg { width: auto; height: clamp(34px, min(43cqh, 62cqw), 96px); aspect-ratio: 1; } .i3-zona > span:last-child { align-items: center; }
