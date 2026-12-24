@@ -39,8 +39,6 @@ body { font-size: 15px; background: var(--fondo); }
 /* Estructura de la app */
 .pro { display: flex; flex-direction: column; background: var(--fondo); }
 .pro-cab { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); color: var(--pro-noche); }
-.pro-cab div { display: flex; flex-direction: column; }
-.pro-cab small { color: #6B5A7E; font-size: 12px; }
 .pro-main { flex: 1; padding: 16px 16px 112px; }
 .pro-tabs { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; display: grid; grid-template-columns: repeat(5, 1fr); background: #fff; border-top: 1px solid var(--borde); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
 .pro-tabs button { position: relative; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 2px 8px; font-size: 11px; color: var(--gris); cursor: pointer; }
@@ -266,3 +264,15 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-tira button:focus-visible, .pro-semana-mes button:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }
 .pro-periodo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .pro-secundarias { flex-wrap: wrap; }
+
+/* Encabezado: la misma estructura de For Her, con el logo morado del fondo claro */
+.pro-linea { min-width: 0; display: flex; align-items: center; gap: 10px; color: #5B2E8C; } .pro-linea > svg { flex: none; }
+.pro-linea > i { flex: none; width: 2px; height: 28px; border-radius: 2px; background: currentColor; opacity: .35; }
+.pro-linea-marca { font-size: 24px; font-weight: 500; line-height: 1; letter-spacing: -.6px; white-space: nowrap; }
+.pro-linea-marca em { font-style: italic; }
+.pro-linea h1 { margin: 0; font-size: 19px; color: var(--pro-noche); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pro-quien { text-align: center; margin: 2px 0 16px; } .pro-quien h1 { margin: 0; font-size: 26px; line-height: 1.15; text-wrap: balance; } .pro-quien p { margin: 5px 0 0; font-size: 14px; color: var(--gris); }
+.pro-cuantos { font-size: 15px; margin: 0; }
+@media (max-width: 350px) { .pro-linea { gap: 7px; } .pro-linea-marca { font-size: 20px; } .pro-quien h1 { font-size: 23px; } }
+@media (max-width: 350px) { .pro-principal .boton { font-size: 16px; padding-inline: 6px; } }
+.pro-fila:has(> .pro-cuantos) { margin-bottom: 12px; }

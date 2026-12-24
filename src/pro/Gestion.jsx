@@ -47,7 +47,7 @@ export function Servicios({ api, d, salon, cargar, setAviso, certificados = fals
 
   return (
     <section>
-      <div className="pro-fila">{certificados ? <p className="nota">{salon.verificado ? '✓ Tu perfil está verificado.' : salon.alta === 'en_revision' ? 'Tu perfil se publica con el primer certificado aprobado.' : 'Tu perfil está suspendido.'} Toca un servicio para ver o subir su certificado.</p> : <h1 className="pro-titulo">Mis servicios</h1>}{faltan.length > 0 && d.servicios.length > 0 && <button className="boton primario" onClick={() => setHoja({ nuevo: true })}><Ico n="mas" />Agregar</button>}</div>
+      <div className="pro-fila">{certificados ? <p className="nota">{salon.verificado ? '✓ Tu perfil está verificado.' : salon.alta === 'en_revision' ? 'Tu perfil se publica con el primer certificado aprobado.' : 'Tu perfil está suspendido.'} Toca un servicio para ver o subir su certificado.</p> : d.servicios.length > 0 ? <h2 className="pro-cuantos">{d.servicios.length === 1 ? '1 servicio' : `${d.servicios.length} servicios`}</h2> : null}{faltan.length > 0 && d.servicios.length > 0 && <button className="boton primario" onClick={() => setHoja({ nuevo: true })}><Ico n="mas" />Agregar</button>}</div>
       {!d.servicios.length ? (
         <div className="pro-inicio">
           <Ico n="servicios" size={34} />
@@ -172,7 +172,7 @@ export function Promociones({ api, d, salon, cargar, setAviso }) {
 
   return (
     <section>
-      <div className="pro-fila"><h1 className="pro-titulo">Promociones</h1>{d.promociones.length > 0 && <button className="boton primario" onClick={() => setHoja({ tipo: 'promo_mes' })}><Ico n="mas" />Crear</button>}</div>
+      <div className="pro-fila">{d.promociones.length > 0 && <h2 className="pro-cuantos">{d.promociones.length === 1 ? '1 promoción' : `${d.promociones.length} promociones`}</h2>}{d.promociones.length > 0 && <button className="boton primario" onClick={() => setHoja({ tipo: 'promo_mes' })}><Ico n="mas" />Crear</button>}</div>
       {!d.promociones.length && (
         <div className="pro-inicio">
           <Ico n="promociones" size={34} />

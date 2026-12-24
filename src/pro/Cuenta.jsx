@@ -25,7 +25,7 @@ export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto
   if (sub) {
     const comun = { api, sesion, salon, d, indep, foto, cargar, setAviso, avisos, verAviso, volver: () => abrir(null) }
     const Vista = { certificados: Certificados, avisos: Avisos, publico: Publico, fotos: Fotos, atencion: Atencion, cobros: Cobros, vista: VistaClienta, datos: Datos, seguridad: Clave, preferencias: Preferencias, ayuda: Ayuda, privacidad: Privacidad }[sub]
-    return <section className="pro-sec"><header><button className="icono" aria-label="Volver" onClick={() => abrir(null)}><Ico n="izq" size={22} /></button><h1 className="pro-titulo">{TITULOS[sub]}</h1></header><Vista {...comun} /></section>
+    return <section className="pro-sec"><header><button className="icono" aria-label="Volver" onClick={() => abrir(null)}><Ico n="izq" size={22} /></button><h2 className="pro-titulo">{TITULOS[sub]}</h2></header><Vista {...comun} /></section>
   }
   return (
     <section>

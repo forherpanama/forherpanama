@@ -196,6 +196,8 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
   )
 }
 
+// Título de cada pantalla en el encabezado; Agenda lleva la marca, como el inicio de For Her
+const SECCION = { servicios: 'Mis servicios', promos: 'Promociones' }
 function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const [tab, ponerTab] = useState(() => { const k = localStorage.getItem(ABRE_EN); return k === 'negocio' ? k : 'agenda' })
   const [vuelta, setVuelta] = useState(0) // tocar otra vez la misma pestaña regresa a su primera pantalla
@@ -273,10 +275,11 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   return (
     <div className="pro">
       <header className="pro-cab">
-        <Mariposa size={26} color="#5B2E8C" aletea={!d} />
-        <div><b>{indep ? salon.nombre : modo.nombre}</b><small>{indep ? 'Independiente' : `Estilista · ${salon.nombre}`}</small></div>
+        <span className="pro-linea"><Mariposa size={40} color="#5B2E8C" aletea={!d} /><i aria-hidden="true" />{tab === 'agenda'
+          ? <span className="pro-linea-marca">for her <em>pro</em></span>
+          : <h1 data-vt="cabecera|titulo">{SECCION[tab] ?? (tab === 'negocio' ? (indep ? 'Mi negocio' : 'Mi trabajo') : indep ? 'Mi cuenta' : 'Perfil')}</h1>}</span>
         <button className="av-campana" aria-label={avisos.sinLeer ? `Notificaciones: ${avisos.sinLeer} sin leer` : 'Notificaciones'} onClick={() => { vibrar(5); setBandeja(true) }}><Campanita />{avisos.sinLeer > 0 && <em>{avisos.sinLeer > 9 ? '9+' : avisos.sinLeer}</em>}</button>
-        {indep && <button className={`pro-cuenta ${tab === 'perfil' ? 'activo' : ''}`} aria-label="Mi cuenta" onClick={() => setTab(tab === 'perfil' ? 'agenda' : 'perfil')}><FotoPerfil src={d?.foto} key={d?.foto?.slice(-40)}>{(sesion.user.name || sesion.user.email)[0].toUpperCase()}</FotoPerfil></button>}
+        <button className={`pro-cuenta ${tab === 'perfil' ? 'activo' : ''}`} aria-label="Mi cuenta" onClick={() => setTab(tab === 'perfil' ? 'agenda' : 'perfil')}><FotoPerfil src={indep ? d?.foto : null} key={d?.foto?.slice(-40)}>{(indep ? sesion.user.name || sesion.user.email : modo.nombre || sesion.user.email)[0].toUpperCase()}</FotoPerfil></button>
       </header>
       <main className="pro-main">{d && tab === 'agenda' && <InvitarAvisos api={api} />}{d ? <Vista key={`${tab}-${vuelta}`} {...ctx} /> : <Esqueleto n={4} alto={84} />}</main>
       <Dock activo={tab} onElegir={setTab}
@@ -345,7 +348,7 @@ function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
 }
 
 // P6 · Agenda. Una sola pantalla, de lo urgente a lo planificado: disponibilidad y próxima cita, solicitudes, cobros pendientes y la semana día por día
-function Agenda({ abrirEvento, d, indep, salon, cambiar, abrir, setAviso, api, cargar, irA, noPuedo, sinSoltar, ultimo }) {
+function Agenda({ abrirEvento, d, indep, modo, salon, cambiar, abrir, setAviso, api, cargar, irA, noPuedo, sinSoltar, ultimo }) {
   const pendientes = d.citas.filter((c) => c.estado === 'en_curso' || (c.estado === 'aceptada' && diaDe(c.inicio) >= hoyISO())).sort((a, b) => a.inicio.localeCompare(b.inicio))
   const proxima = pendientes.find((c) => c.estado === 'en_curso') ?? pendientes[0]
   const porCobrar = d.citas.filter((c) => c.estado === 'completada' && !c.pagada)
@@ -362,7 +365,7 @@ function Agenda({ abrirEvento, d, indep, salon, cambiar, abrir, setAviso, api, c
   }
   return (
     <section>
-      <h1 className="pro-titulo">{fechaLarga(hoyISO()).replace(/^./, (x) => x.toUpperCase())}</h1>
+      <div className="pro-quien"><h1>{indep ? salon.nombre : modo.nombre}</h1><p>{indep ? 'Profesional de la belleza' : `Estilista · ${salon.nombre}`}</p></div>
       {indep && <Suspendido api={api} salon={salon} />}
       {indep && salon.alta === 'en_revision' && <Pasos {...{ d, salon, irA }} />}
       {((indep && salon.alta !== 'en_revision') || proxima) && (
@@ -526,7 +529,6 @@ function Negocio({ d, indep, salon, api, cargar, setAviso, irA }) {
   const prom = d.resenas.length ? d.resenas.reduce((a, r) => a + r.estrellas, 0) / d.resenas.length : null
   return (
     <section>
-      <h1 className="pro-titulo">{indep ? 'Mi negocio' : 'Mi trabajo'}</h1>
       <Deslizante className="pro-periodo">{[[0, 'Hoy'], [7, 'Semana'], [30, 'Mes'], [365, 'Año']].map(([n, txt]) => <button key={n} className={periodo === n ? 'sel' : ''} aria-pressed={periodo === n} onClick={() => setPeriodo(n)}>{txt}</button>)}</Deslizante>
       <div className="pro-kpis dos-col">
         {indep && <div><b><Cifra centavos={ingresos} formato={dinero} /></b><span>{periodo ? 'ingresos' : 'cobrado hoy'}</span></div>}
