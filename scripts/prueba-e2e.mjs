@@ -128,9 +128,40 @@ const r5 = await u.mariana.c.from('citas').insert({ salon_id: casa.id, servicio_
 check('No se puede reservar un servicio que el salón no ofrece', !!r5.error)
 const trampa3 = await u.mariana.c.from('citas').update({ servicios: [tres[0].servicio_clave] }).eq('id', r4.data?.id).select()
 check('Mariana NO puede cambiar los servicios después de reservar', !!trampa3.error || !trampa3.data?.length)
-const t1730 = new Date(new Date(t17).getTime() + 30 * 60000).toISOString()
-const cruce = await u.sofia.c.from('citas').insert({ salon_id: casa.id, servicio_clave: tres[0].servicio_clave, inicio: t1730, metodo_preferido: 'efectivo', clienta_nombre: u.sofia.nombre })
-check('Sofía NO puede reservar una hora que se cruza con la cita de Mariana', !!cruce.error, cruce.error?.code)
+// En un salón cada servicio tiene su estilista: se ocupa ella, no el salón entero
+const { data: tareas4 } = await u['duena-salon'].c.from('cita_tareas').select('*').eq('cita_id', r4.data?.id).order('orden')
+check('Cada servicio de la cita queda con una estilista y su hora', tareas4?.length === 3 && tareas4.every((x) => x.equipo_id) && tareas4[0].inicio && new Date(tareas4[2].fin) > new Date(tareas4[0].fin), JSON.stringify(tareas4?.map((x) => [x.servicio_clave, x.equipo_id])))
+const suyaDe = tareas4?.[0] ?? {}
+const pedir = (quien, servicio, inicio, pro) => u[quien].c.from('citas').insert({ salon_id: casa.id, servicio_clave: servicio, inicio, profesional_id: pro ?? null, metodo_preferido: 'efectivo', clienta_nombre: u[quien].nombre }).select().single()
+const cruce = await pedir('sofia', suyaDe.servicio_clave, suyaDe.inicio, suyaDe.equipo_id)
+check('Sofía NO puede reservar a la estilista que ya está con Mariana', !!cruce.error, cruce.error?.message)
+const { data: tomadas } = await anon.rpc('horas_tomadas', { p_salon: casa.id, p_dia: manana, p_servicios: [suyaDe.servicio_clave], p_pro: suyaDe.equipo_id })
+check('Un visitante no ve libre a esa estilista a las 5 p. m.', tomadas?.some((x) => x.exacto && new Date(x.inicio).getHours() === new Date(`${manana}T17:00:00-05:00`).getHours()), `${tomadas?.length}`)
+check('Las horas tomadas no dicen quién reservó ni quién atiende', tomadas?.length > 0 && Object.keys(tomadas[0]).sort().join() === 'exacto,fin,inicio,propia')
+const { data: todoEquipo } = await anon.from('equipo').select('id').eq('salon_id', casa.id)
+const ajeno = precios.filter((x) => x.salon_id === casa.id)
+let otra = null
+for (const x of ajeno) { const { data: q } = await anon.rpc('equipo_que_hace', { p_salon: casa.id, p_servicios: [x.servicio_clave] }); const no = todoEquipo.find((e) => !q.includes(e.id)); const si = q.find((id) => !tareas4.some((y) => y.equipo_id === id && y.orden === 1)); if (no && si && !otra) otra = { clave: x.servicio_clave, no: no.id, si } }
+check('Hay servicios que no hace todo el equipo', !!otra)
+if (otra) {
+  const mal = await pedir('sofia', otra.clave, suyaDe.inicio, otra.no)
+  check('NO se puede reservar con quien no hace ese servicio', /no hace ese servicio/.test(mal.error?.message ?? ''), mal.error?.message)
+  const lejos = new Date(new Date(suyaDe.inicio).getTime() + 21 * 864e5).toISOString()
+  const [a1, a2] = await Promise.all([pedir('sofia', otra.clave, lejos, otra.si), pedir('laura', otra.clave, lejos, otra.si)])
+  check('Dos clientas a la vez por la misma estilista: solo una la consigue', [a1, a2].filter((x) => !x.error).length === 1, `${a1.error?.message ?? 'ok'} / ${a2.error?.message ?? 'ok'}`)
+  const uno = a1.data ?? a2.data, otroServ = ajeno.find((x) => x.servicio_clave !== otra.clave)
+  let par = null
+  for (const x of ajeno) { const { data: q } = await anon.rpc('equipo_que_hace', { p_salon: casa.id, p_servicios: [x.servicio_clave] }); if (!par && q.some((id) => id !== otra.si) && !q.includes(otra.si)) par = x.servicio_clave }
+  const dos = par ? await pedir('mariana', par, lejos) : null
+  check('Con otra estilista libre, el salón atiende a dos clientas a la misma hora', !!dos?.data, dos?.error?.message ?? otroServ?.servicio_clave)
+  const due = u['duena-salon'].c
+  check('La dueña NO puede asignar a quien no hace el servicio', !!(await due.rpc('asignar_cita', { p_cita: uno.id, p_reparto: { [otra.clave]: otra.no } })).error)
+  check('Otra dueña NO puede repartir citas de este salón', !!(await u['duena-domicilio'].c.rpc('asignar_cita', { p_cita: uno.id, p_reparto: { [otra.clave]: otra.si } })).error)
+  const ace = await due.from('citas').update({ estado: 'aceptada' }).eq('id', uno.id).select().single()
+  check('Al aceptar, la cita queda con la estilista propuesta', ace.data?.profesional_id === otra.si, ace.error?.message)
+  check('Una clienta no ve el reparto interno del salón', !((await u.sofia.c.from('cita_tareas').select('*')).data ?? []).length)
+  for (const [q, x] of [[a1.data ? 'sofia' : 'laura', uno], ['mariana', dos?.data]]) if (x) await u[q].c.from('citas').update({ estado: 'cancelada' }).eq('id', x.id)
+}
 const { data: ocup, error: eOcup } = await anon.rpc('horarios_ocupados', { p_salon: casa.id, p_dia: manana })
 const bloque = (ocup ?? []).find((o) => new Date(o.inicio).getTime() === new Date(t17).getTime())
 check('Un visitante ve el horario de Mariana como ocupado', !eOcup && !!bloque, eOcup?.message)
@@ -155,9 +186,10 @@ const duena = u['duena-salon'].c
 const { data: solicitudes } = await duena.from('citas').select('*').eq('salon_id', casa.id).eq('estado', 'solicitada')
 check('La dueña ve las solicitudes nuevas', solicitudes?.some((c) => c.id === r1.data.id) && solicitudes?.some((c) => c.id === r2.data.id))
 const { data: equipo } = await anon.from('equipo').select('*').eq('salon_id', casa.id)
+const { data: queHacen } = await anon.rpc('equipo_que_hace', { p_salon: casa.id, p_servicios: r1.data.servicios })
 const pasos = [
   ['acepta la cita de Laura', { estado: 'aceptada' }],
-  ['asigna a una profesional', { profesional_id: equipo[0].id }],
+  ['asigna a una profesional', { profesional_id: (queHacen?.[0] ?? equipo[0].id) }],
   ['marca pagada por Yappy', { pagada: true, metodo_pago: 'yappy' }],
   ['inicia el servicio', { estado: 'en_curso' }],
   ['completa la cita', { estado: 'completada' }],
@@ -320,7 +352,9 @@ const reuso = await u.sofia.c.rpc('vincular_pro', { p_codigo: inv.data.codigo })
 check('El código no se puede usar dos veces', !!reuso.error)
 // Cita asignada a la estilista
 const inicioP = new Date(`${manana}T15:${mins}:00-05:00`).toISOString()
-const citaP = await u.mariana.c.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: inicioP }).select().single()
+let suServ = servCasa.servicio_clave
+for (const x of precios.filter((y) => y.salon_id === casa.id)) if ((await anon.rpc('equipo_que_hace', { p_salon: casa.id, p_servicios: [x.servicio_clave] })).data?.includes(ficha.id)) { suServ = x.servicio_clave; break }
+const citaP = await u.mariana.c.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: casa.id, servicio_clave: suServ, inicio: inicioP }).select().single()
 check('Clienta reserva para la prueba Pro', !!citaP.data, citaP.error?.message)
 await duena.from('citas').update({ estado: 'aceptada', profesional_id: ficha.id }).eq('id', citaP.data.id)
 const { data: citasEsti } = await esti.from('citas').select('id, salon_id, profesional_id')

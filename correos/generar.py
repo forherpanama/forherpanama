@@ -53,6 +53,13 @@ CAMBIO_RECHAZADO = {
  'pt': dict(asunto='Não foi possível mudar seu agendamento: {{fecha}}, {{hora}}', previa='Escolha outro horário ou outra opção perto de você.', titulo='{{nombre}}, não foi possível mudar seu agendamento', texto='{{razon}} Seu horário anterior já tinha sido liberado, então agora você não tem este agendamento reservado. Escolha outro horário ou outra opção perto de você.', nuevo='Horário que você pediu', antes='Horário anterior', con='Com', serv='Serviços', boton='Buscar outra opção', nota='A For Her não cobrou nada por este agendamento.'),
 }
 
+# El día antes de la cita, una sola vez
+RECORDATORIO = {
+ 'es': dict(CITA['es'], asunto='Tu cita: {{fecha}}, {{hora}}', previa='{{negocio}} te espera.', titulo='{{nombre}}, te recordamos tu cita', nota='¿No puedes ir? Reprograma o cancela desde Citas para que otra persona use ese espacio. {{politica}}'),
+ 'en': dict(CITA['en'], asunto='Your appointment: {{fecha}}, {{hora}}', previa='{{negocio}} is expecting you.', titulo='{{nombre}}, a reminder of your appointment', nota='Can’t make it? Reschedule or cancel from Bookings so someone else can use that time. {{politica}}'),
+ 'pt': dict(CITA['pt'], asunto='Seu agendamento: {{fecha}}, {{hora}}', previa='{{negocio}} espera por você.', titulo='{{nombre}}, lembrete do seu agendamento', nota='Não pode ir? Remarque ou cancele em Horários para que outra pessoa use esse espaço. {{politica}}'),
+}
+
 def boton(txt, url):
     return f'<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="{FUCSIA}" style="border-radius:999px"><a href="{url}" style="display:inline-block;padding:16px 32px;font:500 17px/1.2 {F};color:#ffffff;text-decoration:none">{txt}</a></td></tr></table>'
 
@@ -121,7 +128,7 @@ def cancelada(lang, c):
 
 def escribir(ruta, t): open(os.path.join(RAIZ, ruta), 'w').write(t); print(ruta)
 CITAS, CANCELADAS = {}, {}
-CAMBIOS = {'cancelada_clienta': {}, 'reprogramada': {}, 'cambio_rechazado': {}}
+CAMBIOS = {'cancelada_clienta': {}, 'reprogramada': {}, 'cambio_rechazado': {}, 'recordatorio': {}}
 CUANDO, FILAS = '{{fecha}}, {{hora}}', [('con', '{{negocio}}'), ('serv', '{{servicios}}')]
 for lang in ('es', 'en', 'pt'):
     v, r = simple(lang, VERIFICACION[lang], '{{confirmationUrl}}'), simple(lang, CLAVE[lang], '{{resetUrl}}')
@@ -132,6 +139,7 @@ for lang in ('es', 'en', 'pt'):
     CAMBIOS['cancelada_clienta'][lang] = cambio(lang, CANCELADA_CLIENTA[lang], [('fecha', CUANDO)] + FILAS, '{{urlInicio}}')
     CAMBIOS['reprogramada'][lang] = cambio(lang, REPROGRAMADA[lang], [('nuevo', f'<b style="font-weight:500">{CUANDO}</b>'), ('antes', '{{antes}}')] + FILAS, '{{urlCita}}')
     CAMBIOS['cambio_rechazado'][lang] = cambio(lang, CAMBIO_RECHAZADO[lang], [('nuevo', CUANDO), ('antes', '{{antes}}')] + FILAS, '{{urlInicio}}')
+    CAMBIOS['recordatorio'][lang] = cita(lang, RECORDATORIO[lang])
     for k in CAMBIOS: escribir(f'correos/cita-{k.replace("_", "-")}.{lang}.html', CAMBIOS[k][lang])
 # El servidor lee la cita confirmada desde aquí
 escribir('server/plantillas.mjs', '// Creado por correos/generar.py. No editar a mano.\nexport const CITA_CONFIRMADA = ' + json.dumps(CITAS, ensure_ascii=False, indent=1) + '\nexport const CITA_CANCELADA = ' + json.dumps(CANCELADAS, ensure_ascii=False, indent=1) + '\nexport const CAMBIOS = ' + json.dumps(CAMBIOS, ensure_ascii=False, indent=1) + '\n')

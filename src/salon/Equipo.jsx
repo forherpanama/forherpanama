@@ -1,9 +1,11 @@
 // Equipo: colaboradoras, especialidades, horarios, reglas de agenda y acceso
 import { useState } from 'react'
 import { Ico, itemsServ, ZONAS, Kpi, nombreServ, diaDe, hoyISO, sumarDias, diaSemana, minDelDia, aMin, DIAS, ROLES, ACTIVAS, inicioMes } from './comun.jsx'
+import { hace, tareasDe } from './Cita.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
 
 const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0]
+const suya = (d, c, e) => tareasDe(d, c).some((t) => t.equipo_id === e.id)
 const rango = (h) => (Array.isArray(h) && h[0] && h[1] ? h : null)
 const corto = (h) => (rango(h) ? `${h[0].replace(':00', '')}-${h[1].replace(':00', '')}` : '—')
 
@@ -12,11 +14,11 @@ export default function Equipo({ api, d, salon, recargar, setAviso }) {
   const activas = d.equipo.filter((e) => e.activo)
   const lunes = sumarDias(hoyISO(), -((diaSemana(hoyISO()) + 6) % 7))
   const semana = [0, 1, 2, 3, 4, 5, 6].map((i) => sumarDias(lunes, i))
-  const citasDe = (e, dias) => d.citas.filter((c) => c.profesional_id === e.id && dias.includes(diaDe(c.inicio)) && [...ACTIVAS, 'completada'].includes(c.estado))
+  const citasDe = (e, dias) => d.citas.filter((c) => suya(d, c, e) && dias.includes(diaDe(c.inicio)) && [...ACTIVAS, 'completada'].includes(c.estado))
   const minutosCitas = (xs) => xs.reduce((n, c) => n + Math.max(0, (c.fin ? minDelDia(c.fin) : minDelDia(c.inicio) + 30) - minDelDia(c.inicio)), 0)
   const disponibles = (e) => semana.reduce((n, dia) => { const h = rango(e.horario?.[diaSemana(dia)]); return n + (h ? aMin(h[1]) - aMin(h[0]) : 0) }, 0)
   const ocupacion = (() => { const disp = activas.reduce((n, e) => n + disponibles(e), 0); const usados = activas.reduce((n, e) => n + minutosCitas(citasDe(e, semana)), 0); return disp ? Math.round((usados / disp) * 100) : null })()
-  const cubiertos = d.servicios.filter((s) => s.activo && activas.some((e) => !(e.especialidades ?? []).length || e.especialidades.includes(s.servicio_clave)))
+  const cubiertos = d.servicios.filter((s) => s.activo && activas.some((e) => hace(d, e, s.servicio_clave)))
   const sinQuien = d.servicios.filter((s) => s.activo && !cubiertos.includes(s))
   const ficha = d.equipo.find((e) => e.id === elegida)
 
@@ -79,7 +81,7 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
     nombre: e.nombre, telefono: e.telefono ?? '', especialidad: e.especialidad ?? '', especialidades: e.especialidades ?? [],
     horario: e.horario ?? {}, descanso: e.descanso ?? '', ausencias: e.ausencias ?? '', rol: e.rol ?? 'estilista', relacion: e.relacion ?? 'empleada',
   })
-  const mes = d.citas.filter((c) => c.profesional_id === e.id && diaDe(c.inicio) >= `${inicioMes(0)}-01`)
+  const mes = d.citas.filter((c) => suya(d, c, e) && diaDe(c.inicio) >= `${inicioMes(0)}-01`)
   const setDia = (w, i, v) => { const h = [...(rango(f.horario[w]) ?? ['09:00', '17:00'])]; h[i] = v; setF({ ...f, horario: { ...f.horario, [w]: h } }) }
   const alternarDia = (w) => setF({ ...f, horario: { ...f.horario, [w]: rango(f.horario[w]) ? null : ['09:00', '17:00'] } })
 

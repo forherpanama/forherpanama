@@ -34,6 +34,6 @@ export function correoCita(cita, salon, tipo = 'confirmada', antes = null) {
   return {
     subject: poner(primera.replace(/^\{\{!subject: |\}\}$/g, ''), (v) => String(v).replace(/[\r\n]+/g, ' ')),
     html: poner(resto.join('\n'), escapar),
-    text: CAMBIOS[tipo] ? [poner(primera.replace(/^\{\{!subject: |\}\}$/g, ''), String), datos.negocio, datos.servicios, tipo === 'cambio_rechazado' ? datos.razon : '', tipo === 'reprogramada' ? datos.urlCita : datos.urlInicio].filter(Boolean).join('\n') : tipo === 'cancelada' ? [datos.razon, `${datos.fecha}, ${datos.hora}`, datos.servicios, datos.urlInicio].join('\n') : Object.values({ a: `${datos.fecha}, ${datos.hora}`, b: datos.negocio, c: datos.servicios, d: datos.lugar, e: datos.total, f: datos.urlCita, g: datos.politica }).join('\n'),
+    text: CAMBIOS[tipo] && tipo !== 'recordatorio' ? [poner(primera.replace(/^\{\{!subject: |\}\}$/g, ''), String), datos.negocio, datos.servicios, tipo === 'cambio_rechazado' ? datos.razon : '', tipo === 'reprogramada' ? datos.urlCita : datos.urlInicio].filter(Boolean).join('\n') : tipo === 'cancelada' ? [datos.razon, `${datos.fecha}, ${datos.hora}`, datos.servicios, datos.urlInicio].join('\n') : Object.values({ a: `${datos.fecha}, ${datos.hora}`, b: datos.negocio, c: datos.servicios, d: datos.lugar, e: datos.total, f: datos.urlCita, g: datos.politica }).join('\n'),
   }
 }

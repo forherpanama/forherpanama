@@ -335,3 +335,7 @@ a.boton { text-decoration: none; }
 @media (pointer: coarse) { input:not([type=checkbox], [type=radio], [type=range]), select, textarea { font-size: 16px !important; } }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } button, a, label, input, select { touch-action: manipulation; }
 @media (display-mode: standalone) { html { overscroll-behavior-y: none; } body { -webkit-user-select: none; user-select: none; } input, textarea, .resenas, .legal-puerta { -webkit-user-select: text; user-select: text; } }
+/* Reparto de la cita: un renglón por servicio y quién lo hace */
+.reparto { list-style: none; margin: 10px 0 0; padding: 0; } .reparto li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 220px); gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--linea, #ECDCE6); } .reparto li:first-child { border-top: 0; }
+.reparto small { display: block; color: #6E5E6B; } .reparto select { width: 100%; min-height: 44px; } .reparto .falta { color: #A81B1A; }
+@media (max-width: 520px) { .reparto li { grid-template-columns: minmax(0, 1fr); gap: 6px; } }

@@ -95,7 +95,7 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar }
     if (intentos.length) for (const dia of dias) {
       if (!mejorHora(horasLibres(c.salon, c.minutos, dia, [], false), r)) continue
       if (++consultas > 3) break
-      const { data, error } = await api.rpc('horarios_ocupados', { p_salon: c.salon.id, p_dia: dia })
+      const { data, error } = await api.rpc('horas_tomadas', { p_salon: c.salon.id, p_dia: dia, p_servicios: c.servicios })
       if (error) return null
       let libres = horasLibres(c.salon, c.minutos, dia, data ?? [], false)
       for (const promo of intentos) {

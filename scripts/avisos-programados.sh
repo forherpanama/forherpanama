@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # OPCIONAL · Recordatorios sin que nadie tenga la app abierta: Amazon EventBridge llama a /api/avisos/barrer
-# cada 5 minutos entre 6 a. m. y 10 p. m. de Panamá. Crea: 1 regla, 1 conexión, 1 destino y 1 rol de IAM que solo puede llamar a ese destino.
+# a las 7 a. m., 12 m. y 6 p. m. de Panamá. No cada 5 minutos: la base no llegaría a dormirse y se acabarían las 100 horas gratuitas del mes (la app se pausa).
+# Crea: 1 regla, 1 conexión, 1 destino y 1 rol de IAM que solo puede llamar a ese destino.
 # Uso: bash scripts/avisos-programados.sh preview|production https://direccion-del-sitio
 # Quitar todo: bash scripts/avisos-programados.sh --quitar preview|production
 set -euo pipefail
@@ -16,6 +17,6 @@ DES=$(aws events create-api-destination --region $R --name "$N" --connection-arn
 ROL=$(aws iam create-role --role-name "$N" --assume-role-policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"events.amazonaws.com\"},\"Action\":\"sts:AssumeRole\",\"Condition\":{\"StringEquals\":{\"aws:SourceAccount\":\"$CTA\"}}}]}" --query Role.Arn --output text)
 aws iam put-role-policy --role-name "$N" --policy-name llamar --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":\"events:InvokeApiDestination\",\"Resource\":\"$DES\"}]}"
 sleep 10
-aws events put-rule --region $R --name "$N" --schedule-expression "cron(0/5 11-23,0-2 * * ? *)" >/dev/null
+aws events put-rule --region $R --name "$N" --schedule-expression "cron(0 12,17,23 * * ? *)" >/dev/null
 aws events put-targets --region $R --rule "$N" --targets "[{\"Id\":\"api\",\"Arn\":\"$DES\",\"RoleArn\":\"$ROL\"}]" >/dev/null
 echo "Programado en $E. Vuelve a desplegar $E para que el servidor tome la clave nueva."

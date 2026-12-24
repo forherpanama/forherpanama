@@ -1,7 +1,7 @@
 // Bandeja de solicitudes: citas nuevas, cambios y cancelaciones, eventos y lo que hay que revisar
 import { useState } from 'react'
 import { Ico, Estado, nombresCita, horaDe, diaDe, fechaCorta, hoyISO, sumarDias, TIPOS_EVENTO } from './comun.jsx'
-import CitaDetalle, { historialClienta } from './Cita.jsx'
+import CitaDetalle, { historialClienta, tareasDe } from './Cita.jsx'
 
 export default function Solicitudes(ctx) {
   const { d, ir } = ctx
@@ -16,8 +16,8 @@ export default function Solicitudes(ctx) {
   const cambios = d.citas.filter((c) => c.estado === 'cancelada' && c.origen !== 'manual' && new Date(c.inicio).getTime() > ahora - 86400000)
   const eventos = d.eventos.filter((e) => e.estado === 'nueva')
   const porRevisar = d.citas.filter((c) => c.estado === 'aceptada' && (
-    (!c.profesional_id) || historialClienta(d, c).noShows >= 2 || (new Date(c.inicio).getTime() - ahora < 2 * 3600000 && new Date(c.inicio).getTime() > ahora - 3600000)))
-  const motivo = (c) => (!c.profesional_id ? 'Confirmada sin colaboradora asignada' : historialClienta(d, c).noShows >= 2 ? 'Clienta con varios no shows · riesgo' : 'Empieza pronto · confirma que la clienta viene')
+    tareasDe(d, c).some((t) => !t.equipo_id) || historialClienta(d, c).noShows >= 2 || (new Date(c.inicio).getTime() - ahora < 2 * 3600000 && new Date(c.inicio).getTime() > ahora - 3600000)))
+  const motivo = (c) => (tareasDe(d, c).some((t) => !t.equipo_id) ? 'Confirmada con un servicio por asignar' : historialClienta(d, c).noShows >= 2 ? 'Clienta con varios no shows · riesgo' : 'Empieza pronto · confirma que la clienta viene')
 
   let items = [
     ...nuevas.map((c) => ({ tipo: 'nueva', c })), ...cambios.map((c) => ({ tipo: 'cambio', c })),
@@ -27,7 +27,7 @@ export default function Solicitudes(ctx) {
   const fechaDe = (i) => (i.c ? diaDe(i.c.inicio) : i.e.fecha)
   if (cuando === 'hoy') items = items.filter((i) => fechaDe(i) === hoyISO())
   if (cuando === 'semana') items = items.filter((i) => fechaDe(i) >= hoyISO() && fechaDe(i) <= sumarDias(hoyISO(), 7))
-  if (pro) items = items.filter((i) => i.c && String(i.c.profesional_id ?? '') === pro)
+  if (pro) items = items.filter((i) => i.c && tareasDe(d, i.c).some((t) => String(t.equipo_id ?? '') === pro))
   if (q.trim()) { const t = q.trim().toLowerCase(); items = items.filter((i) => (i.c ? `${nombresCita(i.c)} ${i.c.clienta_nombre}` : `${i.e.titulo} ${i.e.contacto_nombre}`).toLowerCase().includes(t)) }
   items.sort((a, b) => fechaDe(a).localeCompare(fechaDe(b)))
   const actual = sel && (sel.c ? { ...sel, c: d.citas.find((c) => c.id === sel.c.id) ?? sel.c } : sel)

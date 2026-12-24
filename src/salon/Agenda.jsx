@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react'
 import { fechaCorta, itemsServ, ZONAS, Ico, Kpi, Modal, Estado, dinero, nombresCita, nombreServ, diaDe, horaDe, minDelDia, hoyISO, sumarDias, diaSemana, fechaLarga, instante, aMin, aHHMM, DIAS, ACTIVAS } from './comun.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
-import CitaDetalle from './Cita.jsx'
+import CitaDetalle, { hace, tareasDe } from './Cita.jsx'
 import { calcularValor, sugerencias } from './Valor.jsx'
 
 const ALTO = 26 // px por media hora
@@ -31,9 +31,14 @@ export default function Agenda(ctx) {
   const mes = calcularValor(d, `${hoyISO().slice(0, 7)}-01`, sumarDias(hoyISO(), 1))
   const sugs = useMemo(() => sugerencias(d, salon), [d, salon])
 
-  const Bloque = ({ c, top, alto }) => (
+  // Cada estilista ve en su columna solo lo que le toca de la cita, a su hora
+  const partes = (dia, proId) => visibles(dia).flatMap((c) => {
+    const xs = tareasDe(d, c).filter((t) => (t.equipo_id ?? null) === proId)
+    return xs.length ? [{ c, servicios: xs.map((t) => t.servicio_clave), inicio: xs[0].inicio, fin: xs.at(-1).fin }] : []
+  })
+  const Bloque = ({ c, top, alto, servicios, inicio = c.inicio }) => (
     <button className={`bloque-cita es-${c.estado} ${c.origen === 'manual' ? 'manual' : ''}`} style={{ top, height: Math.max(alto, 22) }} onClick={() => setAbierta(c)}>
-      <b>{horaDe(c.inicio)} · {nombresCita(c)}</b>
+      <b>{horaDe(inicio)} · {servicios ? servicios.map(nombreServ).join(' + ') : nombresCita(c)}</b>
       <span>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? 'domicilio' : 'salón'}</span>
       <Estado e={c.estado} />
     </button>
@@ -83,7 +88,7 @@ export default function Agenda(ctx) {
                   <div key={e.id ?? 'x'} className="col">
                     {filas.map((m) => <div key={m} className={`celda ${m % 60 === 0 ? 'hora' : ''}`} style={{ height: ALTO }} />)}
                     {bloqueosDe(fecha, e.id).filter((b) => e.id != null || b.profesional_id == null).map((b) => <Bloqueo key={b.id} b={b} dia={fecha} />)}
-                    {visibles(fecha).filter((c) => (c.profesional_id ?? null) === e.id).map((c) => { const p = posicion(c); return <Bloque key={c.id} c={c} top={p.top} alto={p.alto} /> })}
+                    {partes(fecha, e.id).map((x) => { const p = posicion(x); return <Bloque key={x.c.id} c={x.c} servicios={x.servicios} inicio={x.inicio} top={p.top} alto={p.alto} /> })}
                   </div>
                 ))}
               </div>
@@ -169,7 +174,7 @@ function CitaManual({ api, d, salon, fecha: f0, onCerrar, recargar, setAviso }) 
       modalidad: f.modalidad, direccion_servicio: f.modalidad === 'domicilio' ? f.direccion : null, clienta_nombre: f.nombre.trim(),
       profesional_id: f.pro ? Number(f.pro) : null, nota: f.telefono ? `Tel: ${f.telefono}` : null, codigo_promocion: f.codigo.trim() || null,
     })
-    if (er) { setError(/ocupado|duplicate|23505/i.test(er.message ?? er.code ?? '') ? 'Ese horario ya está ocupado.' : /código/i.test(er.message ?? '') ? er.message : `No se pudo crear: ${er.message ?? er.code}`); return }
+    if (er) { setError(/ocupado|duplicate|23505/i.test(er.message ?? er.code ?? '') ? 'A esa hora no hay quien haga esos servicios. Prueba otra hora.' : /no hace ese/i.test(er.message ?? '') ? 'Esa colaboradora no hace alguno de los servicios.' : /código/i.test(er.message ?? '') ? er.message : `No se pudo crear: ${er.message ?? er.code}`); return }
     setAviso('Cita manual creada'); await recargar(); onCerrar()
   }
   return (
@@ -183,7 +188,7 @@ function CitaManual({ api, d, salon, fecha: f0, onCerrar, recargar, setAviso }) 
         <div className="tres">
           <label>Fecha<input type="date" min={hoyISO()} value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></label>
           <label>Hora<select value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })}><option value="">Elegir</option>{horas.map((h) => <option key={h}>{h}</option>)}</select></label>
-          <label>Colaboradora<select value={f.pro} onChange={(e) => setF({ ...f, pro: e.target.value })}><option value="">Sin asignar</option>{d.equipo.filter((e) => e.activo).map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label>
+          <label>Colaboradora<select value={f.pro} onChange={(e) => setF({ ...f, pro: e.target.value })}><option value="">La que esté libre</option>{d.equipo.filter((e) => e.activo && f.servicios.every((k) => hace(d, e, k))).map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label>
         </div>
         {salon.ofrece_domicilio && (
           <div className="dos"><label>Lugar<select value={f.modalidad} onChange={(e) => setF({ ...f, modalidad: e.target.value })}><option value="salon">En salón</option><option value="domicilio">A domicilio</option></select></label>

@@ -824,7 +824,7 @@ function horasLibres(salon, minutos, dia, ocupados, reprograma) {
   if (!minutos) return []
   return horarios(salon.hora_apertura.slice(0, 5), salon.hora_cierre.slice(0, 5), minutos, dia).filter((h) => {
     const ini = instantePanama(dia, h).getTime(), fin = ini + minutos * 60000
-    return !ocupados.some((o) => !(reprograma && o.propia) && new Date(o.inicio).getTime() < fin && ini < new Date(o.fin ?? o.inicio).getTime() + (o.fin ? 0 : 1800000))
+    return !ocupados.some((o) => (o.exacto ? new Date(o.inicio).getTime() === ini : !(reprograma && o.propia) && new Date(o.inicio).getTime() < fin && ini < new Date(o.fin ?? o.inicio).getTime() + (o.fin ? 0 : 1800000)))
   })
 }
 
@@ -903,7 +903,8 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const dias28 = Array.from({ length: 28 }, (_, i) => hoyPanamaISO(i))
   const cargarOcupados = useCallback(async () => {
     if (!api || !salonId) return
-    const { data } = await api.rpc('horarios_ocupados', { p_salon: salonId, p_dia: fecha })
+    // En un salón la hora está libre si alguien del equipo hace esos servicios y no tiene otra cita
+    const { data } = await api.rpc('horas_tomadas', { p_salon: salonId, p_dia: fecha, p_servicios: elegidos, p_pro: pro ? Number(pro) : null, p_reprograma: reprogramar?.id ?? null })
     const lista = data ?? []
     if (buscaDia) {
       const sal = datos.salones.find((x) => x.id === salonId), i = dias28.indexOf(fecha)
@@ -916,7 +917,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       setBuscaDia(false)
     }
     setOcupados(lista)
-  }, [api, salonId, fecha, buscaDia, datos, elegidos, reprogramar]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [api, salonId, fecha, buscaDia, datos, elegidos, reprogramar, pro]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (paso === 'agenda') cargarOcupados() }, [paso, cargarOcupados])
   useEffect(() => { if (paso !== 'agenda') return; const id = setInterval(cargarOcupados, 30000); return () => clearInterval(id) }, [paso, cargarOcupados])
   // El código se valida en el servidor cada vez que cambian los servicios, la fecha o la hora
@@ -927,6 +928,13 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     api.rpc('validar_codigo', { p_codigo: codigo, p_salon: salonId, p_servicios: elegidos, p_inicio: hora ? instantePanama(fecha, hora).toISOString() : null, p_modalidad: modoP })
       .then(({ data }) => setPromo(data ?? { valido: false, motivo: t('err_general') }))
   }, [api, codigo, salonId, elegidos, fecha, hora, paso])
+  const [quienes, setQuienes] = useState(null)
+  useEffect(() => {
+    if (!api || !salonId || !elegidos.length) { setQuienes(null); return }
+    let vivo = true
+    api.rpc('equipo_que_hace', { p_salon: salonId, p_servicios: elegidos }).then(({ data, error: e }) => { if (vivo && !e && data) { setQuienes(data); setPro((x) => (x && !data.includes(Number(x)) ? '' : x)) } })
+    return () => { vivo = false }
+  }, [api, salonId, elegidos])
   const uid = sesion?.user?.id
   const dirPropuesta = useRef(false)
   useEffect(() => {
@@ -972,6 +980,8 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const indep = salon.tipo === 'independiente', ficha = textoFicha(lang)
   // Quien trabaja sola no tiene equipo que elegir: la cita es con ella
   const conEquipo = !indep && equipo.length > 1
+  // Solo se puede elegir a quien hace todo lo que pidió
+  const pueden = !conEquipo || !elegidos.length || !quienes ? null : new Set(quienes)
   const estilista = equipo.find((e) => String(e.id) === pro)
   const distancia = distanciaKm(ubic, salon)
 
@@ -998,6 +1008,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     }).select('id').maybeSingle()
     if (e && /cuenta está suspendida/i.test(e.message ?? '')) { setEnviando(false); setError(t('cuenta_suspendida')); return }
     if (e && /recibiendo solicitudes/i.test(e.message ?? '')) { setEnviando(false); setError(t('no_recibe')); cargarDatos(); return }
+    if (e && /no hace ese servicio/i.test(e.message ?? '')) { setEnviando(false); setPro(''); setError(t('ella_no_lo_hace')); setPaso('agenda'); return }
     if (e && /no ofrece/i.test(e.message ?? '')) { setEnviando(false); setError(t('ya_no_ofrece')); cargarDatos(); return }
     if (e && /medio de pago/i.test(e.message ?? '')) { setEnviando(false); setMetodo(''); setError(t('elige_pago')); cargarDatos(); return }
     if (e) { setEnviando(false); const ocupado = e.code === 'WRITE_CONFLICT' || /ocupado/i.test(e.message ?? ''); setError(ocupado ? t('horario_ocupado') : /código/i.test(e.message ?? '') ? e.message.replace(/^.*Código no válido: /, '') : t('err_general')); if (ocupado) { setHora(''); setPaso('agenda') } return }
@@ -1204,9 +1215,9 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
         <ul className="filas-equipo">
           {[{ id: '', nombre: t('sin_preferencia'), especialidad: '' }, ...equipo].map((e) => (
             <li key={e.id || 'x'}>
-              <button className={pro === String(e.id) ? 'sel' : ''} aria-pressed={pro === String(e.id)} onClick={() => setPro(String(e.id))}>
+              <button className={pro === String(e.id) ? 'sel' : ''} aria-pressed={pro === String(e.id)} disabled={!!e.id && !!pueden && !pueden.has(e.id)} onClick={() => setPro(String(e.id))}>
                 <span className="avatar">{e.id ? e.nombre[0] : <Mariposa size={22} />}</span>
-                <span><b>{e.nombre}</b>{e.especialidad && <small>{e.especialidad}</small>}</span>
+                <span><b>{e.nombre}</b>{e.id && pueden && !pueden.has(e.id) ? <small>{t(elegidos.length > 1 ? 'no_hace_todo' : 'no_lo_hace')}</small> : e.especialidad && <small>{e.especialidad}</small>}</span>
                 <span className="radio" aria-hidden="true" />
               </button>
             </li>

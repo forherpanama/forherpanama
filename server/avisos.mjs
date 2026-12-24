@@ -2,6 +2,7 @@
 //   GET  /api/avisos/clave      Clave pública para aceptar push.
 //   POST /api/avisos/despachar  Con sesión: entrega lo que está en la bandeja. No recibe datos: la base decide qué y a quién.
 //   POST /api/avisos/prueba     Con sesión: manda un aviso de prueba a los dispositivos de quien llama.
+//   Los recordatorios de citas a la clienta salen en cada entrega, una sola vez por cita (recordatorios_tomar).
 //   POST /api/avisos/barrer     Para Amazon EventBridge (encabezado x-avisos-clave): lo mismo que despachar, sin sesión.
 import { timingSafeEqual } from 'node:crypto'
 import { sendNotification, setVapidDetails } from 'web-push'
@@ -27,7 +28,7 @@ export function correoAviso(n, salon, app, SITIO) {
   }
 }
 
-export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO }) {
+export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO, recordar }) {
   async function empujar(bd, usuario, carga, opciones) {
     if (!hayPush) return { enviados: 0, reintentar: false, dispositivos: 0 }
     const { data } = await bd.from('dispositivos_push').select('*').eq('usuario_id', usuario)
@@ -80,8 +81,13 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
       entregados += r.filter((x) => x.value).length
       if ((data?.length ?? 0) < 20) break
     }
+    // Recordatorio del día antes. Va también en cada uso normal de la app: el programador solo asegura que salga si nadie la abre
+    const { data: porRecordar, error: eR } = await bd.rpc('recordatorios_tomar', { p_max: 20 })
+    if (eR) console.error('recordatorios', eR.code, eR.message)
+    const rec = await Promise.allSettled((porRecordar ?? []).map((c) => recordar(bd, c)))
+    rec.filter((x) => x.status === 'rejected').forEach((x) => console.error('recordatorio', x.reason?.message))
     await bd.rpc('limpiar_seguridad'); await bd.rpc('vencer_direcciones')   // borra direcciones de citas con más de 7 días
-    return [200, `entregados_${entregados}`]
+    return [200, `entregados_${entregados}${porRecordar?.length ? `_recordadas_${porRecordar.length}` : ''}`]
   }
 
   // Devuelve el id de la cuenta solo si la base aceptó la firma del token

@@ -3,28 +3,36 @@ import { METODOS } from '../negocio.js'
 import { useState } from 'react'
 import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, NIVELES, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
 import { avisarConfirmacion, avisarCancelacion } from '../backend.js'
+import { DEMO } from '../demo.js'
 import { Calificar } from './Resenas.jsx'
 
-// ¿Puede esta colaboradora hacer todos los servicios de la cita y está libre a esa hora?
-export function puedeAtender(d, e, cita) {
-  if (!e.activo) return { ok: false, motivo: 'pausada' }
+// Quién hace un servicio: las marcadas en el servicio; si no hay, las que lo tienen en su ficha; una ficha vacía hace de todo
+export function hace(d, e, clave) {
+  if (!e.activo || e.rol === 'recepcion') return false
+  const marcadas = d.servicios.find((s) => s.servicio_clave === clave)?.profesionales ?? []
   const esp = e.especialidades ?? []
-  const sabe = !esp.length || serviciosDe(cita).every((k) => esp.includes(k))
-  const ini = new Date(cita.inicio).getTime(), fin = new Date(cita.fin ?? cita.inicio).getTime()
-  const ocupada = d.citas.some((c) => c.id !== cita.id && c.profesional_id === e.id && ACTIVAS.includes(c.estado)
-    && new Date(c.inicio).getTime() < fin && ini < new Date(c.fin ?? c.inicio).getTime())
-  const dia = new Date(`${diaDe(cita.inicio)}T12:00:00-05:00`).getUTCDay()
-  const h = e.horario?.[dia]
-  const m = minDelDia(cita.inicio)
-  const enHorario = !e.horario || !Object.keys(e.horario).length || (Array.isArray(h) && m >= aMinutos(h[0]) && m < aMinutos(h[1]))
-  return { ok: sabe && !ocupada && enHorario, sabe, ocupada, enHorario }
+  return marcadas.length ? marcadas.includes(e.id) : !esp.length || esp.includes(clave)
+}
+// Reparto de la cita: qué servicio, a qué hora y con quién. Lo calcula la base de datos; en la demostración sale de la cita.
+export function tareasDe(d, cita) {
+  const mias = (d.tareas ?? []).filter((t) => t.cita_id === cita.id)
+  if (mias.length) return mias
+  let ini = new Date(cita.inicio).getTime()
+  return serviciosDe(cita).map((k, i) => {
+    const s = d.servicios.find((x) => x.servicio_clave === k), fin = ini + ((s?.duracion_min ?? 30) + (s?.preparacion_min ?? 0)) * 60000
+    const t = { cita_id: cita.id, servicio_clave: k, orden: i + 1, equipo_id: cita.profesional_id ?? null, inicio: new Date(ini).toISOString(), fin: new Date(fin).toISOString() }
+    ini = fin; return t
+  })
+}
+// ¿Está libre a esa hora, dentro de su horario?
+function libre(d, e, t) {
+  const ini = new Date(t.inicio).getTime(), fin = new Date(t.fin).getTime()
+  const ocupada = d.citas.some((c) => c.id !== t.cita_id && ACTIVAS.includes(c.estado) && tareasDe(d, c).some((x) => x.equipo_id === e.id && new Date(x.inicio).getTime() < fin && ini < new Date(x.fin).getTime()))
+  const dia = new Date(`${diaDe(t.inicio)}T12:00:00-05:00`).getUTCDay(), h = e.horario?.[dia], m = minDelDia(t.inicio)
+  const enHorario = !e.horario || !Object.keys(e.horario).length || (Array.isArray(h) && m >= aMinutos(h[0]) && m + (fin - ini) / 60000 <= aMinutos(h[1]))
+  return ocupada ? 'ocupada' : enHorario ? 'libre' : 'fuera de horario'
 }
 const aMinutos = (s) => { const [a, b] = String(s).split(':').map(Number); return a * 60 + (b || 0) }
-
-export function sugerirEstilista(d, cita) {
-  const delDia = (e) => d.citas.filter((c) => c.profesional_id === e.id && diaDe(c.inicio) === diaDe(cita.inicio) && ACTIVAS.includes(c.estado)).length
-  return d.equipo.filter((e) => puedeAtender(d, e, cita).ok).sort((a, b) => delDia(a) - delDia(b))[0] ?? null
-}
 
 export function historialClienta(d, cita) {
   const suyas = cita.origen === 'manual' ? d.citas.filter((c) => c.origen === 'manual' && c.clienta_nombre === cita.clienta_nombre) : d.citas.filter((c) => c.clienta_id === cita.clienta_id)
@@ -35,21 +43,37 @@ export function historialClienta(d, cita) {
   return { total: suyas.length, atendidas, noShows, nueva: atendidas === 0, valoracion: ultima?.nivel ?? null }
 }
 
-export default function CitaDetalle({ api, d, cita, onCerrar, recargar, setAviso, inline = false }) {
+export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, setAviso, inline = false }) {
   const [cargo, setCargo] = useState('')
   const [tarde, setTarde] = useState('')
-  const [pro, setPro] = useState(cita.profesional_id ?? sugerirEstilista(d, cita)?.id ?? '')
+  const tareas = tareasDe(d, cita)
+  const [cambio, setCambio] = useState({}) // servicio → colaboradora elegida aquí y sin guardar
+  const deQuien = (t) => cambio[t.servicio_clave] ?? t.equipo_id ?? ''
+  const sinGuardar = tareas.some((t) => deQuien(t) !== (t.equipo_id ?? ''))
   const [rechazando, setRechazando] = useState(false)
   const [motivo, setMotivo] = useState('')
   const [calificando, setCalificando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const hist = historialClienta(d, cita)
   const lineas = serviciosDe(cita).map((k) => ({ k, p: d.servicios.find((s) => s.servicio_clave === k) }))
-  const sug = sugerirEstilista(d, cita)
   const yaCalificada = d.calificaciones.some((x) => x.cita_id === cita.id)
 
+  // Primero el reparto y después el estado: si alguien no puede, la cita no cambia
+  async function repartir() {
+    if (!sinGuardar) return null
+    const p_reparto = Object.fromEntries(tareas.filter((t) => deQuien(t)).map((t) => [t.servicio_clave, deQuien(t)]))
+    const { error } = DEMO ? await api.from('citas').update({ profesional_id: deQuien(tareas[0]) || null }).eq('id', cita.id) : await api.rpc('asignar_cita', { p_cita: cita.id, p_reparto })
+    return error
+  }
+  async function guardarReparto() {
+    setOcupado(true); const error = await repartir(); setOcupado(false)
+    if (error) { setAviso(error.message || 'No se pudo asignar'); return }
+    setCambio({}); setAviso('Asignación guardada'); await recargar(); if (!inline) onCerrar()
+  }
   async function cambiar(cambios, ok) {
     setOcupado(true)
+    const e1 = await repartir()
+    if (e1) { setOcupado(false); setAviso(e1.message || 'No se pudo asignar'); return }
     const { error } = await api.from('citas').update(cambios).eq('id', cita.id)
     setOcupado(false)
     if (error) { setAviso('No se pudo guardar: ' + (error.message || 'error')); return }
@@ -86,35 +110,37 @@ export default function CitaDetalle({ api, d, cita, onCerrar, recargar, setAviso
         </tbody>
       </table>
 
-      {ACTIVAS.includes(cita.estado) && (
+      {ACTIVAS.includes(cita.estado) && salon.tipo === 'salon' && (
         <div className="bloque">
-          <b>Asignar a una colaboradora</b>
-          <div className="opciones-pro">
-            <label className={pro === '' ? 'sel' : ''}><input type="radio" checked={pro === ''} onChange={() => setPro('')} />Sin asignar</label>
-            {d.equipo.filter((e) => e.activo).map((e) => {
-              const p = puedeAtender(d, e, cita)
-              return (
-                <label key={e.id} className={pro === e.id ? 'sel' : ''}>
-                  <input type="radio" checked={pro === e.id} onChange={() => setPro(e.id)} />
-                  {e.nombre} <small>{!p.sabe ? '· no hace este servicio' : p.ocupada ? '· ocupada' : !p.enHorario ? '· fuera de horario' : '· libre'}</small>
-                </label>
-              )
-            })}
-          </div>
-          {sug && <p className="nota">Sugerida: <b>{sug.nombre}</b>, porque hace el servicio y tiene el hueco libre.</p>}
+          <b>Quién hace cada servicio</b>
+          <ul className="reparto">{tareas.map((t) => {
+            const quienes = d.equipo.filter((e) => hace(d, e, t.servicio_clave))
+            return (
+              <li key={t.servicio_clave}>
+                <span><b>{nombreServ(t.servicio_clave)}</b><small>{horaDe(t.inicio)} a {horaDe(t.fin)}</small></span>
+                {quienes.length ? (
+                  <select aria-label={`Quién hace ${nombreServ(t.servicio_clave)}`} value={deQuien(t)} onChange={(x) => setCambio({ ...cambio, [t.servicio_clave]: Number(x.target.value) })}>
+                    {!deQuien(t) && <option value="">Por asignar</option>}
+                    {quienes.map((e) => { const l = libre(d, e, t); return <option key={e.id} value={e.id} disabled={l !== 'libre' && e.id !== t.equipo_id}>{e.nombre}{l !== 'libre' ? ` · ${l}` : ''}</option> })}
+                  </select>
+                ) : <small className="falta">Nadie de tu equipo lo tiene marcado. Agrégalo en Equipo.</small>}
+              </li>
+            )
+          })}</ul>
+          <p className="nota">Solo salen las colaboradoras que hacen ese servicio. For Her propone a la que está libre y tiene menos citas ese día.</p>
         </div>
       )}
 
       <div className="acciones">
         {cita.estado === 'solicitada' && <>
-          <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'aceptada', profesional_id: pro || null }, 'Cita aceptada')}>Aceptar{pro ? ' y asignar' : ''}</button>
+          <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'aceptada' }, 'Cita aceptada')}>Aceptar{tareas.some(deQuien) ? ' y asignar' : ''}</button>
           <button className="boton" disabled={ocupado} aria-expanded={rechazando} onClick={() => setRechazando(!rechazando)}>Rechazar</button>
         </>}
-        {['aceptada', 'en_curso'].includes(cita.estado) && pro !== (cita.profesional_id ?? '') && (
-          <button className="boton" disabled={ocupado} onClick={() => cambiar({ profesional_id: pro || null }, 'Colaboradora asignada')}>Guardar asignación</button>
+        {['aceptada', 'en_curso'].includes(cita.estado) && sinGuardar && (
+          <button className="boton" disabled={ocupado} onClick={guardarReparto}>Guardar asignación</button>
         )}
-        {cita.estado === 'aceptada' && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'en_curso', profesional_id: pro || null }, cita.modalidad === 'domicilio' ? 'Marcada en camino' : 'Cita en curso')}>{cita.modalidad === 'domicilio' ? 'En camino' : 'Iniciar'}</button>}
-        {['aceptada', 'en_curso'].includes(cita.estado) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'completada', profesional_id: pro || null }, 'Cita atendida')}>Marcar atendida</button>}
+        {cita.estado === 'aceptada' && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'en_curso' }, cita.modalidad === 'domicilio' ? 'Marcada en camino' : 'Cita en curso')}>{cita.modalidad === 'domicilio' ? 'En camino' : 'Iniciar'}</button>}
+        {['aceptada', 'en_curso'].includes(cita.estado) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'completada' }, 'Cita atendida')}>Marcar atendida</button>}
         {cita.estado === 'completada' && !yaCalificada && <button className="boton primario" onClick={() => setCalificando(true)}>Calificar a la clienta</button>}
         {cita.estado === 'aceptada' && <button className="boton texto" disabled={ocupado} onClick={() => cambiar({ estado: 'cancelada' }, 'Cita cancelada')}>Cancelar cita</button>}
       </div>

@@ -224,7 +224,12 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const cargar = useCallback(async (animar = false) => {
     const desde = new Date(`${sumarDias(hoyISO(), -60)}T00:00:00-05:00`).toISOString()
     let q = api.from('citas').select('*').eq('salon_id', salon.id).gte('inicio', desde).order('inicio')
-    if (!indep) q = q.eq('profesional_id', modo.equipo_id)
+    // Estilista de salón: las citas donde le toca al menos un servicio
+    let mias = []
+    if (!indep) {
+      mias = (await api.from('cita_tareas').select('*').eq('equipo_id', modo.equipo_id).gte('inicio', desde).order('orden')).data ?? []
+      q = q.in('id', [0, ...new Set(mias.map((x) => x.cita_id))])
+    }
     const nada = Promise.resolve({ data: [] })
     const [ci, re, bl, sv, cat, pm, cj, sa, ev, ft, ce] = await Promise.all([
       q,
@@ -242,7 +247,8 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     // La disponibilidad es la de la base de datos, también si se cambió desde otro teléfono
     if (typeof sa.data?.activo === 'boolean' && !sinSoltar.current) salon.activo = sa.data.activo
     if (typeof sa.data?.verificado === 'boolean') { salon.verificado = sa.data.verificado; salon.alta = sa.data.alta }
-    const citas = ci.data ?? []
+    // Ve lo que le toca a ella: sus servicios y su hora
+    const citas = indep ? ci.data ?? [] : (ci.data ?? []).map((c) => { const xs = mias.filter((x) => x.cita_id === c.id); return xs.length ? { ...c, servicios: xs.map((x) => x.servicio_clave), servicio_clave: xs[0].servicio_clave, inicio: xs[0].inicio, fin: xs.at(-1).fin } : c }).sort((a, b) => a.inicio.localeCompare(b.inicio))
     const ids = new Set(citas.map((c) => c.id))
     const nuevo = { foto: ft.data?.[0]?.archivo ?? null, eventos: (ev.data ?? []).filter((x) => x.solicitud_id), citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [], certificados: ce.data ?? [] }
     if (animar || primera.current) mover(primera.current ? 'fundido' : 'orden', () => { setD(nuevo); setTocada(null) }, { clave: 'orden' })

@@ -41,6 +41,18 @@ const avisos = crearAvisos({
   conSesion: (jwt) => createClient(URL_BD, CLAVE, { webTokenProvider: () => jwt }),
   enviarCorreo: (m) => correo().sendMail({ from: process.env.CITAS_DE, replyTo: process.env.CITAS_RESPONDER || undefined, ...m }),
   correoDe, SITIO,
+  // La cita ya viene apartada y con su aviso en la app; aquí solo falta el correo. Si falla, se libera para el próximo intento.
+  recordar: async (bd, cita) => {
+    const { data: perfil } = await bd.from('perfiles').select('avisos').eq('usuario_id', cita.clienta_id).maybeSingle()
+    if (perfil?.avisos?.correo === false) return
+    try {
+      const para = await correoDe(cita.clienta_id)
+      if (!para) return
+      const { data: salon, error } = await bd.from('salones').select('nombre, direccion, zona_texto, lat, lng').eq('id', cita.salon_id).single()
+      if (error) throw error
+      await correo().sendMail({ from: process.env.CITAS_DE, replyTo: process.env.CITAS_RESPONDER || undefined, to: para, ...correoCita(cita, salon, 'recordatorio') })
+    } catch (e) { await bd.from('correos_cita').delete().eq('cita_id', cita.id).eq('tipo', 'recordatorio'); throw e }
+  },
 })
 
 // Estado del servidor para el inventario de administración. Dice si algo está configurado, nunca su valor.
