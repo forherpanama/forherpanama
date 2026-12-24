@@ -313,7 +313,7 @@ export default function App() {
       <Dock activo={enDilo ? '' : tab}
         accion={<>{pista && tab === 'inicio' && !enDilo && !salonId && <button type="button" className="dock-pista" onClick={quitarPista}>{t('dilo_pista')}</button>}
           <button type="button" className={`dock-accion ${enDilo ? 'activo' : ''} ${enDilo && oyendo ? 'oyendo' : ''}`} aria-label={t(enDilo && oyendo ? 'dilo_parar' : 'dilo_nombre')} aria-current={enDilo ? 'page' : undefined} onClick={tocarDilo}><Icono n="micro" size={26} /><span aria-hidden="true">{t(enDilo && oyendo ? 'dilo_parar' : 'dilo')}</span></button></>}
-        items={[['inicio', 'inicio', 'inicio'], ['citas', 'citas', 'mis_citas'], ['promos', 'promos', 'promociones']].map(([k, ic, lbl]) => ({ k, txt: t(lbl), ico: <Icono n={ic} /> }))}
+        items={[['inicio', 'inicio', 'inicio'], ['citas', 'citas', 'menu_citas'], ['promos', 'promos', 'promociones']].map(([k, ic, lbl]) => ({ k, txt: t(lbl), ico: <Icono n={ic} /> }))}
         onElegir={tocarPestana} />
       {salirA && <SinConfirmar t={t} onSeguir={() => setSalirA(null)} onSalir={() => { const k = salirA; setSalirA(null); irAPestana(k) }} />}
     </div>
@@ -1295,8 +1295,8 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
               )}
               <div className="c1-acciones">
                 {['solicitada', 'aceptada'].includes(c.estado) && <>
-                  <button className="btn mini secundario" onClick={() => onReprogramar(c)}>{t('reprogramar')}</button>
-                  <button className="btn mini secundario" onClick={() => cancelar(c)}>{t('cancelar_cita')}</button>
+                  <button className="btn mini suave" onClick={() => onReprogramar(c)}>{t('reprogramar')}</button>
+                  <button className="btn mini cancela" onClick={() => cancelar(c)}>{t('cancelar_cita')}</button>
                 </>}
                 {c.estado === 'completada' && !calificadas.has(c.id) && <button className="btn mini primario" onClick={() => setCalificando(c)}>{t('calificar')}</button>}
                 {c.estado === 'completada' && calificadas.has(c.id) && <span className="chip">{t('ya_calificada')}</span>}

@@ -421,7 +421,7 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 
 /* C1 · Mapa abierto en cada cita activa: hasta 3 caben en pantalla */
 .c1 .c1-cita { padding: 10px 12px; gap: 4px; }
-.c1 .c1-acciones .btn.mini { min-height: 32px; padding: 4px 10px; }
+
 .i3-zona.sel, .i3-zona:hover { --hueco: var(--fucsia-claro); } .i3-zona:hover { --hueco: #fff; } .i3-zona.sel { --hueco: var(--fucsia-claro); }
 .c1-mapa .maplibregl-ctrl-top-right, .c1-mapa .maplibregl-ctrl-top-left { display: none; }
 .c1 .c1-cita .nota { line-height: 1.3; }
@@ -667,9 +667,9 @@ html { scroll-padding-top: 78px; }
 
 /* Cita sin medio de pago y cita que se cruza con otra propia */
 .falta-pago { border-radius: 14px; background: var(--fucsia-claro); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
-.falta-pago > div { display: flex; flex-wrap: wrap; gap: 8px; }
-.falta-pago button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--fucsia); border-radius: 999px; background: #fff; color: var(--fucsia-osc); font: inherit; font-weight: 700; font-size: 13.5px; }
-.falta-pago svg { width: 18px; height: 18px; flex: none; }
+.falta-pago > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.falta-pago button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 72px; padding: 8px 4px; border: 1.5px solid var(--fucsia); border-radius: 12px; background: #fff; color: var(--fucsia-osc); font: inherit; font-weight: 700; font-size: 13.5px; line-height: 1.15; text-align: center; }
+.falta-pago button:hover { background: #FFF6FA; } .falta-pago svg { width: 24px; height: 24px; flex: none; }
 .choca { margin: 0 0 8px; border-radius: 12px; background: #FFF3CD; color: #5F3E00; padding: 9px 12px; font-size: 13.5px; line-height: 1.35; }
 
 /* Cita solicitada: todo al centro y pasa sola a Mis citas */
@@ -696,3 +696,6 @@ html { scroll-padding-top: 78px; }
 .mi-foto-acc { display: flex; gap: 14px; } .mi-foto-acc label, .mi-foto-acc button { margin: 0; border: 0; background: none; padding: 8px 0; min-height: 0; font: inherit; font-size: 13px; font-weight: 500; color: var(--fucsia-osc); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .mi-foto-acc input { position: absolute; width: 1px; height: 1px; opacity: 0; } .mi-foto-acc label:focus-within { outline: 2px solid var(--fucsia); outline-offset: 2px; }
 @media (max-height: 600px) { .i2a-opcion { padding: 6px; gap: 4px; margin: 4px 16px; } .i2a-opcion svg { max-height: 62px; } .i2a-linea { display: none; } .i2a-ocasion { margin-top: 6px; height: 50px; } }
+.c1 .c1-acciones { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; }
+.c1 .c1-acciones .btn.mini { width: 100%; min-height: 54px; padding: 6px 8px; border-radius: 10px; font-size: 14.5px; line-height: 1.15; } .c1 .c1-acciones .chip { justify-self: center; }
+.btn.suave { background: #FCE6F1; color: var(--fucsia-osc); border-color: #F3BFDB !important; } .btn.cancela { background: #fff; color: var(--ciruela); border-color: #CDBAC5 !important; }
