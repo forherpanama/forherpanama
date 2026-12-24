@@ -5,7 +5,7 @@
 .ls-cab b { flex: 1; font-size: 15px; font-weight: 500; }
 .ls-cab small { color: var(--gris); font-size: 13px; }
 .ls-cab i { font-style: normal; font-size: 13px; font-weight: 700; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; display: grid; place-items: center; background: var(--fucsia); color: #fff; }
-.ls-zona.abierta .ls-cab { background: #FFF5FA; } .ls-zona.abierta .ls-cab b { font-weight: 700; }
+.ls-zona.abierta .ls-cab { background: var(--fucsia-tenue, #FFF5FA); } .ls-zona.abierta .ls-cab b { font-weight: 700; }
 .ls-punta { flex: none; color: var(--fucsia); transition: transform .2s; } .ls-zona.abierta .ls-punta { transform: rotate(180deg); }
 .ls ul { list-style: none; margin: 0; padding: 0 14px 6px; }
 .ls li + li { border-top: 1px solid var(--borde); }

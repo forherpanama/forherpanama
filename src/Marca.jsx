@@ -6,7 +6,10 @@ const UNION = 'M135.2 170.4C156.1 149.6 186.7 134.5 210.6 136.5C214.2 155.8 213.
 const ALAS = [[ALA_SUP, ''], [ALA_INF, ''], [ALA_SUP, ESPEJO], [ALA_INF, ESPEJO]]
 // Alas al 80 % de opacidad. Donde se cruzan: tono propio en la fucsia y la rosa; la blanca se deja natural (manual de marca, «Las alas»)
 const CRUCE = { '#D9047F': '#CE097A', '#F2B8D8': '#E8BDC4', '#5B2E8C': '#4C2478' }
-export function Mariposa({ size = 40, color = '#D9047F', aletea = false, gira = false }) {
+// Color de la mariposa cuando no se indica otro: fucsia en For Her, morado en For Her Pro
+let base = '#D9047F'
+export const colorMarca = (c) => { base = c }
+export function Mariposa({ size = 40, color = base, aletea = false, gira = false }) {
   return (
     <svg viewBox="65 24 301 240" width={size} height={size * 0.8} className={gira ? 'gira' : aletea ? 'aletea' : undefined} data-vt="marca|marca" aria-hidden="true">
       <g fill={color} fillOpacity="0.8">

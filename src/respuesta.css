@@ -19,7 +19,7 @@
 /* La X de cerrar: se ilumina al señalarla o llegar con el teclado, y se llena al presionarla */
 button.cerrar-x, .icono[aria-label="Cerrar"] { position: relative; border-radius: 50%; transition: transform .22s var(--resorte-boton), background-color .18s, border-color .18s, color .18s; }
 button.cerrar-x { display: grid; place-items: center; width: 36px; height: 36px; padding: 0 0 3px; font-size: 22px; font-weight: 500; cursor: pointer; } .icono[aria-label="Cerrar"] { width: 38px; height: 38px; padding: 0; } button.cerrar-x::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
-@media (hover: hover) and (pointer: fine) { :is(button.cerrar-x, .icono[aria-label="Cerrar"]):hover:not(:active) { background: #FCE4F1; border-color: #D9047F; color: #A8035F; transform: scale(1.1); } }
-:is(button.cerrar-x, .icono[aria-label="Cerrar"]):focus-visible { background: #FCE4F1; border-color: #D9047F; color: #A8035F; }
-:is(button.cerrar-x, .icono[aria-label="Cerrar"]):active { background: #D9047F; border-color: #D9047F; color: #fff; transform: scale(.94); transition-duration: .05s; }
-button.cierra-codigo { border-radius: 50%; transition: background-color .18s, color .18s; } @media (hover: hover) and (pointer: fine) { button.cierra-codigo:hover { background: #FCE4F1; color: #A8035F; } } button.cierra-codigo:active { background: #D9047F; color: #fff; }
+@media (hover: hover) and (pointer: fine) { :is(button.cerrar-x, .icono[aria-label="Cerrar"]):hover:not(:active) { background: var(--fucsia-claro); border-color: var(--fucsia); color: var(--fucsia-osc); transform: scale(1.1); } }
+:is(button.cerrar-x, .icono[aria-label="Cerrar"]):focus-visible { background: var(--fucsia-claro); border-color: var(--fucsia); color: var(--fucsia-osc); }
+:is(button.cerrar-x, .icono[aria-label="Cerrar"]):active { background: var(--fucsia); border-color: var(--fucsia); color: #fff; transform: scale(.94); transition-duration: .05s; }
+button.cierra-codigo { border-radius: 50%; transition: background-color .18s, color .18s; } @media (hover: hover) and (pointer: fine) { button.cierra-codigo:hover { background: var(--fucsia-claro); color: var(--fucsia-osc); } } button.cierra-codigo:active { background: var(--fucsia); color: #fff; }

@@ -52,8 +52,8 @@ export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, l
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
     m.on('load', () => {
       m.addSource('radio', { type: 'geojson', data: circulo(centro, radioKm) })
-      m.addLayer({ id: 'radio-relleno', type: 'fill', source: 'radio', paint: { 'fill-color': '#D9047F', 'fill-opacity': 0.06 } })
-      m.addLayer({ id: 'radio-borde', type: 'line', source: 'radio', paint: { 'line-color': '#D9047F', 'line-width': 1 } })
+      m.addLayer({ id: 'radio-relleno', type: 'fill', source: 'radio', paint: { 'fill-color': getComputedStyle(document.documentElement).getPropertyValue('--fucsia').trim() || '#D9047F', 'fill-opacity': 0.06 } })
+      m.addLayer({ id: 'radio-borde', type: 'line', source: 'radio', paint: { 'line-color': getComputedStyle(document.documentElement).getPropertyValue('--fucsia').trim() || '#D9047F', 'line-width': 1 } })
       listo.current = true
       m.fire('fh:dibujar')
     })

@@ -60,7 +60,7 @@
 [data-mov="zona"]::view-transition-old(root), [data-mov="zona"]::view-transition-new(root) { animation-duration: .44s; }
 [data-mov="zona"]::view-transition-new(hoja):only-child { animation-duration: .54s; }
 .enfocando > :not(.en-foco) { filter: blur(4px); opacity: .5; pointer-events: none; }
-.en-foco { box-shadow: 0 14px 34px -14px rgba(217, 4, 127, .55); }
+.en-foco { box-shadow: 0 14px 34px -14px color-mix(in srgb, var(--fucsia) 55%, transparent); }
 .celebracion { position: fixed; inset: 0; z-index: 1800; display: grid; place-items: center; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); background: rgba(255, 248, 251, .62); animation: aparecer .3s ease-out both; }
 .celebracion-caja { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 24px; max-width: 340px; animation: brota .55s var(--resorte) both; }
 .celebracion-caja > b { font-size: 24px; } .celebracion-caja small { font-size: 15px; line-height: 1.45; }
@@ -101,7 +101,7 @@ button, .btn { -webkit-tap-highlight-color: transparent; }
 
 /* Siluetas de carga */
 .esqueletos { display: flex; flex-direction: column; gap: 10px; }
-.esqueletos i { display: block; border-radius: 16px; background: #F6EBF1; animation: latido-carga 1.1s ease-in-out infinite alternate; }
+.esqueletos i { display: block; border-radius: 16px; background: var(--fucsia-tenue, #F6EBF1); animation: latido-carga 1.1s ease-in-out infinite alternate; }
 .esqueletos i:nth-child(2) { animation-delay: .15s } .esqueletos i:nth-child(3) { animation-delay: .3s }
 @keyframes latido-carga { to { opacity: .45 } }
 
@@ -132,9 +132,9 @@ button, .btn { -webkit-tap-highlight-color: transparent; }
 
 /* «Dilo»: es una acción, no un lugar; por eso va aparte de la barra, a la derecha */
 .dock.con-accion { left: max(12px, calc(50% - 248px)); transform: none; width: min(418px, calc(100% - 102px)); }
-.dock-accion { position: fixed; z-index: 1000; right: max(12px, calc(50% - 248px)); bottom: calc(8px + env(safe-area-inset-bottom)); width: 68px; height: 68px; border: 0; border-radius: 50%; padding: 0; display: grid; place-items: center; align-content: center; gap: 1px; color: #fff; background: linear-gradient(140deg, #E6148C, #B0036A); font: inherit; font-size: 12px; font-weight: 700; line-height: 1.1; box-shadow: 0 8px 20px rgba(217, 4, 127, .34); -webkit-tap-highlight-color: transparent; transition: transform .22s var(--resorte); view-transition-name: dock-accion; }
+.dock-accion { position: fixed; z-index: 1000; right: max(12px, calc(50% - 248px)); bottom: calc(8px + env(safe-area-inset-bottom)); width: 68px; height: 68px; border: 0; border-radius: 50%; padding: 0; display: grid; place-items: center; align-content: center; gap: 1px; color: #fff; background: linear-gradient(140deg, #E6148C, #B0036A); font: inherit; font-size: 12px; font-weight: 700; line-height: 1.1; box-shadow: 0 8px 20px color-mix(in srgb, var(--fucsia) 34%, transparent); -webkit-tap-highlight-color: transparent; transition: transform .22s var(--resorte); view-transition-name: dock-accion; }
 .dock-accion:active { transform: scale(.94); } .dock-accion:focus-visible { outline: 3px solid #2B1B2E; outline-offset: 2px; }
-.dock-accion.activo { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--fucsia), 0 8px 20px rgba(217, 4, 127, .34); }
-.dock-accion.oyendo { animation: dock-late 1.3s ease-in-out infinite; } @keyframes dock-late { 50% { box-shadow: 0 0 0 9px rgba(217, 4, 127, .2), 0 8px 20px rgba(217, 4, 127, .34); } }
+.dock-accion.activo { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--fucsia), 0 8px 20px color-mix(in srgb, var(--fucsia) 34%, transparent); }
+.dock-accion.oyendo { animation: dock-late 1.3s ease-in-out infinite; } @keyframes dock-late { 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--fucsia) 20%, transparent), 0 8px 20px color-mix(in srgb, var(--fucsia) 34%, transparent); } }
 .dock-pista { position: fixed; z-index: 1000; right: max(12px, calc(50% - 248px)); bottom: calc(88px + env(safe-area-inset-bottom)); max-width: 230px; border: 0; border-radius: 16px 16px 4px 16px; padding: 11px 14px; background: #2B1B2E; color: #fff; font: inherit; font-size: 14px; line-height: 1.35; text-align: left; box-shadow: 0 8px 22px rgba(43, 27, 46, .28); animation: brota .4s var(--resorte); }
-@media (prefers-reduced-motion: reduce) { .dock-accion.oyendo { box-shadow: 0 0 0 5px rgba(217, 4, 127, .35); } }
+@media (prefers-reduced-motion: reduce) { .dock-accion.oyendo { box-shadow: 0 0 0 5px color-mix(in srgb, var(--fucsia) 35%, transparent); } }

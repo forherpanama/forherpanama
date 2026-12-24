@@ -6,7 +6,7 @@
 .alta input:not([type=checkbox]),.alta select{width:100%;min-height:46px;padding:10px 12px;font:inherit;font-size:16px;color:#2B1B2E;background:#fff;border:1px solid #CDBBC8;border-radius:12px;box-sizing:border-box}
 .alta fieldset{border:0;padding:0;margin:0}.alta legend{font-size:.92rem;font-weight:500;padding:0;margin-bottom:6px}
 .alta-check{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;min-height:44px;font-size:1rem;font-weight:400}
-.alta-check input{width:22px;height:22px;accent-color:#D9047F;flex:none}
+.alta-check input{width:22px;height:22px;accent-color:var(--fucsia, #D9047F);flex:none}
 .alta-dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .alta-serv{list-style:none;margin:0;padding:0;border-top:1px solid #EBDDE6}.alta-serv li{padding:4px 0;border-bottom:1px solid #EBDDE6}.alta-serv li.sel{padding-bottom:14px}
 .alta small,.alta .nota{color:#6E5E6B;font-weight:400}.alta-punto{display:flex;flex-direction:column;gap:6px;align-items:flex-start}

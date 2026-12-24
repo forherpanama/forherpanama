@@ -35,7 +35,7 @@ export function PuertaLegal({ api, sesion, quien, salonId = null, lang = 'es', o
     return () => { vivo = false }
   }, [api, uid, salonId])
   useEffect(() => { if (faltan?.length === 0) onListo?.() }, [faltan])
-  if (faltan === null) return <div className="legal-espera"><Mariposa size={72} color="#D9047F" /></div>
+  if (faltan === null) return <div className="legal-espera"><Mariposa size={72} /></div>
   if (!faltan.length) return children ?? null
   async function aceptar(e) {
     e.preventDefault()
@@ -45,7 +45,7 @@ export function PuertaLegal({ api, sesion, quien, salonId = null, lang = 'es', o
   }
   return (
     <main className="legal-puerta">
-      <Mariposa size={44} color="#D9047F" />
+      <Mariposa size={44} />
       <h1>{x.titulo}</h1>
       <ul className="legal-puntos">{x[quien === 'clienta' ? 'p_clienta' : 'p_salon'].map((p) => <li key={p}>{p}</li>)}</ul>
       <p>{x.intro}</p>
