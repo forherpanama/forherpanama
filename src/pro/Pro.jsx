@@ -306,9 +306,11 @@ function TarjetaCita({ c, abrir, accion, vt = true, fecha = false }) {
   )
 }
 
+// Billete con el signo $: solo en el botón que de verdad cobra
+const Billete = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="1.3" y="4.6" width="21.4" height="14.8" rx="1.6" /><path d="M14.3 9.7c-.4-.8-1.2-1.2-2.3-1.2-1.3 0-2.3.6-2.3 1.7 0 2.5 4.7 1.1 4.7 3.6 0 1.1-1 1.7-2.4 1.7-1.2 0-2.1-.5-2.5-1.3M12 7.2v9.6" /><path d="M4.6 12h.01M19.4 12h.01" /></svg>
+
 function Avanzar({ c, indep, cambiar, abrir, visto }) {
-  // El billete anuncia el cobro, por eso solo lo ve la independiente; la estilista de salón no cobra y ve el check
-  const ico = visto ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{indep ? <><rect x="2" y="5" width="20" height="14" rx="2.6" /><circle cx="12" cy="12" r="3" /><path d="M5.7 12h.01M18.3 12h.01" /></> : <><circle cx="12" cy="12" r="9.4" /><path d="M7.7 12.4l3 3 5.6-6" /></>}</svg> : null
+  const ico = visto ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.4" /><path d="M7.7 12.4l3 3 5.6-6" /></svg> : null
   if (c.estado === 'aceptada') return <button className="boton primario" onClick={() => cambiar(c, { estado: 'en_curso' }, 'Cita iniciada')}>Iniciar</button>
   if (c.estado === 'en_curso') return indep
     ? <button className="boton primario" onClick={() => abrir(c.id)}><span className="pro-fin">{ico}Finalizar servicio</span></button>
@@ -697,7 +699,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d }) {
           <div className="pro-cobro">
             <b>{c.estado === 'en_curso' ? 'Finalizar servicio' : 'Registrar cobro'}</b>
             <label>¿Cómo te pagó?<select className="lista-uno" value={metodo} onChange={(e) => setMetodo(e.target.value)}>{Object.entries(METODOS).map(([k, txt]) => <option key={k} value={k}>{txt}</option>)}</select></label>
-            <button className="boton primario grande" onClick={terminar}>Cobrar {dinero(c.precio_centavos)}</button>
+            <button className="boton primario grande pro-cobrar" onClick={terminar}><span><Billete />Cobrar {dinero(c.precio_centavos)}</span></button>
           </div>
         )}
         {!indep && c.estado === 'en_curso' && <button className="boton primario grande" onClick={async () => { if (await cambiar(c, { estado: 'completada' }, 'Cita terminada. Recepción registra el cobro.')) onCerrar() }}>Finalizar servicio</button>}

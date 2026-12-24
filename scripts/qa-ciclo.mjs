@@ -175,7 +175,7 @@ await paso('Cobrar', async () => {
   const ancho0 = (await fin.boundingBox()).width; const letra0 = (await fin.locator('.pro-fin').boundingBox()).width; await fin.hover(); await P.waitForTimeout(450); check('Al señalarlo el botón no cambia de tamaño y sigue blanco', Math.abs((await fin.boundingBox()).width - ancho0) < .5 && await fin.evaluate((e) => getComputedStyle(e).backgroundColor) === 'rgb(255, 255, 255)'); check('Al señalarlo crecen el ícono y el texto', (await fin.locator('.pro-fin').boundingBox()).width > letra0 * 1.05)
   const sigue = async (n) => check(n, await P.getByRole('switch').getAttribute('aria-checked') === 'true' && (await pro.from('salones').select('activo').eq('id', val.id).single()).data.activo)
   await sigue('Iniciar no cambia la disponibilidad')
-  await fin.click(); await P.locator('.pro-cobro select').selectOption('efectivo'); await P.locator('.pro-cobro').getByRole('button', { name: /^Cobrar/ }).click()
+  await fin.click(); await P.locator('.pro-cobro select').selectOption('efectivo'); check('«Cobrar» lleva el billete', await P.locator('.pro-cobrar svg').count() === 1); await P.locator('.pro-cobro').getByRole('button', { name: /^Cobrar/ }).click()
   await espera(async () => (await cita(a.c.id)).estado === 'completada', 9000); const c = await cita(a.c.id)
   check('Queda completada, pagada y con el método', c.estado === 'completada' && c.pagada && c.metodo_pago === 'efectivo', JSON.stringify([c.estado, c.pagada, c.metodo_pago]))
   check('Queda la hora exacta del cobro', !!c.pagada_en && Date.now() - new Date(c.pagada_en) < 120000, 'no se guarda')

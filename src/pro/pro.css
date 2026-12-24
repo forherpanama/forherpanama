@@ -306,3 +306,10 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-despues { margin: 0; height: 70px; display: grid; place-items: center; border: 1px dashed rgb(255 255 255 / .4); border-radius: 6px; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .pro-desliza-tecla { transition: none; } .pro-desliza-tecla svg { animation: none; } }
 @media (max-width: 379px) { .pro-encendido { width: 130px; grid-template-columns: 46px 1fr; } .pro-placa { font-size: 14px; } .pro-cabeza { gap: 8px; } }
+
+/* «Cobrar $35»: el billete va en este botón. Con el cursor crecen el ícono y el texto, no el botón */
+.pro-cobrar { min-height: 64px; justify-content: center; transform: none !important; }
+.pro-cobrar span { display: inline-flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; line-height: 1.1; white-space: nowrap; transition: transform .18s ease; }
+.pro-cobrar svg { width: 38px; height: 38px; flex: none; }
+@media (hover: hover) and (pointer: fine) { .pro-cobrar:hover span { transform: scale(1.1); } .pro-cobrar:hover svg { stroke-width: 2.1; } }
+@media (prefers-reduced-motion: reduce) { .pro-cobrar span { transition: none; } }
