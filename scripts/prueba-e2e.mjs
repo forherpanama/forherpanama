@@ -44,6 +44,9 @@ for (const x of USUARIAS) {
   u[x.clave] = { c, id: data?.session?.user?.id, nombre: x.nombre, email }
 }
 
+// Citas que dejó abiertas una corrida interrumpida: ocuparían los horarios de esta
+for (const k of ['laura', 'sofia', 'mariana']) for (const e of ['solicitada', 'aceptada']) await u[k].c.from('citas').update({ estado: 'cancelada' }).eq('clienta_id', u[k].id).eq('estado', e)
+
 const anon = nuevo()
 const { data: salones } = await anon.from('salones').select(PUBLICO)
 const { data: precios } = await anon.from('servicios_salon').select('*')
