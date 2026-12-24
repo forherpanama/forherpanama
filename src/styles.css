@@ -749,3 +749,9 @@ html { scroll-padding-top: 78px; }
 /* Ícono al centro: 72 en un teléfono de 390 × 844 y proporcional al alto del botón en los demás */
 .contenido .i3-zona { container-type: size; align-items: center; justify-content: space-evenly; text-align: center; padding: 8px 10px; }
 .contenido .i3-zona svg { width: auto; height: clamp(34px, min(43cqh, 62cqw), 96px); aspect-ratio: 1; } .i3-zona > span:last-child { align-items: center; }
+/* Zonas al tocar: el marco se encoge 3 % y rebota; el ícono y el nombre crecen 14 % (1.175 × .97 = 1.14). Cada uno crece hacia afuera, así no se montan */
+.i3-zona > span { transition: transform .26s var(--resorte); } .i3-zona > span:first-child { transform-origin: 50% 100%; } .i3-zona > span:last-child { transform-origin: 50% 0; }
+.i3-zona[data-enfocada] > span { transform: scale(1.14); } .i3-zona:active > span { transform: scale(1.175); transition-duration: .14s; }
+.i3-zona[data-enfocada]:not(:active) { animation: zona-marco .34s ease-out; }
+@keyframes zona-marco { 30% { transform: scale(.97); } 75% { transform: scale(1.008); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .i3-zona > span { transform: none !important; } .i3-zona[data-enfocada] { animation: none !important; } }
