@@ -696,13 +696,13 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
 // I4A / I4B · Salones o profesionales cerca de ti
 function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicacion, servicio, setElegidos, onVolver, onAbrir, luego = [], onSinLuego, onRepartir }) {
   const [sel, setSel] = useState(null)
-  const [orden, setOrden] = useState('disponibilidad')
+  const [orden, setOrden] = useState('') // vacío: nadie ha filtrado; la lista sale por disponibilidad
   const [habla, setHabla] = useState(['es'])
   const [reordenada, setReordenada] = useState(false) // la entrada escalonada solo se ve la primera vez
   const radio = modalidad === 'domicilio' ? 12 : 8
 
   const otra = modalidad === 'domicilio' ? 'salon' : 'domicilio'
-  const { completos } = useMemo(() => buscarNegocios({ datos, modalidad, servicio, ubic, orden, habla, lang }), [datos, modalidad, servicio, ubic, orden, habla, lang])
+  const { completos } = useMemo(() => buscarNegocios({ datos, modalidad, servicio, ubic, orden: orden || 'disponibilidad', habla, lang }), [datos, modalidad, servicio, ubic, orden, habla, lang])
   // La lista lleva solo a quien ofrece todo. Si nadie, se avisa si en la otra modalidad sí hay, o cómo repartirlo en varias citas
   const [texto, setTexto] = useState('')
   const buscando = texto.trim().length > 1
@@ -751,8 +751,8 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
       <div className="i4-mapa"><Mapa lang={lang} centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={elegirEnMapa} /></div>
       {buscando && datos.cargado && <p className="i4-hallados" role="status">{porNombre.length ? t(porNombre.length === 1 ? 'hallado_1' : 'hallados_n').replace('{n}', porNombre.length) : t(porServicio.length ? 'sin_nombre_serv' : 'sin_nombre').replace('{x}', texto.trim())}</p>}
       {!buscando && <><div className="dos-listas">
-        <label className="orden lista-uno"><span aria-hidden="true">{t(orden === 'disponibilidad' ? 'disponible_corto' : orden)}</span><select aria-label={t('ordenar_por')} value={orden} onChange={(e) => { const k = e.target.value; vibrar(5); reordenar(() => setOrden(k)) }}>
-          {['disponibilidad', 'estrellas', 'precio', 'distancia'].map((k) => <option key={k} value={k}>{t(k)}</option>)}</select></label>
+        <label className="orden lista-uno"><span aria-hidden="true">{t(!orden ? 'filtrar' : orden === 'disponibilidad' ? 'disponible_corto' : orden)}</span><select aria-label={t('filtrar')} value={orden} onChange={(e) => { const k = e.target.value; vibrar(5); reordenar(() => setOrden(k)) }}>
+          <option value="" hidden>{t('filtrar')}</option>{['disponibilidad', 'estrellas', 'precio', 'distancia'].map((k) => <option key={k} value={k}>{t(k)}</option>)}</select></label>
         <FiltroIdioma t={t} valor={habla} onCambio={(v) => { vibrar(5); reordenar(() => setHabla(v)) }} />
       </div></>}
       {!datos.cargado && <Esqueleto n={4} alto={62} />}
