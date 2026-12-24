@@ -10,6 +10,7 @@ import { Mariposa } from './Marca.jsx'
 import { IconoSalon, IconoDomicilio, IconoOcasiones, IconoZona } from './IconosInicio.jsx'
 import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { listaIdiomas } from './Idiomas.jsx'
+import { FiltroIdioma } from './FiltroIdioma.jsx'
 import Frase from './Frase.jsx'
 import { CabeceraFicha, ResumenResenas, Certificacion, InfoFicha, tipoFicha, textoFicha } from './FichaPerfil.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from './backend.js'
@@ -684,7 +685,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
 function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicacion, servicio, setElegidos, onVolver, onAbrir, luego = [], onSinLuego, onRepartir }) {
   const [sel, setSel] = useState(null)
   const [orden, setOrden] = useState('disponibilidad')
-  const [habla, setHabla] = useState('')
+  const [habla, setHabla] = useState(['es'])
   const [reordenada, setReordenada] = useState(false) // la entrada escalonada solo se ve la primera vez
   const radio = modalidad === 'domicilio' ? 12 : 8
 
@@ -740,8 +741,7 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
       {!buscando && <><div className="dos-listas">
         <label>{t('ordenar_por')}<select className="lista-uno" value={orden} onChange={(e) => { const k = e.target.value; vibrar(5); reordenar(() => setOrden(k)) }}>
           {['disponibilidad', 'estrellas', 'precio', 'distancia'].map((k) => <option key={k} value={k}>{t(k)}</option>)}</select></label>
-        <label>{t('que_hable')}<select className="lista-uno" value={habla} onChange={(e) => { const k = e.target.value; vibrar(5); reordenar(() => setHabla(k)) }}>
-          <option value="">{t('todos_idiomas')}</option>{IDIOMAS.map((i) => <option key={i.code} value={i.code}>{i.nombre}</option>)}</select></label>
+        <FiltroIdioma t={t} valor={habla} onCambio={(v) => { vibrar(5); reordenar(() => setHabla(v)) }} />
       </div></>}
       {!datos.cargado && <Esqueleto n={4} alto={62} />}
       {!buscando && luego.length > 0 && <div className="i4-luego" role="status"><span>{t('reparto_luego')} <b>{nombres(luego)}</b></span><button type="button" onClick={onSinLuego}>{t('quitar')}</button></div>}

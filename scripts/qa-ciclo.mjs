@@ -66,8 +66,10 @@ async function buscar() {
   if (await C.locator('.i2a-opcion').count() === 0) { await menu(C, 'Citas'); await C.locator('.agendar-oscuro').click() }
   await C.locator('.i2a-opcion').nth(1).click(); await C.locator('.i3-zona').nth(2).click()
   const man = C.locator('.hoja-servicios button', { hasText: 'Manicure' }).first(); await man.waitFor()
+  if (!buscar.equis) { buscar.equis = true; const x = C.locator('button.cerrar-x').first(); const fondo = () => x.evaluate((e) => getComputedStyle(e).backgroundColor); const antes = await fondo(); await x.hover(); await C.mouse.down(); await C.waitForTimeout(250); const toque = await fondo(); await C.mouse.move(3, 3); await C.mouse.up(); check('La X de cerrar se ilumina al presionarla', antes !== toque, `${antes} ${toque}`) }
   if (await man.getAttribute('aria-pressed') !== 'true') await man.click()
   await C.locator('.hoja-pie .btn.primario').click(); await C.locator('.i4-lista').waitFor(); await C.waitForTimeout(600)
+  if (!buscar.idioma) { buscar.idioma = true; const b = C.locator('.fi .lista-uno'), casas = C.locator('.fi-lista input'); const inicio = (await b.innerText()).trim(); await b.click(); const solo = [await casas.nth(0).isChecked(), await casas.nth(1).isChecked()]; await C.locator('.fi-lista label').nth(1).click(); await C.waitForTimeout(300); const dos = (await b.innerText()).trim(); await C.locator('.fi-lista label').nth(1).click(); await C.keyboard.press('Escape'); check('Idioma empieza en español y admite varios', inicio === 'Español' && solo[0] && !solo[1] && dos === 'Español +1' && await C.locator('.fi-lista').count() === 0, `${inicio} ${solo} ${dos}`) }
 }
 async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   await buscar(); await C.locator('.i4-lista button', { hasText: NOMBRE }).first().click()

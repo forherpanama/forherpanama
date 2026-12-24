@@ -15,10 +15,11 @@ export const modoDe = (s, modalidad) => (modalidad === 'domicilio' ? (s?.ofrece_
 // Negocios para los servicios elegidos.
 // completos: ofrecen todos. parciales: ofrecen al menos uno, primero los que cubren más.
 export function buscarNegocios({ datos, modalidad, servicio = [], ubic, orden = 'disponibilidad', habla = '', lang = 'es' }) {
+  const pide = [].concat(habla).filter(Boolean)
   const completos = [], parciales = []
   for (const s of datos.salones) {
     if (!s.activo || !s.verificado) continue
-    if (habla && !(s.idiomas ?? ['es']).includes(habla)) continue
+    if (pide.length && !(s.idiomas ?? ['es']).some((i) => pide.includes(i))) continue   // basta con que hable uno de los marcados
     if (modalidad === 'salon' && !s.ofrece_salon) continue
     if (modalidad === 'domicilio' && !s.ofrece_domicilio) continue
     const ofrecidos = datos.precios.filter((p) => p.salon_id === s.id && ofreceEn(p, modalidad) && (!servicio.length || servicio.includes(p.servicio_clave)))
