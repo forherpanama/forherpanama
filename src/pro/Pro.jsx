@@ -339,9 +339,9 @@ function Esperando({ indep, salon, porResponder }) {
   const on = !indep || (salon.activo && salon.verificado !== false)
   return (
     <div className="pro-espera" role="status">
+      {on && <div className="pro-maripositas" aria-hidden="true">{[0, 1, 2].map((k) => <Mariposa key={k} size={38} />)}</div>}
       <b>{on ? 'Esperando citas' : 'Sin citas agendadas'}</b>
       <span>{porResponder > 0 ? (porResponder === 1 ? 'Tienes 1 solicitud por responder. ¡No la dejes ir!' : `Tienes ${porResponder} solicitudes por responder. ¡No las dejes ir!`) : !indep ? 'Aquí verás la próxima que te asigne el salón.' : salon.verificado === false ? 'Tu negocio está en pausa.' : on ? 'Te avisamos apenas llegue una. ¡Mantente pendiente!' : 'Enciende tu disponibilidad para recibir solicitudes.'}</span>
-      {on && <div className="pro-maripositas" aria-hidden="true">{[0, 1, 2].map((k) => <Mariposa key={k} size={21} />)}</div>}
     </div>
   )
 }

@@ -286,9 +286,9 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-sub.con-zona { display: flex; align-items: center; gap: 8px; } .pro-sub.con-zona svg { flex: none; color: var(--fucsia); }
 @media (max-width: 359px) { .pro-sol { gap: 7px; padding: 11px 9px 11px 11px; } .pro-sol-datos { gap: 8px; } .pro-sol-hora { min-width: 50px; } .pro-sol-no, .pro-sol-si { width: 44px; height: 44px; } }
 /* Caja sin citas: solo informa */
-.pro-espera { min-width: 0; background: #fff; border: 2px dashed #2B1B2E; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: center; gap: 5px; cursor: default; }
+.pro-espera { min-width: 0; background: #fff; border: 2px dashed #2B1B2E; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 5px; cursor: default; }
 .pro-espera { container-type: inline-size; } .pro-espera b { font-size: clamp(24px, 10cqi, 34px); line-height: 1.12; letter-spacing: -.4px; } .pro-espera span { text-wrap: balance; font-size: 14.5px; line-height: 1.35; color: var(--gris); }
-.pro-maripositas { margin-top: 10px; height: 20px; display: flex; align-items: center; gap: 8px; }
+.pro-maripositas { margin-bottom: 14px; height: 31px; display: flex; align-items: center; justify-content: center; gap: 16px; }
 .pro-maripositas svg { animation: pro-mariposita 1.8s infinite both; } .pro-maripositas svg:nth-child(2) { animation-delay: .2s; } .pro-maripositas svg:nth-child(3) { animation-delay: .4s; }
 @keyframes pro-mariposita { 0%, 70%, 100% { opacity: .22; transform: scale(.88); } 30% { opacity: 1; transform: scale(1); } }
 @media (max-width: 379px) { .pro-espera { padding: 12px; } }
