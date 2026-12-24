@@ -5,7 +5,7 @@ import { dirname } from 'node:path'
 
 const WEB = new URL('../public/web/', import.meta.url).pathname
 const T = JSON.parse(readFileSync(new URL('./web-textos.json', import.meta.url), 'utf8'))
-const PAGINAS = ['index.html', 'descargar/index.html'] // las páginas legales las crea scripts/legales.mjs
+const PAGINAS = ['index.html', 'negocios/index.html', 'descargar/index.html'] // las páginas legales las crea scripts/legales.mjs
 const IGUAL = /^((?:&nbsp;|[\s\d$%.,·:()→←✦✓★◷↻文©+\-–&;])*|for her|PANAMÁ|App Store|Google Play|For Her|For Her Panamá|For Her Pro|info@forherpanama.com)$/ // números, signos y marcas no se traducen
 const faltan = new Set()
 
@@ -23,8 +23,8 @@ for (const [n, lang] of ['en', 'pt'].entries()) {
       if (!x.startsWith('<')) return tr(x)
       return x.replace(/ (alt|aria-label|data-correo|data-disponible)="([^"]*)"/g, (_, a, v) => ` ${a}="${tr(v)}"`)
         .replace(/^(<meta (?:name="description"|property="og:(?:title|description)") content=")([^"]*)/, (_, a, v) => a + tr(v))
-        .replace(/ href="(\.\/|#[^"]*|(?:descargar|terminos|privacidad|contrato-salon|contrato-profesional)\/[^"]*)"/, (_, h) => ` href="${lang}/${h === './' ? '' : h}"`)
-        .replace(/ href="\/web\/((?:#|descargar|terminos|privacidad)?[^"]*)"/, (_, h) => ` href="/web/${lang}/${h}"`)
+        .replace(/ href="(\.\/|#[^"]*|(?:negocios|descargar|terminos|privacidad|contrato-salon|contrato-profesional)\/[^"]*)"/, (_, h) => ` href="${lang}/${h === './' ? '' : h}"`)
+        .replace(/ href="\/web\/((?:#|negocios|descargar|terminos|privacidad)?[^"]*)"/, (_, h) => ` href="/web/${lang}/${h}"`)
         .replace(/img\/app\/(paso-[a-z]+)\./g, (m, f) => (existsSync(`${WEB}img/app/${lang}/${f}.webp`) ? `img/app/${lang}/${f}.` : m))
     }).join('')
     html = html.replace('<html lang="es">', `<html lang="${lang}">`).replace('content="es_PA"', `content="${lang === 'en' ? 'en_US' : 'pt_BR'}"`)

@@ -505,3 +505,50 @@ button.zona { appearance: none; border: 0; padding: 0; width: 100%; font: inheri
 .legal-tabla { overflow-x: auto; margin: 16px 0; } .legal table { width: 100%; border-collapse: collapse; } .legal th, .legal td { text-align: left; vertical-align: top; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--borde); min-width: 130px; } .legal th { font-weight: 700; }
 .legal-otros { display: flex; flex-direction: column; gap: 4px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--borde); } .legal-otros a { min-height: 40px; display: flex; align-items: center; }
 .legal-resumen { background: #fff; border: 1px solid var(--borde); border-radius: 24px; padding: 28px; margin-bottom: 32px; } .legal-idiomas { display: flex; gap: 4px; } .legal-idiomas a { min-width: 44px; min-height: 44px; display: grid; place-items: center; color: var(--gris); text-decoration: none; border-radius: 12px; font-weight: 500; } .legal-idiomas a[aria-current] { color: var(--fucsia); background: var(--blush); }
+
+/* Portada para clientas y página de Negocios (v91) */
+.menu .cruza { padding-left: 32px; border-left: 1px solid var(--rosa-clara); color: var(--ciruela); font-weight: 500; }
+.cruza-movil { display: none; min-height: 44px; align-items: center; padding: 0 12px; border-radius: 999px; font-size: 15px; font-weight: 500; text-decoration: none; color: var(--fucsia-osc); }
+.cruza-movil:hover { background: var(--blush); }
+@media (max-width: 1020px) { .cruza-movil { display: inline-flex; } }
+#negocios, #precios, #empezar { scroll-margin-top: 76px; }
+.franja { padding: 0 0 110px; } .cta { padding-bottom: 72px; }
+.franja-in { display: flex; align-items: center; justify-content: space-between; gap: 40px; border-top: 1px solid var(--rosa-clara); padding-top: 56px; }
+.franja h2 { font-size: clamp(26px, 2.6vw, 34px); } .franja p { color: var(--gris); margin-top: 10px; max-width: 46ch; }
+.franja-acc { display: flex; gap: 12px; flex: none; }
+.neg-hero { padding: 48px 0 110px; overflow: hidden; }
+.neg-hero-in { display: grid; grid-template-columns: 1.05fr 1fr; gap: 64px; align-items: center; }
+.neg-hero h1 { font-size: clamp(42px, 5.4vw, 74px); letter-spacing: -.035em; text-wrap: balance; }
+.neg-hero .lead { margin: 24px 0 32px; }
+.puertas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.puerta { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: var(--fucsia); color: #fff; border-radius: 24px; padding: 24px 24px; text-decoration: none; transition: transform .25s var(--ease), background .25s; }
+.puerta::after { content: '→'; font-size: 24px; line-height: 1; transition: transform .25s var(--ease); }
+.puerta:hover { transform: translateY(-3px); background: var(--fucsia-intenso); } .puerta:hover::after { transform: translateX(4px); }
+.puerta-noche { background: var(--ciruela); } .puerta-noche:hover { background: #000; }
+.puerta b { display: block; font-size: 21px; font-weight: 500; line-height: 1.2; } .puerta small { display: block; margin-top: 5px; font-size: 15px; color: #FBE1EE; }
+.neg-nota { margin-top: 20px; color: var(--gris); font-size: 16px; max-width: 48ch; }
+.ventana { margin: 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--borde); background: #fff; box-shadow: var(--sombra); } .ventana img { width: 100%; height: auto; }
+.movil { margin: 0; width: 270px; border: 8px solid #120B14; border-radius: 40px; overflow: hidden; background: #120B14; box-shadow: var(--sombra); } .movil img { width: 100%; height: auto; }
+.neg-hero-vis { position: relative; height: 560px; }
+.neg-hero-vis .ventana { position: absolute; left: 0; top: 40px; width: 780px; } .neg-hero-vis .movil { position: absolute; left: -24px; bottom: 0; width: 218px; }
+.neg-fila { display: grid; grid-template-columns: 1fr 1.25fr; gap: 72px; align-items: center; }
+.neg-fila-pro { grid-template-columns: 1fr 1.25fr; } .neg-fila-pro .movil { justify-self: center; }
+.neg-fila h2 { font-size: clamp(34px, 4.2vw, 56px); } .neg-lead { margin-top: 20px; font-size: 19px; color: var(--gris); max-width: 46ch; }
+.neg-fila .checks { margin-top: 28px; gap: 14px; } .neg-fila .checks li { font-size: 17px; align-items: flex-start; } .neg-fila .checks li::before { margin-top: 2px; background: #fff; }
+.neg-acc { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+.neg-pro { background: linear-gradient(150deg, #3A2147, var(--ciruela)); color: #fff; } .neg-pro em { color: var(--rosa-clara); } .neg-pro .neg-lead { color: #E3D3E0; }
+.neg-pro .checks li::before { background: var(--rosa-clara); color: var(--ciruela); }
+.btn-claro { border-color: rgba(255, 255, 255, .5); color: #fff; } .btn-claro:hover { background: #fff; color: var(--ciruela); }
+.neg-pasos { list-style: none; counter-reset: paso; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.neg-pasos li { counter-increment: paso; border-top: 2px solid var(--fucsia); padding-top: 24px; } .neg-pasos li::before { content: counter(paso); display: block; font-size: 44px; font-weight: 300; line-height: 1; color: var(--fucsia); margin-bottom: 18px; }
+.neg-pasos h3 { font-size: 25px; margin-bottom: 10px; } .neg-pasos p { color: var(--gris); }
+#empezar { padding: 110px 0; } .neg-cierre { max-width: 860px; text-align: center; } .neg-cierre h2 { font-size: clamp(34px, 4.6vw, 56px); margin-bottom: 36px; } .neg-cierre .puerta { text-align: left; padding: 32px 30px; }
+@media (max-width: 1020px) {
+  .franja-in { flex-direction: column; align-items: flex-start; gap: 28px; } .neg-hero-in, .neg-fila, .neg-fila-pro { grid-template-columns: 1fr; gap: 52px; }
+  .neg-hero-vis { height: 480px; overflow: hidden; border-radius: 0 0 28px 28px; } .neg-hero-vis .movil { left: 12px; } .neg-fila-pro .movil { order: 2; }
+}
+@media (max-width: 680px) {
+  .franja { padding-bottom: 72px; } .franja-acc { flex-direction: column; width: 100%; } .puertas, .neg-pasos { grid-template-columns: 1fr; } .neg-pasos { gap: 32px; }
+  .neg-hero { padding: 20px 0 72px; } .neg-hero-vis { height: 330px; } .neg-hero-vis .ventana { width: 560px; top: 12px; left: 60px; } .neg-hero-vis .movil { width: 150px; border-width: 6px; border-radius: 28px; left: 0; }
+  .neg-acc .btn { width: 100%; } #empezar { padding: 80px 0; } .barra-movil b { font-size: 15px; }
+}

@@ -22,7 +22,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="estilos.css?v=49">
+  <link rel="stylesheet" href="estilos.css?v=50">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"MobileApplication","name":"For Her Panamá","operatingSystem":"iOS, Android","applicationCategory":"LifestyleApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"inLanguage":["es","en","pt-BR"],"url":"https://www.forherpanama.com/"}
   </script>
@@ -37,13 +37,13 @@
       <span><b>for her</b><small>PANAMÁ</small></span>
     </a>
     <nav class="menu" aria-label="Principal">
-      <a href="pt/#como">Como funciona</a>
       <a href="pt/#servicios">Serviços</a>
       <a href="pt/#seguridad">Segurança</a>
-      <a href="pt/#negocios">Para negócios</a>
-      <a href="pt/#precios">Preços</a>
+      <a href="pt/#preguntas">Ajuda</a>
+      <a class="cruza" href="pt/negocios/">Negócios</a>
     </nav>
     <div class="cab-der">
+      <a class="cruza-movil" href="pt/negocios/">Negócios</a>
       <details class="idioma"><summary aria-label="Idioma: Português"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><span data-actual>PT</span></summary><div class="idioma-lista"><a href="/web/" hreflang="es" lang="es" data-idioma="es">Español</a><a href="/web/en/" hreflang="en" lang="en" data-idioma="en">English</a><a aria-current="true" href="/web/pt/" hreflang="pt" lang="pt" data-idioma="pt">Português</a></div></details>
       <a class="btn btn-rosa btn-chico" href="pt/descargar/" data-descargar>Baixe o app</a>
     </div>
@@ -230,6 +230,20 @@
   </div>
 </section>
 
+<section class="seccion seccion-rosa" id="preguntas">
+  <div class="cont cont-angosto">
+    <header class="sec-cab revelar"><p class="ceja">Perguntas frequentes</p><h2>Tudo o que você quer saber.</h2></header>
+    <div class="faq">
+      <details><summary>Quanto custa o For Her?</summary><p>Nada. Baixar e usar o app é grátis para as clientes. Você só paga o serviço, direto ao salão ou à profissional.</p></details>
+      <details><summary>Como pago meu horário?</summary><p>Direto ao salão ou à profissional, com Yappy, dinheiro ou cartão, conforme o que aceitarem. No app você sempre vê o total com descontos.</p></details>
+      <details><summary>Posso mudar ou cancelar meu horário?</summary><p>Sim, em Meus horários. Cada salão mostra a política de cancelamento antes de você confirmar, para não haver surpresas.</p></details>
+      <details><summary>As profissionais em domicílio são de confiança?</summary><p>As profissionais autônomas são verificadas em cada serviço que oferecem, e você pode compartilhar o atendimento em andamento com alguém de confiança.</p></details>
+      <details><summary>Em quais regiões funciona?</summary><p>Começamos na Cidade do Panamá e vamos somando salões e profissionais em todo o país. Se você não vê opções por perto, em breve haverá.</p></details>
+      <details><summary>Em quais idiomas está?</summary><p>Espanhol, inglês e português do Brasil. Você escolhe ao abrir o app e muda quando quiser em Perfil.</p></details>
+    </div>
+  </div>
+</section>
+
 <section class="cta" id="descargar">
   <div class="cont cta-in revelar">
     <div class="cta-txt">
@@ -249,83 +263,10 @@
   </div>
 </section>
 
-<section class="seccion" id="negocios">
-  <div class="cont">
-    <header class="sec-cab revelar">
-      <p class="ceja">Tem um salão ou é profissional?</p>
-      <h2>Mais clientes, <em>menos buracos</em> na sua agenda.</h2>
-    </header>
-    <div class="pro-grid">
-      <article class="pro-card revelar" id="salones">
-        <p class="etiqueta">Salões de beleza</p>
-        <h3>Painel web do seu salão</h3>
-        <p>Agenda, pedidos, equipe, serviços, promoções, clientes e avaliações em um só lugar. O plano Básico é grátis para sempre.</p>
-        <div class="pro-acc"><a class="btn btn-rosa" href="/salon?demo" data-panel="?demo">Testar o painel</a><a class="btn btn-borde" href="/salon?unirme" data-panel="?unirme">Cadastrar meu salão</a></div>
-        <figure class="pro-img pro-img-panel"><picture><source type="image/avif" srcset="img/app/panel.avif?v=71"><img src="img/app/panel.webp?v=71" alt="Painel do salão: agenda do dia com três profissionais e pedidos a distribuir" width="1920" height="1200" loading="lazy"></picture></figure>
-      </article>
-      <article class="pro-card pro-card-noche revelar" id="profesionales">
-        <p class="etiqueta clara">Profissionais autônomas</p>
-        <h3>For Her Pro, seu app</h3>
-        <p>Sua agenda, pedidos, serviços, promoções e recebimentos no celular. As profissionais de um salão também usam para ver o dia.</p>
-        <div class="pro-acc"><a class="btn btn-rosa" href="/pro/?demo" data-pro="?demo">Testar o For Her Pro</a><a class="btn btn-blanco" href="/pro/?unirme" data-pro="?unirme">Entrar como profissional</a></div>
-        <figure class="pro-img pro-img-app"><picture><source type="image/avif" srcset="img/app/pro.avif?v=71"><img src="img/app/pro.webp?v=71" alt="For Her Pro: novos pedidos e próximo horário de uma profissional autônoma" width="720" height="1558" loading="lazy"></picture></figure>
-      </article>
-    </div>
-  </div>
-</section>
-
-<section class="seccion seccion-noche precios" id="precios">
-  <div class="cont">
-    <header class="sec-cab revelar">
-      <p class="ceja clara">Preços para negócios</p>
-      <h2>Grátis para sempre. <em>Só ganhamos se você ganhar.</em></h2>
-      <p class="p-lead">Seu salão ou perfil profissional pode estar no For Her sem nunca pagar mensalidade.</p>
-    </header>
-    <ol class="p-linea">
-      <li class="revelar"><p class="p-cuando">Meses 1 a 6</p><p class="p-num">$0</p><h3>Você recebe clientes novas</h3><p>Sem comissão, sem mensalidade e sem cartão. As fundadoras (4 salões-piloto e as primeiras 50 contas antes do lançamento) têm 6 meses a partir de 1º de abril de 2027. Quem chegar depois, 3 meses.</p></li>
-      <li class="revelar p-fuerte"><p class="p-cuando">A partir do mês 7</p><p class="p-num">12&nbsp;%</p><h3>Uma única vez por cliente nova</h3><p>Só no primeiro horário dela, e só se ela veio pelo For Her. <b>Nunca mais de US$ 10.</b></p></li>
-      <li class="revelar"><p class="p-cuando">Quando ela volta</p><p class="p-num">$0</p><h3>Todo o resto é seu</h3><p>Não cobramos pelas próximas visitas nem pelas clientes que você já tinha.</p></li>
-    </ol>
-    <div class="p-ejemplo revelar">
-      <p><b>Um exemplo.</b> Chega uma cliente nova e paga US$ 35. Depois ela volta mais cinco vezes.</p>
-      <dl><div><dt>Ela paga</dt><dd>$210.00</dd></div><div><dt>O For Her cobra, uma vez</dt><dd>$4.20</dd></div><div class="p-tuyo"><dt>Você recebe</dt><dd>$205.80</dd></div></dl>
-    </div>
-    <div class="p-planes">
-      <article class="p-basico revelar">
-        <div><p class="etiqueta">Plano Básico</p><h3>US$ 0 para sempre</h3><p>Para salões e profissionais autônomas.</p>
-          <div class="pro-acc"><a class="btn btn-rosa" href="/salon?unirme" data-panel="?unirme">Cadastrar meu salão</a><a class="btn btn-borde" href="/pro/?unirme" data-pro="?unirme">Entrar como profissional</a></div></div>
-        <ul class="p-lista">
-          <li>Perfil verificado com logo, fotos, preços e localização no mapa</li>
-          <li>Horários sem limite, agenda e pedidos</li>
-          <li>Toda a sua equipe, sem custo por pessoa</li>
-          <li>Promoções e cartões-presente com código</li>
-          <li>Avaliações de clientes atendidas, com a sua resposta</li>
-          <li>Relatório do que o For Her trouxe para você</li>
-        </ul>
-      </article>
-      <article class="p-extra revelar">
-        <p class="etiqueta clara">Se você quer mais marketing</p>
-        <h3>Pro e Elite, opcionais</h3>
-        <table><thead><tr><th scope="col">Por mês</th><th scope="col">Pro</th><th scope="col">Elite</th></tr></thead><tbody><tr><th scope="row">Salão</th><td>$35</td><td>$129</td></tr><tr><th scope="row">Autônoma</th><td>$15</td><td>$49</td></tr></tbody></table>
-        <p>Chegarão depois do lançamento. Ninguém passa a um plano pago sem aceitar por escrito.</p>
-      </article>
-    </div>
-    <p class="p-nota revelar">A cliente paga direto a você: o For Her não recebe esse dinheiro. Para as clientes, o app é sempre grátis. Preços em dólares.</p>
-  </div>
-</section>
-
-<section class="seccion seccion-rosa" id="preguntas">
-  <div class="cont cont-angosto">
-    <header class="sec-cab revelar"><p class="ceja">Perguntas frequentes</p><h2>Tudo o que você quer saber.</h2></header>
-    <div class="faq">
-      <details><summary>Quanto custa o For Her?</summary><p>Nada. Baixar e usar o app é grátis para as clientes. Você só paga o serviço, direto ao salão ou à profissional.</p></details>
-      <details><summary>Como pago meu horário?</summary><p>Direto ao salão ou à profissional, com Yappy, dinheiro ou cartão, conforme o que aceitarem. No app você sempre vê o total com descontos.</p></details>
-      <details><summary>Posso mudar ou cancelar meu horário?</summary><p>Sim, em Meus horários. Cada salão mostra a política de cancelamento antes de você confirmar, para não haver surpresas.</p></details>
-      <details><summary>As profissionais em domicílio são de confiança?</summary><p>As profissionais autônomas são verificadas em cada serviço que oferecem, e você pode compartilhar o atendimento em andamento com alguém de confiança.</p></details>
-      <details><summary>Quanto paga um salão ou uma profissional?</summary><p>Estar no For Her é grátis para sempre. As fundadoras não pagam comissão até 30 de setembro de 2027: são os 4 salões-piloto e as primeiras 50 contas criadas antes do lançamento, em 1º de abril de 2027. Quem chegar depois tem 3 meses sem comissão. Depois cobramos 12% do primeiro horário de cada cliente nova que veio pelo For Her, uma única vez e no máximo US$ 10.</p></details>
-      <details><summary>Em quais regiões funciona?</summary><p>Começamos na Cidade do Panamá e vamos somando salões e profissionais em todo o país. Se você não vê opções por perto, em breve haverá.</p></details>
-      <details><summary>Em quais idiomas está?</summary><p>Espanhol, inglês e português do Brasil. Você escolhe ao abrir o app e muda quando quiser em Perfil.</p></details>
-    </div>
+<section class="franja" id="negocios">
+  <div class="cont franja-in revelar">
+    <div><h2>Tem um salão ou é profissional?</h2><p>Receba clientes novas e organize sua agenda com o For Her. Começar é grátis.</p></div>
+    <div class="franja-acc"><a class="btn btn-rosa" href="pt/negocios/#salones">Tenho um salão</a><a class="btn btn-borde" href="pt/negocios/#profesionales">Sou autônoma</a></div>
   </div>
 </section>
 
@@ -339,7 +280,7 @@
       <p>O For Her conecta clientes a salões e profissionais autônomas. Cada negócio define seus preços e presta seus serviços.</p>
     </div>
     <nav class="pie-col" aria-label="App"><b>App</b><a href="pt/#como">Como funciona</a><a href="pt/#servicios">Serviços</a><a href="pt/#seguridad">Segurança</a><a href="pt/#descargar">Baixar</a></nav>
-    <nav class="pie-col" aria-label="Negócios"><b>Negócios</b><a href="pt/#salones">Salões de beleza</a><a href="pt/#profesionales">Profissionais autônomas</a><a href="pt/#precios">Preços</a><a href="/salon" data-panel>Entrar no painel do salão</a><a href="/pro/" data-pro>Abrir o For Her Pro</a><a href="pt/contrato-salon/">Contrato para salões</a><a href="pt/contrato-profesional/">Contrato para profissionais</a></nav>
+    <nav class="pie-col" aria-label="Negócios"><b>Negócios</b><a href="pt/negocios/">For Her para negócios</a><a href="pt/negocios/#salones">Salões de beleza</a><a href="pt/negocios/#profesionales">Profissionais autônomas</a><a href="pt/negocios/#precios">Preços</a><a href="/salon" data-panel>Entrar no painel do salão</a><a href="/pro/" data-pro>Abrir o For Her Pro</a><a href="pt/contrato-salon/">Contrato para salões</a><a href="pt/contrato-profesional/">Contrato para profissionais</a></nav>
     <nav class="pie-col" aria-label="Ajuda"><b>Ajuda</b><a href="pt/#preguntas">Perguntas frequentes</a><a href="pt/#preguntas" data-correo="Contato pelo site" data-correo-texto hidden></a><a href="pt/terminos/">Termos de serviço</a><a href="pt/privacidad/">Privacidade</a></nav>
   </div>
   <div class="cont pie-base"><span>© <span data-anio>2026</span> For Her Panamá</span><nav class="idiomas" aria-label="Idioma · Language"><a href="/web/" hreflang="es" lang="es" data-idioma="es">Español</a><a href="/web/en/" hreflang="en" lang="en" data-idioma="en">English</a><a aria-current="true" href="/web/pt/" hreflang="pt" lang="pt" data-idioma="pt">Português</a></nav><span>Feito com carinho no Panamá</span></div>
@@ -352,7 +293,7 @@
 </div>
 
 <script src="config.js?v=41"></script>
-<script src="sitio.js?v=47" defer></script>
+<script src="sitio.js?v=48" defer></script>
 <script src="movimiento.js?v=43" defer></script>
 </body>
 </html>

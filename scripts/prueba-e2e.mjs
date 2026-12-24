@@ -469,7 +469,7 @@ for (const t of ['perfiles', 'direcciones', 'equipo_privado', 'citas_direccion',
 for (const t of ['perfiles', 'direcciones', 'citas_direccion']) { const { data } = await duena.from(t).select('*'); check(`Una dueña no lee ${t} de sus clientas`, !(data ?? []).some((x) => (x.usuario_id ?? '') !== '' && x.usuario_id === u.mariana.id) && (t !== 'citas_direccion' || !(data ?? []).length)) }
 check('El teléfono del equipo solo lo lee la dueña', !((await u.laura.c.from('equipo_privado').select('*')).data ?? []).length)
 if (process.env.SITIO_URL) {
-  for (const r of ['/', '/pro/', '/salon/', '/admin/', '/clave/', '/web/']) { const h = await (await fetch(process.env.SITIO_URL + r)).text(); check(`${r} lleva política de contenido`, h.includes('Content-Security-Policy') && h.includes("object-src 'none'")) }
+  for (const r of ['/', '/pro/', '/salon/', '/admin/', '/clave/', '/web/', '/web/negocios/']) { const h = await (await fetch(process.env.SITIO_URL + r)).text(); check(`${r} lleva política de contenido`, h.includes('Content-Security-Policy') && h.includes("object-src 'none'")) }
   const x = await fetch(`${process.env.SITIO_URL}/api/admin/dos-pasos`, { method: 'POST' })
   check('La API responde con encabezados de seguridad y exige sesión', x.status === 401 && x.headers.get('x-frame-options') === 'DENY' && x.headers.get('x-content-type-options') === 'nosniff')
 }

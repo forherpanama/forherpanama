@@ -119,7 +119,7 @@ export const apiDemo = {
   auth: {
     getSession: async () => ({ data: { session: { user: { id: 'demo', name: PRO ? 'Valeria' : 'Dueña de ejemplo', email: 'demostración', twoFactorEnabled: true } } } }),
     getMethods: async () => ({ data: null }),
-    signOut: async () => { window.location.href = '/web/#negocios' },
+    signOut: async () => { window.location.href = '/web/negocios/' },
     signIn: { email: noDisponible, social: noDisponible }, signUp: { email: noDisponible }, requestPasswordReset: noDisponible,
     twoFactor: { disable: noDisponible, enable: noDisponible, generateBackupCodes: noDisponible, sendOtp: noDisponible, verifyTotp: noDisponible },
   },

@@ -7,6 +7,9 @@
     en: { pausar: 'Pause', continuar: 'Play', estrellas: (n) => `${n} out of 5 stars`, domicilio: 'At home', salon: 'Salon', nota: (p, n) => `${p} out of 5 across ${n} reviews of completed bookings. You see the most recent ones, not picked by rating.` },
     pt: { pausar: 'Pausar', continuar: 'Continuar', estrellas: (n) => `${n} de 5 estrelas`, domicilio: 'Em domicílio', salon: 'Salão', nota: (p, n) => `${p} de 5 em ${n} avaliações de atendimentos feitos. Aqui você vê as mais recentes, sem escolher por estrelas.` },
   }[lang] || {}
+  // Enlaces viejos a secciones de negocios: ahora viven en su propia página
+  const vieja = /\/web\/((?:en|pt)\/)?(?:index\.html)?$/.exec(location.pathname)
+  if (vieja && ['#precios', '#salones', '#profesionales'].includes(location.hash)) location.replace(`/web/${vieja[1] || ''}negocios/${location.hash}`)
   // Idioma: la elección se recuerda y también la usa la app (misma dirección web)
   const recordar = (l) => { try { localStorage.setItem('fh_lang', l) } catch (e) { /* sin almacenamiento */ } }
   const caja = document.querySelector('.idioma')
@@ -67,7 +70,7 @@
   // Cabecera con fondo al bajar y barra de descarga en el celular
   const cab = document.getElementById('cab')
   const barra = document.querySelector('[data-barra]')
-  const cta = document.getElementById('descargar')
+  const cta = document.getElementById('descargar') || document.getElementById('empezar')
   const alBajar = () => {
     const y = window.scrollY
     cab && cab.classList.toggle('scroll', y > 10)
