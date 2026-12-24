@@ -316,3 +316,14 @@ body { font-size: 15px; background: var(--fondo); }
 
 .pro-ruta { justify-content: center; min-height: 44px; }
 .pro-cobro label { display: grid; gap: 6px; }
+
+/* Cita en curso */
+.pro-curso { display: block; width: 100%; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; } .pro-curso:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 6px; }
+.pro-curso-alto { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; }
+.pro-curso-quien { display: flex; align-items: center; gap: 12px; margin-top: 8px; } .pro-curso-quien > span { min-width: 0; display: grid; gap: 1px; font-size: 14px; line-height: 1.35; color: #ffe6f2; } .pro-curso-quien b { font-size: 18px; color: #fff; overflow-wrap: anywhere; }
+.pro-curso-quien i { flex: none; width: 48px; height: 48px; border-radius: 50%; background: #fff; color: var(--fucsia-osc); display: grid; place-items: center; font-style: normal; font-size: 21px; font-weight: 700; }
+.pro-curso-que { display: flex; align-items: center; margin-top: 14px; border-top: 1px solid rgb(255 255 255 / .35); padding: 12px 0 5px; }
+.pro-curso-lista { flex: 1; min-width: 0; display: grid; gap: 6px; padding-right: 12px; font-size: 17px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.pro-curso-total { flex: none; align-self: stretch; box-sizing: border-box; width: 118px; min-height: 84px; border-left: 1px solid rgb(255 255 255 / .35); display: flex; flex-direction: column; align-items: flex-end; justify-content: center; font-size: 14px; line-height: 1.35; color: #ffe6f2; } .pro-curso-total strong { font-size: 32px; line-height: 1.15; color: #fff; white-space: nowrap; }
+.pro-curso-total strong.largo { font-size: 23px; line-height: 1.6; }
+@media (max-width: 359px) { .pro-curso-lista { font-size: 15px; } .pro-curso-total { width: 108px; } }

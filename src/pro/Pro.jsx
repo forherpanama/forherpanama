@@ -24,7 +24,7 @@ import { FotoPerfil } from '../Fotos.jsx'
 import { quitarPush } from '../avisosCliente.js'
 import { Cotizador, ESTADO_EVENTO, tituloEvento } from '../salon/Cotizador.jsx'
 import { fechaEvento } from '../Eventos.jsx'
-import { motivosRechazo, Ico, Estado, Estrellas, dinero, nombresCita, horaDe, diaDe, hoyISO, sumarDias, fechaLarga, instante } from '../salon/comun.jsx'
+import { motivosRechazo, Ico, Estado, Estrellas, dinero, nombresCita, horaDe, diaDe, hoyISO, sumarDias, fechaLarga, instante, serviciosDe, nombreServ } from '../salon/comun.jsx'
 
 const t = makeT('es')
 // Menú inferior: lo que más se usa en cada forma de trabajar.
@@ -365,16 +365,31 @@ function Deslizar({ texto, nombre, onListo }) {
   )
 }
 
+// Cita en curso: a quién atiende, qué le toca hacer y cuánto va a cobrar. El bloque del total mide lo mismo con uno o con varios servicios
+function EnCurso({ c, indep, donde, abrir }) {
+  const quien = c.clienta_nombre || 'Clienta'
+  return (
+    <button className="pro-curso" onClick={() => abrir(c.id)}>
+      <span className="pro-curso-alto"><small>En curso</small>{c.fin && <span>Termina {horaDe(c.fin)}</span>}</span>
+      <span className="pro-curso-quien"><i aria-hidden="true">{quien.trim()[0].toUpperCase()}</i><span><b>{quien}</b><span>{donde}</span></span></span>
+      <span className="pro-curso-que">
+        <span className="pro-curso-lista">{serviciosDe(c).map((x, k) => <span key={k}>{nombreServ(x)}</span>)}</span>
+        {indep && <span className="pro-curso-total"><span>Total</span><strong className={dinero(c.precio_centavos).length > 6 ? 'largo' : undefined}>{dinero(c.precio_centavos)}</strong>{c.metodo_preferido && <span>{METODOS[c.metodo_preferido]}</span>}</span>}
+      </span>
+    </button>
+  )
+}
+
 function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
   const dia = diaDe(c.inicio), esHoy = dia === hoyISO(), enCurso = c.estado === 'en_curso'
   const cuando = esHoy ? '' : dia === sumarDias(hoyISO(), 1) ? 'Mañana · ' : `${fechaLarga(dia).replace(/^./, (x) => x.toUpperCase())} · `
   return (
     <div className="pro-proxima">
-      <button className="pro-proxima-datos" onClick={() => abrir(c.id)}>
-        <small>{enCurso ? 'En curso' : 'Tu próxima cita'}</small>
+      {enCurso ? <EnCurso c={c} indep={indep} donde={c.modalidad === 'domicilio' ? (c.direccion_servicio || 'A domicilio') : salon.nombre} abrir={abrir} /> : <button className="pro-proxima-datos" onClick={() => abrir(c.id)}>
+        <small>Tu próxima cita</small>
         <b>{cuando}{horaDe(c.inicio)} · {nombresCita(c)}</b>
         <span>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? (c.direccion_servicio || 'A domicilio') : salon.nombre}</span>
-      </button>
+      </button>}
       {enCurso ? <div className="pro-principal"><Avanzar visto c={c} indep={indep} cambiar={cambiar} abrir={abrir} /></div>
         : esHoy ? <Deslizar key={c.id} texto="Desliza para iniciar" nombre="Deslizar para iniciar" onListo={() => cambiar(c, { estado: 'en_curso' }, 'Cita iniciada')} />
           : <p className="pro-despues">Podrás iniciarla ese día</p>}
