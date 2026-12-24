@@ -11,4 +11,14 @@
 .cal-centro .cal-fila { flex-direction: column; } .cal-centro .cal-estrellas { margin: 0; } .cal-centro .cal-estrellas button { width: 54px; height: 54px; } .cal-centro .cal-palabra { min-height: 1.4em; } .cal-centro .cal-comentar { align-self: center; }
 @media (max-width: 340px) { .cal-centro .cal-estrellas button { width: 48px; height: 48px; } }
 @media (prefers-reduced-motion: reduce) { .cal-estrellas svg { transition: none; } }
-.cal-negocio { margin: -6px 0 2px; text-align: center; color: var(--gris); } .cal-centro .hoja-cab h3 { flex: 1; } .cal-etiquetas { justify-content: center; } .cal-centro .cal-revisar { align-self: center; }
+.cal-negocio { margin: 0; text-align: center; color: var(--gris); } .cal-centro .hoja-cab h3 { flex: 1; } .cal-etiquetas { justify-content: center; } .cal-centro .cal-revisar { align-self: center; }
+/* Aire entre el título, el nombre y las etiquetas. Las etiquetas empiezan blancas y quedan rosadas al tocarlas */
+.cal-centro .cal-negocio { margin: 16px 0 8px; } .cal-centro .cal-etiquetas { margin: 18px -6px 10px; gap: 12px 6px; }
+.cal-centro .cal-etiquetas .btn-chip { min-height: 40px; padding: 6px 11px; border: 1.5px solid #E2D5DE; background: #fff; color: var(--ciruela); font-size: 13px; transition: background-color .18s, border-color .18s, color .18s, transform .22s var(--resorte); }
+.cal-centro .cal-etiquetas .btn-chip.sel { background: #FCE4F1; border-color: #FCE4F1; color: var(--fucsia-osc); } .cal-centro .cal-etiquetas .btn-chip:active { transform: scale(.95); }
+.cal-centro .cal-etiquetas .btn-chip:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }
+@media (max-width: 380px) { .cal-centro .cal-etiquetas { gap: 12px 5px; } .cal-centro .cal-etiquetas .btn-chip { font-size: 12px; padding-inline: 8px; } }
+/* Siempre tres arriba y tres abajo */
+.cal-centro .cal-etiquetas { row-gap: 6px; } .cal-centro .cal-etiquetas::before { content: ''; order: 1; flex: 0 0 100%; } .cal-centro .cal-etiquetas .btn-chip:nth-child(n+4) { order: 2; }
+@media (max-width: 340px) { .cal-centro .cal-etiquetas { gap: 6px 3px; margin-inline: -12px; } .cal-centro .cal-etiquetas .btn-chip { font-size: 11.5px; padding-inline: 6px; } }
+@media (max-height: 600px) { .cal-centro .cal-negocio { margin: 6px 0 2px; } .cal-centro .cal-etiquetas { margin-block: 8px 2px; } }
