@@ -276,3 +276,7 @@ body { font-size: 15px; background: var(--fondo); }
 @media (max-width: 350px) { .pro-linea { gap: 7px; } .pro-linea-marca { font-size: 20px; } .pro-quien h1 { font-size: 23px; } }
 @media (max-width: 350px) { .pro-principal .boton { font-size: 16px; padding-inline: 6px; } }
 .pro-fila:has(> .pro-cuantos) { margin-bottom: 12px; }
+
+.pro-bloque, .pro-semana { border-top: 1.5px solid #DCCFDD; margin-top: 22px; padding-top: 20px; }
+.pro-bloque:empty { display: none; }
+.pro-bloque > :first-child, .pro-bloque > :first-child > :first-child, .pro-semana > .pro-fila { margin-top: 0; } .pro-bloque > :last-child { margin-bottom: 0; }

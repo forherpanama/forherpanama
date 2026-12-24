@@ -375,12 +375,15 @@ function Agenda({ abrirEvento, d, indep, modo, salon, cambiar, abrir, setAviso, 
         </div>
       )}
       {indep && salon.alta !== 'en_revision' && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>Agrega tus servicios</b><small>Sin servicios activos las clientas no pueden reservarte.</small></span><Ico n="der" /></button>}
+      {/* Tres bloques separados por una línea: lo de ahora, lo que espera respuesta y la semana */}
+      <div className="pro-bloque">
       <Solicitudes d={d} indep={indep} abrir={abrir} />
       <EventosPro d={d} abrir={abrirEvento} />
       {indep && porCobrar.length > 0 && <>
         <h2 className="pro-sub">Por cobrar</h2>
         {porCobrar.map((c) => <TarjetaCita key={c.id} c={c} abrir={abrir} fecha accion={<button className="boton" onClick={() => abrir(c.id)}>Cobrar {dinero(c.precio_centavos)}</button>} />)}
       </>}
+      </div>
       <Semana {...{ d, indep, salon, api, cargar, setAviso, cambiar, abrir, proxima }} />
     </section>
   )
