@@ -632,7 +632,7 @@ function preciosDesde(datos, clave, modo) {
 // Si ya eligió salón o domicilio, un solo camino. Si todavía no (llega de una promoción o de «Dilo»), las dos opciones.
 function BotonesVer({ t, modalidad, modoElegido, onVer, separador = false }) {
   const boton = (m, texto) => <button type="button" className={`btn ${modalidad === m ? 'primario' : 'borde'}`} onClick={() => onVer(m)}>{t(texto)}</button>
-  if (modoElegido) return <div className="dos-ver">{modalidad === 'domicilio' ? boton('domicilio', 'ver_a_domicilio') : boton('salon', 'ver_salones')}</div>
+  if (modoElegido) return <div className="dos-ver">{modalidad === 'domicilio' ? boton('domicilio', 'ver_profesionales') : boton('salon', 'ver_salones')}</div>
   return <div className="dos-ver">{boton('salon', 'ver_salones')}{separador && <div className="i2a-o"><span />{t('o')}<span /></div>}{boton('domicilio', 'ver_a_domicilio')}</div>
 }
 

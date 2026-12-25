@@ -54,7 +54,7 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
     ])
     const { titulo, texto, boton } = textoAviso(n)
     if (canales.push === undefined && aj?.push !== false) {
-      const r = await empujar(bd, n.usuario_id, (app) => ({ titulo, texto, boton, enlace: enlaceAviso(n, app), etiqueta: `fh-${n.evento_id ? 'e' + n.evento_id : 'c' + n.cita_id}`, urgente: URGENTES.includes(n.tipo) }))
+      const r = await empujar(bd, n.usuario_id, (app) => ({ titulo, texto, boton, enlace: enlaceAviso(n, app), etiqueta: `fh-${n.evento_id ? 'e' + n.evento_id : n.cita_id ? 'c' + n.cita_id : n.tipo}`, urgente: URGENTES.includes(n.tipo) }))
       if (r.reintentar && !r.enviados) pendiente = true; else canales.push = r.enviados
     }
     if (!canales.correo && aj?.correo !== false && llevaCorreo(n)) {
@@ -71,6 +71,8 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
 
   async function despachar() {
     const bd = servicio()
+    // Antes de repartir: quien sigue «Ocupada» sin citas recibe un recordatorio al día
+    const { error: eO } = await bd.rpc('ocupadas_recordar'); if (eO) console.error('ocupadas', eO.code, eO.message)
     // Vacía la bandeja por tandas: con una sola de 20, en un pico el aviso más nuevo esperaba a la siguiente persona
     let entregados = 0
     for (let tanda = 0; tanda < 5; tanda++) {

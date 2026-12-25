@@ -273,20 +273,24 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const [bandeja, setBandeja] = useState(false)
   const irAEnlace = (cita, ev) => { setBandeja(false); if (cita) { ponerEvento(null); ponerAbierta(Number(cita)) } else if (ev) { ponerAbierta(null); ponerEvento(Number(ev)) } }
   const avisos = useAvisos({ api, sesion, salonId: salon.id, rol: indep ? 'negocio' : 'estilista', onNuevo: () => cargar(), onAbrir: (url) => { cargar(); irAEnlace(url.searchParams.get('cita'), url.searchParams.get('evento')) } })
-  const verAviso = (n) => { if (n.tipo === 'resena') { setBandeja(false); setTab('negocio') } else if (n.tipo.startsWith('servicio_')) { setBandeja(false); setTab('servicios') } else if (n.tipo === 'alta_aprobada') { setBandeja(false); setTab('agenda') } else irAEnlace(n.cita_id, n.evento_id) }
+  const verAviso = (n) => { if (n.tipo === 'resena') { setBandeja(false); setTab('negocio') } else if (n.tipo.startsWith('servicio_')) { setBandeja(false); setTab('servicios') } else if (['alta_aprobada', 'sigue_ocupada'].includes(n.tipo)) { setBandeja(false); setTab('agenda') } else irAEnlace(n.cita_id, n.evento_id) }
   useEffect(() => { const p = new URLSearchParams(window.location.search); if (p.has('cita') || p.has('evento')) { irAEnlace(p.get('cita'), p.get('evento')); p.delete('cita'); p.delete('evento'); window.history.replaceState(null, '', `${window.location.pathname}${p.size ? `?${p}` : ''}`) } }, [])
 
+  // Al terminar la última cita del día la base la vuelve a poner «Disponible»: aquí se le dice y puede seguir ocupada
+  const [reactivada, setReactivada] = useState(false)
   async function cambiar(c, cambios, ok) {
     if (Date.now() - ultimo.current < 700) return false
-    vibrar(); setTocada(c.id)
+    vibrar(); setTocada(c.id); const estaba = salon.activo
     const { error } = await api.from('citas').update(cambios).eq('id', c.id)
     if (error) { setTocada(null); setAviso(error.message || tx('No se pudo actualizar')); return false }
     vibrar([10, 40, 16]); if (cambios.estado === 'aceptada') avisarConfirmacion(api, c.id)
     if (['cancelada', 'rechazada'].includes(cambios.estado) && c.origen !== 'manual') avisarCancelacion(api, c.id)
-    setAviso(ok); await cargar(true); ultimo.current = Date.now(); return true
+    setAviso(ok); await cargar(true); ultimo.current = Date.now()
+    if (indep && !estaba && salon.activo) setReactivada(true)
+    return true
   }
 
-  const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, sinSoltar, ultimo, avisos, verAviso, noPuedo: (id) => { vibrar(); mover('hoja', () => setCancelando(id), { clave: ['hoja'] }) }, abrir: setAbierta, abrirEvento: setEvento, modos, elegir, onSalir, onCambio, irA: setTab }
+  const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, sinSoltar, ultimo, avisos, verAviso, reactivada, setReactivada, noPuedo: (id) => { vibrar(); mover('hoja', () => setCancelando(id), { clave: ['hoja'] }) }, abrir: setAbierta, abrirEvento: setEvento, modos, elegir, onSalir, onCambio, irA: setTab }
   const solicitudes = d ? d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).length + d.eventos.filter((x) => x.estado === 'nueva' && x.fecha > hoyISO()).length : 0
   const Vista = { agenda: Agenda, servicios: Servicios, promos: Promociones, negocio: Negocio, perfil: Perfil }[tab]
 
@@ -453,7 +457,7 @@ function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
 }
 
 // P6 · Agenda. Una sola pantalla, de lo urgente a lo planificado: disponibilidad y próxima cita, solicitudes, cobros pendientes y la semana día por día
-function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, setAviso, api, cargar, irA, noPuedo, sinSoltar, ultimo }) {
+function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, setAviso, api, cargar, irA, noPuedo, sinSoltar, ultimo, reactivada, setReactivada }) {
   const pendientes = d.citas.filter((c) => c.estado === 'en_curso' || (c.estado === 'aceptada' && diaDe(c.inicio) >= hoyISO())).sort((a, b) => a.inicio.localeCompare(b.inicio))
   const proxima = pendientes.find((c) => c.estado === 'en_curso') ?? pendientes[0]
   const porCobrar = d.citas.filter((c) => c.estado === 'completada' && !c.pagada)
@@ -470,12 +474,12 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
   async function disponible() {
     if (salon.verificado === false) { setAviso(salon.alta === 'en_revision' ? tx('Tu perfil se publica cuando For Her apruebe tu primer certificado') : tx('Tu negocio está suspendido')); return }
     if (cambiando || Date.now() - ultimo.current < 900) return
-    vibrar(14); setCambiando(true); sinSoltar.current = true
+    vibrar(14); setReactivada(false); setCambiando(true); sinSoltar.current = true
     const { error } = await api.from('salones').update({ activo: !salon.activo }).eq('id', salon.id)
     setCambiando(false); sinSoltar.current = false
     if (error) { setAviso(tx('No se pudo cambiar. Revisa tu conexión e intenta otra vez.')); return }
     salon.activo = !salon.activo
-    setAviso(salon.activo ? tx('Disponible: las clientas pueden pedirte citas') : tx('Ocupada: no recibes solicitudes nuevas')); cargar()
+    setAviso(salon.activo ? tx('Disponible: las clientas pueden pedirte citas') : faltan > 0 ? tx('Ocupada: vuelves a «Disponible» al terminar tus citas de hoy') : tx('Ocupada: no recibes solicitudes nuevas')); cargar()
   }
   return (
     <section>
@@ -483,6 +487,11 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
         {indep && salon.alta !== 'en_revision' && <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} onCambio={disponible} bloqueo={bloqueo} onBloqueo={setVerBloqueo} />}
       </div>
       {verBloqueo && <Desbloquear api={api} b={verBloqueo} onCerrar={() => setVerBloqueo(null)} onListo={() => { setVerBloqueo(null); setAviso(tx('Espacio desbloqueado: las clientas ya pueden reservarlo')); cargar() }} />}
+      {reactivada && salon.activo && <div className="pro-reactivada" role="status">
+        <p><b>{tx('Ya estás disponible')}</b><small>{tx('Terminaste tus citas de hoy y las clientas ya pueden verte.')}</small></p>
+        <button type="button" className="boton" disabled={cambiando} onClick={disponible}>{tx('Seguir ocupada')}</button>
+        <button type="button" className="cerrar" aria-label={tx('Cerrar')} onClick={() => setReactivada(false)}>×</button>
+      </div>}
       {indep && <Suspendido api={api} salon={salon} />}
       {indep && salon.alta === 'en_revision' && <Pasos {...{ d, salon, irA }} />}
       {(!indep || salon.alta !== 'en_revision' || proxima) && (

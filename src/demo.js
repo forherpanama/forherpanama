@@ -80,7 +80,7 @@ function consulta(tabla) {
       const pasa = (r) => filtros.every((p) => p(r))
       let filas
       if (accion === 'crear') { filas = [carga].flat().map((x) => completar(tabla, x, lista)); lista.push(...filas) }
-      else if (accion === 'cambiar') { filas = lista.filter(pasa); filas.forEach((r) => { if (carga.pagada && !r.pagada) r.pagada_en = new Date().toISOString(); if (tabla === 'eventos' && carga.estado === 'cotizada') r.cotizada_en = new Date().toISOString(); Object.assign(r, copia(carga)) }) }
+      else if (accion === 'cambiar') { filas = lista.filter(pasa); filas.forEach((r) => { if (carga.pagada && !r.pagada) r.pagada_en = new Date().toISOString(); if (tabla === 'citas') alTerminar(r, carga); if (tabla === 'eventos' && carga.estado === 'cotizada') r.cotizada_en = new Date().toISOString(); Object.assign(r, copia(carga)) }) }
       else if (accion === 'borrar') { filas = []; datos()[tabla] = lista.filter((r) => !pasa(r)) }
       else { filas = lista.filter(pasa); if (orden) filas = [...filas].sort((x, y) => (x[orden[0]] > y[orden[0]] ? 1 : x[orden[0]] < y[orden[0]] ? -1 : 0) * orden[1]) }
       filas = copia(filas)
@@ -88,6 +88,13 @@ function consulta(tabla) {
     }).then(bien, mal),
   }
   return q
+}
+
+// Igual que la base de datos: al terminar la última cita de hoy, la independiente vuelve a «Disponible»
+function alTerminar(r, carga) {
+  if (!PRO || !['completada', 'no_show'].includes(carga.estado) || !['aceptada', 'en_curso'].includes(r.estado)) return
+  const dia = (x) => new Date(x).toLocaleDateString('en-CA', { timeZone: 'America/Panama' })
+  if (!datos().citas.some((c) => c.id !== r.id && ['aceptada', 'en_curso'].includes(c.estado) && dia(c.inicio) === hoyISO())) datos().salones[0].activo = true
 }
 
 // Valores que en la app real pone la base de datos

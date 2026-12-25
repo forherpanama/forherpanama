@@ -33,6 +33,7 @@ export function textoAviso(n) {
     case 'alta_aprobada': return { titulo: tx('¡Ya apareces en For Her!'), texto: tx('{0} está publicado. Las clientas ya pueden pedirte citas.', d.negocio || tx('Tu negocio')), boton: tx('Abrir mi agenda') }
     case 'servicio_aprobado': return { titulo: tx('Aprobado: {0}', servicios), texto: tx('Las clientas ya pueden reservarlo.'), boton: tx('Ver mis servicios') }
     case 'servicio_rechazado': return { titulo: tx('Falta corregir: {0}', servicios), texto: d.nota || tx('Revisa el certificado y súbelo otra vez.'), boton: tx('Corregirlo') }
+    case 'sigue_ocupada': return { titulo: tx('Sigues como «Ocupada»'), texto: tx('Las clientas no te ven. Si ya puedes atender, ponte «Disponible».'), boton: tx('Abrir mi agenda') }
     default: return { titulo: 'For Her', texto: '', boton: tx('Abrir') }
   }
 }
