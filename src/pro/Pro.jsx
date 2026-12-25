@@ -384,16 +384,17 @@ function useBloqueoActual(bloqueos) {
 function PanelBloqueo({ b, proxima, abrir, onBloqueo }) {
   const [, latir] = useState(0)
   useEffect(() => { const id = setInterval(() => latir((n) => n + 1), 20000); return () => clearInterval(id) }, [])
-  const min = Math.max(1, Math.ceil((new Date(b.fin) - Date.now()) / 60000)), h = Math.floor(min / 60)
+  const ini = +new Date(b.inicio), fin = +new Date(b.fin), hecho = Math.min(100, Math.max(3, ((Date.now() - ini) / (fin - ini)) * 100)), min = Math.max(1, Math.ceil((fin - Date.now()) / 60000)), h = Math.floor(min / 60)
   const falta = [h && `${h} h`, min % 60 && `${min % 60} min`].filter(Boolean).join(' ')
   return (
     <div className="pro-bloqueada" role="status">
       {/* Como el botón de disponibilidad: tecla negra que se toca y placa de color que informa. A la izquierda, lejos del «Bloquear» de la semana */}
       <button type="button" className="quita" onClick={() => onBloqueo(b)}><Candado /><span>{b.evento_id ? tx('Ver bloqueo') : tx('Desbloquear')}</span></button>
       <div className="placa">
-        <div className="cual"><small>{tx('Agenda bloqueada')}</small><b>{horaDe(b.inicio)}{tx(' a ')}{horaDe(b.fin)}</b>{b.motivo && <span className="motivo">{b.motivo}</span>}<span>{tx('Faltan {0}', falta)}</span></div>
+        <div className="cual"><small>{tx('Agenda bloqueada')}</small><b>{horaDe(b.inicio)}{tx(' a ')}{horaDe(b.fin)}</b>{b.motivo && <span className="motivo">{b.motivo}</span>}</div>
+        <div className="avance"><i aria-hidden="true"><u style={{ width: `${hecho}%` }} /></i><span>{tx('Faltan {0}', falta)}</span></div>
         {proxima ? <button type="button" className="sigue" onClick={() => abrir(proxima.id)}><b>{tx('Próxima cita:')}</b>{' '}{diaDe(proxima.inicio) === hoyISO() ? horaDe(proxima.inicio) : `${fechaLarga(diaDe(proxima.inicio))}, ${horaDe(proxima.inicio)}`}<br />{nombresCita(proxima)} · {proxima.clienta_nombre || tx('Clienta')}</button>
-          : <p className="sigue"><b>{tx('Después:')}</b>{' '}{tx('disponible a las {0}', horaDe(b.fin))}</p>}
+          : <p className="sigue"><b>{tx('Sin citas hoy')}</b><br />{tx('Disponible a las {0}', horaDe(b.fin))}</p>}
       </div>
     </div>
   )
