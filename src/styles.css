@@ -766,3 +766,4 @@ html { scroll-padding-top: 78px; }
 
 /* Citas sin ninguna próxima */
 .c1-vacia { display: grid; justify-items: center; gap: 14px; padding: 48px 16px 24px; text-align: center; color: var(--fucsia); } .c1-vacia p { margin: 0; font-size: 18px; font-weight: 500; color: var(--ciruela); } .c1-vacia .btn { width: 100%; min-height: 52px; justify-content: center; font-size: 17px; }
+.c1-viene { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px; line-height: 1.3; color: var(--ciruela); } .c1-viene > svg { flex: none; color: var(--fucsia); }
