@@ -74,7 +74,7 @@ export function Servicios({ api, d, salon, cargar, setAviso, certificados = fals
             <ul className="pro-filas">{lista.map((s) => (
               <li key={s.servicio_clave} className={s.activo || s.revision === 'rechazado' ? '' : 'apagado'}>
                 <button className="pro-fila-cuerpo" onClick={() => setHoja(s)}>
-                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)} · {[s.a_domicilio && tx('A domicilio'), s.en_salon && tx('En mi espacio')].filter(Boolean).join(' y ') || tx('Sin lugar')}{veces[s.servicio_clave] ? ` · ${veces[s.servicio_clave]} ${veces[s.servicio_clave] === 1 ? tx('cita') : tx('citas')}` : ''}</small>{s.revision === 'en_revision' && <em className="pro-revision">{tx('En revisión')}</em>}{s.revision === 'rechazado' && <em className="pro-revision mal">{tx('Falta corregir: ')}{s.revision_nota}</em>}</span>
+                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)} · {tx('A domicilio')}{veces[s.servicio_clave] ? ` · ${veces[s.servicio_clave]} ${veces[s.servicio_clave] === 1 ? tx('cita') : tx('citas')}` : ''}</small>{s.revision === 'en_revision' && <em className="pro-revision">{tx('En revisión')}</em>}{s.revision === 'rechazado' && <em className="pro-revision mal">{tx('Falta corregir: ')}{s.revision_nota}</em>}</span>
                   <b className="pro-precio">{dinero(s.precio_centavos)}</b>
                 </button>
                 {(s.revision ?? 'aprobado') === 'aprobado' && <Interruptor on={s.activo} onCambio={() => alternar(s)} etiqueta={tx('{0} visible en la app', nombreServ(s.servicio_clave))} />}
@@ -89,20 +89,19 @@ export function Servicios({ api, d, salon, cargar, setAviso, certificados = fals
 
 function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
   const [clave, setClave] = useState(s.nuevo ? '' : s.servicio_clave)
-  const [f, setF] = useState(s.nuevo ? null : { precio: String(s.precio_centavos / 100), duracion_min: s.duracion_min, descripcion: s.descripcion ?? '', a_domicilio: !!s.a_domicilio, en_salon: !!s.en_salon, pide_anticipo: !!s.pide_anticipo })
+  const [f, setF] = useState(s.nuevo ? null : { precio: String(s.precio_centavos / 100), duracion_min: s.duracion_min, descripcion: s.descripcion ?? '', a_domicilio: true, en_salon: false, pide_anticipo: !!s.pide_anticipo })
   const [error, setError] = useState('')
   const pendiente = s.nuevo || (s.revision ?? 'aprobado') !== 'aprobado'
   const [subido, setSubido] = useState(null) // certificado que For Her ya tiene
   const [archivo, setArchivo] = useState(null)
   const [enviando, setEnviando] = useState(false)
   useEffect(() => { if (pendiente && !s.nuevo) api.from('certificados').select('nombre, created_at').eq('salon_id', salon.id).eq('servicio_clave', s.servicio_clave).maybeSingle().then(({ data }) => setSubido(data)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const elegir = (c) => { vibrar(5); setClave(c.clave); setF({ precio: String((c.precio_base_centavos ?? 0) / 100), duracion_min: c.duracion_min ?? 45, descripcion: '', a_domicilio: !!salon.ofrece_domicilio, en_salon: !!salon.ofrece_salon, pide_anticipo: false }) }
+  const elegir = (c) => { vibrar(5); setClave(c.clave); setF({ precio: String((c.precio_base_centavos ?? 0) / 100), duracion_min: c.duracion_min ?? 45, descripcion: '', a_domicilio: true, en_salon: false, pide_anticipo: false }) }
 
   async function guardar(e) {
     e.preventDefault(); setError('')
     const fila = { precio_centavos: Math.round(Number(String(f.precio).replace(',', '.')) * 100), duracion_min: Number(f.duracion_min), descripcion: f.descripcion.trim(), a_domicilio: f.a_domicilio, en_salon: f.en_salon, pide_anticipo: f.pide_anticipo }
     if (!(fila.precio_centavos > 0)) { setError(tx('Escribe un precio mayor que cero.')); return }
-    if (!fila.a_domicilio && !fila.en_salon) { setError(tx('Marca al menos un lugar donde lo ofreces.')); return }
     let datos = null
     if (archivo) { try { datos = await leerCertificado(archivo) } catch (er) { setError(er.message); return } }
     setEnviando(true)
@@ -135,11 +134,6 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
             <label>{tx('Precio ($)')}<input inputMode="decimal" value={f.precio} onChange={(e) => setF({ ...f, precio: e.target.value })} /></label>
             <label>{tx('Duración')}<select value={f.duracion_min} onChange={(e) => setF({ ...f, duracion_min: e.target.value })}>{[...new Set([...DURACIONES, Number(f.duracion_min)])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{duracion(m)}</option>)}</select></label>
           </div>
-          <fieldset><legend>{tx('Dónde lo ofreces')}</legend>
-            <label className="pro-check"><input type="checkbox" checked={f.a_domicilio} disabled={!salon.ofrece_domicilio} onChange={(e) => setF({ ...f, a_domicilio: e.target.checked })} />{tx('A domicilio')}</label>
-            <label className="pro-check"><input type="checkbox" checked={f.en_salon} disabled={!salon.ofrece_salon} onChange={(e) => setF({ ...f, en_salon: e.target.checked })} />{tx('En mi espacio')}</label>
-            {(!salon.ofrece_salon || !salon.ofrece_domicilio) && <small className="nota">{tx('Cambia dónde atiendes en Negocio › Mi perfil.')}</small>}
-          </fieldset>
           <label>{tx('Qué incluye (opcional)')}<input maxLength={140} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} placeholder={tx('Limado, cutícula y esmalte')} /></label>
           <label className="pro-check"><input type="checkbox" checked={f.pide_anticipo} onChange={(e) => setF({ ...f, pide_anticipo: e.target.checked })} />{tx('Pedir anticipo por Yappy para apartar')}</label>
           {pendiente && <fieldset className="pro-cert"><legend>{tx('Tu certificado')}</legend>

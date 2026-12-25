@@ -184,9 +184,10 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
       <div className="pro-form">
         {paso === 'elegir' && <>
           <h1>{tx('¿Cómo trabajas?')}</h1>
-          <p className="nota">{tx('Elige una opción. Puedes agregar la otra más adelante desde Perfil.')}</p>
+          <p className="nota">{tx('Elige una opción. Puedes agregar las otras más adelante desde Perfil.')}</p>
           <button className="pro-opcion" onClick={() => setPaso('codigo')}><Ico n="equipo" size={26} /><span><b>{tx('En un salón')}</b><small>{tx('Tengo un código de invitación de la dueña')}</small></span><Ico n="der" /></button>
-          <button className="pro-opcion" onClick={porMiCuenta}><Ico n="app" size={26} /><span><b>{tx('Por mi cuenta')}</b><small>{tx('Atiendo a domicilio o en mi espacio')}</small></span><Ico n="der" /></button>
+          <button className="pro-opcion" onClick={porMiCuenta}><Ico n="app" size={26} /><span><b>{tx('Por mi cuenta')}</b><small>{tx('Voy a donde la clienta, siempre a domicilio')}</small></span><Ico n="der" /></button>
+          <a className="pro-opcion" href="/salon/"><Ico n="valor" size={26} /><span><b>{tx('Tengo un salón')}</b><small>{tx('Las clientas vienen a mi local: lo registro como salón')}</small></span><Ico n="der" /></a>
         </>}
         {paso === 'codigo' && <form onSubmit={vincular}>
           <h1>{tx('Vincúlate a tu salón')}</h1>
@@ -570,7 +571,7 @@ function Solicitudes({ d, indep, abrir, cambiar, noPuedo }) {
                 <article key={c.id} data-id={c.id} className="pro-sol" inert={k !== actual}>
                   <button className="pro-sol-datos" onClick={() => { vibrar(5); abrir(c.id) }} aria-label={tx('Ver detalle: {0}, {1}, {2}', nombresCita(c), fechaLarga(diaDe(c.inicio)), horaDe(c.inicio))}>
                     <span className="pro-sol-hora">{cuando(diaDe(c.inicio))}<b>{horaDe(c.inicio)}</b></span>
-                    <span className="pro-sol-que"><b data-vt={`cita-${c.id}|titulo`}>{nombresCita(c)}</b><small>{[c.precio_centavos != null && dinero(c.precio_centavos), quien, c.modalidad === 'domicilio' ? c.direccion_servicio || tx('A domicilio') : indep ? tx('En tu espacio') : ''].filter(Boolean).join(' · ')}</small></span>
+                    <span className="pro-sol-que"><b data-vt={`cita-${c.id}|titulo`}>{nombresCita(c)}</b><small>{[c.precio_centavos != null && dinero(c.precio_centavos), quien, c.modalidad === 'domicilio' ? c.direccion_servicio || tx('A domicilio') : ''].filter(Boolean).join(' · ')}</small></span>
                   </button>
                   {indep && <>
                     <button className="pro-sol-no" aria-label={tx('Rechazar la solicitud de {0}', quien)} onClick={() => noPuedo(c.id)}><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg></button>
@@ -730,7 +731,7 @@ function Negocio({ d, indep, salon, api, cargar, setAviso, irA }) {
       {indep && <>
         <div className="pro-fila"><h2 className="pro-sub">{tx('Mi perfil en la app')}</h2><button className="boton chico" onClick={() => irA('perfil')}>{tx('Editar')}</button></div>
         <ul className="pro-menu">
-          <li><span>{tx('Atiendo')}</span><b>{[salon.ofrece_domicilio && tx('A domicilio'), salon.ofrece_salon && tx('En mi espacio')].filter(Boolean).join(' y ')}</b></li>
+          <li><span>{tx('Atiendo')}</span><b>{tx('A domicilio')}</b></li>
           <li><span>{tx('Zona')}</span><b>{salon.zona_texto || tx('Sin definir')}{salon.ofrece_domicilio && salon.radio_km ? tx(' · {0} km', salon.radio_km) : ''}</b></li>
           <li><span>{tx('Horario')}</span><b>{String(salon.hora_apertura).slice(0, 5)}{tx(' a ')}{String(salon.hora_cierre).slice(0, 5)}</b></li>
           <li><span>{tx('Idiomas')}</span><b>{listaIdiomas(salon.idiomas)}</b></li>

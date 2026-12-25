@@ -37,7 +37,7 @@ export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto
       {indep ? <><h2 className="pro-sub">{tx('Tu negocio en la app')}</h2><ul className="pro-opciones">
         <Fila k="publico" ico="clientas" sub={tx('Nombre, presentación e idiomas')} />
         <Fila k="fotos" ico="app" sub={tx('Tu foto y tus trabajos')} />
-        <Fila k="atencion" ico="reloj" sub={`${salon.ofrece_domicilio ? tx('A domicilio{0}', salon.ofrece_salon ? tx(' y en mi espacio') : '') : tx('En mi espacio')} · ${hhmm(salon.hora_apertura, '09:00')}${tx(' a ')}${hhmm(salon.hora_cierre, '18:00')}`} />
+        <Fila k="atencion" ico="reloj" sub={`${tx('A domicilio')} · ${hhmm(salon.hora_apertura, '09:00')}${tx(' a ')}${hhmm(salon.hora_cierre, '18:00')}`} />
         <Fila k="cobros" ico="valor" sub={salon.yappy ? tx('Yappy: {0}', salon.yappy) : tx('Agrega tu Yappy')} />
         <Fila k="certificados" ico="check" sub={enRevision ? tx('{0} en revisión', enRevision) : salon.verificado ? tx('Perfil verificado') : salon.alta === 'en_revision' ? tx('Falta tu primer certificado') : tx('Perfil suspendido')} >{tx('Verificación y certificados')}</Fila>
         <Fila k="vista" ico="buscar" sub={tx('Revisa tu perfil antes de compartirlo')} />
@@ -91,16 +91,12 @@ function Fotos({ api, salon, setAviso, cargar }) {
 }
 function Atencion(p) {
   const s = p.salon
-  const { f, set, guardar, ...x } = useNegocio(p, { ofrece_domicilio: !!s.ofrece_domicilio, ofrece_salon: !!s.ofrece_salon, zona_texto: s.zona_texto ?? '', radio_km: String(s.radio_km ?? 5), direccion: s.direccion ?? '', hora_apertura: hhmm(s.hora_apertura, '09:00'), hora_cierre: hhmm(s.hora_cierre, '18:00') })
-  const [punto, setPunto] = useState(null)
+  const { f, set, guardar, ...x } = useNegocio(p, { zona_texto: s.zona_texto ?? '', radio_km: String(s.radio_km ?? 5), hora_apertura: hhmm(s.hora_apertura, '09:00'), hora_cierre: hhmm(s.hora_cierre, '18:00') })
   const km = Number(String(f.radio_km).replace(',', '.'))
-  return <form className="pro-form-hoja" onSubmit={(e) => guardar(e, () => (!f.ofrece_domicilio && !f.ofrece_salon ? tx('Marca al menos un lugar donde atiendes.') : f.ofrece_domicilio && !(km > 0 && km <= 60) ? tx('Escribe hasta cuántos kilómetros llegas (de 1 a 60).') : f.ofrece_salon && f.direccion.trim().length < 3 ? tx('Escribe la dirección de tu espacio.') : f.hora_cierre <= f.hora_apertura ? tx('La hora de cierre debe ser después de la de inicio.') : ''), { ...f, radio_km: km > 0 && km <= 60 ? km : s.radio_km ?? 0, direccion: f.direccion.trim(), zona_texto: f.zona_texto.trim(), ...(punto && f.ofrece_salon ? punto : f.zona_texto !== s.zona_texto ? lugar(f.zona_texto) ?? {} : {}) })}>
-    <fieldset><legend>{tx('Dónde atiendes')}</legend>
-      <label className="pro-check"><input type="checkbox" checked={f.ofrece_domicilio} onChange={(e) => set('ofrece_domicilio', e.target.checked)} />{tx('A domicilio')}</label>
-      <label className="pro-check"><input type="checkbox" checked={f.ofrece_salon} onChange={(e) => set('ofrece_salon', e.target.checked)} />{tx('En mi espacio')}</label></fieldset>
-    <ElegirLugar valor={f.zona_texto} onCambio={(v) => set('zona_texto', v)} punto={punto} onPunto={setPunto} conPunto={f.ofrece_salon} />
-    {f.ofrece_domicilio && <label>{tx('Voy hasta (km)')}<input inputMode="decimal" value={f.radio_km} onChange={(e) => set('radio_km', e.target.value)} /></label>}
-    {f.ofrece_salon && <label>{tx('Dirección de mi espacio')}<input value={f.direccion} maxLength={160} onChange={(e) => set('direccion', e.target.value)} /><small>{tx('La ven todas las clientas en tu perfil.')}</small></label>}
+  return <form className="pro-form-hoja" onSubmit={(e) => guardar(e, () => (!(km >= 1 && km <= 60) ? tx('Escribe hasta cuántos kilómetros llegas (de 1 a 60).') : f.hora_cierre <= f.hora_apertura ? tx('La hora de cierre debe ser después de la de inicio.') : ''), { ...f, radio_km: km, zona_texto: f.zona_texto.trim(), ...(f.zona_texto !== s.zona_texto ? lugar(f.zona_texto) ?? {} : {}) })}>
+    <p className="nota">{tx('Como profesional vas siempre a donde la clienta.')} {tx('¿Tienes un local?')} <a href="/salon/">{tx('Regístralo como salón')}</a></p>
+    <ElegirLugar valor={f.zona_texto} onCambio={(v) => set('zona_texto', v)} />
+    <label>{tx('Voy hasta (km)')}<input inputMode="decimal" value={f.radio_km} onChange={(e) => set('radio_km', e.target.value)} /></label>
     <div className="dos"><label>{tx('Empiezas')}<input type="time" value={f.hora_apertura} onChange={(e) => set('hora_apertura', e.target.value)} /></label><label>{tx('Terminas')}<input type="time" value={f.hora_cierre} onChange={(e) => set('hora_cierre', e.target.value)} /></label></div>
     <p className="nota">{tx('Es el mismo horario todos los días. Para un descanso o un día libre, usa Agenda › Bloquear.')}</p>
     <Pie {...x} /></form>

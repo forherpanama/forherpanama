@@ -15,7 +15,7 @@ const T = {
     c_serv: 'Certificados por servicio', c_serv_txt: 'Cada servicio se publica solo cuando For Her revisó el certificado que lo respalda.', c_rev: 'Certificado revisado · {f}', c_sin: 'Sin fecha de revisión publicada',
     c_demo: 'Este es un perfil de ejemplo: no tiene certificados reales.', c_nivel: 'Nivel For Her', c_nivel_no: 'Todavía no tiene un nivel. Se gana con evaluación y buen historial; no se compra.', c_nivel_txt: 'Es igual para salones e independientes.',
     n1t: 'Certificada', n1d: 'Cumple el estándar de técnica, higiene y servicio.', n2t: 'Experta', n2d: 'Prueba práctica, 6 meses en For Her y 30 reseñas con 4,5 o más.', n3t: 'Maestra', n3d: 'Auditada en persona, 12 meses y 100 reseñas con 4,7 o más.',
-    i_zona: 'Zona', i_dir: 'Dirección', i_llega: 'Llega hasta', i_hor: 'Horario', i_pago: 'Recibe pagos con', i_tel: 'Teléfono', i_contacto: 'El teléfono y la ubicación exacta se comparten cuando tu cita está aceptada.', i_como: 'Cómo llegar',
+    i_zona: 'Zona', i_dir: 'Dirección', i_llega: 'Llega hasta', i_hor: 'Horario', i_pago: 'Recibe pagos con', i_tel: 'Teléfono', i_contacto: 'El teléfono se comparte cuando tu cita está aceptada.', i_como: 'Cómo llegar',
   },
   en: {
     indep: 'Independent professional', salon: 'Salon', va: 'Comes to you', nuevo: 'New on For Her', aun: 'No reviews yet', n1: '1 review', nn: '{n} reviews', destacan: 'What clients praise most', de: '{a} of {b} clients',
@@ -25,7 +25,7 @@ const T = {
     c_serv: 'Certificates by service', c_serv_txt: 'Each service is published only after For Her reviews the certificate behind it.', c_rev: 'Certificate reviewed · {f}', c_sin: 'No published review date',
     c_demo: 'This is a sample profile: it has no real certificates.', c_nivel: 'For Her level', c_nivel_no: 'No level yet. It is earned through evaluation and a good track record; it cannot be bought.', c_nivel_txt: 'The same scale applies to salons and independent professionals.',
     n1t: 'Certified', n1d: 'Meets the standard for technique, hygiene and service.', n2t: 'Expert', n2d: 'Practical test, 6 months on For Her and 30 reviews at 4.5 or higher.', n3t: 'Master', n3d: 'Audited in person, 12 months and 100 reviews at 4.7 or higher.',
-    i_zona: 'Area', i_dir: 'Address', i_llega: 'Travels up to', i_hor: 'Hours', i_pago: 'Accepts', i_tel: 'Phone', i_contacto: 'The phone number and exact location are shared once your appointment is accepted.', i_como: 'Directions',
+    i_zona: 'Area', i_dir: 'Address', i_llega: 'Travels up to', i_hor: 'Hours', i_pago: 'Accepts', i_tel: 'Phone', i_contacto: 'The phone number is shared once your appointment is accepted.', i_como: 'Directions',
   },
   pt: {
     indep: 'Profissional independente', salon: 'Salão', va: 'Vai até você', nuevo: 'Novo no For Her', aun: 'Ainda sem avaliações', n1: '1 avaliação', nn: '{n} avaliações', destacan: 'O que mais elogiam', de: '{a} de {b} clientes',
@@ -35,7 +35,7 @@ const T = {
     c_serv: 'Certificados por serviço', c_serv_txt: 'Cada serviço só é publicado depois que o For Her confere o certificado.', c_rev: 'Certificado conferido · {f}', c_sin: 'Sem data de revisão publicada',
     c_demo: 'Este é um perfil de exemplo: não tem certificados reais.', c_nivel: 'Nível For Her', c_nivel_no: 'Ainda não tem nível. Conquista-se com avaliação e bom histórico; não se compra.', c_nivel_txt: 'A escala é a mesma para salões e independentes.',
     n1t: 'Certificada', n1d: 'Cumpre o padrão de técnica, higiene e serviço.', n2t: 'Especialista', n2d: 'Prova prática, 6 meses no For Her e 30 avaliações com 4,5 ou mais.', n3t: 'Mestra', n3d: 'Auditada pessoalmente, 12 meses e 100 avaliações com 4,7 ou mais.',
-    i_zona: 'Região', i_dir: 'Endereço', i_llega: 'Atende até', i_hor: 'Horário', i_pago: 'Aceita', i_tel: 'Telefone', i_contacto: 'O telefone e a localização exata são compartilhados quando seu horário é aceito.', i_como: 'Como chegar',
+    i_zona: 'Região', i_dir: 'Endereço', i_llega: 'Atende até', i_hor: 'Horário', i_pago: 'Aceita', i_tel: 'Telefone', i_contacto: 'O telefone é compartilhado quando seu horário é aceito.', i_como: 'Como chegar',
   },
 }
 export const textoFicha = (lang) => (k, v = {}) => Object.entries(v).reduce((s, [a, b]) => s.replace(`{${a}}`, b), T[lang]?.[k] ?? T.es[k])

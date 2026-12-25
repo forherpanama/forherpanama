@@ -94,7 +94,7 @@ export function Reportes({ api, setAviso, inicio }) {
   </section>
 }
 
-const CAMPOS = { zona_texto: 'zona', hora_apertura: 'hora de apertura', hora_cierre: 'hora de cierre', ofrece_salon: 'atención en su espacio', ofrece_domicilio: 'atención a domicilio', radio_km: 'radio', descripcion: 'descripción', direccion: 'dirección', telefono: 'teléfono', en_revision: 'en revisión' }
+const CAMPOS = { zona_texto: 'zona', hora_apertura: 'hora de apertura', hora_cierre: 'hora de cierre', ofrece_salon: 'atención en el salón', ofrece_domicilio: 'atención a domicilio', radio_km: 'radio', descripcion: 'descripción', direccion: 'dirección', telefono: 'teléfono', en_revision: 'en revisión' }
 const legible = (x) => (x ? x.replace(/^([a-z_]+):/, (m, k) => (k === 'cambió' ? m : `${nombreServ(k) || k}:`)).replace(/\b[a-z]+_[a-z]+\b|\b(descripcion|direccion|telefono)\b/g, (k) => CAMPOS[k] ?? k) : '—')
 const ACCIONES = { suspender_negocio: 'Suspendió', reactivar_negocio: 'Reactivó', suspender_cuenta: 'Suspendió la cuenta', reactivar_cuenta: 'Reactivó la cuenta', servicio_visible: 'Cambió un servicio de', promocion_activa: 'Cambió la promoción', resena_visible: 'Moderó', editar_negocio: 'Editó', certificado: 'Revisó un certificado de', reporte: 'Atendió' }
 export function Actividad({ api }) {

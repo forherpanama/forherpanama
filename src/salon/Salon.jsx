@@ -62,7 +62,7 @@ export default function Salon() {
 
   const cargarSalones = useCallback(async () => {
     if (!api || !sesion) return
-    const [{ data }, ct] = await Promise.all([api.from('salones').select(PUBLICO).eq('owner_id', sesion.user.id).order('nombre'), contactos(api)])
+    const [{ data }, ct] = await Promise.all([api.from('salones').select(PUBLICO).eq('owner_id', sesion.user.id).eq('tipo', 'salon').order('nombre'), contactos(api)]) // su perfil de profesional vive en For Her Pro
     setSalones(conContacto(data ?? [], ct))
   }, [api, sesion])
   useEffect(() => { cargarSalones() }, [cargarSalones])
@@ -178,7 +178,7 @@ function Centro({ children }) {
 // Cuenta sin salón: lo registra aquí. En la vista previa también puede tomar uno de ejemplo.
 function Reclamar({ api, sesion, onListo, onSalir }) {
   const [libres, setLibres] = useState([])
-  useEffect(() => { api.rpc('tomar_ejemplos').then(({ data: si }) => { if (si === true) api.from('salones').select(PUBLICO).eq('es_demo', true).is('owner_id', null).order('nombre').then(({ data }) => setLibres(data ?? [])) }) }, [api])
+  useEffect(() => { api.rpc('tomar_ejemplos').then(({ data: si }) => { if (si === true) api.from('salones').select(PUBLICO).eq('es_demo', true).eq('tipo', 'salon').is('owner_id', null).order('nombre').then(({ data }) => setLibres(data ?? [])) }) }, [api])
   async function tomar(s) {
     const { error } = await api.from('salones').update({ owner_id: sesion.user.id }).eq('id', s.id).is('owner_id', null).select('id')
     if (!error) onListo()
@@ -193,6 +193,7 @@ function Reclamar({ api, sesion, onListo, onSalir }) {
             <li key={s.id}><button onClick={() => tomar(s)}><span className="logo-salon" style={{ background: s.color }}>{s.nombre[0]}</span>
               <span><b>{s.nombre}</b><small>{s.zona_texto} · {s.tipo === 'independiente' ? tx('Profesional de la belleza') : tx('Salón')}</small></span><Ico n="der" /></button></li>
           ))}</ul></details>}
+        <p className="nota">{tx('¿Vas a domicilio por tu cuenta?')} <a href="/pro/">{tx('Usa For Her Pro')}</a></p>
         <button className="boton texto" onClick={onSalir}>{tx('Cerrar sesión')}</button>
       </div>
     </div>

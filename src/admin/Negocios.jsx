@@ -55,7 +55,7 @@ export function Negocio(ctx) {
         <div className="kpis"><Kpi valor={c.atendidas} txt="Atendidas" /><Kpi valor={noAtendidas(c)} txt="No atendidas" nota={`${c.rechazadas} rechazadas · ${c.canceladas_negocio} canceladas · ${c.sin_respuesta} sin respuesta`} /><Kpi valor={c.pendientes} txt="Pendientes" /><Kpi valor={c.canceladas_otras + c.no_llego} txt="Por la clienta" nota={`${c.canceladas_otras} canceladas · ${c.no_llego} no llegó`} /><Kpi valor={dinero(c.cobrado)} txt="Cobrado" nota={c.por_cobrar ? `${c.por_cobrar} sin cobro registrado` : ''} /></div>
         <div className="tarjeta"><h2>Datos</h2><table className="tabla datos"><tbody>
           <tr><th>Cuenta</th><td>{x.duena ? <>{x.duena.nombre} · {x.duena.correo}</> : 'Sin cuenta vinculada'}</td></tr>
-          <tr><th>Dónde atiende</th><td>{[s.ofrece_salon && (salon ? 'En el salón' : 'En su espacio'), s.ofrece_domicilio && `A domicilio, hasta ${Number(s.radio_km)} km`].filter(Boolean).join(' · ')}</td></tr>
+          <tr><th>Dónde atiende</th><td>{[s.ofrece_salon && 'En el salón', s.ofrece_domicilio && `A domicilio, hasta ${Number(s.radio_km)} km`].filter(Boolean).join(' · ')}</td></tr>
           <tr><th>Horario</th><td>{s.hora_apertura.slice(0, 5)} a {s.hora_cierre.slice(0, 5)}</td></tr>
           <tr><th>Idiomas</th><td>{listaIdiomas(s.idiomas)}</td></tr>
           <tr><th>Teléfono</th><td>{s.telefono || '—'}</td></tr>{s.direccion && <tr><th>Dirección</th><td>{s.direccion}</td></tr>}
@@ -86,7 +86,7 @@ function Configuracion({ s, guardar }) {
       <p className="nota">Estos datos también los edita el negocio. Tus cambios quedan en Actividad.</p>
       <div className="adm-campos">{campo('nombre', 'Nombre', { required: true, minLength: 2 })}{campo('telefono', 'Teléfono', { type: 'tel' })}{campo('zona_texto', 'Zona')}{campo('direccion', 'Dirección')}{campo('hora_apertura', 'Abre', { type: 'time', required: true })}{campo('hora_cierre', 'Cierra', { type: 'time', required: true })}</div>
       <label>Descripción<textarea rows={3} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} /></label>
-      <div className="herramientas izquierda">{[['ofrece_salon', s.tipo === 'salon' ? 'Atiende en el salón' : 'Atiende en su espacio'], ['ofrece_domicilio', 'Atiende a domicilio']].map(([k, x]) => <label key={k} className="check"><input type="checkbox" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />{x}</label>)}
+      <div className="herramientas izquierda">{s.tipo !== 'salon' && <small className="nota">Profesional: atiende siempre a domicilio.</small>}{(s.tipo === 'salon' ? [['ofrece_salon', 'Atiende en el salón'], ['ofrece_domicilio', 'Atiende a domicilio']] : []).map(([k, x]) => <label key={k} className="check"><input type="checkbox" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />{x}</label>)}
         {f.ofrece_domicilio && <label className="adm-filtro">Hasta <input className="corto" type="number" min="0" max="100" value={f.radio_km} onChange={(e) => setF({ ...f, radio_km: e.target.value })} /> km</label>}</div>
       <div className="herramientas izquierda"><b>Idiomas</b><ElegirIdiomas valor={f.idiomas} onCambio={(x) => setF({ ...f, idiomas: x })} /></div>
       <div><button className="boton primario" disabled={ocupado || !f.idiomas.length || (!f.ofrece_salon && !f.ofrece_domicilio)}>Guardar cambios</button></div>

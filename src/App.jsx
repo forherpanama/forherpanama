@@ -1,6 +1,6 @@
 import { Letras } from './Letras.jsx'
 import './listaservicios.css'
-import { ComoLlegar } from './ComoLlegar.jsx'
+import { ComoLlegar, LlegarDirecto } from './ComoLlegar.jsx'
 import { entregarAvisos } from './avisosCliente.js'
 import { ComentarioOpcional, EstrellasTocar, PedirRevision } from './Calificacion.jsx'
 import { buscarNegocios, buscarPorNombre, repartir, modoDe, ofreceEn } from './buscar.js'
@@ -1377,9 +1377,8 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
                 <span className={`chip-estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span>
               </div>
               <p className="c1-lugar">{s?.nombre}{c.modalidad === 'domicilio' ? ` · ${t('lugar_dom')}${c.direccion_servicio ? `: ${c.direccion_servicio}` : ''}` : ` · ${t('en_salon')}`}{pro ? ` · ${pro.nombre}` : ''}</p>
-              {proxima && s && c.modalidad !== 'domicilio' && (s.tipo !== 'independiente' ? activas.includes(c.estado) : ['aceptada', 'en_curso'].includes(c.estado)) && <div className="c1-ir"><span>{s.direccion || s.zona_texto}</span><ComoLlegar t={t} salon={s} /></div>}
+              {proxima && s && c.modalidad !== 'domicilio' && (s.tipo !== 'independiente' ? activas.includes(c.estado) : ['aceptada', 'en_curso'].includes(c.estado)) && <><p className="c1-dir">{s.direccion || s.zona_texto}</p><LlegarDirecto t={t} salon={s} /></>}
               {proxima && s && c.modalidad === 'domicilio' && activas.includes(c.estado) && <p className="c1-viene"><IconoDomicilio alto={24} />{t('viene_a_ti')}</p>}
-              {proxima && s && c.modalidad !== 'domicilio' && s.tipo === 'independiente' && c.estado === 'solicitada' && <p className="c1-viene"><Icono n="mapa" size={20} />{t('llegar_al_aceptar')}</p>}
               {proxima && ['aceptada', 'en_curso'].includes(c.estado) && (s?.telefono || s?.yappy) && <p className="c1-contacto">{s.telefono && <a href={`https://wa.me/${paraWa(s.telefono)}`} target="_blank" rel="noreferrer">WhatsApp {s.telefono}</a>}{s.yappy && <span>Yappy {s.yappy}</span>}</p>}
               {s && <div className="c1-estrellas">{prom ? <><Estrellas valor={prom} size={15} /><span>{prom.toFixed(1)} · {notas.length} {t('resenas')}</span></> : <span>{t('nuevo')}</span>}</div>}
               {c.estado === 'cancelada' && c.cancelada_por === 'negocio' && <p className="i4-aviso" role="status">{t(`cancelo_${['imprevisto', 'no_llego', 'agenda'].includes(c.motivo_cancelacion) ? c.motivo_cancelacion : 'negocio'}`).replace('{n}', s?.nombre ?? '')}</p>}

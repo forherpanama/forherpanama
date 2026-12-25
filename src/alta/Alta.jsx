@@ -75,10 +75,9 @@ export function Alta({ api, tipo, sesion, onListo, onVolver }) {
       {paso === 1 ? <form onSubmit={seguir} noValidate>
         <label>{salon ? tx('Nombre del salón') : tx('Nombre con el que te verán')}<input value={f.nombre} maxLength={60} onChange={(e) => set('nombre', e.target.value)} placeholder={salon ? 'Salón Azahar' : 'Uñas por Marta'} /></label>
         <label>{tx('Celular o WhatsApp')}<input type="tel" value={f.telefono} maxLength={20} autoComplete="tel" onChange={(e) => set('telefono', e.target.value)} placeholder="6000-0000" /></label>
-        <fieldset><legend>{tx('Dónde atiendes')}</legend>
-          {!salon && <label className="alta-check"><input type="checkbox" checked={f.ofrece_domicilio} onChange={(e) => set('ofrece_domicilio', e.target.checked)} />{tx('A domicilio')}</label>}
-          {salon ? <label className="alta-check"><input type="checkbox" checked={f.ofrece_domicilio} onChange={(e) => set('ofrece_domicilio', e.target.checked)} />{tx('También vamos a domicilio')}</label>
-            : <label className="alta-check"><input type="checkbox" checked={f.ofrece_salon} onChange={(e) => set('ofrece_salon', e.target.checked)} />{tx('En mi espacio')}</label>}</fieldset>
+        {salon ? <fieldset><legend>{tx('Dónde atiendes')}</legend>
+          <label className="alta-check"><input type="checkbox" checked={f.ofrece_domicilio} onChange={(e) => set('ofrece_domicilio', e.target.checked)} />{tx('También vamos a domicilio')}</label></fieldset>
+          : <p className="nota">{tx('Como profesional vas siempre a donde la clienta.')} {tx('¿Tienes un local?')} <a href="/salon/">{tx('Regístralo como salón')}</a></p>}
         <ElegirLugar valor={f.zona_texto} onCambio={(v) => set('zona_texto', v)} punto={punto} onPunto={setPunto} conPunto={f.ofrece_salon} />
         {f.ofrece_domicilio && <label>{tx('Hasta cuántos kilómetros vas')}<input inputMode="decimal" value={f.radio_km} onChange={(e) => set('radio_km', e.target.value)} /></label>}
         {f.ofrece_salon && <label>{tx('Dirección')}<input value={f.direccion} maxLength={160} autoComplete="street-address" onChange={(e) => set('direccion', e.target.value)} placeholder={tx('Calle, edificio y local')} /><small>{tx('La ven las clientas en tu perfil.')}</small></label>}
