@@ -347,7 +347,7 @@ function Avanzar({ c, indep, cambiar, abrir, visto }) {
   return null
 }
 
-// Encendido, junto al saludo: solo la tecla negra se toca. La placa de al lado informa el estado: verde «Disponible», rojo claro «Ocupada».
+// Encendido, junto al saludo: solo la tecla negra se toca. Disponible: luz lila y placa lila. Ocupada: luz apagada y placa gris.
 function Encendido({ on, ocupado, onCambio }) {
   return (
     <div className={`pro-encendido ${on ? 'on' : 'off'}`}>
