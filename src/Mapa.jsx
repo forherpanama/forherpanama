@@ -47,6 +47,8 @@ export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, l
         center: [centro.lng, centro.lat],
         zoom: 12,
         attributionControl: { compact: true },
+        // El mapa pequeño de una cita solo ubica el salón: al bajar la página no debe moverse ni perder el pin. Queda + y −
+        ...(sinYo ? { scrollZoom: false, dragPan: false, dragRotate: false, touchZoomRotate: false, touchPitch: false, doubleClickZoom: false, boxZoom: false, keyboard: false } : {}),
       })
     } catch { setSinMapa(true); return } // equipo sin WebGL: la lista de resultados sigue funcionando
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
