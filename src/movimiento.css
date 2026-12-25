@@ -77,7 +77,9 @@
 
 /* Bienvenida: la mariposa da una vuelta completa sobre su eje (1,5 s) y se queda quieta un instante */
 .gira { animation: vuelta 1.5s .15s cubic-bezier(.45, .05, .3, 1) both; }
-@keyframes vuelta { from { transform: perspective(800px) rotateY(0) } to { transform: perspective(800px) rotateY(360deg) } }
+@keyframes vuelta { from { transform: perspective(var(--lejos, 800px)) rotateY(0) } to { transform: perspective(var(--lejos, 800px)) rotateY(360deg) } }
+/* Encabezado: la misma vuelta, rápida, al entrar a cada pantalla */
+.giro-corto { --lejos: 200px; animation: vuelta .8s .12s cubic-bezier(.45, .05, .3, 1); }
 
 /* Selección que se desliza */
 .deslizante { position: relative; }

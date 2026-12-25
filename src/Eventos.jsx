@@ -8,7 +8,7 @@ import { entregarAvisos } from './avisosCliente.js'
 import { dinero, hoyPanamaISO } from './util.js'
 import { mover, vibrar, Asa, Esqueleto } from './movimiento.jsx'
 import { FotoPerfil } from './Fotos.jsx'
-import { Mariposa } from './Marca.jsx'
+import { MariposaCabeza } from './Marca.jsx'
 import { ListaServicios } from './ListaServicios.jsx'
 
 const BORRADOR = 'fh_evento'
@@ -49,7 +49,7 @@ function estadoEvento(ev, e) {
 const nombreEvento = (ev, e) => ev.titulo || e(ev.tipo)
 
 function Cab({ titulo, onVolver, e }) {
-  return <header className="cabecera"><button className="icon-btn" onClick={onVolver} aria-label={e('atras')}><I n="atras" /></button><h1>{titulo}</h1><div className="cabecera-der"><Mariposa size={34} /></div></header>
+  return <header className="cabecera"><button className="icon-btn" onClick={onVolver} aria-label={e('atras')}><I n="atras" /></button><h1>{titulo}</h1><div className="cabecera-der"><MariposaCabeza size={34} /></div></header>
 }
 
 /* ------------------------------------------------------------ pedir cotizaciones */

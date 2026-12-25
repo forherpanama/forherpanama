@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Carrusel, FotoPerfil, useGaleria } from './Fotos.jsx'
 import { BotonCuenta, CabezaMarca, CuentaCtx, MiFoto, useFotoPropia } from './Cabeza.jsx'
-import { Mariposa } from './Marca.jsx'
+import { Mariposa, MariposaCabeza } from './Marca.jsx'
 import { IconoSalon, IconoDomicilio, IconoOcasiones, IconoZona } from './IconosInicio.jsx'
 import { IDIOMAS, makeT, servicioNombre, buscarServicios } from './i18n.js'
 import { listaIdiomas } from './Idiomas.jsx'
@@ -534,7 +534,7 @@ async function conDireccion(api, citas) {
   const m = new Map((data ?? []).map((x) => [x.cita_id, x.direccion]))
   return citas.map((c) => (m.has(c.id) ? { ...c, direccion_servicio: m.get(c.id) } : c))
 }
-const MarcaLinea = () => <span className="i2b-marca"><Mariposa size={30} /><i aria-hidden="true" /><span>for her</span></span>
+const MarcaLinea = () => <span className="i2b-marca"><MariposaCabeza size={30} /><i aria-hidden="true" /><span>for her</span></span>
 
 function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion }) {
   return (

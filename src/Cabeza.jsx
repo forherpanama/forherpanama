@@ -1,6 +1,6 @@
 // Encabezado de las pantallas principales de la clienta: mariposa a la izquierda y su foto a la derecha, siempre en el mismo sitio.
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Mariposa } from './Marca.jsx'
+import { MariposaCabeza } from './Marca.jsx'
 import { FotoPerfil, preparar } from './Fotos.jsx'
 import { vibrar } from './movimiento.jsx'
 
@@ -18,7 +18,7 @@ export function BotonCuenta() {
 
 // `sola`: solo la mariposa. La pestaña de abajo ya dice dónde estás; el título queda para lectores de pantalla
 export function CabezaMarca({ titulo, sola = false }) {
-  return <header className="cabecera cab-marca"><Mariposa size={30} />{!sola && <i aria-hidden="true" />}<h1 data-vt="cabecera|titulo" className={sola ? 'solo-lector' : undefined}>{titulo}</h1><BotonCuenta /></header>
+  return <header className="cabecera cab-marca"><MariposaCabeza size={30} />{!sola && <i aria-hidden="true" />}<h1 data-vt="cabecera|titulo" className={sola ? 'solo-lector' : undefined}>{titulo}</h1><BotonCuenta /></header>
 }
 
 // La foto es privada: solo la clienta la lee y la cambia (tabla fotos_clienta)

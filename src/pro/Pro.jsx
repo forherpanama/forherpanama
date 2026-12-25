@@ -11,7 +11,7 @@ import { Suspendido } from '../salon/Suspendido.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from '../backend.js'
 import { registrar } from '../claveSegura.js'
 import { makeT } from '../i18n.js'
-import { Mariposa, MarcaPro } from '../Marca.jsx'
+import { Mariposa, MariposaCabeza, MarcaPro } from '../Marca.jsx'
 import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto } from '../movimiento.jsx'
 import { DosPasos } from '../salon/Acceso.jsx'
 import { PUBLICO, contactos, conContacto, METODOS, mediosDe, paraMapa } from '../negocio.js'
@@ -293,7 +293,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   return (
     <div className="pro">
       <header className="pro-cab">
-        <span className="pro-linea"><Mariposa size={30} color="#5B2E8C" aletea={!d} />{!SOLO_MARIPOSA.includes(tab) && <i aria-hidden="true" />}{tab === 'agenda'
+        <span className="pro-linea"><MariposaCabeza key={vuelta} entra={vuelta > 0} size={30} color="#5B2E8C" aletea={!d} />{!SOLO_MARIPOSA.includes(tab) && <i aria-hidden="true" />}{tab === 'agenda'
           ? <span className="pro-linea-marca">for her <em>pro</em></span>
           : <h1 data-vt="cabecera|titulo" className={SOLO_MARIPOSA.includes(tab) ? 'solo-lector' : undefined}>{PESTANAS[modo.tipo].find(([k]) => k === tab)?.[1] ?? tx('Cuenta')}</h1>}</span>
         <button className="av-campana" aria-label={avisos.sinLeer ? tx('Notificaciones: {0} sin leer', avisos.sinLeer) : tx('Notificaciones')} onClick={() => { vibrar(5); setBandeja(true) }}><Campanita />{avisos.sinLeer > 0 && <em>{avisos.sinLeer > 9 ? '9+' : avisos.sinLeer}</em>}</button>

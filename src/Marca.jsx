@@ -1,4 +1,6 @@
 // Mariposa de For Her
+import { useEffect, useState } from 'react'
+
 const ALA_SUP = 'M67.9,27.9 C114.3,25.0 154.2,44.2 181.0,74.3 C207.5,104.8 221.9,154.2 206.0,193.8 C145.4,185.9 116.4,161.2 93.3,130.5 C70.4,97.2 65.2,64.7 67.9,27.9 Z'
 const ALA_INF = 'M101.8,262.0 C100.6,220.9 114.4,192.5 134.9,170.7 C155.8,149.7 186.6,134.5 210.6,136.5 C214.2,155.8 213.2,175.8 206.0,193.8 C202.3,203.1 193.2,218.7 186.6,225.9 C166.8,247.6 142.1,260.3 101.8,262.0 Z'
 const ESPEJO = 'translate(431.5 0) scale(-1 1)'
@@ -9,15 +11,28 @@ const CRUCE = { '#D9047F': '#CE097A', '#F2B8D8': '#E8BDC4', '#5B2E8C': '#4C2478'
 // Color de la mariposa cuando no se indica otro: fucsia en For Her, morado en For Her Pro
 let base = '#D9047F'
 export const colorMarca = (c) => { base = c }
-export function Mariposa({ size = 40, color = base, aletea = false, gira = false }) {
+// Mientras la bienvenida da su vuelta, la primera pantalla no la repite
+let enBienvenida = false
+export function Mariposa({ size = 40, color = base, aletea = false, gira = false, entra = false, onAnimationEnd }) {
+  useEffect(() => {
+    if (!gira) return undefined
+    enBienvenida = true
+    return () => { enBienvenida = false }
+  }, [gira])
   return (
-    <svg viewBox="65 24 301 240" width={size} height={size * 0.8} className={gira ? 'gira' : aletea ? 'aletea' : undefined} data-vt="marca|marca" aria-hidden="true">
+    <svg viewBox="65 24 301 240" width={size} height={size * 0.8} className={gira ? 'gira' : aletea ? 'aletea' : entra ? 'giro-corto' : undefined} onAnimationEnd={onAnimationEnd} data-vt="marca|marca" aria-hidden="true">
       <g fill={color} fillOpacity="0.8">
         {ALAS.map(([d, tr], k) => <path key={k} d={d} transform={tr || undefined} />)}
       </g>
       {CRUCE[color] && <g fill={CRUCE[color]}><path d={UNION} /><path d={UNION} transform={ESPEJO} /></g>}
     </svg>
   )
+}
+
+// La del encabezado: una vuelta rápida al entrar a cada pantalla y se queda quieta
+export function MariposaCabeza({ entra = true, ...resto }) {
+  const [girando, setGirando] = useState(() => entra && !enBienvenida)
+  return <Mariposa {...resto} entra={girando} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setGirando(false) }} />
 }
 
 // Marca de For Her Pro: «for her» igual al de la app de clientas y «pro» debajo, centrado, en cursiva, coral y en el mismo tamaño de letra
