@@ -139,7 +139,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
                 {salones.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
               </select>
             ) : <b>{salon.nombre}</b>}
-            <small>{salon.tipo === 'independiente' ? tx('Profesional a domicilio') : tx('Salón')} · {salon.zona_texto}</small>
+            <small>{salon.tipo === 'independiente' ? tx('Profesional de la belleza') : tx('Salón')} · {salon.zona_texto}</small>
           </div>
         </div>
         <nav>
@@ -191,7 +191,7 @@ function Reclamar({ api, sesion, onListo, onSalir }) {
         {libres.length > 0 && <details><summary>{tx('Usar un salón de ejemplo (solo en la versión de prueba)')}</summary><ul className="lista-elegir">
           {libres.map((s) => (
             <li key={s.id}><button onClick={() => tomar(s)}><span className="logo-salon" style={{ background: s.color }}>{s.nombre[0]}</span>
-              <span><b>{s.nombre}</b><small>{s.zona_texto} · {s.tipo === 'independiente' ? tx('Profesional a domicilio') : tx('Salón')}</small></span><Ico n="der" /></button></li>
+              <span><b>{s.nombre}</b><small>{s.zona_texto} · {s.tipo === 'independiente' ? tx('Profesional de la belleza') : tx('Salón')}</small></span><Ico n="der" /></button></li>
           ))}</ul></details>}
         <button className="boton texto" onClick={onSalir}>{tx('Cerrar sesión')}</button>
       </div>

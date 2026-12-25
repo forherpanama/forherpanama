@@ -172,13 +172,13 @@ export function Favoritos({ api, sesion, datos, onVolver, onAbrirSalon, pedirLog
   return (
     <section className="pantalla-perfil">
       <Cab titulo="Favoritos" onVolver={onVolver} />
-      <div className="chips"><button className={`chip ${tipo === 'salon' ? 'sel' : ''}`} onClick={() => setTipo('salon')}>Salones</button><button className={`chip ${tipo === 'indep' ? 'sel' : ''}`} onClick={() => setTipo('indep')}>Profesionales a domicilio</button></div>
+      <div className="chips"><button className={`chip ${tipo === 'salon' ? 'sel' : ''}`} onClick={() => setTipo('salon')}>Salones</button><button className={`chip ${tipo === 'indep' ? 'sel' : ''}`} onClick={() => setTipo('indep')}>Profesionales</button></div>
       {ids === null ? <p className="nota">Cargando…</p> : (
         <ul className="lista-perfil">
           {filtrados.map((s) => (
             <li key={s.id}>
               <button className="fila-perfil" onClick={() => onAbrirSalon(s.id)}><FotoPerfil src={s.foto} nombre={s.nombre} className="logo-fav" data-vt={`salon-${s.id}|foto`} style={{ background: s.color || '#D9047F' }}>{s.nombre[0]}</FotoPerfil>
-                <span><b data-vt={`salon-${s.id}|titulo`}>{s.nombre}</b><small>{[estrellas(s.id) && `${estrellas(s.id)} ★`, s.zona_texto, s.tipo === 'independiente' ? 'a domicilio' : null].filter(Boolean).join(' · ')}</small></span></button>
+                <span><b data-vt={`salon-${s.id}|titulo`}>{s.nombre}</b><small>{[estrellas(s.id) && `${estrellas(s.id)} ★`, s.zona_texto, s.tipo === 'independiente' ? 'profesional' : null].filter(Boolean).join(' · ')}</small></span></button>
               <button className="icon-btn corazon-on" aria-label={`Quitar ${s.nombre} de favoritos`} onClick={() => quitar(s.id)}><Ic n="corazon" fill="currentColor" /></button>
             </li>
           ))}
@@ -327,7 +327,7 @@ const FAQ = [
   ['Citas', '¿Por qué mi cita dice “Solicitada”?', 'El salón o la profesional aún no la acepta. Te avisamos cuando la confirmen; si la rechazan, el horario vuelve a quedar libre.'],
   ['Pagos', '¿Cómo pago?', 'Pagas en el salón o a la profesional: Yappy, efectivo o tarjeta, según lo que acepte. En la cita ves el total con descuentos.'],
   ['Pagos', '¿Cómo uso un cupón o una tarjeta de regalo?', 'Al reservar, toca + Código promocional y escribe el código. También puedes guardarlo en Cuenta › Cupones y tarjetas de regalo. El descuento se calcula solo.'],
-  ['Domicilio', '¿Qué zonas cubren las profesionales a domicilio?', 'Cada profesional atiende en un radio desde su zona. Al reservar solo ves a quienes llegan a tu dirección.'],
+  ['Domicilio', '¿Qué zonas cubren las profesionales?', 'Cada profesional atiende en un radio desde su zona. Al reservar solo ves a quienes llegan a tu dirección.'],
   ['Cuenta', '¿Cómo cambio mis datos o borro mi cuenta?', 'En Cuenta › Mis datos los corriges. En Mis datos y privacidad puedes descargar tus datos o pedir borrar la cuenta.'],
 ]
 export function Ayuda({ api, sesion, citasActivas = [], datos, onVolver, setAviso, pedirLogin }) {

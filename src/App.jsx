@@ -632,7 +632,7 @@ function preciosDesde(datos, clave, modo) {
 // Si ya eligió salón o domicilio, un solo camino. Si todavía no (llega de una promoción o de «Dilo»), las dos opciones.
 function BotonesVer({ t, modalidad, modoElegido, onVer, separador = false }) {
   const boton = (m, texto) => <button type="button" className={`btn ${modalidad === m ? 'primario' : 'borde'}`} onClick={() => onVer(m)}>{t(texto)}</button>
-  if (modoElegido) return <div className="dos-ver">{modalidad === 'domicilio' ? boton('domicilio', 'ver_profesionales') : boton('salon', 'ver_salones')}</div>
+  if (modoElegido) return <div className="dos-ver">{modalidad === 'domicilio' ? boton('domicilio', 'ver_a_domicilio') : boton('salon', 'ver_salones')}</div>
   return <div className="dos-ver">{boton('salon', 'ver_salones')}{separador && <div className="i2a-o"><span />{t('o')}<span /></div>}{boton('domicilio', 'ver_a_domicilio')}</div>
 }
 
@@ -1375,7 +1375,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
                 <b>{etiquetaCita(c, lang, t)}</b>
                 <span className={`chip-estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span>
               </div>
-              <p className="c1-lugar">{s?.nombre}{c.modalidad === 'domicilio' ? ` · ${t('a_domicilio')}${c.direccion_servicio ? `: ${c.direccion_servicio}` : ''}` : ` · ${t('en_salon')}`}{pro ? ` · ${pro.nombre}` : ''}</p>
+              <p className="c1-lugar">{s?.nombre}{c.modalidad === 'domicilio' ? ` · ${t('lugar_dom')}${c.direccion_servicio ? `: ${c.direccion_servicio}` : ''}` : ` · ${t('en_salon')}`}{pro ? ` · ${pro.nombre}` : ''}</p>
               {proxima && s && c.modalidad !== 'domicilio' && (s.tipo !== 'independiente' ? activas.includes(c.estado) : ['aceptada', 'en_curso'].includes(c.estado)) && <div className="c1-ir"><span>{s.direccion || s.zona_texto}</span><ComoLlegar t={t} salon={s} /></div>}
               {proxima && ['aceptada', 'en_curso'].includes(c.estado) && (s?.telefono || s?.yappy) && <p className="c1-contacto">{s.telefono && <a href={`https://wa.me/${paraWa(s.telefono)}`} target="_blank" rel="noreferrer">WhatsApp {s.telefono}</a>}{s.yappy && <span>Yappy {s.yappy}</span>}</p>}
               {s && <div className="c1-estrellas">{prom ? <><Estrellas valor={prom} size={15} /><span>{prom.toFixed(1)} · {notas.length} {t('resenas')}</span></> : <span>{t('nuevo')}</span>}</div>}

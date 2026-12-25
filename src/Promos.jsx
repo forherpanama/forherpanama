@@ -108,7 +108,7 @@ export default function Promociones({ t, lang, api, datos, sesion, ubic, onReser
           <select value={filtro} onChange={(e) => setFiltro(e.target.value)}>
             <option value="todas">{t('todas')}</option>
             <optgroup label={t('por_zona')}>{['cabello', 'rostro', 'manos_pies', 'cuerpo'].map((k) => <option key={k} value={k}>{t(k)}</option>)}</optgroup>
-            <optgroup label={t('por_lugar_dia')}><option value="cerca">{t('cerca_de_mi')}</option><option value="domicilio">{t('a_domicilio_corto2')}</option><option value="hoy">{t('valen_hoy')}</option></optgroup>
+            <optgroup label={t('por_lugar_dia')}><option value="cerca">{t('cerca_de_mi')}</option><option value="domicilio">{t('lugar_dom')}</option><option value="hoy">{t('valen_hoy')}</option></optgroup>
           </select></label>
       </div>
       {promos === null && <Esqueleto n={3} alto={88} />}

@@ -28,7 +28,7 @@ export default function Eventos(ctx) {
   return (
     <section className="vista">
       <header className="vista-cab">
-        <div><h1>{tx('Eventos y grupos')}</h1><p className="nota">{tx('Un evento puede cubrirse con colaboradoras del salón o con profesionales a domicilio, según el lugar.')}</p></div>
+        <div><h1>{tx('Eventos y grupos')}</h1><p className="nota">{tx('Un evento puede cubrirse con colaboradoras del salón o con profesionales de la belleza, según el lugar.')}</p></div>
         <div className="herramientas"><button className="boton primario" onClick={() => setNuevo(true)}><Ico n="mas" />{tx('Evento manual')}</button></div>
       </header>
       <div className="kpis">
