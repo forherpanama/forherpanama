@@ -347,8 +347,15 @@ function Avanzar({ c, indep, cambiar, abrir, visto }) {
   return null
 }
 
-// Encendido, junto al saludo: solo la tecla negra se toca. Disponible: luz lila y placa lila. Ocupada: luz apagada y placa gris.
-function Encendido({ on, ocupado, onCambio }) {
+// Encendido, junto al saludo: solo la tecla negra se toca. Disponible en verde, Ocupada en rojo y, mientras dura un bloqueo de su agenda, Bloqueada en amarillo.
+// Bloqueada no cambia lo que ella eligió: al terminar el bloqueo vuelve sola a Disponible u Ocupada. Tocarla abre el bloqueo para quitarlo.
+function Encendido({ on, bloqueo, ocupado, onCambio, onBloqueo }) {
+  if (bloqueo) return (
+    <div className="pro-encendido bloq">
+      <button type="button" className="pro-tecla" aria-label={tx('Bloqueada hasta las {0}. Ver el bloqueo', horaDe(bloqueo.fin))} onClick={() => { vibrar(8); onBloqueo(bloqueo) }}><span className="pro-aro" aria-hidden="true"><Candado /></span></button>
+      <span className="pro-placa" aria-hidden="true"><span>{tx('Bloqueada')}<small>{tx('hasta {0}', horaDe(bloqueo.fin))}</small></span></span>
+    </div>
+  )
   return (
     <div className={`pro-encendido ${on ? 'on' : 'off'}`}>
       <button type="button" role="switch" aria-checked={on} aria-busy={ocupado} aria-label={on ? tx('Disponible. Apagar solicitudes nuevas') : tx('Ocupada. Encender solicitudes nuevas')}
@@ -360,14 +367,29 @@ function Encendido({ on, ocupado, onCambio }) {
   )
 }
 
+// El bloqueo que corre en este momento, si hay. Un reloj lo revisa justo cuando empieza o termina el siguiente
+function useBloqueoActual(bloqueos) {
+  const [, latir] = useState(0)
+  const ahora = Date.now(), corren = bloqueos.filter((b) => new Date(b.inicio) <= ahora && new Date(b.fin) > ahora)
+  const cambio = Math.min(...bloqueos.flatMap((b) => [+new Date(b.inicio), +new Date(b.fin)]).filter((x) => x > ahora))
+  useEffect(() => {
+    if (!Number.isFinite(cambio)) return
+    const id = setTimeout(() => latir((n) => n + 1), Math.min(cambio - Date.now() + 300, 36e5))
+    return () => clearTimeout(id)
+  })
+  // Con el teléfono bloqueado los relojes se duermen: al volver a la app se revisa otra vez
+  useEffect(() => { const ver = () => { if (!document.hidden) latir((n) => n + 1) }; document.addEventListener('visibilitychange', ver); return () => document.removeEventListener('visibilitychange', ver) }, [])
+  return corren.sort((a, b) => new Date(b.fin) - new Date(a.fin))[0] ?? null
+}
+
 // Sin cita próxima: informa, no se toca. Tres mariposas aparecen en orden mientras espera; apagada, quedan quietas y no salen
-function Esperando({ indep, salon, porResponder }) {
-  const on = !indep || (salon.activo && salon.verificado !== false)
+function Esperando({ indep, salon, porResponder, bloqueo }) {
+  const on = !bloqueo && (!indep || (salon.activo && salon.verificado !== false))
   return (
     <div className="pro-espera" role="status">
       {on && <div className="pro-maripositas" aria-hidden="true">{[0, 1, 2].map((k) => <Mariposa key={k} size={38} />)}</div>}
-      <b>{on ? tx('Esperando citas') : tx('Sin citas agendadas')}</b>
-      <span>{porResponder > 0 ? (porResponder === 1 ? tx('Tienes 1 solicitud por responder. ¡No la dejes ir!') : tx('Tienes {0} solicitudes por responder. ¡No las dejes ir!', porResponder)) : !indep ? tx('Aquí verás la próxima que te asigne el salón.') : salon.verificado === false ? tx('Tu negocio está en pausa.') : on ? tx('Te avisamos apenas llegue una. ¡Mantente pendiente!') : tx('Enciende tu disponibilidad para recibir solicitudes.')}</span>
+      <b>{bloqueo ? tx('Agenda bloqueada') : on ? tx('Esperando citas') : tx('Sin citas agendadas')}</b>
+      <span>{porResponder > 0 ? (porResponder === 1 ? tx('Tienes 1 solicitud por responder. ¡No la dejes ir!') : tx('Tienes {0} solicitudes por responder. ¡No las dejes ir!', porResponder)) : !indep ? tx('Aquí verás la próxima que te asigne el salón.') : salon.verificado === false ? tx('Tu negocio está en pausa.') : bloqueo ? (salon.activo ? tx('A las {0} vuelves a estar disponible.', horaDe(bloqueo.fin)) : tx('A las {0} vuelves a estar ocupada.', horaDe(bloqueo.fin))) : on ? tx('Te avisamos apenas llegue una. ¡Mantente pendiente!') : tx('Enciende tu disponibilidad para recibir solicitudes.')}</span>
     </div>
   )
 }
@@ -442,6 +464,8 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
   const deHoy = d.citas.filter((c) => diaDe(c.inicio) === hoyISO())
   const faltan = deHoy.filter((c) => ['aceptada', 'en_curso'].includes(c.estado)).length, atendidas = deHoy.filter((c) => c.estado === 'completada').length
   const resumen = faltan > 0 ? (faltan === 1 ? tx('1 cita pendiente') : tx('{0} citas pendientes', faltan)) : atendidas > 0 ? (atendidas === 1 ? tx('1 cita atendida') : tx('{0} citas atendidas', atendidas)) : ''
+  const bloqueoActual = useBloqueoActual(d.bloqueos), bloqueo = indep && salon.verificado !== false ? bloqueoActual : null
+  const [verBloqueo, ponerVerBloqueo] = useState(null), setVerBloqueo = (b) => mover('hoja', () => ponerVerBloqueo(b), { clave: ['hoja'] })
   const [cambiando, setCambiando] = useState(false)
   async function disponible() {
     if (salon.verificado === false) { setAviso(salon.alta === 'en_revision' ? tx('Tu perfil se publica cuando For Her apruebe tu primer certificado') : tx('Tu negocio está suspendido')); return }
@@ -456,13 +480,14 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
   return (
     <section>
       <div className="pro-cabeza"><div className="pro-quien"><h1 style={{ '--n': anchoTexto(saludo ? `Hola, ${saludo}` : 'Hola') }}>{tx('Hola')}{saludo && `, ${saludo}`}</h1><p>{!indep && `${salon.nombre} · `}{resumen ? <><b>{resumen}</b>{tx(' hoy')}</> : tx('Sin citas hoy')}</p></div>
-        {indep && salon.alta !== 'en_revision' && <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} onCambio={disponible} />}
+        {indep && salon.alta !== 'en_revision' && <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} onCambio={disponible} bloqueo={bloqueo} onBloqueo={setVerBloqueo} />}
       </div>
+      {verBloqueo && <Desbloquear api={api} b={verBloqueo} onCerrar={() => setVerBloqueo(null)} onListo={() => { setVerBloqueo(null); setAviso(tx('Espacio desbloqueado: las clientas ya pueden reservarlo')); cargar() }} />}
       {indep && <Suspendido api={api} salon={salon} />}
       {indep && salon.alta === 'en_revision' && <Pasos {...{ d, salon, irA }} />}
       {(!indep || salon.alta !== 'en_revision' || proxima) && (
         <div className="pro-mando">
-          {proxima ? <Proxima {...{ c: proxima, indep, salon, cambiar, abrir, noPuedo }} /> : <Esperando {...{ indep, salon, porResponder }} />}
+          {proxima ? <Proxima {...{ c: proxima, indep, salon, cambiar, abrir, noPuedo }} /> : <Esperando {...{ indep, salon, porResponder, bloqueo }} />}
         </div>
       )}
       {indep && salon.alta !== 'en_revision' && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>{tx('Agrega tus servicios')}</b><small>{tx('Sin servicios activos las clientas no pueden reservarte.')}</small></span><Ico n="der" /></button>}

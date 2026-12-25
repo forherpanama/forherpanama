@@ -14,3 +14,4 @@
 @media (hover: hover) and (pointer: fine) { .fi label:hover input:not(:checked) { border-color: var(--fucsia); background-color: #FCE4F1; } }
 @media (max-width: 379px) { .dos-listas .orden.lista-uno { padding: 0 17px 0 7px; font-size: 13px; background-position: right 3px center; background-size: 13px; } }
 @media (max-width: 340px) { .dos-listas .orden.lista-uno { padding: 0 14px 0 5px; font-size: 12px; background-position: right 1px center; } }
+@container (max-width: 160px) { .fi-caja { padding: 0 4px; } .dos-listas .fi label { gap: 3px; font-size: 13px; } .fi input { width: 17px; height: 17px; } }

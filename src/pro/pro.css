@@ -66,12 +66,13 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-encendido.off .pro-placa { background: #FBD3D1; color: #9C1514; }
 .pro-encendido.on { --luz: #E4FFEC; --halo: 40 230 100; }
 .pro-encendido.off { --luz: #FFE5E3; --halo: 255 62 62; }
+.pro-encendido.bloq { --luz: #FFF7D6; --halo: 255 194 14; } .pro-encendido.bloq .pro-placa { background: #FFE9A3; color: #4A3500; } .pro-placa small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; letter-spacing: 0; }
 .pro-tecla:active { background: linear-gradient(160deg, #26222b, #0c0a0e); } .pro-tecla:active .pro-aro { transform: scale(.92); }
 @media (hover: hover) and (pointer: fine) { .pro-tecla:hover:not(:active) .pro-aro { transform: scale(1.06); } }
 .pro-tecla:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 3px; }
 .pro-aro { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--luz); border: 2px solid var(--luz); background: radial-gradient(circle at 50% 35%, #2c2731, #0d0b10); box-shadow: 0 0 9px rgb(var(--halo) / .6), inset 0 0 6px rgb(var(--halo) / .35); transition: color .25s, border-color .25s, box-shadow .25s, transform .12s; }
 .pro-aro svg { width: 54%; height: 54%; filter: drop-shadow(0 0 3px rgb(var(--halo) / .85)); }
-/* Neón: trazo casi blanco y resplandor lila en tres capas, sin salirse de la tecla */
+/* Neón: trazo casi blanco y resplandor del color del estado en tres capas, sin salirse de la tecla */
 .pro-tecla { overflow: hidden; background: radial-gradient(circle at 50% 50%, rgb(var(--halo) / .42), transparent 68%), linear-gradient(160deg, #35303b, #131017); }
 .pro-aro { box-shadow: 0 0 3px #fff, 0 0 9px 2px rgb(var(--halo)), 0 0 20px 5px rgb(var(--halo) / .7), inset 0 0 9px rgb(var(--halo) / .85); }
 .pro-aro svg { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px rgb(var(--halo))); }
