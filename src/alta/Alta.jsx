@@ -31,10 +31,10 @@ export function ElegirLugar({ valor, onCambio, onPunto, punto, conPunto }) {
   </>
 }
 
-const VACIO = { nombre: '', telefono: '', yappy: '', zona_texto: '', direccion: '', ofrece_domicilio: true, ofrece_salon: false, radio_km: '10', hora_apertura: '09:00', hora_cierre: '18:00' }
+const VACIO = { nombre: '', telefono: '', yappy: '', zona_texto: '', direccion: '', radio_km: '10', hora_apertura: '09:00', hora_cierre: '18:00' }
 export function Alta({ api, tipo, sesion, onListo, onVolver }) {
   const salon = tipo === 'salon'
-  const [f, setF] = useState({ ...VACIO, ofrece_domicilio: !salon, ofrece_salon: salon, nombre: salon ? '' : (sesion.user.name ?? '') })
+  const [f, setF] = useState({ ...VACIO, nombre: salon ? '' : (sesion.user.name ?? '') })
   const [punto, setPunto] = useState(null)
   const [cat, setCat] = useState([])
   const [elegidos, setElegidos] = useState({})
@@ -50,8 +50,8 @@ export function Alta({ api, tipo, sesion, onListo, onVolver }) {
     e.preventDefault()
     const km = Number(String(f.radio_km).replace(',', '.'))
     const mal = f.nombre.trim().length < 2 ? tx('Escribe el nombre de tu negocio.') : f.telefono.replace(/\D/g, '').length < 7 ? tx('Escribe tu celular o WhatsApp.') : !lugar(f.zona_texto) ? tx('Elige tu barrio o ciudad.')
-      : !f.ofrece_domicilio && !f.ofrece_salon ? tx('Marca al menos un lugar donde atiendes.') : f.ofrece_domicilio && !(km >= 1 && km <= 60) ? tx('Escribe hasta cuántos kilómetros llegas (de 1 a 60).')
-        : f.ofrece_salon && f.direccion.trim().length < 3 ? tx('Escribe la dirección donde atiendes.') : f.hora_cierre <= f.hora_apertura ? tx('La hora de cierre debe ser después de la de inicio.') : ''
+      : !salon && !(km >= 1 && km <= 60) ? tx('Escribe hasta cuántos kilómetros llegas (de 1 a 60).')
+        : salon && f.direccion.trim().length < 3 ? tx('Escribe la dirección donde atiendes.') : f.hora_cierre <= f.hora_apertura ? tx('La hora de cierre debe ser después de la de inicio.') : ''
     if (mal) { setError(mal); return }
     setPaso(2); window.scrollTo(0, 0)
   }
@@ -61,8 +61,8 @@ export function Alta({ api, tipo, sesion, onListo, onVolver }) {
     if (!servicios.length) { setError(tx('Elige al menos un servicio.')); return }
     if (servicios.some((s) => !(s.precio_centavos > 0) || !(s.duracion_min >= 5))) { setError(tx('Revisa el precio y la duración de cada servicio.')); return }
     setOcupado(true)
-    const donde = (f.ofrece_salon && punto) || lugar(f.zona_texto)
-    const { data, error: er } = await api.rpc('crear_negocio', { p: { ...f, tipo, radio_km: Number(String(f.radio_km).replace(',', '.')) || 0, ...donde, servicios } })
+    const donde = (salon && punto) || lugar(f.zona_texto)
+    const { data, error: er } = await api.rpc('crear_negocio', { p: { ...f, tipo, ofrece_salon: salon, ofrece_domicilio: !salon, radio_km: Number(String(f.radio_km).replace(',', '.')) || 0, ...donde, servicios } })
     if (er) { setOcupado(false); setError(er.code === 'P0001' ? er.message : tx('No se pudo guardar. Revisa tu conexión e intenta otra vez.')); return }
     await avisarEquipo(api, Number(data), 'negocio')
     onListo(Number(data))
@@ -75,12 +75,10 @@ export function Alta({ api, tipo, sesion, onListo, onVolver }) {
       {paso === 1 ? <form onSubmit={seguir} noValidate>
         <label>{salon ? tx('Nombre del salón') : tx('Nombre con el que te verán')}<input value={f.nombre} maxLength={60} onChange={(e) => set('nombre', e.target.value)} placeholder={salon ? 'Salón Azahar' : 'Uñas por Marta'} /></label>
         <label>{tx('Celular o WhatsApp')}<input type="tel" value={f.telefono} maxLength={20} autoComplete="tel" onChange={(e) => set('telefono', e.target.value)} placeholder="6000-0000" /></label>
-        {salon ? <fieldset><legend>{tx('Dónde atiendes')}</legend>
-          <label className="alta-check"><input type="checkbox" checked={f.ofrece_domicilio} onChange={(e) => set('ofrece_domicilio', e.target.checked)} />{tx('También vamos a domicilio')}</label></fieldset>
-          : <p className="nota">{tx('Como profesional vas siempre a donde la clienta.')} {tx('¿Tienes un local?')} <a href="/salon/">{tx('Regístralo como salón')}</a></p>}
-        <ElegirLugar valor={f.zona_texto} onCambio={(v) => set('zona_texto', v)} punto={punto} onPunto={setPunto} conPunto={f.ofrece_salon} />
-        {f.ofrece_domicilio && <label>{tx('Hasta cuántos kilómetros vas')}<input inputMode="decimal" value={f.radio_km} onChange={(e) => set('radio_km', e.target.value)} /></label>}
-        {f.ofrece_salon && <label>{tx('Dirección')}<input value={f.direccion} maxLength={160} autoComplete="street-address" onChange={(e) => set('direccion', e.target.value)} placeholder={tx('Calle, edificio y local')} /><small>{tx('La ven las clientas en tu perfil.')}</small></label>}
+        <p className="nota">{salon ? <>{tx('Las clientas van a tu local.')} {tx('¿También vas a domicilio?')} <a href="/pro/">{tx('Crea tu perfil de profesional')}</a></> : <>{tx('Como profesional vas siempre a donde la clienta.')} {tx('¿Tienes un local?')} <a href="/salon/">{tx('Regístralo como salón')}</a></>}</p>
+        <ElegirLugar valor={f.zona_texto} onCambio={(v) => set('zona_texto', v)} punto={punto} onPunto={setPunto} conPunto={salon} />
+        {!salon && <label>{tx('Hasta cuántos kilómetros vas')}<input inputMode="decimal" value={f.radio_km} onChange={(e) => set('radio_km', e.target.value)} /></label>}
+        {salon && <label>{tx('Dirección')}<input value={f.direccion} maxLength={160} autoComplete="street-address" onChange={(e) => set('direccion', e.target.value)} placeholder={tx('Calle, edificio y local')} /><small>{tx('La ven las clientas en tu perfil.')}</small></label>}
         <div className="alta-dos"><label>{tx('Empiezas')}<input type="time" value={f.hora_apertura} onChange={(e) => set('hora_apertura', e.target.value)} /></label><label>{tx('Terminas')}<input type="time" value={f.hora_cierre} onChange={(e) => set('hora_cierre', e.target.value)} /></label></div>
         <label>{tx('Tu Yappy (opcional)')}<input value={f.yappy} maxLength={40} onChange={(e) => set('yappy', e.target.value)} placeholder={tx('@tunegocio o celular')} /></label>
         {error && <p className="error" role="alert">{error}</p>}

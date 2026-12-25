@@ -160,7 +160,7 @@ export default function Agenda(ctx) {
 
 function CitaManual({ api, d, salon, fecha: f0, onCerrar, recargar, setAviso }) {
   const activos = d.servicios.filter((s) => s.activo)
-  const [f, setF] = useState({ nombre: '', telefono: '', servicios: [], fecha: f0 < hoyISO() ? hoyISO() : f0, hora: '', pro: '', modalidad: 'salon', direccion: '', codigo: '' })
+  const [f, setF] = useState({ nombre: '', telefono: '', servicios: [], fecha: f0 < hoyISO() ? hoyISO() : f0, hora: '', pro: '', codigo: '' })
   const [error, setError] = useState('')
   const apertura = aMin(salon.hora_apertura) ?? 540, cierre = aMin(salon.hora_cierre) ?? 1080
   const horas = []; for (let m = apertura; m < cierre; m += 30) horas.push(aHHMM(m))
@@ -170,7 +170,7 @@ function CitaManual({ api, d, salon, fecha: f0, onCerrar, recargar, setAviso }) 
     if (!f.servicios.length || !f.hora || !f.nombre.trim()) { setError(tx('Completa nombre, servicios y hora.')); return }
     const { error: er } = await api.from('citas').insert({
       salon_id: salon.id, servicio_clave: f.servicios[0], servicios: f.servicios, inicio: instante(f.fecha, f.hora).toISOString(),
-      modalidad: f.modalidad, direccion_servicio: f.modalidad === 'domicilio' ? f.direccion : null, clienta_nombre: f.nombre.trim(),
+      modalidad: 'salon', clienta_nombre: f.nombre.trim(),
       profesional_id: f.pro ? Number(f.pro) : null, nota: f.telefono ? tx('Tel: {0}', f.telefono) : null, codigo_promocion: f.codigo.trim() || null,
     })
     if (er) { setError(/ocupado|duplicate|23505/i.test(er.message ?? er.code ?? '') ? tx('A esa hora no hay quien haga esos servicios. Prueba otra hora.') : /no hace ese/i.test(er.message ?? '') ? tx('Esa colaboradora no hace alguno de los servicios.') : /código/i.test(er.message ?? '') ? er.message : tx('No se pudo crear: {0}', er.message ?? er.code)); return }
@@ -189,10 +189,6 @@ function CitaManual({ api, d, salon, fecha: f0, onCerrar, recargar, setAviso }) 
           <label>{tx('Hora')}<select value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })}><option value="">{tx('Elegir')}</option>{horas.map((h) => <option key={h}>{h}</option>)}</select></label>
           <label>{tx('Colaboradora')}<select value={f.pro} onChange={(e) => setF({ ...f, pro: e.target.value })}><option value="">{tx('La que esté libre')}</option>{d.equipo.filter((e) => e.activo && f.servicios.every((k) => hace(d, e, k))).map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label>
         </div>
-        {salon.ofrece_domicilio && (
-          <div className="dos"><label>{tx('Lugar')}<select value={f.modalidad} onChange={(e) => setF({ ...f, modalidad: e.target.value })}><option value="salon">{tx('En salón')}</option><option value="domicilio">{tx('A domicilio')}</option></select></label>
-            {f.modalidad === 'domicilio' && <label>{tx('Dirección')}<input value={f.direccion} onChange={(e) => setF({ ...f, direccion: e.target.value })} /></label>}</div>
-        )}
         <label>{tx('Código promocional (opcional)')}<input value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value.toUpperCase() })} placeholder={tx('De un cupón, promoción o tarjeta de regalo')} /></label>
         <p className="total-linea">{tx('Subtotal ')}<b>{dinero(total)}</b></p>
         {error && <p className="error" role="alert">{error}</p>}

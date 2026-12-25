@@ -39,7 +39,7 @@ export default function Servicios({ api, d, salon, recargar, setAviso }) {
       </div>
       <div className="tarjeta">
         <table className="tabla">
-          <thead><tr><th>{tx('Servicio')}</th><th>{tx('Zona')}</th><th>{tx('Duración')}</th><th>{tx('Precio')}</th><th>{tx('Quién lo hace')}</th><th>{tx('Dónde')}</th><th>{tx('Estado')}</th><th /></tr></thead>
+          <thead><tr><th>{tx('Servicio')}</th><th>{tx('Zona')}</th><th>{tx('Duración')}</th><th>{tx('Precio')}</th><th>{tx('Quién lo hace')}</th><th>{tx('Estado')}</th><th /></tr></thead>
           <tbody>
             {lista.map((s) => { const q2 = quienes(s); return (
               <tr key={s.servicio_clave} className={s.activo ? '' : 'apagada'}>
@@ -48,7 +48,6 @@ export default function Servicios({ api, d, salon, recargar, setAviso }) {
                 <td>{s.duracion_min}{tx(' min')}{s.preparacion_min ? ` + ${s.preparacion_min}` : ''}</td>
                 <td>{dinero(s.precio_centavos)}</td>
                 <td>{q2.length ? q2.map((e) => e.nombre).join(', ') : <span className="alerta-txt">{tx('Sin asignar')}</span>}</td>
-                <td>{[s.en_salon && tx('Salón'), s.a_domicilio && tx('Domicilio')].filter(Boolean).join(' · ') || '—'}</td>
                 <td><span className={`estado ${s.activo ? 'es-aceptada' : 'es-cancelada'}`}>{s.activo ? tx('Activo') : tx('Pausado')}</span>{(s.revision ?? 'aprobado') !== 'aprobado' && <small className="bloque-revision">{s.revision === 'en_revision' ? tx('En revisión: sube el certificado desde For Her Pro') : tx('Certificado por corregir: {0}', s.revision_nota)}</small>}</td>
                 <td><button className="boton chico" onClick={() => setEditar(s)}>{tx('Editar')}</button></td>
               </tr>) })}
@@ -65,7 +64,7 @@ function Editor({ api, d, salon, s, faltan, onCerrar, recargar, setAviso }) {
   const base = nuevo ? d.catalogo.find((c) => c.clave === faltan[0]?.clave) : null
   const [f, setF] = useState(nuevo ? {
     servicio_clave: base?.clave ?? '', precio: (base?.precio_base_centavos ?? 0) / 100, duracion_min: base?.duracion_min ?? 30, preparacion_min: 0,
-    descripcion: '', en_salon: true, a_domicilio: false, pide_anticipo: false, activo: true, profesionales: [],
+    descripcion: '', pide_anticipo: false, activo: true, profesionales: [],
   } : { ...s, precio: s.precio_centavos / 100 })
   const [error, setError] = useState('')
 
@@ -73,7 +72,7 @@ function Editor({ api, d, salon, s, faltan, onCerrar, recargar, setAviso }) {
     e.preventDefault(); setError('')
     const fila = {
       precio_centavos: Math.round(Number(f.precio) * 100), duracion_min: Number(f.duracion_min), preparacion_min: Number(f.preparacion_min) || 0,
-      descripcion: f.descripcion ?? '', en_salon: !!f.en_salon, a_domicilio: !!f.a_domicilio, pide_anticipo: !!f.pide_anticipo,
+      descripcion: f.descripcion ?? '', en_salon: true, a_domicilio: false, pide_anticipo: !!f.pide_anticipo,
       activo: !!f.activo, profesionales: f.profesionales ?? [],
     }
     if (!(fila.precio_centavos > 0) || !(fila.duracion_min > 0)) { setError(tx('Precio y duración deben ser mayores que cero.')); return }
@@ -95,10 +94,6 @@ function Editor({ api, d, salon, s, faltan, onCerrar, recargar, setAviso }) {
           <label>{tx('Preparación (min)')}<input inputMode="numeric" value={f.preparacion_min} onChange={(e) => setF({ ...f, preparacion_min: e.target.value })} /></label>
         </div>
         <label>{tx('Descripción corta (la ve la clienta)')}<input value={f.descripcion ?? ''} onChange={(e) => setF({ ...f, descripcion: e.target.value })} maxLength={140} /></label>
-        <fieldset><legend>{tx('Dónde se ofrece')}</legend><div className="chips">
-          <label className="check"><input type="checkbox" checked={!!f.en_salon} onChange={(e) => setF({ ...f, en_salon: e.target.checked })} />{tx('En salón')}</label>
-          <label className="check"><input type="checkbox" checked={!!f.a_domicilio} disabled={!salon.ofrece_domicilio} onChange={(e) => setF({ ...f, a_domicilio: e.target.checked })} />{tx('A domicilio')}{!salon.ofrece_domicilio && tx(' (activa domicilio en Ajustes)')}</label>
-        </div></fieldset>
         <fieldset><legend>{tx('Quién lo puede hacer')}</legend><div className="chips">
           {d.equipo.filter((e) => e.activo).map((e) => { const on = (f.profesionales ?? []).includes(e.id); return (
             <button type="button" key={e.id} className={`chip ${on ? 'sel' : ''}`} aria-pressed={on} onClick={() => setF({ ...f, profesionales: on ? f.profesionales.filter((x) => x !== e.id) : [...(f.profesionales ?? []), e.id] })}>{e.nombre}</button>) })}

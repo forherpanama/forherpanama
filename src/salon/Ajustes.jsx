@@ -15,14 +15,14 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
   const [f, setF] = useState({
     nombre: salon.nombre, descripcion: salon.descripcion ?? '', direccion: salon.direccion ?? '', zona_texto: salon.zona_texto ?? '',
     telefono: salon.telefono ?? '', yappy: salon.yappy ?? '', yappy_link: salon.yappy_link ?? '', hora_apertura: (salon.hora_apertura ?? '09:00').slice(0, 5), hora_cierre: (salon.hora_cierre ?? '18:00').slice(0, 5),
-    ofrece_salon: salon.ofrece_salon, ofrece_domicilio: salon.ofrece_domicilio, radio_km: salon.radio_km ?? 0, color: salon.color ?? '#D9047F', idiomas: salon.idiomas ?? ['es'], medios_pago: salon.medios_pago ?? ['efectivo', 'tarjeta_local'],
+    color: salon.color ?? '#D9047F', idiomas: salon.idiomas ?? ['es'], medios_pago: salon.medios_pago ?? ['efectivo', 'tarjeta_local'],
   })
   const [punto, setPunto] = useState(null)
   async function guardar(e) {
     e.preventDefault()
     const yl = linkYappy(f.yappy_link)
     if (yl && !linkYappyValido(yl)) { setAviso(tx('Ese enlace no es de Yappy. Debe empezar con https://link.yappy.com.pa/')); return }
-    const { error } = await api.from('salones').update({ ...f, yappy_link: yl || null, radio_km: Number(f.radio_km) || 0, ...(punto ?? (f.zona_texto !== salon.zona_texto ? lugar(f.zona_texto) ?? {} : {})) }).eq('id', salon.id)
+    const { error } = await api.from('salones').update({ ...f, yappy_link: yl || null, ...(punto ?? (f.zona_texto !== salon.zona_texto ? lugar(f.zona_texto) ?? {} : {})) }).eq('id', salon.id)
     if (error) { setAviso(tx('No se pudo guardar: ') + (error.message ?? '')); return }
     setAviso(tx('Perfil actualizado: ya se ve así en la app')); onSalonCambiado()
   }
@@ -39,11 +39,6 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
           <label>{tx('Yappy')}<input value={f.yappy} onChange={(e) => setF({ ...f, yappy: e.target.value })} /></label>
           <label>{tx('Abre')}<input type="time" value={f.hora_apertura} onChange={(e) => setF({ ...f, hora_apertura: e.target.value })} /></label>
           <label>{tx('Cierra')}<input type="time" value={f.hora_cierre} onChange={(e) => setF({ ...f, hora_cierre: e.target.value })} /></label></div>
-        <fieldset><legend>{tx('Modalidades')}</legend><div className="chips">
-          <label className="check"><input type="checkbox" checked={f.ofrece_salon} onChange={(e) => setF({ ...f, ofrece_salon: e.target.checked })} />{tx('Atiendo en el salón')}</label>
-          <label className="check"><input type="checkbox" checked={f.ofrece_domicilio} onChange={(e) => setF({ ...f, ofrece_domicilio: e.target.checked })} />{tx('Voy a domicilio')}</label>
-          {f.ofrece_domicilio && <label>{tx('Radio (km)')}<input className="corto" inputMode="decimal" value={f.radio_km} onChange={(e) => setF({ ...f, radio_km: e.target.value })} /></label>}
-        </div></fieldset>
         <fieldset><legend>{tx('Medios de pago que aceptas')}</legend><div className="chips">{[['efectivo', tx('Efectivo')], ['tarjeta_local', tx('Tarjeta en persona')], ['transferencia', tx('Transferencia bancaria')], ['ach_xpress', tx('ACH Xpress')]].map(([k, txt]) => <label key={k} className="check"><input type="checkbox" checked={f.medios_pago.includes(k)} onChange={(e) => setF({ ...f, medios_pago: e.target.checked ? [...f.medios_pago, k] : f.medios_pago.filter((x) => x !== k) })} />{txt}</label>)}</div><label>{tx('Link de pago de Yappy (opcional)')}<input inputMode="url" value={f.yappy_link} maxLength={320} onChange={(e) => setF({ ...f, yappy_link: e.target.value })} placeholder="https://link.yappy.com.pa/…" /></label><p className="nota">{tx('En Yappy Comercial, abre Link de pago y copia tu enlace. Con él, la clienta paga con un toque. Yappy te cobra 1 % + ITBMS por cada pago recibido.')}</p><p className="nota">{tx('Yappy aparece solo cuando escribes tu número o tu link. La clienta elige uno al reservar y te paga directo a ti.')}</p></fieldset>
         <fieldset><legend>{tx('Idiomas en los que atiende tu equipo')}</legend><div className="chips"><ElegirIdiomas valor={f.idiomas} onCambio={(x) => setF({ ...f, idiomas: x })} /></div></fieldset>
         <p className="nota">{tx('La verificación del salón la hace el equipo de For Her; no se edita aquí.')}</p>

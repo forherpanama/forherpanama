@@ -70,7 +70,7 @@ function NuevoEvento({ onCerrar, onCrear }) {
         <div className="tres"><label>{tx('Fecha')}<input type="date" required value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></label>
           <label>{tx('Hora')}<input type="time" value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })} /></label>
           <label>{tx('Personas')}<input inputMode="numeric" value={f.personas} onChange={(e) => setF({ ...f, personas: e.target.value })} /></label></div>
-        <div className="tres"><label>{tx('Lugar')}<select value={f.lugar} onChange={(e) => setF({ ...f, lugar: e.target.value })}><option value="salon">{tx('En salón')}</option><option value="domicilio">{tx('A domicilio')}</option></select></label>
+        <div className="tres">{f.lugar === 'domicilio' && <label>{tx('Lugar')}<select value={f.lugar} onChange={(e) => setF({ ...f, lugar: e.target.value })}><option value="salon">{tx('En salón')}</option><option value="domicilio">{tx('A domicilio')}</option></select></label>}
           <label>{tx('Contacto')}<input value={f.contacto_nombre} onChange={(e) => setF({ ...f, contacto_nombre: e.target.value })} placeholder={tx('Nombre')} /></label>
           <label>WhatsApp<input value={f.contacto} onChange={(e) => setF({ ...f, contacto: e.target.value })} /></label></div>
         <div className="acciones"><button className="boton primario">{tx('Crear evento')}</button><button type="button" className="boton" onClick={onCerrar}>{tx('Cancelar')}</button></div>
@@ -112,7 +112,7 @@ function Detalle({ api, d, salon, ev, onCerrar, recargar, setAviso }) {
           <label>{tx('Prueba previa')}<input type="date" value={f.prueba_fecha ?? ''} onChange={(e) => setF({ ...f, prueba_fecha: e.target.value })} /></label>
         </div>
         <div className="tres">
-          <label>{tx('Lugar')}<select value={f.lugar} onChange={(e) => setF({ ...f, lugar: e.target.value })}><option value="salon">{tx('En salón')}</option><option value="domicilio">{tx('A domicilio')}</option></select></label>
+          {f.lugar === 'domicilio' && <label>{tx('Lugar')}<select value={f.lugar} onChange={(e) => setF({ ...f, lugar: e.target.value })}><option value="salon">{tx('En salón')}</option><option value="domicilio">{tx('A domicilio')}</option></select></label>}
           {f.lugar === 'domicilio' && <label>{tx('Dirección')}<input value={f.direccion ?? ''} onChange={(e) => setF({ ...f, direccion: e.target.value })} /></label>}
           <label>{tx('Contacto')}<input value={f.contacto_nombre ?? ''} onChange={(e) => setF({ ...f, contacto_nombre: e.target.value })} /></label>
           <label>WhatsApp<input value={f.contacto ?? ''} onChange={(e) => setF({ ...f, contacto: e.target.value })} /></label>

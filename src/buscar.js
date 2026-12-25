@@ -7,7 +7,7 @@ const POR = {
   distancia: (a, b) => a.distancia - b.distancia,
 }
 
-// Un servicio cuenta solo si el negocio lo ofrece en esa modalidad (cada servicio marca «en salón», «a domicilio» o ambas)
+// Un servicio cuenta solo si el negocio lo ofrece en esa modalidad (un salón, en su local; una profesional, a domicilio)
 export const ofreceEn = (p, modalidad) => (modalidad === 'domicilio' ? p.a_domicilio : p.en_salon)
 // Dónde sería la cita: lo que pidió la clienta, o lo único que ofrece el negocio
 export const modoDe = (s, modalidad) => (modalidad === 'domicilio' ? (s?.ofrece_domicilio ? 'domicilio' : 'salon') : s?.ofrece_salon ? 'salon' : 'domicilio')

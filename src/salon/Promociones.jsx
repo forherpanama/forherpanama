@@ -150,7 +150,6 @@ function Editor({ api, d, salon, p, prefijo, onCerrar, recargar, setAviso }) {
           <div className="chips">
             <label className="check"><input type="checkbox" checked={f.publica} onChange={(e) => set('publica', e.target.checked)} />{tx('Mostrar en la pestaña Promociones de la app')}</label>
             <label className="check"><input type="checkbox" checked={f.solo_primera_cita} onChange={(e) => set('solo_primera_cita', e.target.checked)} />{tx('Solo primera cita')}</label>
-            <label className="check"><input type="checkbox" checked={f.solo_domicilio} disabled={!salon.ofrece_domicilio} onChange={(e) => set('solo_domicilio', e.target.checked)} />{tx('Solo a domicilio')}</label>
             <label>{tx('Usos por clienta')}<input className="corto" inputMode="numeric" value={f.usos_por_clienta} onChange={(e) => set('usos_por_clienta', e.target.value)} /></label>
           </div>
         </>)}

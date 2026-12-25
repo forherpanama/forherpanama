@@ -104,7 +104,7 @@ export function Entrar({ api, onListo, onDosPasos }) {
         <form className="caja-acceso" onSubmit={enviar}>
           <p className="paso">{modo === 'login' ? tx('Paso 1 de 2 · Identifícate') : tx('Crea la cuenta de tu salón')}</p>
           <h2>{modo === 'login' ? tx('Bienvenida de vuelta') : tx('Empieza con For Her')}</h2>
-          <p className="nota">{modo === 'login' ? tx('Entra al panel de tu salón.') : tx('Con esta cuenta administras tu salón o tu servicio a domicilio.')}</p>
+          <p className="nota">{modo === 'login' ? tx('Entra al panel de tu salón.') : tx('Con esta cuenta administras tu salón.')}</p>
           {modo === 'login' && <EntrarPasskey lang={LANG} api={api} onListo={() => onListo({})} onDosPasos={onDosPasos} onError={setError} />}
           {google && <><Google onClick={conGoogle} activo cargando={enviando} />
           <div className="separador"><span>{tx('o con tu correo')}</span></div></>}

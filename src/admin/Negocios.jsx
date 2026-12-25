@@ -78,7 +78,7 @@ export function Negocio(ctx) {
 }
 
 function Configuracion({ s, guardar }) {
-  const [f, setF] = useState({ nombre: s.nombre, descripcion: s.descripcion, zona_texto: s.zona_texto, direccion: s.direccion, telefono: s.telefono ?? '', hora_apertura: s.hora_apertura.slice(0, 5), hora_cierre: s.hora_cierre.slice(0, 5), ofrece_salon: s.ofrece_salon, ofrece_domicilio: s.ofrece_domicilio, radio_km: String(s.radio_km), idiomas: s.idiomas ?? ['es'] })
+  const [f, setF] = useState({ nombre: s.nombre, descripcion: s.descripcion, zona_texto: s.zona_texto, direccion: s.direccion, telefono: s.telefono ?? '', hora_apertura: s.hora_apertura.slice(0, 5), hora_cierre: s.hora_cierre.slice(0, 5), radio_km: String(s.radio_km), idiomas: s.idiomas ?? ['es'] })
   const [ocupado, setOcupado] = useState(false)
   const campo = (k, txt, extra = {}) => <label>{txt}<input value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...extra} /></label>
   return (
@@ -86,10 +86,10 @@ function Configuracion({ s, guardar }) {
       <p className="nota">Estos datos también los edita el negocio. Tus cambios quedan en Actividad.</p>
       <div className="adm-campos">{campo('nombre', 'Nombre', { required: true, minLength: 2 })}{campo('telefono', 'Teléfono', { type: 'tel' })}{campo('zona_texto', 'Zona')}{campo('direccion', 'Dirección')}{campo('hora_apertura', 'Abre', { type: 'time', required: true })}{campo('hora_cierre', 'Cierra', { type: 'time', required: true })}</div>
       <label>Descripción<textarea rows={3} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} /></label>
-      <div className="herramientas izquierda">{s.tipo !== 'salon' && <small className="nota">Profesional: atiende siempre a domicilio.</small>}{(s.tipo === 'salon' ? [['ofrece_salon', 'Atiende en el salón'], ['ofrece_domicilio', 'Atiende a domicilio']] : []).map(([k, x]) => <label key={k} className="check"><input type="checkbox" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />{x}</label>)}
-        {f.ofrece_domicilio && <label className="adm-filtro">Hasta <input className="corto" type="number" min="0" max="100" value={f.radio_km} onChange={(e) => setF({ ...f, radio_km: e.target.value })} /> km</label>}</div>
+      <div className="herramientas izquierda"><small className="nota">{s.tipo === 'salon' ? 'Salón: atiende solo en su local.' : 'Profesional: atiende siempre a domicilio.'}</small>
+        {s.tipo !== 'salon' && <label className="adm-filtro">Hasta <input className="corto" type="number" min="1" max="60" value={f.radio_km} onChange={(e) => setF({ ...f, radio_km: e.target.value })} /> km</label>}</div>
       <div className="herramientas izquierda"><b>Idiomas</b><ElegirIdiomas valor={f.idiomas} onCambio={(x) => setF({ ...f, idiomas: x })} /></div>
-      <div><button className="boton primario" disabled={ocupado || !f.idiomas.length || (!f.ofrece_salon && !f.ofrece_domicilio)}>Guardar cambios</button></div>
+      <div><button className="boton primario" disabled={ocupado || !f.idiomas.length}>Guardar cambios</button></div>
     </form>
   )
 }
