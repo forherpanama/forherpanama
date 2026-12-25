@@ -223,6 +223,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const salon = modo.salon
 
   const primera = useRef(true)
+  const negocio = useRef(salon); negocio.current = salon // siempre el vigente: «cargar» se guarda entre pantallas y podría quedarse con uno viejo
   const sinSoltar = useRef(false) // el botón de disponibilidad se está guardando
   const ultimo = useRef(0) // al mover una cita la pantalla se reordena: un segundo toque no debe caer en otro botón
   const [cancelando, setCancelando] = useState(null)
@@ -253,8 +254,8 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       indep ? api.from('notas_clienta').select('clienta_id, nota').eq('salon_id', salon.id) : nada,
     ])
     // La disponibilidad es la de la base de datos, también si se cambió desde otro teléfono
-    if (typeof sa.data?.activo === 'boolean' && !sinSoltar.current) salon.activo = sa.data.activo
-    if (typeof sa.data?.verificado === 'boolean') { salon.verificado = sa.data.verificado; salon.alta = sa.data.alta }
+    if (typeof sa.data?.activo === 'boolean' && !sinSoltar.current) negocio.current.activo = sa.data.activo
+    if (typeof sa.data?.verificado === 'boolean') { negocio.current.verificado = sa.data.verificado; negocio.current.alta = sa.data.alta }
     // Ve lo que le toca a ella: sus servicios y su hora
     const citas = indep ? ci.data ?? [] : (ci.data ?? []).map((c) => { const xs = mias.filter((x) => x.cita_id === c.id); return xs.length ? { ...c, servicios: xs.map((x) => x.servicio_clave), servicio_clave: xs[0].servicio_clave, inicio: xs[0].inicio, fin: xs.at(-1).fin } : c }).sort((a, b) => a.inicio.localeCompare(b.inicio))
     const ids = new Set(citas.map((c) => c.id))
@@ -280,13 +281,13 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const [reactivada, setReactivada] = useState(false)
   async function cambiar(c, cambios, ok) {
     if (Date.now() - ultimo.current < 700) return false
-    vibrar(); setTocada(c.id); const estaba = salon.activo
+    vibrar(); setTocada(c.id); const estaba = negocio.current.activo
     const { error } = await api.from('citas').update(cambios).eq('id', c.id)
     if (error) { setTocada(null); setAviso(error.message || tx('No se pudo actualizar')); return false }
     vibrar([10, 40, 16]); if (cambios.estado === 'aceptada') avisarConfirmacion(api, c.id)
     if (['cancelada', 'rechazada'].includes(cambios.estado) && c.origen !== 'manual') avisarCancelacion(api, c.id)
     setAviso(ok); await cargar(true); ultimo.current = Date.now()
-    if (indep && !estaba && salon.activo) setReactivada(true)
+    if (indep && !estaba && negocio.current.activo) setReactivada(true)
     return true
   }
 
