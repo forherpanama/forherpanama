@@ -511,7 +511,9 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
   return (
     <section>
       <div className="pro-cabeza"><div className="pro-quien"><h1 style={{ '--n': anchoTexto(saludo ? `Hola, ${saludo}` : 'Hola') }}>{tx('Hola')}{saludo && `, ${saludo}`}</h1><p>{!indep && `${salon.nombre} · `}{resumen ? <><b>{resumen}</b>{tx(' hoy')}</> : tx('Sin citas hoy')}</p></div>
-        {indep && salon.alta !== 'en_revision' && !enBloqueo && <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} atendiendo={proxima?.estado === 'en_curso'} onCambio={disponible} />}
+        {indep && salon.alta !== 'en_revision' && (enBloqueo
+          ? <div className="pro-encendido" style={{ visibility: 'hidden' }} aria-hidden="true" /> // guarda el espacio del botón: el saludo no cambia de tamaño y nada se mueve
+          : <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} atendiendo={proxima?.estado === 'en_curso'} onCambio={disponible} />)}
       </div>
       {verBloqueo && <Desbloquear api={api} b={verBloqueo} onCerrar={() => setVerBloqueo(null)} onListo={() => { setVerBloqueo(null); setAviso(tx('Espacio desbloqueado: las clientas ya pueden reservarlo')); cargar() }} />}
       {reactivada && salon.activo && <div className="pro-reactivada" role="status">
