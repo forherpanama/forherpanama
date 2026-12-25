@@ -348,8 +348,9 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 .pro-curso-total strong.largo { font-size: 23px; line-height: 1.6; }
 @media (max-width: 359px) { .pro-curso-lista { font-size: 15px; } .pro-curso-total { width: 108px; } }
 /* Encabezado de Servicios y Promociones: la cantidad como título y «Agregar» fácil de tocar */
-.pro-fila > .pro-cuantos { display: flex; align-items: center; gap: 11px; font-size: 20px; line-height: 1.12; font-weight: 700; color: var(--ciruela, #2a1730); } .pro-cuantos b { font-size: 46px; line-height: 1; color: var(--fucsia); font-variant-numeric: tabular-nums; }
-.pro-fila > .pro-cuantos + .boton { flex: none; min-height: 50px; padding: 0 22px 0 18px; gap: 9px; font-size: 18px; font-weight: 700; } .pro-fila > .pro-cuantos + .boton svg { width: 23px; height: 23px; }
+/* El número, las dos líneas y el botón miden lo mismo de alto: 42 px */
+.pro-fila > .pro-cuantos { display: flex; align-items: center; gap: 12px; font-size: 22px; line-height: 1.1; font-weight: 700; color: var(--ciruela, #2a1730); } .pro-cuantos b { font-size: 58px; line-height: .72; letter-spacing: -.03em; color: var(--fucsia); font-variant-numeric: tabular-nums; }
+.pro-fila > .pro-cuantos + .boton { position: relative; flex: none; height: 42px; min-height: 42px; padding: 0 22px 0 18px; gap: 9px; font-size: 18px; font-weight: 700; } .pro-fila > .pro-cuantos + .boton svg { width: 23px; height: 23px; } .pro-fila > .pro-cuantos + .boton::after { content: ''; position: absolute; inset: -5px 0; }
 
 /* Bloquear: blanco, borde negro y candado sobre amarillo */
 .pro-semana .pro-fila .pro-bloquear { position: relative; flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px 0 5px; border: 1.5px solid #1A1A1A; background: #fff; color: #1A1A1A; font-size: 15px; font-weight: 700; } .pro-bloquear::after { content: ''; position: absolute; inset: -6px; } /* se ve de 36, se toca de 45 */
@@ -361,7 +362,7 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 .nota.pro-intro { margin: 0 0 28px; padding-bottom: 28px; border-bottom: 1.5px solid #DCCFDD; line-height: 1.4; } .nota.pro-intro + div > .pro-sub.con-zona { margin-top: 0; }
 /* La H trae aire propio a la izquierda y crece con el tamaño: se compensa para que parta del mismo borde que las cajas */
 .pro-cabeza .pro-quien h1 { margin-left: -.075em; }
-@media (max-width: 379px) { .pro-fila > .pro-cuantos { font-size: 18px; } .pro-fila > .pro-cuantos + .boton { font-size: 17px; padding: 0 18px 0 14px; } }
+@media (max-width: 379px) { .pro-fila > .pro-cuantos { font-size: 21px; } .pro-fila > .pro-cuantos + .boton { font-size: 17px; padding: 0 18px 0 14px; } }
 .pro-cuenta.activo { background: var(--fucsia); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--fucsia); } .pro-cuenta:focus-visible { outline: 3px solid var(--pro-noche); outline-offset: 2px; }
 @media (max-width: 400px) { .pro-quien p { font-size: 17px; } } @media (max-width: 374px) { .pro-quien p { font-size: 16px; } }
 /* Marca de cada cita: pendiente, en curso o atendida */
