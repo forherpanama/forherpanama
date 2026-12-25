@@ -755,3 +755,8 @@ html { scroll-padding-top: 78px; }
 .i3-zona[data-enfocada]:not(:active) { animation: zona-marco .34s ease-out; }
 @keyframes zona-marco { 30% { transform: scale(.97); } 75% { transform: scale(1.008); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .i3-zona > span { transform: none !important; } .i3-zona[data-enfocada] { animation: none !important; } }
+
+/* Elegir servicios: flecha para volver a escoger entre salón y domicilio. Resultados: título de lo que ya eligió */
+.i3-titulo { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; margin: clamp(0px, 2svh, 18px) 0 clamp(0px, 1.4svh, 12px); }
+.i3 .i3-titulo .i3-pregunta { margin: 0; }
+.i4-titulo { margin: 4px 0 0; font-size: 20px; text-align: center; }

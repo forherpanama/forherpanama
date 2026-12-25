@@ -151,6 +151,8 @@ export default function App() {
   const [fotoPropia, guardarFoto] = useFotoPropia(api, sesion?.user?.id)
 
   useEffect(() => { if (lang) { localStorage.setItem('fh_lang', lang); document.documentElement.lang = lang } }, [lang])
+  // Ya dijo si es en salón o a domicilio: de ahí en adelante no se le vuelve a preguntar
+  const [modoElegido, setModoElegido] = useState(false)
   useEffect(() => { if (modalidad) localStorage.setItem('fh_modalidad', modalidad) }, [modalidad])
 
   const cargarSesion = useCallback(async () => {
@@ -272,7 +274,7 @@ export default function App() {
     onSalir={async () => { await api.auth.signOut(); setSesion(null); setPantalla('bienvenida') }} />
   if (pantalla === 'hola') return <Hola t={t} nombre={primerNombre} onEmpezar={entrarApp} />
 
-  const elegirModalidad = (m) => { vibrar(); mover('adelante', () => { setModalidad(m); setVerZonas(true); setNuevaCita(false) }, { clave: 'marca', scroll: 0 }); pedirUbicacion() }
+  const elegirModalidad = (m) => { vibrar(); mover('adelante', () => { setModalidad(m); setModoElegido(true); setVerZonas(true); setNuevaCita(false) }, { clave: 'marca', scroll: 0 }); pedirUbicacion() }
   // Abrir un salón: el ícono y el nombre de la tarjeta viajan hasta la portada, y al volver regresan a su sitio
   const abrirSalon = (id, antes) => { altura.current = window.scrollY; vibrar(); mover('adelante', () => { antes?.(); setSalonId(id) }, { clave: `salon-${id}`, scroll: 0 }) }
   const abrirSeccion = (k) => mover('adelante', () => setSeccionPerfil(k), { clave: ['cabecera', `sec-${k}`], scroll: 0 })
@@ -289,7 +291,7 @@ export default function App() {
       if (p.solo_domicilio) setModalidad('domicilio')
       setTab('inicio'); setSalonId(p.salon_id)
     } else {
-      setElegidos(p.servicios ?? []); if (p.solo_domicilio) setModalidad('domicilio')
+      setElegidos(p.servicios ?? []); setModoElegido(!!p.solo_domicilio); if (p.solo_domicilio) setModalidad('domicilio')
       setTab('inicio'); setVerZonas(true); setVerRes(false)
       setAviso(t('codigo_para_salon').replace('{c}', p.codigo))
     }
@@ -303,7 +305,7 @@ export default function App() {
     if (k === 'dilo') pedirUbicacion()
     setTab(k === 'dilo' ? 'inicio' : k); setVuelta((n) => n + 1); setSalonId(null); setRebook(null); setElegidos([]); setCodigo('')
     setFrase(k === 'dilo'); setPedido(null); fraseMem.current = null
-    setVerRes(false); setVerZonas(false); setNuevaCita(false); setCotizando(false); setEventoId(null); setPestanaCitas('proximas'); setSeccionPerfil(null)
+    setVerRes(false); setVerZonas(false); setModoElegido(false); setNuevaCita(false); setCotizando(false); setEventoId(null); setPestanaCitas('proximas'); setSeccionPerfil(null)
   }, { scroll: 0 })
   const cotizar = () => { pedirUbicacion(); mover('adelante', () => { setTab('inicio'); setEventoId(null); setCotizando(true) }, { scroll: 0 }) }
   const abrirEvento = (id) => mover('adelante', () => { setTab('citas'); setPestanaCitas('eventos'); setEventoId(id) }, { scroll: 0 })
@@ -324,9 +326,9 @@ export default function App() {
   } else if (tab === 'inicio' && frase) {
     contenido = <Frase {...ctx} dictar={dictar} abrirMicro={abrirMicro} onOyendo={setOyendo} horasLibres={horasLibres} memoria={fraseMem.current} onMemoria={(m) => { fraseMem.current = m }} onEvento={eventoDeFrase}
       onAbrir={(c, agenda) => abrirSalon(c.salon.id, () => { setRebook(null); setModalidad(c.modalidad); setElegidos(c.servicios); setCodigo(c.promo?.codigo ?? ''); setPedido({ fecha: c.dia, hora: c.hora, agenda }) })}
-      onMapa={(x) => mover('adelante', () => { setElegidos(x.servicios); if (x.modalidad) setModalidad(x.modalidad); setFrase(false); setNuevaCita(false); setVerZonas(true); setVerRes(true) }, { scroll: 0 })} />
+      onMapa={(x) => mover('adelante', () => { setElegidos(x.servicios); setModoElegido(!!x.modalidad); if (x.modalidad) setModalidad(x.modalidad); setFrase(false); setNuevaCita(false); setVerZonas(true); setVerRes(true) }, { scroll: 0 })} />
   } else if (tab === 'inicio' && verRes) {
-    contenido = <Resultados {...ctx} servicio={elegidos} setElegidos={setElegidos} luego={luego} onSinLuego={() => setReparto(null)}
+    contenido = <Resultados {...ctx} modoElegido={modoElegido} servicio={elegidos} setElegidos={setElegidos} luego={luego} onSinLuego={() => setReparto(null)}
       onRepartir={([uno, ...otros]) => mover('fundido', () => { setElegidos(uno.servicios); setReparto({ para: uno.servicios.join(), luego: otros.flatMap((x) => x.servicios) }); if (!uno[modalidad]) setModalidad(uno.salon ? 'salon' : 'domicilio') }, { scroll: 0 })} onVolver={() => mover('atras', () => setVerRes(false), { scroll: 0 })} onAbrir={(id) => abrirSalon(id)} />
   } else if (tab === 'inicio' && !verZonas && !nuevaCita && sesion && (citasActivas.length || eventos?.some(eventoVivo))) {
     contenido = <InicioConCitas {...ctx} nombre={primerNombre} citas={citasActivas} eventos={eventos} onOcasion={cotizar} onEvento={abrirEvento} onElegir={elegirModalidad}
@@ -334,7 +336,7 @@ export default function App() {
   } else if (tab === 'inicio' && !verZonas) {
     contenido = <InicioSinCita t={t} nombre={primerNombre} modalidad={modalidad} onElegir={elegirModalidad} onOcasion={cotizar} />
   } else if (tab === 'inicio') {
-    contenido = <Inicio {...ctx} elegidos={elegidos} setElegidos={setElegidos} onVer={() => mover('adelante', () => setVerRes(true), { scroll: 0 })} />
+    contenido = <Inicio {...ctx} modoElegido={modoElegido} elegidos={elegidos} setElegidos={setElegidos} onVolver={() => mover('atras', () => { setVerZonas(false); setModoElegido(false) }, { clave: 'marca', scroll: 0 })} onVer={() => mover('adelante', () => setVerRes(true), { scroll: 0 })} />
   } else if (tab === 'citas') {
     contenido = <MisCitas {...ctx} iniciales={citasActivas} pestanaInicial={pestanaCitas} onPestana={setPestanaCitas} eventos={eventos} onCotizar={cotizar} onEvento={abrirEvento} onAgendar={() => mover('adelante', () => { setTab('inicio'); setElegidos([]); setCodigo(''); setVerRes(false); setVerZonas(false); setNuevaCita(true) }, { scroll: 0 })} onRepetir={(c) => abrirSalon(c.salon_id, () => { setElegidos(serviciosDe(c)); setRebook({ pro: c.profesional_id ?? '' }) })}
       onReprogramar={(c) => abrirSalon(c.salon_id, () => { setElegidos(serviciosDe(c)); setRebook({ pro: c.profesional_id ?? '', reprogramar: c }) })}
@@ -619,18 +621,20 @@ function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onE
 }
 
 /* ---------------------------------------------------------------- inicio */
-function preciosDesde(datos, clave) {
-  const ps = datos.precios.filter((p) => p.servicio_clave === clave).map((p) => p.precio_centavos)
+// Con la modalidad ya elegida, solo cuentan los precios de esa modalidad
+function preciosDesde(datos, clave, modo) {
+  const ps = datos.precios.filter((p) => p.servicio_clave === clave && (!modo || ofreceEn(p, modo))).map((p) => p.precio_centavos)
   return ps.length ? Math.min(...ps) : null
 }
 
-// Las dos formas de recibir el servicio, siempre juntas. Lo que la clienta ya había elegido va lleno; la otra opción, con borde.
-function DosBotones({ t, modalidad, onVer, separador = false }) {
+// Si ya eligió salón o domicilio, un solo camino. Si todavía no (llega de una promoción o de «Dilo»), las dos opciones.
+function BotonesVer({ t, modalidad, modoElegido, onVer, separador = false }) {
   const boton = (m, texto) => <button type="button" className={`btn ${modalidad === m ? 'primario' : 'borde'}`} onClick={() => onVer(m)}>{t(texto)}</button>
+  if (modoElegido) return <div className="dos-ver">{modalidad === 'domicilio' ? boton('domicilio', 'ver_a_domicilio') : boton('salon', 'ver_salones')}</div>
   return <div className="dos-ver">{boton('salon', 'ver_salones')}{separador && <div className="i2a-o"><span />{t('o')}<span /></div>}{boton('domicilio', 'ver_a_domicilio')}</div>
 }
 
-// En los resultados se comparan las dos sin regresar
+// En los resultados se comparan las dos sin regresar, solo si aún no había elegido
 function PestanasModalidad({ t, modalidad, setModalidad }) {
   return (
     <Deslizante className="i4-modo" role="group" aria-label={t('modalidad')}>
@@ -640,7 +644,7 @@ function PestanasModalidad({ t, modalidad, setModalidad }) {
 }
 
 // I3A / I3B · Inicio por zonas
-function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos, onVer }) {
+function Inicio({ t, lang, datos, modalidad, setModalidad, modoElegido, elegidos, setElegidos, onVolver, onVer }) {
   const [zona, setZona] = useState(null)
   const ver = (m) => { vibrar(); setModalidad(m); onVer() }
   const serviciosZona = datos.servicios.filter((s) => s.zona === zona)
@@ -653,7 +657,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
   return (
     <section className="i3">
       <header className="i3-cab"><MarcaLinea /><BotonCuenta /></header>
-      <h2 className="i3-pregunta">{t('zona_q')}</h2>
+      <div className="i3-titulo"><button type="button" className="icon-btn" aria-label={t('volver')} onClick={onVolver}><Icono n="atras" /></button><h2 className="i3-pregunta">{t('zona_q')}</h2></div>
       <div className="i3-zonas" data-grupo>
         {ZONAS.map((z) => (
           <button key={z} className={`i3-zona ${zonaActiva(z) ? 'sel' : ''}`} onClick={(e) => abrirZona(e, z)}>
@@ -662,7 +666,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
           </button>
         ))}
       </div>
-      <DosBotones t={t} modalidad={modalidad} onVer={ver} separador />
+      <BotonesVer t={t} modalidad={modalidad} modoElegido={modoElegido} onVer={ver} separador />
 
       {zona && (
         <div className="hoja-fondo" onClick={cerrarZona}>
@@ -683,7 +687,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
             </div>
             <ul className="hoja-servicios">
               {serviciosZona.map((s) => {
-                const desde = preciosDesde(datos, s.clave)
+                const desde = preciosDesde(datos, s.clave, modoElegido ? modalidad : '')
                 const on = elegidos.includes(s.clave)
                 return (
                   <li key={s.clave}>
@@ -709,7 +713,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
             })()}
             <div className="hoja-pie">
               {elegidos.length > 0 && <p className="hoja-resumen">{t('tus_servicios')} <b>{elegidos.map((c) => servicioNombre(c, lang)).join(' · ')}</b></p>}
-              <DosBotones t={t} modalidad={modalidad} onVer={(m) => { setZona(null); ver(m) }} />
+              <BotonesVer t={t} modalidad={modalidad} modoElegido={modoElegido} onVer={(m) => { setZona(null); ver(m) }} />
             </div>
           </div>
         </div>
@@ -720,7 +724,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, elegidos, setElegidos
 
 /* ---------------------------------------------------------------- resultados */
 // I4A / I4B · Salones o profesionales cerca de ti
-function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicacion, servicio, setElegidos, onVolver, onAbrir, luego = [], onSinLuego, onRepartir }) {
+function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic, pedirUbicacion, servicio, setElegidos, onVolver, onAbrir, luego = [], onSinLuego, onRepartir }) {
   const [sel, setSel] = useState(null)
   const [orden, setOrden] = useState('') // vacío: nadie ha filtrado; la lista sale por disponibilidad
   const [habla, setHabla] = useState(['es'])
@@ -750,7 +754,7 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, ubic, pedirUbicac
   return (
     <section className="i4">
       <header className="i3-cab"><MarcaLinea /><BotonCuenta /></header>
-      <PestanasModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} />
+      {modoElegido ? <h2 className="i4-titulo">{t(modalidad === 'domicilio' ? 'pros_a_domicilio' : 'salones_corto')}</h2> : <PestanasModalidad t={t} modalidad={modalidad} setModalidad={setModalidad} />}
       <form className="i4-buscador" role="search" onSubmit={(e) => { e.preventDefault(); document.activeElement?.blur() }}>
         <button type="button" aria-label={t('volver')} onClick={onVolver}><Icono n="atras" size={18} /></button>
         <input type="search" enterKeyHint="search" autoComplete="off" value={texto} onChange={(e) => { setTexto(e.target.value); setSel(null); setReordenada(true) }} placeholder={t(modalidad === 'domicilio' ? 'busca_pro' : 'busca_salon')} aria-label={t(modalidad === 'domicilio' ? 'busca_pro' : 'busca_salon')} />
