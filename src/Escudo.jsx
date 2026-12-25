@@ -16,7 +16,7 @@ export function Escudo({ n, s = 46 }) {
     <svg className="escudo" viewBox="0 0 48 48" width={s} height={s} aria-hidden="true">
       <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1">{[0, .38, .62, 1].map((o, i) => <stop key={o} offset={o} stopColor={TONOS[n][i]} />)}</linearGradient></defs>
       {n === 3 ? <><path d={SOL} fill={relleno} stroke={relleno} strokeWidth=".7" strokeLinejoin="round" /><circle cx="24" cy="23.6" r="25.6" fill="none" stroke="#fff" strokeWidth=".9" /></>
-        : <><circle cx="24" cy="23.6" r={n === 1 ? 30.5 : 30.15} fill="none" stroke={n === 1 ? '#EE86BC' : relleno} strokeWidth={n === 1 ? 1 : 1.7} /><circle cx="24" cy="23.6" r="26.6" fill={relleno} /></>}
+        : <><circle cx="24" cy="23.6" r={n === 1 ? 30.5 : 29.8} fill="none" stroke={n === 1 ? '#EE86BC' : relleno} strokeWidth={n === 1 ? 1 : 2.4} /><circle cx="24" cy="23.6" r="26.6" fill={relleno} /></>}
       <g transform={dentro(TALLA[n])}>
       <path d={FORMA} fill="#fff" stroke="#fff" strokeWidth="2.4" strokeLinejoin="round" />
       {n !== 2 && <path d={FORMA} fill={n === 1 ? '#D9047F' : '#2B1B2E'} />}
