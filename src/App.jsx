@@ -339,7 +339,7 @@ export default function App() {
     contenido = <InicioConCitas {...ctx} nombre={primerNombre} citas={citasActivas} eventos={eventos} onOcasion={cotizar} onEvento={abrirEvento} onElegir={elegirModalidad}
       onVerCitas={(c) => mover('adelante', () => setTab('citas'), { clave: c ? `cita-${c.id}` : [], scroll: 0 })} />
   } else if (tab === 'inicio' && !verZonas) {
-    contenido = <InicioSinCita t={t} nombre={primerNombre} modalidad={modalidad} onElegir={elegirModalidad} onOcasion={cotizar} />
+    contenido = <InicioSinCita t={t} nombre={primerNombre} onElegir={elegirModalidad} onOcasion={cotizar} />
   } else if (tab === 'inicio') {
     contenido = <Inicio {...ctx} modoElegido={modoElegido} elegidos={elegidos} setElegidos={setElegidos} onVolver={() => mover('atras', () => { setVerZonas(false); setModoElegido(false) }, { clave: 'marca', scroll: 0 })} onVer={() => mover('adelante', () => setVerRes(true), { scroll: 0 })} />
   } else if (tab === 'citas') {
@@ -543,17 +543,17 @@ async function conDireccion(api, citas) {
 }
 const MarcaLinea = () => <span className="i2b-marca"><MariposaCabeza size={30} /><i aria-hidden="true" /><span><Letras /></span></span>
 
-function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion }) {
+function InicioSinCita({ t, nombre, onElegir, onOcasion }) {
   return (
     <section className="i2a">
       <header className="i2b-cab"><MarcaLinea /><BotonCuenta /></header>
       <h2 className="i2a-hola"><b>{nombre ? t('hola_nombre').replace('{n}', nombre) : t('hola_sin')}</b><span>{t('como_servicio')}</span></h2>
       <div className="i2a-opciones" data-grupo>
-        <button className={`i2a-opcion ${modalidad !== 'domicilio' ? 'sel' : ''}`} onClick={(e) => enfocar(e, () => onElegir('salon'))}>
+        <button className="i2a-opcion" onClick={(e) => enfocar(e, () => onElegir('salon'))}>
           <IconoSalon /><b>{t('en_salon')}</b><small>{t('en_salon_sub')}</small>
         </button>
         <div className="i2a-o"><span />{t('o')}<span /></div>
-        <button className={`i2a-opcion ${modalidad === 'domicilio' ? 'sel' : ''}`} onClick={(e) => enfocar(e, () => onElegir('domicilio'))}>
+        <button className="i2a-opcion" onClick={(e) => enfocar(e, () => onElegir('domicilio'))}>
           <IconoDomicilio /><b>{t('a_domicilio')}</b><small>{t('a_domicilio_sub')}</small>
         </button>
       </div>
