@@ -574,11 +574,8 @@ function InicioSinCita({ t, nombre, onElegir, onOcasion }) {
           <IconoDomicilio /><b>{t('a_domicilio')}</b><small>{t('a_domicilio_sub')}</small>
         </button>
       </div>
-      <div className="i2a-linea" />
-      <button className="i2a-ocasion" onClick={onOcasion}>
-        <IconoOcasiones /><span><b>{t('ocasiones')}</b><small>{t('ocasiones_sub')}</small></span>
-      </button>
-      <p className="i2a-pie">{t('cambiar_despues')}</p>
+      {/* Opción secundaria: píldora sin borde ni icono, para no competir con las dos principales */}
+      <button className="i2a-ocasion" onClick={onOcasion}>{t('ocasiones')}</button>
     </section>
   )
 }
