@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { tx } from './idiomaPro.js'
+import { useCapa } from './atras.js'
 
 export const sinMovimiento = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
@@ -182,6 +183,7 @@ export function Esqueleto({ n = 3, alto = 72 }) {
 
 // Agarradera de las hojas: se arrastra hacia abajo para cerrar
 export function Asa({ onCerrar }) {
+  useCapa(onCerrar) // toda hoja lleva su asa: «atrás» también la cierra
   const g = useRef(null)
   const hoja = (e) => e.currentTarget.parentElement
   function fin(e) {

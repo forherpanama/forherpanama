@@ -13,6 +13,7 @@ import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCanc
 import { registrar } from '../claveSegura.js'
 import { makeT } from '../i18n.js'
 import { Mariposa, MariposaCabeza, MarcaPro } from '../Marca.jsx'
+import { useAtras } from '../atras.js'
 import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto } from '../movimiento.jsx'
 import { DosPasos } from '../salon/Acceso.jsx'
 import { PUBLICO, contactos, conContacto, METODOS, mediosDe, paraMapa } from '../negocio.js'
@@ -213,6 +214,8 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const [tab, ponerTab] = useState(() => { const k = localStorage.getItem(ABRE_EN); return k === 'negocio' ? k : 'agenda' })
   const [vuelta, setVuelta] = useState(0) // tocar otra vez la misma pestaña regresa a su primera pantalla
   const setTab = (k) => mover('fundido', () => { ponerTab(k); setVuelta((n) => n + 1) }, { scroll: 0 })
+  const raiz = useRef(tab), regresar = useRef(null); regresar.current = () => setTab(raiz.current)
+  useAtras(tab === raiz.current ? 0 : 1, regresar)
   const [d, setD] = useState(null)
   const [aviso, setAviso] = useState('')
   const [abierta, ponerAbierta] = useState(null)
@@ -277,7 +280,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const irAEnlace = (cita, ev) => { setBandeja(false); if (cita) { ponerEvento(null); ponerAbierta(Number(cita)) } else if (ev) { ponerAbierta(null); ponerEvento(Number(ev)) } }
   const avisos = useAvisos({ api, sesion, salonId: salon.id, rol: indep ? 'negocio' : 'estilista', onNuevo: () => cargar(), onAbrir: (url) => { cargar(); irAEnlace(url.searchParams.get('cita'), url.searchParams.get('evento')) } })
   const verAviso = (n) => { if (n.tipo === 'resena') { setBandeja(false); setTab('negocio') } else if (n.tipo.startsWith('servicio_')) { setBandeja(false); setTab('servicios') } else if (['alta_aprobada', 'sigue_ocupada'].includes(n.tipo)) { setBandeja(false); setTab('agenda') } else irAEnlace(n.cita_id, n.evento_id) }
-  useEffect(() => { const p = new URLSearchParams(window.location.search); if (p.has('cita') || p.has('evento')) { irAEnlace(p.get('cita'), p.get('evento')); p.delete('cita'); p.delete('evento'); window.history.replaceState(null, '', `${window.location.pathname}${p.size ? `?${p}` : ''}`) } }, [])
+  useEffect(() => { const p = new URLSearchParams(window.location.search); if (p.has('cita') || p.has('evento')) { irAEnlace(p.get('cita'), p.get('evento')); p.delete('cita'); p.delete('evento'); window.history.replaceState(window.history.state, '', `${window.location.pathname}${p.size ? `?${p}` : ''}`) } }, [])
 
   // Al terminar la última cita del día la base la vuelve a poner «Disponible»: aquí se le dice y puede seguir ocupada
   const [reactivada, setReactivada] = useState(false)
@@ -319,8 +322,8 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   )
 }
 
-// Para la profesional una cita confirmada está «Pendiente» de atender: la misma palabra que lleva el resumen bajo su nombre
-const NOMBRE_ESTADO = { aceptada: tx('Pendiente') }
+// Una cita aceptada dice «Confirmada», la misma palabra que ve la clienta en su app
+const NOMBRE_ESTADO = { aceptada: tx('Confirmada') }
 const EstadoPro = ({ e }) => (NOMBRE_ESTADO[e] ? <span className={`estado es-${e}`}>{NOMBRE_ESTADO[e]}</span> : <Estado e={e} />)
 
 // A la derecha de cada cita: círculo vacío si falta, con punto si está en curso y con check si ya se atendió. Informa, no se toca aparte
@@ -355,14 +358,14 @@ function Avanzar({ c, indep, cambiar, abrir, visto }) {
 }
 
 // Encendido, junto al saludo: solo la tecla negra se toca. Disponible en verde y Ocupada en rojo. Mientras dura un bloqueo se oculta: lo dice el panel amarillo.
-function Encendido({ on, ocupado, onCambio }) {
+function Encendido({ on, ocupado, atendiendo, onCambio }) {
   return (
     <div className={`pro-encendido ${on ? 'on' : 'off'}`}>
       <button type="button" role="switch" aria-checked={on} aria-busy={ocupado} aria-label={on ? tx('Disponible. Apagar solicitudes nuevas') : tx('Ocupada. Encender solicitudes nuevas')}
         className="pro-tecla" onClick={onCambio}>
         <span className="pro-aro" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 3.2v8.3M7.1 6.4a7.6 7.6 0 1 0 9.8 0" /></svg></span>
       </button>
-      <span className="pro-placa" aria-hidden="true">{on ? tx('Disponible') : tx('Ocupada')}</span>
+      <span className="pro-placa" aria-hidden="true">{!on ? tx('Ocupada') : atendiendo ? tx('Atendiendo') : tx('Disponible')}</span>
     </div>
   )
 }
@@ -383,7 +386,7 @@ function useBloqueoActual(bloqueos) {
 }
 
 // Bloqueada: de qué hora a qué hora, por qué, cuánto falta y qué viene después. Al terminar, el panel cambia solo a la cita o a la espera
-function PanelBloqueo({ b, proxima, abrir, onBloqueo }) {
+function PanelBloqueo({ b, proxima, porResponder, abrir, onBloqueo }) {
   const [, latir] = useState(0)
   useEffect(() => { const id = setInterval(() => latir((n) => n + 1), 20000); return () => clearInterval(id) }, [])
   const ini = +new Date(b.inicio), fin = +new Date(b.fin), hecho = Math.min(100, Math.max(3, ((Date.now() - ini) / (fin - ini)) * 100)), min = Math.max(1, Math.ceil((fin - Date.now()) / 60000)), h = Math.floor(min / 60)
@@ -396,7 +399,7 @@ function PanelBloqueo({ b, proxima, abrir, onBloqueo }) {
         <div className="cual"><small>{tx('Agenda bloqueada')}</small><b>{horaDe(b.inicio)}{tx(' a ')}{horaDe(b.fin)}</b>{b.motivo && <span className="motivo">{b.motivo}</span>}</div>
         <div className="avance"><i aria-hidden="true"><u style={{ width: `${hecho}%` }} /></i><span>{tx('Faltan {0}', falta)}</span></div>
         {proxima ? <button type="button" className="sigue" onClick={() => abrir(proxima.id)}><b>{tx('Próxima cita:')}</b>{' '}{diaDe(proxima.inicio) === hoyISO() ? horaDe(proxima.inicio) : `${fechaLarga(diaDe(proxima.inicio))}, ${horaDe(proxima.inicio)}`}<br />{nombresCita(proxima)} · {proxima.clienta_nombre || tx('Clienta')}</button>
-          : <p className="sigue"><b>{tx('Sin citas hoy')}</b><br />{tx('Disponible a las {0}', horaDe(b.fin))}</p>}
+          : <p className="sigue"><b>{porResponder > 0 ? (porResponder === 1 ? tx('1 solicitud por responder') : tx('{0} solicitudes por responder', porResponder)) : tx('Sin citas hoy')}</b><br />{tx('Disponible a las {0}', horaDe(b.fin))}</p>}
       </div>
     </div>
   )
@@ -508,7 +511,7 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
   return (
     <section>
       <div className="pro-cabeza"><div className="pro-quien"><h1 style={{ '--n': anchoTexto(saludo ? `Hola, ${saludo}` : 'Hola') }}>{tx('Hola')}{saludo && `, ${saludo}`}</h1><p>{!indep && `${salon.nombre} · `}{resumen ? <><b>{resumen}</b>{tx(' hoy')}</> : tx('Sin citas hoy')}</p></div>
-        {indep && salon.alta !== 'en_revision' && !enBloqueo && <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} onCambio={disponible} />}
+        {indep && salon.alta !== 'en_revision' && !enBloqueo && <Encendido on={salon.activo && salon.verificado !== false} ocupado={cambiando} atendiendo={proxima?.estado === 'en_curso'} onCambio={disponible} />}
       </div>
       {verBloqueo && <Desbloquear api={api} b={verBloqueo} onCerrar={() => setVerBloqueo(null)} onListo={() => { setVerBloqueo(null); setAviso(tx('Espacio desbloqueado: las clientas ya pueden reservarlo')); cargar() }} />}
       {reactivada && salon.activo && <div className="pro-reactivada" role="status">
@@ -520,7 +523,7 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
       {indep && salon.alta === 'en_revision' && <Pasos {...{ d, salon, irA }} />}
       {(!indep || salon.alta !== 'en_revision' || proxima) && (
         <div className="pro-mando">
-          {enBloqueo ? <PanelBloqueo b={bloqueo} proxima={proxima} abrir={abrir} onBloqueo={setVerBloqueo} /> : proxima ? <Proxima {...{ c: proxima, indep, salon, cambiar, abrir, noPuedo }} /> : <Esperando {...{ indep, salon, porResponder }} />}
+          {enBloqueo ? <PanelBloqueo b={bloqueo} proxima={proxima} porResponder={porResponder} abrir={abrir} onBloqueo={setVerBloqueo} /> : proxima ? <Proxima {...{ c: proxima, indep, salon, cambiar, abrir, noPuedo }} /> : <Esperando {...{ indep, salon, porResponder }} />}
         </div>
       )}
       {indep && salon.alta !== 'en_revision' && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>{tx('Agrega tus servicios')}</b><small>{tx('Sin servicios activos las clientas no pueden reservarte.')}</small></span><Ico n="der" /></button>}
@@ -674,12 +677,12 @@ function Semana({ d, indep, salon, api, cargar, setAviso, cambiar, abrir, proxim
       {!cs.length && <p className="pro-vacio">{elegido === hoy ? tx('No tienes citas hoy.') : tx('No tienes citas este día.')}</p>}
       {!indep && <p className="nota">{tx('Tu horario lo define el salón. Para cambiarlo, habla con la dueña.')}</p>}
       {bloqueo && <Desbloquear api={api} b={bloqueo} onCerrar={() => setBloqueo(null)} onListo={() => { setBloqueo(null); setAviso(tx('Espacio desbloqueado: las clientas ya pueden reservarlo')); cargar() }} />}
-      {bloquear && <Bloquear api={api} salon={salon} bloqueos={d.bloqueos} dia={elegido} onCerrar={() => setBloquear(false)} onListo={() => { setBloquear(false); setAviso(tx('Horas bloqueadas: las clientas no las ven')); cargar() }} />}
+      {bloquear && <Bloquear api={api} salon={salon} bloqueos={d.bloqueos} citas={d.citas} dia={elegido} onCerrar={() => setBloquear(false)} onListo={() => { setBloquear(false); setAviso(tx('Horas bloqueadas: las clientas no las ven')); cargar() }} />}
     </div>
   )
 }
 
-function Bloquear({ api, salon, bloqueos, dia, onCerrar, onListo }) {
+function Bloquear({ api, salon, bloqueos, citas, dia, onCerrar, onListo }) {
   const [f, setF] = useState({ dia, desde: '13:00', hasta: '14:00', motivo: '' })
   const [error, setError] = useState('')
   async function guardar(e) {
@@ -687,6 +690,8 @@ function Bloquear({ api, salon, bloqueos, dia, onCerrar, onListo }) {
     if (f.hasta <= f.desde) { setError(tx('La hora final debe ser después de la inicial')); return }
     const de = instante(f.dia, f.desde), a = instante(f.dia, f.hasta)
     if (bloqueos.some((b) => new Date(b.inicio) <= de && new Date(b.fin) >= a)) return setError(tx('Esas horas ya están bloqueadas'))
+    const choca = citas.find((c) => ['solicitada', 'aceptada', 'en_curso'].includes(c.estado) && new Date(c.inicio) < a && new Date(c.fin ?? +new Date(c.inicio) + 18e5) > de)
+    if (choca) return setError(choca.estado === 'solicitada' ? tx('Tienes una solicitud a las {0}. Respóndela antes de bloquear esas horas.', horaDe(choca.inicio)) : tx('Tienes una cita a las {0}. Elige otras horas o avisa que no puedes atenderla.', horaDe(choca.inicio)))
     const { error: er } = await api.from('bloqueos').insert({ salon_id: salon.id, inicio: instante(f.dia, f.desde).toISOString(), fin: instante(f.dia, f.hasta).toISOString(), motivo: f.motivo })
     if (er) setError(tx('No se pudo bloquear')); else onListo()
   }

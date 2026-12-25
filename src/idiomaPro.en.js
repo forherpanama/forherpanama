@@ -1349,4 +1349,9 @@ export default {
   'Las clientas van a tu local.': 'Clients come to your location.',
   '¿También vas a domicilio?': 'Do you also go to clients\' homes?',
   'Crea tu perfil de profesional': 'Create your beauty pro profile',
+  'Atendiendo': 'Working',
+  '1 solicitud por responder': '1 request to answer',
+  '{0} solicitudes por responder': '{0} requests to answer',
+  'Tienes una solicitud a las {0}. Respóndela antes de bloquear esas horas.': 'You have a request at {0}. Answer it before blocking those hours.',
+  'Tienes una cita a las {0}. Elige otras horas o avisa que no puedes atenderla.': "You have a booking at {0}. Choose other hours or say you can't attend it.",
 }

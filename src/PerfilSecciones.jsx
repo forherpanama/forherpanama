@@ -199,7 +199,7 @@ export function MisResenas({ api, sesion, datos, onVolver, onIrCitas, setAviso, 
     if (!api || !sesion) return
     const [r, c] = await Promise.all([
       api.from('resenas').select('*').eq('autora_id', sesion.user.id).order('created_at', { ascending: false }),
-      api.from('citas').select('id, salon_id, servicios, servicio_clave, inicio').eq('clienta_id', sesion.user.id).eq('estado', 'completada').order('inicio', { ascending: false }),
+      api.from('citas').select('id, salon_id, servicios, servicio_clave, inicio').eq('clienta_id', sesion.user.id).eq('origen', 'app').eq('estado', 'completada').order('inicio', { ascending: false }),
     ])
     const hechas = r.data ?? []
     setMias(hechas)
