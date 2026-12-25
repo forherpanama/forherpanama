@@ -1348,11 +1348,6 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
   return (
     <section className="c1">
       <CabezaMarca titulo={t('mis_citas')} sola />
-      <button className="agendar-oscuro" onClick={onAgendar}>
-        <Icono n="citas" size={40} />
-        <span><b>{t('agendar_nueva')}</b><small>{t('agendar_sub')}</small></span>
-        <Icono n="flecha" size={20} />
-      </button>
       <div className="chips-fila">
         {['proximas', 'pasadas', 'eventos'].map((k) => (
           <button key={k} className={pestana === k ? 'chip-oscuro' : 'chip-claro'} aria-pressed={pestana === k}
@@ -1361,7 +1356,9 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
       </div>
       {pestana === 'eventos' && <ListaEventos {...{ eventos, lang, onAbrir: onEvento, onNuevo: onCotizar }} />}
       {pestana !== 'eventos' && !completo && !lista.length && <Esqueleto n={2} alto={190} />}
-      {pestana !== 'eventos' && completo && !lista.length && <p className="nota">{t('sin_citas')}</p>}
+      {/* Aquí se consultan las citas; se agenda desde Inicio. El botón solo sale si no hay ninguna próxima */}
+      {pestana === 'pasadas' && completo && !lista.length && <p className="nota">{t('sin_pasadas')}</p>}
+      {pestana === 'proximas' && completo && !lista.length && <div className="c1-vacia"><Icono n="citas" size={44} /><p>{t('sin_proximas')}</p><button type="button" className="btn primario" onClick={onAgendar}>{t('agendar_nueva')}</button></div>}
       {pestana !== 'eventos' && <ul className="c1-lista" data-n={pestana === 'proximas' ? Math.min(lista.length, 3) : 0}>
         {lista.map((c, i) => {
           const s = datos.salones.find((x) => x.id === c.salon_id)

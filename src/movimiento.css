@@ -88,8 +88,8 @@
 
 /* Respuesta al tacto y entrada escalonada */
 button, .btn { -webkit-tap-highlight-color: transparent; }
-.btn, .boton, .mas, .icon-btn, .chip-claro, .chip-oscuro, .horas button, .i3-zona, .i2a-opcion, .i2a-ocasion, .i2b-barra, .i2b-caja button, .i4-lista button, .agendar-oscuro, .opcion, .lista-promos button, .pro-cita-cuerpo, .pro-opcion { transition: transform .22s var(--resorte), background-color .2s, border-color .2s, opacity .2s; }
-.btn:active:not(:disabled), .boton:active:not(:disabled), .i3-zona:active, .i2a-opcion:active, .i2a-ocasion:active, .i2b-barra:active, .i2b-caja button:active, .i4-lista button:active, .agendar-oscuro:active, .opcion:active, .lista-promos button:active, .pro-cita-cuerpo:active, .pro-opcion:active { transform: scale(.97); transition-duration: .07s; }
+.btn, .boton, .mas, .icon-btn, .chip-claro, .chip-oscuro, .horas button, .i3-zona, .i2a-opcion, .i2a-ocasion, .i2b-barra, .i2b-caja button, .i4-lista button, .opcion, .lista-promos button, .pro-cita-cuerpo, .pro-opcion { transition: transform .22s var(--resorte), background-color .2s, border-color .2s, opacity .2s; }
+.btn:active:not(:disabled), .boton:active:not(:disabled), .i3-zona:active, .i2a-opcion:active, .i2a-ocasion:active, .i2b-barra:active, .i2b-caja button:active, .i4-lista button:active, .opcion:active, .lista-promos button:active, .pro-cita-cuerpo:active, .pro-opcion:active { transform: scale(.97); transition-duration: .07s; }
 .mas:active, .icon-btn:active, .horas button:active, .chip-claro:active, .chip-oscuro:active { transform: scale(.9); transition-duration: .07s; }
 .entra > * { animation: escalon .42s var(--suave) backwards; }
 .entra > :nth-child(2) { animation-delay: .04s } .entra > :nth-child(3) { animation-delay: .08s } .entra > :nth-child(4) { animation-delay: .12s } .entra > :nth-child(5) { animation-delay: .16s } .entra > :nth-child(n+6) { animation-delay: .2s }
