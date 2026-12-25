@@ -574,8 +574,8 @@ function InicioSinCita({ t, nombre, onElegir, onOcasion }) {
           <IconoDomicilio /><b>{t('a_domicilio')}</b><small>{t('a_domicilio_sub')}</small>
         </button>
       </div>
-      {/* Opción secundaria: píldora sin borde ni icono, para no competir con las dos principales */}
-      <button className="i2a-ocasion" onClick={onOcasion}>{t('ocasiones')}</button>
+      {/* Opción secundaria: píldora sin borde ni dibujo, solo su flecha, para no competir con las dos principales */}
+      <button className="i2a-ocasion" onClick={onOcasion}>{t('ocasiones')}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
     </section>
   )
 }
