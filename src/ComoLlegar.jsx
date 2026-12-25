@@ -13,12 +13,6 @@ function appsPara(salon) {
   return [['Waze', `https://waze.com/ul?ll=${p}&navigate=yes`], ['Google Maps', `https://www.google.com/maps/dir/?api=1&destination=${p}`], deApple() && ['Apple Maps', `https://maps.apple.com/?daddr=${p}`]].filter(Boolean)
 }
 
-// En la cita el mapa ya está a la vista: un toque abre la ruta en la app que prefiera
-export function LlegarDirecto({ t, salon }) {
-  if (salon?.lat == null) return null
-  return <div className="llegar" role="group" aria-label={t('como_llegar')}>{appsPara(salon).map(([n, u]) => <a key={n} href={u} target="_blank" rel="noreferrer" aria-label={`${t('abrir_en')} ${n}`} onClick={() => vibrar(5)}><Flecha s={17} />{n}</a>)}</div>
-}
-
 export function ComoLlegar({ t, salon, className = 'ver-mapa' }) {
   const [abierta, setAbierta] = useState(false)
   if (salon?.lat == null) return null
