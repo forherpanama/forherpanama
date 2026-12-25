@@ -62,20 +62,19 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-encendido { flex: none; width: 157px; height: 52px; display: grid; grid-template-columns: 65px 1fr; gap: 2px; }
 .pro-tecla { width: 100%; padding: 0; border: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 12px 0 0 12px; display: grid; place-items: center; background: linear-gradient(160deg, #35303b, #131017); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); }
 .pro-placa { border-radius: 0 12px 12px 0; padding: 0 4px; display: grid; place-items: center; text-align: center; white-space: nowrap; font-size: 15px; line-height: 1.15; font-weight: 700; letter-spacing: -.2px; cursor: default; user-select: none; -webkit-user-select: none; transition: background-color .25s, color .25s; }
-.pro-encendido.on .pro-placa { background: #EEE6F7; color: #371759; }
-.pro-encendido.off .pro-placa { background: #F3F0F6; color: #5D5069; }
-.pro-encendido.on { --luz: #F1E2FF; --halo: 184 112 255; }
-.pro-encendido.off { --luz: #8E8499; }
+.pro-encendido.on .pro-placa { background: #CFF5DA; color: #0B5E28; }
+.pro-encendido.off .pro-placa { background: #FBD3D1; color: #9C1514; }
+.pro-encendido.on { --luz: #E4FFEC; --halo: 40 230 100; }
+.pro-encendido.off { --luz: #FFE5E3; --halo: 255 62 62; }
 .pro-tecla:active { background: linear-gradient(160deg, #26222b, #0c0a0e); } .pro-tecla:active .pro-aro { transform: scale(.92); }
 @media (hover: hover) and (pointer: fine) { .pro-tecla:hover:not(:active) .pro-aro { transform: scale(1.06); } }
 .pro-tecla:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 3px; }
 .pro-aro { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--luz); border: 2px solid var(--luz); background: radial-gradient(circle at 50% 35%, #2c2731, #0d0b10); box-shadow: 0 0 9px rgb(var(--halo) / .6), inset 0 0 6px rgb(var(--halo) / .35); transition: color .25s, border-color .25s, box-shadow .25s, transform .12s; }
 .pro-aro svg { width: 54%; height: 54%; filter: drop-shadow(0 0 3px rgb(var(--halo) / .85)); }
 /* Neón: trazo casi blanco y resplandor lila en tres capas, sin salirse de la tecla */
-.pro-encendido.on .pro-tecla { overflow: hidden; background: radial-gradient(circle at 50% 50%, rgb(var(--halo) / .42), transparent 68%), linear-gradient(160deg, #35303b, #131017); }
-.pro-encendido.on .pro-aro { box-shadow: 0 0 3px #fff, 0 0 9px 2px rgb(var(--halo)), 0 0 20px 5px rgb(var(--halo) / .7), inset 0 0 9px rgb(var(--halo) / .85); }
-.pro-encendido.on .pro-aro svg { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px rgb(var(--halo))); }
-.pro-encendido.off .pro-aro { box-shadow: none; } .pro-encendido.off .pro-aro svg { filter: none; }
+.pro-tecla { overflow: hidden; background: radial-gradient(circle at 50% 50%, rgb(var(--halo) / .42), transparent 68%), linear-gradient(160deg, #35303b, #131017); }
+.pro-aro { box-shadow: 0 0 3px #fff, 0 0 9px 2px rgb(var(--halo)), 0 0 20px 5px rgb(var(--halo) / .7), inset 0 0 9px rgb(var(--halo) / .85); }
+.pro-aro svg { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px rgb(var(--halo))); }
 .pro-tecla[aria-busy="true"] .pro-aro { animation: pro-latido .7s ease-in-out infinite alternate; }
 @keyframes pro-latido { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .pro-aro, .pro-placa { transition: none; } .pro-tecla[aria-busy="true"] .pro-aro { animation: none; opacity: .5; } }
