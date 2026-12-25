@@ -54,7 +54,7 @@
 .fp-marcas { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; } .fp-marcas b { color: var(--fucsia-osc); }
 .fp-cert { display: flex; flex-direction: column; gap: 20px; padding-bottom: 90px; } .fp-cert section { display: flex; flex-direction: column; gap: 8px; } .fp-cert h3 { font-size: 15px; } .fp-cert p { margin: 0; } .fp-cert section > small { font-size: 12.5px; line-height: 1.4; }
 .fp-cert ul, .fp-cert ol { list-style: none; margin: 0; padding: 0; } .fp-cert li, .fp-cert section > p { display: flex; gap: 12px; align-items: flex-start; padding: 9px 0; font-size: 14px; } .fp-cert li + li { border-top: 1px solid var(--borde); } .fp-cert li > span:last-child, .fp-cert section > p > span { display: flex; flex-direction: column; gap: 1px; } .fp-cert li small, .fp-cert section > p small { font-size: 12.5px; line-height: 1.35; } .fp-cert svg { flex: none; color: var(--gris); } .fp-si svg { color: var(--verde); }
-.fp-nivel-ico { flex: none; width: 48px; display: flex; } .fp-nivel-ico svg { color: var(--fucsia); }
+.escudo { flex: none; overflow: visible; margin: 0 9px; }
 .info-salon > p { margin: 0 0 6px; line-height: 1.45; } .info-salon dl { margin: 0 0 12px; } .info-salon dl > div { display: grid; grid-template-columns: 118px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--borde); } .info-salon dt { color: var(--gris); } .info-salon dd { margin: 0; }
 @media (max-width: 350px) { .i4-ver { padding: 5px 5px 5px 8px; font-size: 11px; } }
 @media (max-height: 700px) { .perfil-salon .portada { height: 180px; } }
