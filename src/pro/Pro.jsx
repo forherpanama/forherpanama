@@ -2,6 +2,7 @@
 // Mismo backend y mismas cuentas que For Her. Dos modos:
 //  - Independiente: es dueña de su "salón" tipo independiente (reglas de dueña).
 //  - Estilista: vinculada a una ficha del equipo con el código del salón (vinculos_pro).
+import { Letras } from '../Letras.jsx'
 import { anchoTexto } from '../anchotexto.js'
 import { useRefrescar } from '../barraSuperior.js'
 import { EntrarPasskey } from '../passkeys.jsx'
@@ -299,7 +300,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     <div className="pro">
       <header className="pro-cab">
         <span className="pro-linea"><MariposaCabeza key={vuelta} entra={vuelta > 0} size={30} color="#5B2E8C" aletea={!d} />{!SOLO_MARIPOSA.includes(tab) && <i aria-hidden="true" />}{tab === 'agenda'
-          ? <span className="pro-linea-marca">for her <em>pro</em></span>
+          ? <span className="pro-linea-marca"><Letras pro /></span>
           : <h1 data-vt="cabecera|titulo" className={SOLO_MARIPOSA.includes(tab) ? 'solo-lector' : undefined}>{PESTANAS[modo.tipo].find(([k]) => k === tab)?.[1] ?? tx('Cuenta')}</h1>}</span>
         <button className="av-campana" aria-label={avisos.sinLeer ? tx('Notificaciones: {0} sin leer', avisos.sinLeer) : tx('Notificaciones')} onClick={() => { vibrar(5); setBandeja(true) }}><Campanita />{avisos.sinLeer > 0 && <em>{avisos.sinLeer > 9 ? '9+' : avisos.sinLeer}</em>}</button>
         <button className={`pro-cuenta ${tab === 'perfil' ? 'activo' : ''}`} aria-label={tx('Cuenta')} onClick={() => setTab(tab === 'perfil' ? 'agenda' : 'perfil')}><FotoPerfil src={indep ? d?.foto : null} key={d?.foto?.slice(-40)}>{(indep ? salon.nombre_profesional || sesion.user.name || sesion.user.email : modo.nombre || sesion.user.email)[0].toUpperCase()}</FotoPerfil></button>

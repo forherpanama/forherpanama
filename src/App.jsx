@@ -1,3 +1,4 @@
+import { Letras } from './Letras.jsx'
 import './listaservicios.css'
 import { ComoLlegar } from './ComoLlegar.jsx'
 import { entregarAvisos } from './avisosCliente.js'
@@ -13,7 +14,7 @@ import { IDIOMAS, makeT, servicioNombre } from './i18n.js'
 import { listaIdiomas } from './Idiomas.jsx'
 import { anchoTexto } from './anchotexto.js'
 import { BandejaClienta, tituloCampana, useAvisosClienta } from './AvisosClienta.jsx'
-import { FiltroIdioma } from './FiltroIdioma.jsx'
+import { Filtrar } from './Filtrar.jsx'
 import Frase from './Frase.jsx'
 import { ChipsTema, TEMAS, prefijo } from './temas.jsx'
 import { CabeceraFicha, ResumenResenas, Certificacion, InfoFicha, tipoFicha, textoFicha } from './FichaPerfil.jsx'
@@ -538,7 +539,7 @@ async function conDireccion(api, citas) {
   const m = new Map((data ?? []).map((x) => [x.cita_id, x.direccion]))
   return citas.map((c) => (m.has(c.id) ? { ...c, direccion_servicio: m.get(c.id) } : c))
 }
-const MarcaLinea = () => <span className="i2b-marca"><MariposaCabeza size={30} /><i aria-hidden="true" /><span>for her</span></span>
+const MarcaLinea = () => <span className="i2b-marca"><MariposaCabeza size={30} /><i aria-hidden="true" /><span><Letras /></span></span>
 
 function InicioSinCita({ t, nombre, modalidad, onElegir, onOcasion }) {
   return (
@@ -612,9 +613,9 @@ function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onE
       <div className="i2b-agendar">
         <div className="i2b-titulo">{t('agendar_nueva')}</div>
         <div className="i2b-caja" data-grupo>
-          <button onClick={(e) => enfocar(e, () => onElegir('salon'))}><IconoSalon ancho={64} alto={58} /><b>{t('en_salon_corto')}</b></button>
+          <button onClick={(e) => enfocar(e, () => onElegir('salon'))}><IconoSalon ancho={64} alto={58} /><b>{t('un_salon')}</b></button>
           <span className="i2b-sep" />
-          <button onClick={(e) => enfocar(e, () => onElegir('domicilio'))}><IconoDomicilio alto={58} /><b>{t('a_domicilio_corto2')}</b></button>
+          <button onClick={(e) => enfocar(e, () => onElegir('domicilio'))}><IconoDomicilio alto={58} /><b>{t('una_pro')}</b></button>
         </div>
         <button className="i2b-ocasion" onClick={onOcasion}><IconoOcasiones /><span><b>{t('ocasiones')}</b><small>{t('ocasiones_sub')}</small></span></button>
       </div>
@@ -729,7 +730,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, modoElegido, elegidos
 function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic, pedirUbicacion, servicio, onVolver, onAbrir, luego = [], onSinLuego, onRepartir, onAgregar }) {
   const [sel, setSel] = useState(null)
   const [orden, setOrden] = useState('') // vacío: nadie ha filtrado; la lista sale por disponibilidad
-  const [habla, setHabla] = useState(['es'])
+  const [habla, setHabla] = useState('') // vacío: todos los idiomas
   const [reordenada, setReordenada] = useState(false) // la entrada escalonada solo se ve la primera vez
   const radio = modalidad === 'domicilio' ? 12 : 8
 
@@ -776,9 +777,7 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic
         {texto.trim().length > 1 && datos.cargado && <p className="i4-hallados" role="status">{porNombre.length ? t(porNombre.length === 1 ? 'hallado_1' : 'hallados_n').replace('{n}', porNombre.length) : t(modalidad === 'domicilio' ? 'sin_nombre_dom' : 'sin_nombre_salon').replace('{x}', texto.trim())}</p>}
       </>}
       {!buscando && <div className="dos-listas y-mapa">
-        <label className="orden lista-uno"><span aria-hidden="true">{t(!orden ? 'filtrar' : orden === 'disponibilidad' ? 'disponible_corto' : orden)}</span><select aria-label={t('filtrar')} value={orden} onChange={(e) => { const k = e.target.value; vibrar(5); reordenar(() => setOrden(k)) }}>
-          <option value="" hidden>{t('filtrar')}</option>{['disponibilidad', 'estrellas', 'precio', 'distancia'].map((k) => <option key={k} value={k}>{t(k)}</option>)}</select></label>
-        <FiltroIdioma t={t} valor={habla} onCambio={(v) => { vibrar(5); reordenar(() => setHabla(v)) }} />
+        <Filtrar t={t} orden={orden} habla={habla} onOrden={(k) => { vibrar(5); reordenar(() => setOrden(k)) }} onHabla={(k) => { vibrar(5); reordenar(() => setHabla(k)) }} />
         <button type="button" className={`ver-mapa ${verMapa ? 'sel' : ''}`} aria-expanded={verMapa} onClick={() => { vibrar(5); setVerMapa(!verMapa) }}><Icono n="mapa" size={18} />{t('mapa')}</button>
       </div>}
       {!buscando && verMapa && <div className="i4-mapa"><Mapa lang={lang} centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={elegirEnMapa} /></div>}
@@ -787,6 +786,7 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic
       {!buscando && !completos.length && datos.cargado && (
         <div className="i4-nadie" role="status">
           <b>{servicio.length > 1 ? t(modalidad === 'domicilio' ? 'nadie_todo_dom' : 'nadie_todo_salon').replace('{n}', servicio.length) : t('sin_resultados')}</b>
+          {habla && <button className="btn borde" onClick={() => { vibrar(5); reordenar(() => setHabla('')) }}>{t('todos_idiomas')}</button>}
           {enOtra > 0 && <button className="btn primario" onClick={() => setModalidad(otra)}>{t(otra === 'domicilio' ? 'todo_en_dom' : 'todo_en_salon').replace('{n}', enOtra)}</button>}
           {plan?.planes.length > 0 && servicio.length > 1 && !(enOtra && plan.sinNadie.length) && <>
             <p>{t(enOtra ? (modalidad === 'domicilio' ? 'reparto_dom' : 'reparto_salon') : 'reparto_txt').replace('{n}', plan.planes[0].length)}</p>
@@ -821,7 +821,7 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic
       </ul>
       {!buscando && datos.cargado && <div className="i4-final">
         {visibles.length < lista.length && <button type="button" className="btn borde" onClick={() => { vibrar(5); setReordenada(true); setTodos(true) }}>{t('ver_n_mas').replace('{n}', lista.length - visibles.length)}</button>}
-        <button type="button" className="btn link i4-abre" onClick={() => abrirBusca(true)}><Icono n="lupa" size={16} />{t(modalidad === 'domicilio' ? 'conoces_pro' : 'conoces_salon')}</button>
+        <button type="button" className="btn primario i4-abre" onClick={() => abrirBusca(true)}><Icono n="lupa" size={20} />{t(modalidad === 'domicilio' ? 'conoces_pro' : 'conoces_salon')}</button>
       </div>}
     </section>
   )

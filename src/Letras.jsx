@@ -1,0 +1,22 @@
+// Las letras de «for her» y «for her pro» en la barra de arriba, dibujadas por trazos (contornos de Ubuntu Medium).
+//   En reposo son letras normales. Al halar para actualizar se borran con el dedo, de la última a la primera, y queda su sombra;
+//   mientras llegan los datos se vuelven a escribir. Lo mueve barraSuperior.js con escribir(0 a 1).
+import { useId } from 'react'
+
+const FORMA = {"f":"M290 776Q332 776 364 768Q396 761 412 755L389 655Q372 663 350 668Q327 673 301 673Q272 673 252 664Q232 656 220 641Q208 626 203 604Q198 583 198 558V523H388V422H198V0H77V560Q77 661 130 718Q183 776 290 776Z","o":"M550 262Q550 200 532 149Q514 98 481 62Q448 26 402 6Q355 -14 299 -14Q243 -14 197 6Q151 26 118 62Q85 98 66 149Q48 200 48 262Q48 324 66 374Q85 425 118 461Q152 497 198 516Q244 536 299 536Q354 536 400 516Q447 497 480 461Q513 425 532 374Q550 324 550 262ZM426 262Q426 340 392 386Q359 431 299 431Q239 431 206 386Q172 340 172 262Q172 183 206 137Q239 91 299 91Q359 91 392 137Q426 183 426 262Z","r":"M375 414Q360 419 334 424Q307 430 272 430Q252 430 230 426Q207 422 198 419V0H77V498Q112 511 164 522Q217 534 281 534Q293 534 309 532Q325 531 341 528Q357 526 372 522Q387 519 396 516Z","h":"M77 0V756L198 776V517Q218 524 244 529Q271 534 297 534Q360 534 402 516Q443 499 468 468Q493 436 504 392Q514 348 514 294V0H393V275Q393 317 388 346Q382 376 370 394Q357 413 336 422Q315 430 284 430Q260 430 235 425Q210 420 198 416V0Z","e":"M48 259Q48 328 68 380Q89 432 123 466Q157 501 201 518Q245 536 291 536Q399 536 460 469Q520 402 520 269Q520 259 520 246Q519 234 518 224H173Q178 161 218 126Q257 92 332 92Q376 92 412 100Q449 108 470 117L486 18Q476 13 458 8Q441 2 418 -2Q396 -7 370 -10Q344 -13 317 -13Q248 -13 197 8Q146 28 113 64Q80 101 64 150Q48 200 48 259ZM399 313Q399 338 392 360Q385 383 372 400Q358 416 338 426Q319 435 292 435Q264 435 243 424Q222 414 208 397Q193 380 185 358Q177 336 174 313Z","p":"M424 259Q424 340 388 385Q351 430 270 430Q253 430 234 428Q216 427 198 422V123Q214 112 240 102Q267 93 297 93Q363 93 394 138Q424 183 424 259ZM548 261Q548 201 532 151Q517 101 488 65Q459 29 416 9Q372 -11 317 -11Q280 -11 249 -2Q218 7 198 18V-185H77V506Q114 516 168 525Q222 534 282 534Q344 534 393 515Q442 496 476 460Q511 425 530 374Q548 324 548 261Z"}
+const TRAZO = {"f":["M425 690C330 740 138 760 138 540V-15V470H425",190],"o":["M330 482C40 520 110 10 299 40C490 10 545 500 285 482L250 478",220],"r":["M138 -15V430C190 490 300 495 415 462",210],"h":["M138 800V-15V410C230 500 455 520 455 290V-15",200],"e":["M115 268H480C500 540 110 590 110 255C110 0 330 15 500 58",210],"p":["M138 520V-200V430C230 510 488 520 488 255C488 0 260 10 125 70",210]}
+const SITIO = [["f",0],["o",366],["r",941],["h",1529],["e",2088],["r",2635],["p",3224],["r",3796],["o",4175]]
+
+export function Letras({ pro = false }) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, ''), letras = pro ? SITIO : SITIO.slice(0, 6), ancho = pro ? 4749 : 3014
+  return (
+    <svg className="letras" viewBox={`0 -900 ${ancho} 1100`} role="img" aria-label={pro ? 'for her pro' : 'for her'} style={{ width: `${ancho / 1000}em`, height: '1.1em' }}>
+      {letras.map(([c, x], k) => (
+        <g key={k} className={k > 5 ? 'letras-pro' : undefined} transform={`translate(${x} 0) ${k > 5 ? 'skewX(-14) ' : ''}scale(1 -1)`}>
+          <mask id={`${id}${k}`} maskUnits="userSpaceOnUse" x="-60" y="-260" width="760" height="1160"><path className="letras-trazo" d={TRAZO[c][0]} pathLength="1" fill="none" stroke="#fff" strokeWidth={TRAZO[c][1]} strokeLinejoin="round" strokeDasharray="1 2" /></mask>
+          <path className="letras-sombra" d={FORMA[c]} /><path className="letras-tinta" d={FORMA[c]} style={{ '--m': `url(#${id}${k})` }} />
+        </g>
+      ))}
+    </svg>
+  )
+}

@@ -141,3 +141,7 @@ button, .btn { -webkit-tap-highlight-color: transparent; }
 .dock-accion.oyendo { animation: dock-late 1.3s ease-in-out infinite; } @keyframes dock-late { 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--fucsia) 20%, transparent), 0 8px 20px color-mix(in srgb, var(--fucsia) 34%, transparent); } }
 .dock-pista { position: fixed; z-index: 1000; right: max(12px, calc(50% - 248px)); bottom: calc(88px + env(safe-area-inset-bottom)); max-width: 230px; border: 0; border-radius: 16px 16px 4px 16px; padding: 11px 14px; background: #2B1B2E; color: #fff; font: inherit; font-size: 14px; line-height: 1.35; text-align: left; box-shadow: 0 8px 22px rgba(43, 27, 46, .28); animation: brota .4s var(--resorte); }
 @media (prefers-reduced-motion: reduce) { .dock-accion.oyendo { box-shadow: 0 0 0 5px color-mix(in srgb, var(--fucsia) 35%, transparent); } }
+
+/* Letras de la marca por trazos (Letras.jsx): en reposo, letras normales; al halar, la tinta sigue el trazo y queda la sombra */
+.letras { display: block; overflow: visible; margin: -.0285em 0 -.0715em; fill: currentColor; } .letras-pro { fill: #5B2E8C; }
+.letras-sombra { display: none; } [data-letras] .letras-sombra { display: block; opacity: .2; } [data-letras] .letras-tinta { mask: var(--m); }

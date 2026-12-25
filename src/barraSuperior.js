@@ -2,7 +2,8 @@
 //   La barra va atada al dedo: sube y se desvanece lo mismo que baja la página, y regresa igual al subir.
 //   Si el dedo se detiene a mitad de camino, termina sola y suave hacia el lado más cercano.
 //   Las pantallas con flecha de volver la conservan siempre, para no dejar a nadie sin salida.
-//   Al halar desde arriba, la mariposa cierra las alas con el dedo; al soltar, aletea mientras llegan los datos.
+//   Al halar desde arriba, la mariposa cierra las alas y las letras de la marca se borran con el dedo; al soltar, aletea y
+//   las letras se vuelven a escribir mientras llegan los datos (Letras.jsx).
 import { useEffect } from 'react'
 import { sinMovimiento, vibrar } from './movimiento.jsx'
 
@@ -49,7 +50,32 @@ const libre = (e) => {
   for (let x = e.target; x && x !== document.body; x = x.parentElement) if (x.scrollTop > 0 || x === document.activeElement || x.matches?.('[role=slider], .maplibregl-map, .asa')) return false
   return true
 }
+// Letras de la marca: 1 = escritas, 0 = borradas. Se escriben de la primera a la última y se borran al revés
+let avance = 1, turno = 0
+function escribir(p) {
+  avance = p; raiz.toggleAttribute('data-letras', p < 1)
+  document.querySelectorAll('.letras').forEach((s) => { const xs = s.querySelectorAll('.letras-trazo'); xs.forEach((x, k) => { x.style.strokeDashoffset = 1 - Math.min(1, Math.max(0, p * xs.length - k)) }) })
+}
+function escribirHasta(meta, ms) {
+  const yo = ++turno, de = avance; let t0
+  return new Promise((r) => {
+    const paso = (t) => {
+      if (yo !== turno) return r(false)
+      t0 ??= t; const x = Math.min(1, (t - t0) / ms); escribir(de + (meta - de) * x)
+      if (x < 1) requestAnimationFrame(paso); else r(true)
+    }
+    requestAnimationFrame(paso)
+  })
+}
+async function reescribir() {
+  while (ocupado) {
+    if (!await escribirHasta(1, 1250)) return
+    await new Promise((r) => setTimeout(r, 430))
+    if (!ocupado || !await escribirHasta(0, 520)) return
+  }
+}
 function mostrar(d) {
+  if (d && !sinMovimiento()) { turno++; escribir(1 - Math.min(1, Math.max(0, d - 8) / (META - 8))) }
   const c = cuerpo(); if (!c) return
   c.style.transform = d ? `translateY(${d}px)` : ''
   const a = alas(); if (a) a.style.transform = d ? `scaleX(${1 - .72 * suave(Math.min(1, d / META))})` : ''
@@ -57,6 +83,7 @@ function mostrar(d) {
 function soltar() {
   const c = cuerpo(), a = alas()
   raiz.setAttribute('data-suelta', ''); raiz.removeAttribute('data-jala'); mostrar(0)
+  if (avance < 1) escribirHasta(1, 420)
   setTimeout(() => { raiz.removeAttribute('data-suelta'); if (c) c.style.transform = ''; if (a) a.style.transform = '' }, 460)
 }
 window.addEventListener('touchstart', (e) => { jalon = e.touches.length === 1 && libre(e) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0, va: false } : null }, { passive: true })
@@ -81,8 +108,9 @@ async function terminar(e) {
   ocupado = true; raiz.setAttribute('data-suelta', ''); raiz.setAttribute('data-refresca', ''); raiz.setAttribute('aria-busy', 'true')
   const c = cuerpo(); if (c) c.style.transform = 'translateY(30px)'
   const a = alas(); if (a) a.style.transform = ''
+  if (avance < 1) reescribir()
   const espera = (ms) => new Promise((r) => setTimeout(r, ms))
   await Promise.all([Promise.race([Promise.allSettled([...recargas].map((f) => f())), espera(9000)]), espera(1680)]) // 1,68 s: un aleteo completo, para que las alas no se corten a la mitad
-  raiz.removeAttribute('data-refresca'); raiz.removeAttribute('aria-busy'); soltar(); ocupado = false
+  raiz.removeAttribute('data-refresca'); raiz.removeAttribute('aria-busy'); ocupado = false; soltar()
 }
 window.addEventListener('touchend', terminar); window.addEventListener('touchcancel', terminar)
