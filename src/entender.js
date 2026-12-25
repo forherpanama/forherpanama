@@ -30,6 +30,7 @@ const mas = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 864e5).toI
 const semana = (iso) => new Date(`${iso}T12:00:00Z`).getUTCDay()
 const hhmm = (h, m = 0) => `${String(Math.min(23, h)).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 
+const EN_NUMERO = { una: 1, one: 1, uma: 1, dos: 2, two: 2, duas: 2, tres: 3, three: 3, cuatro: 4, four: 4, quatro: 4, cinco: 5, five: 5, seis: 6, six: 6, siete: 7, seven: 7, sete: 7, ocho: 8, eight: 8, oito: 8, nueve: 9, nine: 9, nove: 9, diez: 10, ten: 10, dez: 10, once: 11, eleven: 11, onze: 11, doce: 12, twelve: 12, doze: 12 }
 export function entender(frase, { hoy }) {
   let q = ` ${sinTildes(frase).replace(/[¿?¡!;,"“”()]/g, ' ').replace(/([a-z])\.(?=\s|$)/g, '$1').replace(/\ba\.? m\b/g, 'am').replace(/\bp\.? m\b/g, 'pm').replace(/\s+/g, ' ')} `
   const quita = (re) => { const m = q.match(re); if (m) q = q.replace(re, ' ~ '); return m }
@@ -59,13 +60,18 @@ export function entender(frase, { hoy }) {
   else if (/\btarde\b|afternoon/.test(q)) r.franja = 'tarde'
   else if (/\bnoche\b|tonight|evening|\bnight\b|\bnoite\b/.test(q)) r.franja = 'noche'
 
-  // Hora
+  // Hora. En palabras o con «y media»: «a las cuatro y media» → «a las 4:30». «Para las dos» sin día ni parte del día puede ser «para nosotras dos»
+  const GENTE = '(?! ?(?:de )?(?:nosotras|personas|people|amigas|amigos|chicas|damas|novias|ninas|hijas|madrinas|invitadas|mujeres|senoras|meninas|noivas))'
+  const conHora = r.franja || /\b(hoy|manana|today|tomorrow|hoje|amanha|am|pm)\b/.test(q), PAL = Object.keys(EN_NUMERO).join('|')
+  q = q.replace(new RegExp(`\\b(las?|as|at) (${PAL})\\b${GENTE}`, 'g'), (x, a, b, i) => (/\b(para|pra) (a|as|las?)? ?$/.test(`${q.slice(0, i)}`) && !conHora ? x : `${a} ${EN_NUMERO[b]}`))
+    .replace(new RegExp(`\\b(${PAL})(?= (?:de la|da) (?:tarde|noche|noite)| in the | (?:am|pm)\\b)`, 'g'), (x) => EN_NUMERO[x])
+    .replace(/\b((?:las?|as|at) \d{1,2}) (?:y|e) (media|meia|cuarto|quarto)\b/g, (x, a, b) => `${a}:${b.startsWith('me') ? '30' : '15'}`)
   const H = '(\\d{1,2})(?:[:h.](\\d{2}))? ?(am|pm|h\\b|hs\\b|horas\\b)?', aHora = (a, b, c) => { let x = Number(a); if (x > 23) return ''; if (c === 'pm' && x < 12) x += 12; else if (c === 'am' && x === 12) x = 0; else if (!c && x >= 1 && x <= 11 && (r.franja === 'tarde' || r.franja === 'noche' || (x < 8 && r.franja !== 'manana'))) x += 12; return hhmm(x, Number(b) || 0) }
   let m
   if ((m = quita(new RegExp(`\\b(?:entre|between|de) (?:las? |as )?${H} (?:y|and|e|a) (?:las? |as )?${H}`)))) { const fin = aHora(m[4], m[5], m[6]); r.hasta = fin; r.desde = aHora(m[1], m[2], m[3] || m[6]); if (r.desde > r.hasta) r.desde = '' }
   else if ((m = quita(new RegExp(`(?:despues de|a partir de|after|from|depois d[ae]s?) (?:las? |as )?${H}`)))) r.desde = aHora(m[1], m[2], m[3])
   else if ((m = quita(new RegExp(`(?:antes de|before|antes das?) (?:las? |as )?${H}`)))) r.hasta = aHora(m[1], m[2], m[3])
-  else if ((m = quita(new RegExp(`\\b(?:a las?|at|as|tipo|around|sobre las|por volta das) ${H}`)) || quita(/\b(\d{1,2})(?::(\d{2}))? ?(am|pm)\b/) || quita(/\b(\d{1,2}):(\d{2})()\b/) || quita(/\b(\d{1,2})h(\d{2})?()\b/))) r.hora = aHora(m[1], m[2], m[3])
+  else if ((m = quita(new RegExp(`\\b(?:a las?|para las?|pra as|para as|at|as|tipo|around|sobre las|eso de las|por volta das) ${H}${GENTE}`)) || quita(/\b(\d{1,2})(?::(\d{2}))? ?()(?=(?:de la|da|in the) (?:tarde|noche|noite|afternoon|evening))/) || quita(/\b(\d{1,2})(?::(\d{2}))? ?(am|pm)\b/) || quita(/\b(\d{1,2}):(\d{2})()\b/) || quita(/\b(\d{1,2})h(\d{2})?()\b/))) r.hora = aHora(m[1], m[2], m[3])
 
   // Día
   if (quita(/pasado manana|day after tomorrow|depois de amanha/)) r.dias = [mas(hoy, 2)]

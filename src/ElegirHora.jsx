@@ -31,7 +31,7 @@ function LineaDia({ t, lang, salon, minutos, varios, fecha, slots, ocupados, hor
     poner(slots.reduce((a, b) => (Math.abs(min(b) - m) < Math.abs(min(a) - m) ? b : a)))
   }
   const cero = instantePanama(fecha, '00:00').getTime(), aMin = (x) => (new Date(x).getTime() - cero) / 60000
-  const tapado = ocupados.map((o) => [aMin(o.inicio), o.fin ? aMin(o.fin) : aMin(o.inicio) + 30])
+  const tapado = ocupados.map((o) => [aMin(o.inicio), o.fin ? aMin(o.fin) : aMin(o.inicio) + 30, !!o.mia]).filter(([a, b]) => b > abre && a < cierra)
   const ya = (Date.now() - cero) / 60000, paso = Math.min(ya, cierra) // lo que ya pasó hoy
   const cerrado = [[ini, Math.max(abre, Math.min(paso, cierra))], [cierra, tope]].filter(([a, b]) => b > a)
   // Huecos libres donde esta cita no cabe completa
@@ -58,14 +58,15 @@ function LineaDia({ t, lang, salon, minutos, varios, fecha, slots, ocupados, hor
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); llevar(e) }} onPointerMove={(e) => { if (e.buttons || e.pressure > 0) llevar(e) }}>
         {cerrado.map(([a, b]) => <i key={`x${a}`} className="linea-cerrado" style={{ left: pct(a), right: `calc(100% - ${pct(b)})` }} />)}
         {hora && <span className="linea-dura" style={{ left: pct(min(hora)), right: `calc(100% - ${pct(min(hora) + minutos)})` }} />}
-        {tapado.filter(([a, b]) => b > abre && a < cierra).map(([a, b], k) => <i key={k} className="linea-ocupado" style={{ left: pct(a), right: `calc(100% - ${pct(b)})` }} />)}
+        {tapado.map(([a, b, mia], k) => <i key={k} className={mia ? 'linea-mia' : 'linea-ocupado'} style={{ left: pct(a), right: `calc(100% - ${pct(b)})` }} />)}
         {cortos.map(([a, b]) => <i key={`c${a}`} className="linea-corto" style={{ left: pct(a), right: `calc(100% - ${pct(b)})` }} />)}
         {hora && <span className="linea-turno" style={{ left: `min(${pct(min(hora))}, 100% - 20px)` }}><u /></span>}
       </div>
       <div className="linea-marcas" aria-hidden="true">{marcas.map((m) => <span key={m} className={m === ini ? 'izq' : m === tope ? 'der' : undefined} style={{ left: pct(m) }}>{lang === 'pt' ? `${m / 60}h` : hora12(hhmm(m), lang).join(' ').replace(':00', '')}</span>)}</div>
       <p className="linea-leyenda">
         {hora && <span><i className="linea-dura" />{t('tu_cita')}</span>}
-        {tapado.length > 0 && <span><i className="linea-ocupado" />{t('ocupado')}</span>}
+        {tapado.some((x) => !x[2]) && <span><i className="linea-ocupado" />{t('ocupado')}</span>}
+        {tapado.some((x) => x[2]) && <span><i className="linea-mia" />{t('tu_otra_cita')}</span>}
         {cortos.length > 0 && <span><i className="linea-corto" />{t('no_cabe')}</span>}
         {cerrado.length > 0 && <span><i className="linea-cerrado" />{t(ya > abre ? 'cerrado_paso' : 'cerrado')}</span>}
       </p>

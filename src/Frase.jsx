@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { entender, vacio, horasDe, mejorHora } from './entender.js'
 import { buscarNegocios } from './buscar.js'
 import { servicioNombre } from './i18n.js'
-import { dinero, hora12, hoyPanamaISO, instantePanama, partesDia } from './util.js'
+import { dinero, fechaHora, hora12, hoyPanamaISO, instantePanama, partesDia } from './util.js'
 import { FotoPerfil } from './Fotos.jsx'
 import { CabezaMarca } from './Cabeza.jsx'
 import { textoEventos } from './eventosTexto.js'
@@ -60,7 +60,7 @@ export const unirDicho = (trozos) => trozos.map((x) => x.trim()).filter(Boolean)
 const descuentoAprox = (p, total) => (p.descuento_tipo === 'porcentaje' ? total * p.valor / 100 : p.descuento_tipo === 'monto' ? Math.min(p.valor, total) : p.descuento_tipo === 'precio_fijo' ? Math.max(0, total - p.valor) : 0)
 
 // Opciones reales: precio de lista, hora libre según la agenda del negocio y, si se pidió, la promoción validada por el servidor
-async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar }) {
+async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar, mias }) {
   const hoy = hoyPanamaISO(), tope = hoyPanamaISO(27)
   const dias = (r.dias.length ? r.dias : Array.from({ length: r.sorpresa ? 3 : 8 }, (_, i) => hoyPanamaISO(i))).filter((d) => d >= hoy && d <= tope)
   if (!dias.length) return { lejos: true, lista: [] }
@@ -93,11 +93,11 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar }
     for (const intentos of porPrecio ? [c.promos, [null]] : [c.promos ?? [null]]) {
     let consultas = 0
     if (intentos.length) for (const dia of dias) {
-      if (!mejorHora(horasLibres(c.salon, c.minutos, dia, [], false), r)) continue
+      if (!mejorHora(horasLibres(c.salon, c.minutos, dia, mias, false), r)) continue
       if (++consultas > 3) break
       const { data, error } = await api.rpc('horas_tomadas', { p_salon: c.salon.id, p_dia: dia, p_servicios: c.servicios })
       if (error) return null
-      let libres = horasLibres(c.salon, c.minutos, dia, data ?? [], false)
+      let libres = horasLibres(c.salon, c.minutos, dia, [...(data ?? []), ...mias], false)
       for (const promo of intentos) {
         const dentro = promo?.hora_desde ? libres.filter((h) => h >= promo.hora_desde.slice(0, 5) && h < promo.hora_hasta.slice(0, 5)) : libres
         const m = mejorHora(dentro, r); if (!m) continue
@@ -117,7 +117,7 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar }
   return { lista: buenas.slice(0, r.sorpresa ? 1 : 5), minimo, rango: [da, ha] }
 }
 
-export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria, onMemoria, dictar, abrirMicro, onOyendo, onEvento, onAbrir, onMapa }) {
+export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria, onMemoria, dictar, abrirMicro, onOyendo, onEvento, onAbrir, onMapa, misCitas = [], onVerCita }) {
   const f = textos(lang), e = useMemo(() => textoEventos(lang), [lang])
   const [texto, setTexto] = useState(memoria?.texto ?? '')
   const [r, setR] = useState(memoria?.r ?? null) // lo entendido
@@ -133,13 +133,13 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
     const mio = ++turno.current
     setR(p); setRes(null)
     if (vacio(p) || p.evento || (p.duda && !p.servicios.length)) { setRes({ lista: [] }); return }
-    let x = await buscarOpciones({ api, datos, ubic, lang, r: p, horasLibres, evitar: vistas.current }).catch(() => ({ lista: [] }))
+    let x = await buscarOpciones({ api, datos, ubic, lang, r: p, horasLibres, evitar: vistas.current, mias: misCitas }).catch(() => ({ lista: [] }))
     if (p.oferta && p.servicios.length && x.lista.length && !x.lista.some((c) => c.rebaja)) x = { ...x, sinOferta: true }
-    if (p.sorpresa && !x.lista.length && vistas.current.length) { vistas.current = []; x = await buscarOpciones({ api, datos, ubic, lang, r: p, horasLibres, evitar: [] }).catch(() => ({ lista: [] })) }
+    if (p.sorpresa && !x.lista.length && vistas.current.length) { vistas.current = []; x = await buscarOpciones({ api, datos, ubic, lang, r: p, horasLibres, evitar: [], mias: misCitas }).catch(() => ({ lista: [] })) }
     if (mio !== turno.current) return
     if (p.sorpresa) x.lista.forEach((c) => vistas.current.push(`${c.salon.id}-${c.servicios}`))
     mover('fundido', () => setRes(x))
-  }, [api, datos, ubic, lang, horasLibres])
+  }, [api, datos, ubic, lang, horasLibres, misCitas])
   const lanzar = (frase, extra = {}) => { voz.current?.abort(); vibrar(); setFalla(''); caja.current?.blur(); if (!frase.trim() && !Object.keys(extra).length) return; setTexto(frase); setBuscado(frase); buscar({ ...entender(frase, { hoy: hoyPanamaISO() }), ...extra }) }
   const cambiar = (c) => { vibrar(5); buscar({ ...r, ...c }) }
 
@@ -171,6 +171,8 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
   useEffect(() => { onOyendo(oyendo) }, [oyendo]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { dictar.current = null; onOyendo(false) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Pidió una hora en la que ya tiene una cita: se le dice cuál, y las opciones salen a otra hora
+  const choque = r?.hora && !r.evento ? misCitas.find((c) => (r.dias.length ? r.dias : [hoyPanamaISO()]).some((d) => { const i = instantePanama(d, r.hora).getTime(); return new Date(c.inicio).getTime() < i + 1800000 && new Date(c.fin ?? c.inicio).getTime() > i })) : null
   const enHora = (h) => hora12(h, lang).join(' ').trim()
   const enDia = (d) => (d === hoyPanamaISO() ? f('hoy') : d === hoyPanamaISO(1) ? f('manana') : d <= hoyPanamaISO(6) ? partesDia(d, lang).join(' ') : new Date(`${d}T12:00:00-05:00`).toLocaleDateString({ es: 'es-PA', en: 'en-US', pt: 'pt-BR' }[lang] ?? 'es-PA', { timeZone: 'America/Panama', weekday: 'short', day: 'numeric', month: 'short' }))
   const chips = r && !r.evento ? [
@@ -210,6 +212,9 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
 
       {!r && Voz && <p className="fr-privada">{f('voz_nota')}</p>}
       {chips.length > 0 && <div className="fr-entendi"><span>{f('entendi')}</span>{chips.map(([x, q]) => <button key={x} aria-label={`${f('quitar')} ${x}`} onClick={q}>{x}<i aria-hidden="true">×</i></button>)}</div>}
+      {choque && res && !preguntar && (
+        <div className="choca con-boton" role="status"><p>{t('ya_a_esa_hora').replace('{n}', datos.salones.find((x) => x.id === choque.salon_id)?.nombre ?? '').replace('{h}', fechaHora(choque.inicio, lang)).replace('..', '.')} {res.lista.length > 0 && t('te_mostramos_otras')}</p><button type="button" className="btn mini suave" onClick={() => onVerCita(choque)}>{t('ver_esa_cita')}</button></div>
+      )}
       {r && !res && <Esqueleto n={3} alto={118} />}
 
       {r?.evento && res && (

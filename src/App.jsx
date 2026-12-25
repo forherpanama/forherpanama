@@ -124,6 +124,8 @@ export default function App() {
   const [verZonas, setVerZonas] = useState(false) // true: inicio por zonas (I3A/I3B)
   const [nuevaCita, setNuevaCita] = useState(false) // true: «Agendar nueva cita» abre salón / domicilio / ocasiones aunque haya citas activas
   const [citasActivas, setCitasActivas] = useState([])
+  // Horas en las que ya tiene una cita: nadie está en dos lugares a la vez. Las que una dueña anota en su agenda no son suyas
+  const misHoras = useMemo(() => citasActivas.filter((c) => c.origen !== 'manual'), [citasActivas])
   const [legalOk, setLegalOk] = useState(null) // cuenta que ya aceptó los términos vigentes
   const [cotizando, setCotizando] = useState(false) // pedir cotizaciones para un evento
   const [eventoId, setEventoId] = useState(null) // evento abierto en Mis citas
@@ -322,11 +324,11 @@ export default function App() {
   } else if (tab === 'citas' && eventoId && eventos?.some((x) => x.id === eventoId)) {
     contenido = <DetalleEvento key={eventoId} {...ctx} ev={eventos.find((x) => x.id === eventoId)} cargar={cargarEventos} onVolver={() => mover('atras', () => setEventoId(null), { scroll: 0 })} />
   } else if (salonId) {
-    contenido = <SalonPerfil key={`${salonId}-${rebook?.reprogramar?.id ?? ''}`} {...ctx} luego={rebook ? [] : luego} onBuscarTodos={() => mover('atras', () => { setSalonId(null); setRebook(null); setPedido(null); setFrase(false); setTab('inicio'); setNuevaCita(false); setVerZonas(true); setVerRes(true) }, { scroll: 0 })} salonId={salonId} misCitas={citasActivas} sinTerminar={sinTerminar} serviciosIniciales={elegidos} pedido={pedido} proInicial={rebook?.pro ?? ''} reprogramar={rebook?.reprogramar ?? null} codigoInicial={codigo}
+    contenido = <SalonPerfil key={`${salonId}-${rebook?.reprogramar?.id ?? ''}`} {...ctx} luego={rebook ? [] : luego} onBuscarTodos={() => mover('atras', () => { setSalonId(null); setRebook(null); setPedido(null); setFrase(false); setTab('inicio'); setNuevaCita(false); setVerZonas(true); setVerRes(true) }, { scroll: 0 })} salonId={salonId} misCitas={misHoras} sinTerminar={sinTerminar} serviciosIniciales={elegidos} pedido={pedido} proInicial={rebook?.pro ?? ''} reprogramar={rebook?.reprogramar ?? null} codigoInicial={codigo}
       onVolver={() => mover('atras', () => { setSalonId(null); if (frase) { setPedido(null); setCodigo(''); setElegidos([]) } if (rebook) { setRebook(null); setTab('citas') } }, { clave: `salon-${salonId}`, scroll: altura.current })}
       onReservado={async (faltan = []) => { await cargarCitasActivas(); mover('fundido', () => { if (faltan.length) { const hay = (m) => buscarNegocios({ datos, modalidad: m, servicio: faltan, ubic }).completos.length; const m = modalidad || 'salon', o = m === 'salon' ? 'domicilio' : 'salon'; if (!hay(m) && hay(o)) setModalidad(o) } setReparto(null); setSalonId(null); setFrase(false); setPedido(null); setRebook(null); setCodigo(''); setElegidos(faltan); setModoElegido(faltan.length > 0); setDesdeFrase(false); setVerRes(faltan.length > 0); setVerZonas(faltan.length > 0); setTab(faltan.length ? 'inicio' : 'citas'); if (!faltan.length) setPestanaCitas('proximas') }, { scroll: 0 }) }} pedirLogin={() => irLogin()} />
   } else if (tab === 'inicio' && frase) {
-    contenido = <Frase {...ctx} dictar={dictar} abrirMicro={abrirMicro} onOyendo={setOyendo} horasLibres={horasLibres} memoria={fraseMem.current} onMemoria={(m) => { fraseMem.current = m }} onEvento={eventoDeFrase}
+    contenido = <Frase {...ctx} dictar={dictar} abrirMicro={abrirMicro} onOyendo={setOyendo} horasLibres={horasLibres} memoria={fraseMem.current} onMemoria={(m) => { fraseMem.current = m }} onEvento={eventoDeFrase} misCitas={misHoras} onVerCita={() => mover('adelante', () => { setPestanaCitas('proximas'); setTab('citas') }, { scroll: 0 })}
       onAbrir={(c, agenda) => abrirSalon(c.salon.id, () => { setRebook(null); setModalidad(c.modalidad); setElegidos(c.servicios); setCodigo(c.promo?.codigo ?? ''); setPedido({ fecha: c.dia, hora: c.hora, agenda }) })}
       onMapa={(x) => mover('adelante', () => { setElegidos(x.servicios); setModoElegido(!!x.modalidad); if (x.modalidad) setModalidad(x.modalidad); setDesdeFrase(true); setFrase(false); setNuevaCita(false); setVerZonas(true); setVerRes(true) }, { scroll: 0 })} />
   } else if (tab === 'inicio' && verRes) {
@@ -910,6 +912,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [ocupados, setOcupados] = useState([])
+  const mias = useMemo(() => misCitas.filter((c) => c.id !== reprogramar?.id).map(({ id, salon_id, inicio, fin }) => ({ id, salon_id, inicio, fin, mia: true })), [misCitas, reprogramar]) // sus otras citas: esas horas no se pueden elegir
   const [buscaDia, setBuscaDia] = useState(!pedido) // al abrir la agenda busca el primer día con espacio; se apaga al elegir
   const [codigo, setCodigo] = useState(codigoInicial)
   const [codigoTxt, setCodigoTxt] = useState(codigoInicial)
@@ -941,14 +944,14 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       const sal = datos.salones.find((x) => x.id === salonId), i = dias28.indexOf(fecha)
       const min = datos.precios.filter((p) => p.salon_id === salonId && elegidos.includes(p.servicio_clave)).reduce((n, p) => n + p.duracion_min, 0)
       // Si este día no tiene espacio, pasa al siguiente que lo tenga por horario; el efecto vuelve a revisar sus citas
-      if (sal && min && i >= 0 && !horasLibres(sal, min, fecha, lista, !!reprogramar).length) {
+      if (sal && min && i >= 0 && !horasLibres(sal, min, fecha, [...lista, ...mias], !!reprogramar).length) {
         const sig = dias28.findIndex((d, k) => k > i && horasLibres(sal, min, d, [], false).length)
         if (sig > 0) { setFecha(dias28[sig]); setSemana(Math.floor(sig / 7)); return }
       }
       setBuscaDia(false)
     }
     setOcupados(lista)
-  }, [api, salonId, fecha, buscaDia, datos, elegidos, reprogramar, pro]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [api, salonId, fecha, buscaDia, datos, elegidos, reprogramar, pro, mias]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (paso === 'agenda') cargarOcupados() }, [paso, cargarOcupados])
   useEffect(() => { if (paso !== 'agenda') return; const id = setInterval(cargarOcupados, 30000); return () => clearInterval(id) }, [paso, cargarOcupados])
   // El código se valida en el servidor cada vez que cambian los servicios, la fecha o la hora
@@ -995,7 +998,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const alternar = (c) => { vibrar(); setElegidos((xs) => (xs.includes(c) ? xs.filter((x) => x !== c) : [...xs, c])); setHora('') }
   const dias = [0, 1, 2, 3, 4, 5, 6].map((i) => hoyPanamaISO(semana * 7 + i))
   // Oculta los horarios que se cruzan con citas activas de otras clientas (y, al reprogramar, no con la propia)
-  const slots = horasLibres(salon, minutos, fecha, ocupados, !!reprogramar)
+  const slots = horasLibres(salon, minutos, fecha, [...ocupados, ...mias], !!reprogramar)
     .filter((h) => !reprogramar || instantePanama(fecha, h).getTime() !== new Date(reprogramar.inicio).getTime()) // la hora que ya tiene no es un cambio
   // «12:30 a 2:15 p. m.»: el periodo se repite solo si cambia entre el inicio y el fin
   const rango = (() => {
@@ -1004,9 +1007,9 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     const [a, pa] = hora12(hora, lang), [b, pb] = hora12(`${String(Math.floor(f / 60) % 24).padStart(2, '0')}:${String(f % 60).padStart(2, '0')}`, lang)
     return `${a}${pa !== pb ? ` ${pa}` : ''} ${t('hora_a')} ${b} ${pb}`.trim()
   })()
-  // Otra cita suya a la misma hora: se avisa, no se impide (puede ser para otra persona)
-  const choca = hora && misCitas.find((c) => c.id !== reprogramar?.id && new Date(c.inicio) < new Date(instantePanama(fecha, hora).getTime() + minutos * 60000) && new Date(c.fin ?? c.inicio) > instantePanama(fecha, hora))
-  const avisoChoca = choca ? <p className="choca" role="status">{t('choca').replace('{n}', datos.salones.find((x) => x.id === choca.salon_id)?.nombre ?? '').replace('{h}', fechaHora(choca.inicio, lang)).replace(/\.\.$/, '.')}</p> : null
+  // Sus otras citas de ese día: se le dice cuáles son y por qué esas horas no se pueden elegir
+  const delDia = mias.filter((c) => new Date(c.inicio).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) === fecha)
+  const avisoChoca = delDia.length ? <p className="choca" role="status">{delDia.map((c) => t('ya_a_esa_hora').replace('{n}', datos.salones.find((x) => x.id === c.salon_id)?.nombre ?? '').replace('{h}', fechaHora(c.inicio, lang)).replace('..', '.')).join(' ')}</p> : null
   const medios = mediosDe(salon), medio = medios.includes(metodo) ? metodo : medios.length === 1 ? medios[0] : ''
   const indep = salon.tipo === 'independiente', ficha = textoFicha(lang)
   // Quien trabaja sola no tiene equipo que elegir: la cita es con ella
@@ -1038,6 +1041,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       codigo_promocion: promo?.valido ? promo.codigo : null, metodo_preferido: medio,
     }).select('id').maybeSingle()
     if (e && /cuenta está suspendida/i.test(e.message ?? '')) { setEnviando(false); setError(t('cuenta_suspendida')); return }
+    if (e && /otra cita a esa hora/i.test(e.message ?? '')) { setEnviando(false); setHora(''); setPaso('agenda'); setError(t('ya_a_esa_hora_corto')); return }
     if (e && /recibiendo solicitudes/i.test(e.message ?? '')) { setEnviando(false); setError(t('no_recibe')); cargarDatos(); return }
     if (e && /no hace ese servicio/i.test(e.message ?? '')) { setEnviando(false); setPro(''); setError(t('ella_no_lo_hace')); setPaso('agenda'); return }
     if (e && /no ofrece/i.test(e.message ?? '')) { setEnviando(false); setError(t('ya_no_ofrece')); cargarDatos(); return }
@@ -1148,7 +1152,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           )
         })}
       </Deslizante>
-      {!buscaDia && <ElegirHora {...{ t, lang, salon, minutos, fecha, slots, hora }} varios={elegidos.length > 1} key={fecha} ocupados={reprogramar ? ocupados.filter((o) => !o.propia) : ocupados} onHora={setHora} />}
+      {!buscaDia && <ElegirHora {...{ t, lang, salon, minutos, fecha, slots, hora }} varios={elegidos.length > 1} key={fecha} ocupados={[...(reprogramar ? ocupados.filter((o) => !o.propia) : ocupados), ...mias]} onHora={setHora} />}
       <div className="cierre">
         {avisoChoca}
         {error && <p className="error" role="alert">{error}</p>}
