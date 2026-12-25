@@ -37,7 +37,7 @@ export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto
       {indep ? <><h2 className="pro-sub">{tx('Tu negocio en la app')}</h2><ul className="pro-opciones">
         <Fila k="publico" ico="clientas" sub={tx('Nombre, presentación e idiomas')} />
         <Fila k="fotos" ico="app" sub={tx('Tu foto y tus trabajos')} />
-        <Fila k="atencion" ico="reloj" sub={`${salon.ofrece_domicilio ? tx('A domicilio{0}', salon.ofrece_salon ? tx(' y en mi espacio') : '') : tx('En mi espacio')} · ${hhmm(salon.hora_apertura, '09:00')} a ${hhmm(salon.hora_cierre, '18:00')}`} />
+        <Fila k="atencion" ico="reloj" sub={`${salon.ofrece_domicilio ? tx('A domicilio{0}', salon.ofrece_salon ? tx(' y en mi espacio') : '') : tx('En mi espacio')} · ${hhmm(salon.hora_apertura, '09:00')}${tx(' a ')}${hhmm(salon.hora_cierre, '18:00')}`} />
         <Fila k="cobros" ico="valor" sub={salon.yappy ? tx('Yappy: {0}', salon.yappy) : tx('Agrega tu Yappy')} />
         <Fila k="certificados" ico="check" sub={enRevision ? tx('{0} en revisión', enRevision) : salon.verificado ? tx('Perfil verificado') : salon.alta === 'en_revision' ? tx('Falta tu primer certificado') : tx('Perfil suspendido')} >{tx('Verificación y certificados')}</Fila>
         <Fila k="vista" ico="buscar" sub={tx('Revisa tu perfil antes de compartirlo')} />

@@ -6,7 +6,7 @@ import { tx } from '../idiomaPro.js'
 
 const AYUDA = { oferta_relampago: tx('Oferta relámpago: la ven todas y dura pocos días. Ideal para llenar un hueco.'), promo_mes: tx('Promoción del mes: la ven todas las clientas en la pestaña Promociones.'), cupon: tx('Cupón: privado, solo lo usa quien tenga el código. Ideal para clientas fieles.') }
 const TIPOS = { oferta_relampago: tx('Oferta relámpago'), promo_mes: tx('Promoción del mes'), cupon: tx('Cupón'), tarjeta_regalo: tx('Tarjeta de regalo') }
-const descTxt = (p) => ({ porcentaje: `−${p.valor} %`, monto: `−${dinero(p.valor)}`, precio_fijo: `a ${dinero(p.valor)}`, saldo: tx('saldo {0}', dinero(p.saldo_centavos)) }[p.descuento_tipo])
+const descTxt = (p) => ({ porcentaje: `−${p.valor} %`, monto: `−${dinero(p.valor)}`, precio_fijo: tx('a {0}', dinero(p.valor)), saldo: tx('saldo {0}', dinero(p.saldo_centavos)) }[p.descuento_tipo])
 const nuevoCodigo = (pref) => `${pref}-${Array.from(crypto.getRandomValues(new Uint8Array(4))).map((b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('')}`
 
 export default function Promociones({ api, d, salon, recargar, setAviso }) {

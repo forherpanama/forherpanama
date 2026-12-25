@@ -1349,4 +1349,6 @@ export default {
   'privada': 'private',
   'uso': 'use',
   'usos': 'uses',
+  'a {0}': 'for {0}',
+  'o': 'or',
 }

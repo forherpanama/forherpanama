@@ -263,7 +263,7 @@ export function ConfigurarDosPasos({ api, passInicial = '', onListo, onOmitir, e
         <form onSubmit={(e) => { e.preventDefault(); verificar() }} className="qr-paso">
           <div className="qr-caja"><img src={qr} alt={tx('Código QR para tu app autenticadora')} width={220} height={220} /></div>
           <div>
-            <p className="nota"><b>1.</b>{tx(' Instala en tu celular ')}<b>Google Authenticator</b> o <b>Microsoft Authenticator</b>{tx('. En iPhone también sirve ')}<b>{tx('Contraseñas')}</b>{tx(' de Apple.')}</p>
+            <p className="nota"><b>1.</b>{tx(' Instala en tu celular ')}<b>Google Authenticator</b>{tx(' o ')}<b>Microsoft Authenticator</b>{tx('. En iPhone también sirve ')}<b>{tx('Contraseñas')}</b>{tx(' de Apple.')}</p>
             <p className="nota"><b>2.</b>{tx(' Toca ')}<b>+</b>{tx(' y escanea este código. Aparecerá “For Her Panamá”.')}</p>
             <a className="boton texto" href={datos.totpURI}>{tx('¿Estás en el celular? Abrir en mi app autenticadora')}</a>
             <p className="nota">{tx('¿No puedes escanear? Escribe esta clave: ')}<code className="clave">{secreto?.match(/.{1,4}/g)?.join(' ')}</code></p>

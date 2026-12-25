@@ -562,7 +562,7 @@ function Desbloquear({ api, b, onCerrar, onListo }) {
   return (
     <Hoja titulo={b.motivo || tx('Horas bloqueadas')} onCerrar={onCerrar}>
       <div className="pro-form-hoja">
-        <p className="pro-cuando">{fechaLarga(diaDe(b.inicio)).replace(/^./, (x) => x.toUpperCase())}<br />{horaDe(b.inicio)} a {horaDe(b.fin)}</p>
+        <p className="pro-cuando">{fechaLarga(diaDe(b.inicio)).replace(/^./, (x) => x.toUpperCase())}<br />{horaDe(b.inicio)}{tx(' a ')}{horaDe(b.fin)}</p>
         <p className="nota">{b.evento_id ? tx('Este espacio es de un evento confirmado. Se desbloquea solo si el evento se cancela.') : tx('Al desbloquear este espacio, las clientas podrán reservarlo.')}</p>
         {error && <p className="error">{error}</p>}
         <div className={b.evento_id ? undefined : 'pro-responder'}><button className="boton" onClick={onCerrar}>{tx('Volver')}</button>{!b.evento_id && <button className="boton primario" disabled={ocupado} onClick={quitar}>{tx('Desbloquear')}</button>}</div>
@@ -773,7 +773,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
     <Hoja titulo={nombresCita(c)} vt={`cita-${c.id}|titulo`} onCerrar={onCerrar}>
       <div className="pro-detalle">
         <EstadoPro e={c.estado} />
-        <p><b>{fechaLarga(diaDe(c.inicio))}</b> · {horaDe(c.inicio)}{c.fin ? ` a ${horaDe(c.fin)}` : ''}</p>
+        <p><b>{fechaLarga(diaDe(c.inicio))}</b> · {horaDe(c.inicio)}{c.fin ? `${tx(' a ')}${horaDe(c.fin)}` : ''}</p>
         <p>{c.clienta_nombre || tx('Clienta')} · {c.modalidad === 'domicilio' ? tx('A domicilio') : tx('En salón')}</p>
         {c.modalidad === 'domicilio' && <p>{verDireccion ? (c.direccion_servicio || tx('Dirección por confirmar')) : tx('{0} · verás la dirección exacta al aceptar.', c.direccion_servicio || tx('A domicilio'))}</p>}
         {c.nota && <p className="nota">{tx('Nota: ')}{c.nota}</p>}
