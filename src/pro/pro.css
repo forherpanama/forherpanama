@@ -66,7 +66,6 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-encendido.off .pro-placa { background: #FBD3D1; color: #9C1514; }
 .pro-encendido.on { --luz: #E4FFEC; --halo: 40 230 100; }
 .pro-encendido.off { --luz: #FFE5E3; --halo: 255 62 62; }
-.pro-placa small { color: inherit; display: block; margin-top: 2px; font-size: 12px; font-weight: 500; letter-spacing: 0; }
 .pro-tecla:active { background: linear-gradient(160deg, #26222b, #0c0a0e); } .pro-tecla:active .pro-aro { transform: scale(.92); }
 @media (hover: hover) and (pointer: fine) { .pro-tecla:hover:not(:active) .pro-aro { transform: scale(1.06); } }
 .pro-tecla:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 3px; }
@@ -79,10 +78,12 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-reactivada { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; margin: -14px 0 18px; padding: 8px 4px 8px 14px; border-radius: 14px; background: #CFF5DA; color: #0B5E28; }
 .pro-reactivada p { margin: 0; } .pro-reactivada b { display: block; font-size: 15px; } .pro-reactivada small { display: block; font-size: 13px; line-height: 1.3; color: inherit; }
 .pro-reactivada .boton { min-height: 44px; padding: 0 14px; border-color: #0B5E28; background: #fff; color: #0B5E28; font-size: 14px; white-space: nowrap; } .pro-reactivada .cerrar { width: 40px; height: 44px; border: 0; background: none; color: inherit; font-size: 22px; cursor: pointer; }
-/* Bloqueada: mate, sin neón. Negro y el amarillo de «Bloquear», como la franja de las horas bloqueadas en la agenda */
-.pro-encendido.bloq .pro-tecla { background: #1A1A1A; box-shadow: none; } .pro-encendido.bloq .pro-tecla:active { background: #000; }
-.pro-encendido.bloq .pro-aro { border: 0; background: none; box-shadow: none; color: #FFC20E; } .pro-encendido.bloq .pro-aro svg { width: 30px; height: 30px; filter: none; }
-.pro-encendido.bloq .pro-placa { background: #FFC20E; color: #1A1A1A; }
+/* Bloqueada: mate, sin neón. El amarillo y el negro de «Bloquear» a todo el panel */
+.pro-bloqueada { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 18px 16px 14px; border-radius: 12px; background: #FFC20E; color: #1A1A1A; }
+.pro-bloqueada .cual { flex: 1; display: flex; align-items: center; gap: 14px; } .pro-bloqueada .cual > i { flex: none; display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; background: #1A1A1A; color: #FFC20E; } .pro-bloqueada .cual svg { width: 37px; height: 37px; } .pro-bloqueada .cual > div { min-width: 0; }
+.pro-bloqueada .cual div > * { display: block; } .pro-bloqueada small { font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: inherit; } .pro-bloqueada .cual b { margin-top: 4px; font-size: clamp(25px, 8vw, 32px); line-height: 1.08; letter-spacing: -.5px; white-space: nowrap; } .pro-bloqueada .cual span { margin-top: 5px; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.pro-bloqueada .luego { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1.5px solid #1A1A1A; } .pro-bloqueada .luego p, .pro-bloqueada .sigue { margin: 0; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.35; text-align: left; } .pro-bloqueada .sigue { cursor: pointer; min-height: 44px; }
+.pro-bloqueada .quita { flex: none; min-height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: #1A1A1A; color: #FFC20E; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; } .pro-bloqueada .quita:active { background: #000; } .pro-bloqueada button:focus-visible { outline: 3px solid #1A1A1A; outline-offset: 2px; }
 .pro-tecla[aria-busy="true"] .pro-aro { animation: pro-latido .7s ease-in-out infinite alternate; }
 @keyframes pro-latido { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .pro-aro, .pro-placa { transition: none; } .pro-tecla[aria-busy="true"] .pro-aro { animation: none; opacity: .5; } }

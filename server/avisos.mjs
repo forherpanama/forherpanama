@@ -71,6 +71,8 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
 
   async function despachar() {
     const bd = servicio()
+    // Quien estaba «Ocupada» y terminó un bloqueo vuelve a «Disponible»
+    const { error: eB } = await bd.rpc('bloqueos_terminados'); if (eB) console.error('bloqueos', eB.code, eB.message)
     // Antes de repartir: quien sigue «Ocupada» sin citas recibe un recordatorio al día
     const { error: eO } = await bd.rpc('ocupadas_recordar'); if (eO) console.error('ocupadas', eO.code, eO.message)
     // Vacía la bandeja por tandas: con una sola de 20, en un pico el aviso más nuevo esperaba a la siguiente persona
