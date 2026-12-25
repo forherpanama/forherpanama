@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react'
 import { Ico, Kpi, dinero, nombreServ, serviciosDe, diaDe, hoyISO, sumarDias, inicioMes, diaSemana, minDelDia, aMin, DIAS, ACTIVAS } from './comun.jsx'
 import { GRATIS, esFundadora, finFundadora, regla } from './periodo.js'
+import { tx, LOCALE } from '../idiomaPro.js'
 
 const RESERVADA = ['solicitada', 'aceptada', 'en_curso', 'completada', 'no_show']
 const clave = (c) => (c.origen === 'manual' ? `m:${(c.clienta_nombre || '').trim().toLowerCase()}` : c.clienta_id)
@@ -70,27 +71,27 @@ export function sugerencias(d, salon) {
   const vacia = Object.entries(conteo).sort((a, b) => a[1] - b[1])[0]
   if (vacia) {
     const [w, parte] = vacia[0].split('-')
-    out.push({ titulo: `${DIAS[w]} ${parte === 'm' ? `de ${String(Math.floor(ap / 60)).padStart(2, '0')}:00 a 12:00` : 'por la tarde'} casi vacío`, texto: `${vacia[1]} citas en las próximas dos semanas. Una oferta relámpago para clientas cercanas puede llenarlo (créala en Promociones).` })
+    out.push({ titulo: tx('{0} {1} casi vacío', DIAS[w], parte === 'm' ? tx('de {0}:00 a 12:00', String(Math.floor(ap / 60)).padStart(2, '0')) : tx('por la tarde')), texto: tx('{0} citas en las próximas dos semanas. Una oferta relámpago para clientas cercanas puede llenarlo (créala en Promociones).', vacia[1]) })
   }
   // 2) Reseñas que mencionan espera
   const espera = d.resenas.filter((r) => /esper|tarde|demor/i.test(r.comentario ?? '')).length
-  if (espera) out.push({ titulo: `Tus reseñas mencionan «esperé»`, texto: `${espera} reseña${espera === 1 ? '' : 's'}; revisa los tiempos y la preparación de tus servicios.`, ir: 'resenas', accion: 'Ver reseñas' })
+  if (espera) out.push({ titulo: tx('Tus reseñas mencionan «esperé»'), texto: tx('{0} reseña{1}; revisa los tiempos y la preparación de tus servicios.', espera, espera === 1 ? '' : 's'), ir: 'resenas', accion: tx('Ver reseñas') })
   // 3) Servicios sin colaboradora
   const sinQuien = d.servicios.filter((s) => s.activo && !(s.profesionales ?? []).length && !d.equipo.some((e) => e.activo && (e.especialidades ?? []).includes(s.servicio_clave)))
-  if (sinQuien.length && d.equipo.some((e) => (e.especialidades ?? []).length)) out.push({ titulo: `${sinQuien.length} servicio${sinQuien.length === 1 ? '' : 's'} sin quién los haga`, texto: `Por ejemplo «${nombreServ(sinQuien[0].servicio_clave)}». Asigna una colaboradora para no rechazar citas.`, ir: 'servicios', accion: 'Asignar' })
+  if (sinQuien.length && d.equipo.some((e) => (e.especialidades ?? []).length)) out.push({ titulo: tx('{0} servicio{1} sin quién los haga', sinQuien.length, sinQuien.length === 1 ? '' : 's'), texto: tx('Por ejemplo «{0}». Asigna una colaboradora para no rechazar citas.', nombreServ(sinQuien[0].servicio_clave)), ir: 'servicios', accion: tx('Asignar') })
   // 4) Clientas que no han vuelto
   const ultima = new Map()
   for (const c of d.citas.filter((c) => c.estado === 'completada')) { const k = clave(c); if (!ultima.has(k) || ultima.get(k) < c.inicio) ultima.set(k, c.inicio) }
   const tibias = [...ultima.values()].filter((iso) => diaDe(iso) < sumarDias(hoyISO(), -35)).length
-  if (tibias) out.push({ titulo: `${tibias} clienta${tibias === 1 ? '' : 's'} sin volver en 5 semanas`, texto: 'Un recordatorio a tiempo trae de vuelta a muchas clientas.', ir: 'clientas', accion: 'Ver clientas' })
+  if (tibias) out.push({ titulo: tx('{0} clienta{1} sin volver en 5 semanas', tibias, tibias === 1 ? '' : 's'), texto: tx('Un recordatorio a tiempo trae de vuelta a muchas clientas.'), ir: 'clientas', accion: tx('Ver clientas') })
   // 5) Solicitudes sin responder
   const pend = d.citas.filter((c) => c.estado === 'solicitada').length
-  if (pend) out.push({ titulo: `${pend} solicitud${pend === 1 ? '' : 'es'} sin responder`, texto: 'Responder rápido evita que la clienta busque otro salón.', ir: 'solicitudes', accion: 'Responder' })
-  if (!out.length) out.push({ titulo: 'Todo en orden', texto: 'Cuando haya más citas y reseñas, aquí verás ideas para crecer.' })
+  if (pend) out.push({ titulo: tx('{0} solicitud{1} sin responder', pend, pend === 1 ? '' : 'es'), texto: tx('Responder rápido evita que la clienta busque otro salón.'), ir: 'solicitudes', accion: tx('Responder') })
+  if (!out.length) out.push({ titulo: tx('Todo en orden'), texto: tx('Cuando haya más citas y reseñas, aquí verás ideas para crecer.') })
   return out.slice(0, 3)
 }
 
-const PERIODOS = [['mes', 'Este mes'], ['anterior', 'Mes anterior'], ['seis', 'Últimos 6 meses'], ['todo', 'Todo el tiempo']]
+const PERIODOS = [['mes', tx('Este mes')], ['anterior', tx('Mes anterior')], ['seis', tx('Últimos 6 meses')], ['todo', tx('Todo el tiempo')]]
 
 export default function Valor({ d, salon, setAviso, ir }) {
   const [periodo, setPeriodo] = useState('mes')
@@ -106,42 +107,42 @@ export default function Valor({ d, salon, setAviso, ir }) {
     return { m, n: calcularValor(d, `${m}-01`, fin).citasApp }
   })
   const max = Math.max(1, ...meses.map((x) => x.n))
-  const mesTxt = (m) => new Date(`${m}-15T12:00:00-05:00`).toLocaleDateString('es-PA', { month: 'short' })
+  const mesTxt = (m) => new Date(`${m}-15T12:00:00-05:00`).toLocaleDateString(LOCALE, { month: 'short' })
   const creada = diaDe(salon.created_at)
   const gratisUsadas = useMemo(() => nuevasAtendidas(d), [d])
-  const fechaTxt = (iso) => new Date(`${iso}T12:00:00-05:00`).toLocaleDateString('es-PA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Panama' })
+  const fechaTxt = (iso) => new Date(`${iso}T12:00:00-05:00`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Panama' })
   const sugs = sugerencias(d, salon)
 
   function compartir() {
-    const txt = `For Her · ${salon.nombre} · ${PERIODOS.find((p) => p[0] === periodo)[1]}\nCitas por For Her: ${v.citasApp}\nClientas nuevas: ${v.nuevas}\nIngresos generados: ${dinero(v.ingresosApp)}\nTasa de no show: ${v.tasaNoShow}%\nPromedio de reseñas: ${v.promedio ? v.promedio.toFixed(1) : '—'}`
-    navigator.clipboard?.writeText(txt).then(() => setAviso('Resumen copiado: pégalo en WhatsApp o en un correo'))
+    const txt = tx('For Her · {0} · {1}\nCitas por For Her: {2}\nClientas nuevas: {3}\nIngresos generados: {4}\nTasa de no show: {5}%\nPromedio de reseñas: {6}', salon.nombre, PERIODOS.find((p) => p[0] === periodo)[1], v.citasApp, v.nuevas, dinero(v.ingresosApp), v.tasaNoShow, v.promedio ? v.promedio.toFixed(1) : '—')
+    navigator.clipboard?.writeText(txt).then(() => setAviso(tx('Resumen copiado: pégalo en WhatsApp o en un correo')))
   }
   const E = v.embudo, pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—')
 
   return (
     <section className="vista reporte">
       <header className="vista-cab">
-        <div><h1>Reporte de valor · lo que For Her te trajo</h1><p className="nota">{salon.nombre}</p></div>
+        <div><h1>{tx('Reporte de valor · lo que For Her te trajo')}</h1><p className="nota">{salon.nombre}</p></div>
         <div className="herramientas no-imprimir">
           <div className="segmento">{PERIODOS.map(([k, txt]) => <button key={k} className={periodo === k ? 'sel' : ''} onClick={() => setPeriodo(k)}>{txt}</button>)}</div>
-          <button className="boton" onClick={() => window.print()}><Ico n="imprimir" />Descargar PDF</button>
-          <button className="boton" onClick={compartir}>Compartir resumen</button>
+          <button className="boton" onClick={() => window.print()}><Ico n="imprimir" />{tx('Descargar PDF')}</button>
+          <button className="boton" onClick={compartir}>{tx('Compartir resumen')}</button>
         </div>
       </header>
 
       <div className="kpis">
-        <Kpi valor={v.citasApp} txt="Citas por For Her" />
-        <Kpi valor={v.nuevas} txt="Clientas nuevas" />
-        <Kpi valor={dinero(v.ingresosApp)} txt="Ingresos generados" nota="citas de For Her atendidas" />
-        <Kpi valor={`${v.tasaNoShow}%`} txt="Tasa de no show" />
-        <Kpi valor={dinero(v.cargosNoShow)} txt="Cargos por no show" />
-        <Kpi valor={v.promedio ? v.promedio.toFixed(1) : '—'} txt="Promedio de reseñas" nota={`${v.nResenas} reseñas`} />
+        <Kpi valor={v.citasApp} txt={tx('Citas por For Her')} />
+        <Kpi valor={v.nuevas} txt={tx('Clientas nuevas')} />
+        <Kpi valor={dinero(v.ingresosApp)} txt={tx('Ingresos generados')} nota={tx('citas de For Her atendidas')} />
+        <Kpi valor={`${v.tasaNoShow}%`} txt={tx('Tasa de no show')} />
+        <Kpi valor={dinero(v.cargosNoShow)} txt={tx('Cargos por no show')} />
+        <Kpi valor={v.promedio ? v.promedio.toFixed(1) : '—'} txt={tx('Promedio de reseñas')} nota={tx('{0} reseñas', v.nResenas)} />
       </div>
 
       <div className="rejilla-2">
         <div className="tarjeta">
-          <h2>Citas por For Her · últimos 6 meses</h2>
-          <svg viewBox="0 0 600 220" className="barras" role="img" aria-label="Citas por For Her por mes">
+          <h2>{tx('Citas por For Her · últimos 6 meses')}</h2>
+          <svg viewBox="0 0 600 220" className="barras" role="img" aria-label={tx('Citas por For Her por mes')}>
             {meses.map((x, i) => {
               const h = (x.n / max) * 150
               return (
@@ -155,9 +156,9 @@ export default function Valor({ d, salon, setAviso, ir }) {
           </svg>
         </div>
         <div className="tarjeta">
-          <h2>Del perfil a la cita</h2>
+          <h2>{tx('Del perfil a la cita')}</h2>
           <div className="embudo">
-            {[['Vieron tu perfil', E.perfil, ''], ['Empezaron una reserva', E.reserva, pct(E.reserva, E.perfil)], ['Reservaron', E.reservaron, pct(E.reservaron, E.reserva)], ['Asistieron', E.asistieron, pct(E.asistieron, E.reservaron)]].map(([txt, n, p], i) => (
+            {[[tx('Vieron tu perfil'), E.perfil, ''], [tx('Empezaron una reserva'), E.reserva, pct(E.reserva, E.perfil)], [tx('Reservaron'), E.reservaron, pct(E.reservaron, E.reserva)], [tx('Asistieron'), E.asistieron, pct(E.asistieron, E.reservaron)]].map(([txt, n, p], i) => (
               <div key={txt} className="paso-embudo" style={{ '--ancho': `${100 - i * 15}%` }}><span>{txt}</span><b>{n}</b><small>{p}</small></div>
             ))}
           </div>
@@ -166,34 +167,34 @@ export default function Valor({ d, salon, setAviso, ir }) {
 
       <div className="rejilla-2">
         <div className="tarjeta">
-          <h2>Clientas nuevas y recurrentes</h2>
+          <h2>{tx('Clientas nuevas y recurrentes')}</h2>
           <table className="tabla">
-            <thead><tr><th>Tipo</th><th>Clientas</th><th>Ingresos</th></tr></thead>
+            <thead><tr><th>{tx('Tipo')}</th><th>{tx('Clientas')}</th><th>{tx('Ingresos')}</th></tr></thead>
             <tbody>
-              <tr><td>Nuevas por For Her</td><td>{v.tabla.nuevas.clientas}</td><td>{dinero(v.tabla.nuevas.ingresos)}</td></tr>
-              <tr><td>Recurrentes por For Her</td><td>{v.tabla.recurrentes.clientas}</td><td>{dinero(v.tabla.recurrentes.ingresos)}</td></tr>
-              <tr><td>Propias del salón (citas manuales)</td><td>{v.tabla.propias.clientas}</td><td>{dinero(v.tabla.propias.ingresos)}</td></tr>
+              <tr><td>{tx('Nuevas por For Her')}</td><td>{v.tabla.nuevas.clientas}</td><td>{dinero(v.tabla.nuevas.ingresos)}</td></tr>
+              <tr><td>{tx('Recurrentes por For Her')}</td><td>{v.tabla.recurrentes.clientas}</td><td>{dinero(v.tabla.recurrentes.ingresos)}</td></tr>
+              <tr><td>{tx('Propias del salón (citas manuales)')}</td><td>{v.tabla.propias.clientas}</td><td>{dinero(v.tabla.propias.ingresos)}</td></tr>
             </tbody>
           </table>
-          <p className="nota"><b>Servicios que más traen clientas:</b> {v.top.length ? v.top.map((s, i) => `${i + 1}. ${s}`).join(' · ') : 'aún sin datos'}</p>
+          <p className="nota"><b>{tx('Servicios que más traen clientas:')}</b> {v.top.length ? v.top.map((s, i) => `${i + 1}. ${s}`).join(' · ') : tx('aún sin datos')}</p>
         </div>
         <div className="tarjeta plan">
-          <h2>Tu plan y el resultado</h2>
-          <p><b>Plan Básico · $0 para siempre</b></p>
+          <h2>{tx('Tu plan y el resultado')}</h2>
+          <p><b>{tx('Plan Básico · $0 para siempre')}</b></p>
           <p>{esFundadora(creada)
-            ? (hoyISO() < finFundadora ? `Eres fundadora: sin comisión hasta el ${fechaTxt(sumarDias(finFundadora, -1))}. Después` : `Eres fundadora. Tu periodo sin comisión terminó el ${fechaTxt(sumarDias(finFundadora, -1))}. Ahora`)
-            : gratisUsadas < GRATIS ? `Tus primeras ${GRATIS} clientas nuevas no pagan comisión: llevas ${gratisUsadas} de ${GRATIS}. Después` : `Ya recibiste tus ${GRATIS} clientas nuevas sin comisión. Ahora`} solo se cobra la primera cita de cada clienta nueva que For Her te trae: {regla(creada).pct} %, una sola vez y con un máximo de ${regla(creada).tope}.</p>
-          <p className="nota">Eventos especiales: 10 % de la cotización aceptada, solo si el evento se realizó.</p>
-          <p>Clientas nuevas que llegaron por For Her en este periodo: <b>{v.nuevas}</b></p>
-          <p className="nota">Comparación con tu zona: se mostrará cuando haya al menos 10 salones similares, con datos agregados.</p>
+            ? (hoyISO() < finFundadora ? tx('Eres fundadora: sin comisión hasta el {0}. Después', fechaTxt(sumarDias(finFundadora, -1))) : tx('Eres fundadora. Tu periodo sin comisión terminó el {0}. Ahora', fechaTxt(sumarDias(finFundadora, -1))))
+            : gratisUsadas < GRATIS ? tx('Tus primeras {0} clientas nuevas no pagan comisión: llevas {1} de {2}. Después', GRATIS, gratisUsadas, GRATIS) : tx('Ya recibiste tus {0} clientas nuevas sin comisión. Ahora', GRATIS)}{tx(' solo se cobra la primera cita de cada clienta nueva que For Her te trae: ')}{regla(creada).pct}{tx(' %, una sola vez y con un máximo de $')}{regla(creada).tope}.</p>
+          <p className="nota">{tx('Eventos especiales: 10 % de la cotización aceptada, solo si el evento se realizó.')}</p>
+          <p>{tx('Clientas nuevas que llegaron por For Her en este periodo: ')}<b>{v.nuevas}</b></p>
+          <p className="nota">{tx('Comparación con tu zona: se mostrará cuando haya al menos 10 salones similares, con datos agregados.')}</p>
         </div>
       </div>
 
       <div className="tarjeta">
-        <h2>Sugerencias para tu salón</h2>
+        <h2>{tx('Sugerencias para tu salón')}</h2>
         <div className="sugerencias">{sugs.map((s, i) => <div key={i} className="sugerencia"><b>{s.titulo}</b><small>{s.texto}</small>{s.ir && <button className="boton texto no-imprimir" onClick={() => ir(s.ir)}>{s.accion}</button>}</div>)}</div>
       </div>
-      <p className="nota">La atribución cuenta como «nueva por For Her» solo la primera cita de una clienta que llegó por la app. Las citas manuales no se atribuyen a For Her.</p>
+      <p className="nota">{tx('La atribución cuenta como «nueva por For Her» solo la primera cita de una clienta que llegó por la app. Las citas manuales no se atribuyen a For Her.')}</p>
     </section>
   )
 }

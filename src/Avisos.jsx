@@ -5,10 +5,11 @@ import { textoAviso } from './avisosTexto.js'
 import { DEMO } from './demo.js'
 import { vibrar } from './movimiento.jsx'
 import { APP, SONIDO, activarPush, entregarAvisos, estadoPush, probarAviso, quitarPush, renovarPush, sonar, sonidoActivo } from './avisosCliente.js'
+import { tx } from './idiomaPro.js'
 
 const LUEGO = 'fh-avisos-luego'
 export const Campanita = ({ size = 22 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 2H4.4zM10 21h4" /></svg>
-const hace = (x) => { const m = Math.max(0, Math.round((Date.now() - new Date(x)) / 60000)); return m < 1 ? 'ahora' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d` }
+const hace = (x) => { const m = Math.max(0, Math.round((Date.now() - new Date(x)) / 60000)); return m < 1 ? 'ahora' : m < 60 ? tx('hace {0} min', m) : m < 1440 ? tx('hace {0} h', Math.round(m / 60)) : tx('hace {0} d', Math.round(m / 1440)) }
 
 // Mira la bandeja cada 15 segundos mientras la pantalla está a la vista; con push activo, al instante.
 export function useAvisos({ api, sesion, salonId, rol = 'negocio', onNuevo, onAbrir }) {
@@ -53,16 +54,16 @@ export function Franja({ avisos, onVer }) {
   return (
     <div className="av-franja" role="alert">
       <button className="av-franja-cuerpo" onClick={() => { avisos.cerrarFranja(); avisos.leer([n.id]); onVer(n) }}>
-        <Campanita /><span><b>{x.titulo}</b><small>{x.texto}{mas > 0 ? ` · y ${mas} más` : ''}</small></span><i>Ver</i>
+        <Campanita /><span><b>{x.titulo}</b><small>{x.texto}{mas > 0 ? tx(' · y {0} más', mas) : ''}</small></span><i>{tx('Ver')}</i>
       </button>
-      <button className="av-franja-x" aria-label="Cerrar aviso" onClick={avisos.cerrarFranja}>✕</button>
+      <button className="av-franja-x" aria-label={tx('Cerrar aviso')} onClick={avisos.cerrarFranja}>✕</button>
     </div>
   )
 }
 
-const MOTIVOS = { permiso: 'El navegador no dio permiso. Puedes darlo en los ajustes del sitio.', servidor: 'El servidor todavía no tiene listo el envío. Intenta más tarde.', guardar: 'No se pudo guardar este dispositivo. Intenta de nuevo.', navegador: 'Este navegador no pudo activarlas. Actualízalo e intenta otra vez.' }
+const MOTIVOS = { permiso: tx('El navegador no dio permiso. Puedes darlo en los ajustes del sitio.'), servidor: tx('El servidor todavía no tiene listo el envío. Intenta más tarde.'), guardar: tx('No se pudo guardar este dispositivo. Intenta de nuevo.'), navegador: tx('Este navegador no pudo activarlas. Actualízalo e intenta otra vez.') }
 function PasosIPhone() {
-  return <ol className="av-pasos"><li>Abre esta página en <b>Safari</b>.</li><li>Toca <b>Compartir</b> y luego <b>Agregar a inicio</b>.</li><li>Abre For Her desde el ícono nuevo y vuelve aquí a activarlas.</li></ol>
+  return <ol className="av-pasos"><li>{tx('Abre esta página en ')}<b>Safari</b>.</li><li>{tx('Toca ')}<b>{tx('Compartir')}</b>{tx(' y luego ')}<b>{tx('Agregar a inicio')}</b>.</li><li>{tx('Abre For Her desde el ícono nuevo y vuelve aquí a activarlas.')}</li></ol>
 }
 function useActivar(api) {
   const [estado, setEstado] = useState('')
@@ -81,11 +82,11 @@ export function InvitarAvisos({ api }) {
   if (oculta || !['inactivo', 'instalar'].includes(a.estado)) return null
   return (
     <aside className="av-invita"><Campanita size={26} /><div>
-      <b>Entérate al instante de cada solicitud</b>
-      {a.estado === 'instalar' ? <><p>En iPhone, primero agrega For Her a tu pantalla de inicio:</p><PasosIPhone /></> : <p>Activa las notificaciones para recibirlas aunque tengas la app cerrada.</p>}
+      <b>{tx('Entérate al instante de cada solicitud')}</b>
+      {a.estado === 'instalar' ? <><p>{tx('En iPhone, primero agrega For Her a tu pantalla de inicio:')}</p><PasosIPhone /></> : <p>{tx('Activa las notificaciones para recibirlas aunque tengas la app cerrada.')}</p>}
       {a.nota && <p className="error" role="alert">{a.nota}</p>}
-      <div>{a.estado === 'inactivo' && <button className="boton primario" disabled={a.ocupado} onClick={a.activar}>{a.ocupado ? 'Activando…' : 'Activar'}</button>}
-        <button className="boton texto" onClick={() => { localStorage.setItem(LUEGO, Date.now() + 7 * 864e5); setOculta(true) }}>Ahora no</button></div>
+      <div>{a.estado === 'inactivo' && <button className="boton primario" disabled={a.ocupado} onClick={a.activar}>{a.ocupado ? tx('Activando…') : tx('Activar')}</button>}
+        <button className="boton texto" onClick={() => { localStorage.setItem(LUEGO, Date.now() + 7 * 864e5); setOculta(true) }}>{tx('Ahora no')}</button></div>
     </div></aside>
   )
 }
@@ -100,16 +101,16 @@ function AjustesAvisos({ api, sesion }) {
   const [sonido, setSonido] = useState(sonidoActivo)
   useEffect(() => { api.from('ajustes_avisos').select('*').eq('usuario_id', sesion.user.id).maybeSingle().then(({ data }) => { if (data) setCorreo(data.correo) }) }, [api, sesion])
   const push = async (on) => { if (on) { if (await a.activar()) await api.from('ajustes_avisos').upsert({ usuario_id: sesion.user.id, push: true, correo }, { onConflict: 'usuario_id' }) } else { await quitarPush(api); a.mirar() } }
-  const guardarCorreo = async (on) => { setCorreo(on); const { error } = await api.from('ajustes_avisos').upsert({ usuario_id: sesion.user.id, push: true, correo: on }, { onConflict: 'usuario_id' }); if (error) { setCorreo(!on); a.setNota('No se pudo guardar. Intenta de nuevo.') } }
-  const probar = async () => { a.setNota('Enviando…'); const r = await probarAviso(api); a.setNota(r === 'enviado' ? 'Enviada. Debe aparecer en unos segundos.' : 'No se pudo enviar. Apágalas, enciéndelas y prueba otra vez.') }
-  const NOTA = { activo: 'Llegan a este dispositivo aunque la app esté cerrada.', inactivo: 'Actívalas en cada teléfono o computadora que uses.', bloqueado: 'Están bloqueadas. Permítelas en los ajustes del navegador para este sitio y recarga.', instalar: 'En iPhone, primero agrega For Her a tu pantalla de inicio.', no_disponible: 'Este navegador no las permite. Usa Chrome, Edge, Firefox o Safari actualizados.', demo: 'En la demostración no se activan.' }
+  const guardarCorreo = async (on) => { setCorreo(on); const { error } = await api.from('ajustes_avisos').upsert({ usuario_id: sesion.user.id, push: true, correo: on }, { onConflict: 'usuario_id' }); if (error) { setCorreo(!on); a.setNota(tx('No se pudo guardar. Intenta de nuevo.')) } }
+  const probar = async () => { a.setNota(tx('Enviando…')); const r = await probarAviso(api); a.setNota(r === 'enviado' ? tx('Enviada. Debe aparecer en unos segundos.') : tx('No se pudo enviar. Apágalas, enciéndelas y prueba otra vez.')) }
+  const NOTA = { activo: tx('Llegan a este dispositivo aunque la app esté cerrada.'), inactivo: tx('Actívalas en cada teléfono o computadora que uses.'), bloqueado: tx('Están bloqueadas. Permítelas en los ajustes del navegador para este sitio y recarga.'), instalar: tx('En iPhone, primero agrega For Her a tu pantalla de inicio.'), no_disponible: tx('Este navegador no las permite. Usa Chrome, Edge, Firefox o Safari actualizados.'), demo: tx('En la demostración no se activan.') }
   return (
     <div className="av-ajustes">
-      <Interruptor titulo="Notificaciones push" nota={NOTA[a.estado] ?? 'Revisando…'} on={a.estado === 'activo'} disabled={a.ocupado || !['activo', 'inactivo'].includes(a.estado)} onCambio={push} />
+      <Interruptor titulo={tx('Notificaciones push')} nota={NOTA[a.estado] ?? tx('Revisando…')} on={a.estado === 'activo'} disabled={a.ocupado || !['activo', 'inactivo'].includes(a.estado)} onCambio={push} />
       {a.estado === 'instalar' && <PasosIPhone />}
-      <Interruptor titulo="Correo de respaldo" nota={`Solicitudes, cancelaciones y eventos a ${sesion.user.email}`} on={correo} disabled={DEMO} onCambio={guardarCorreo} />
-      <Interruptor titulo="Sonido" nota="Cuando la pantalla está abierta. Se guarda en este dispositivo." on={sonido} onCambio={(on) => { localStorage.setItem(SONIDO, on ? 'si' : 'no'); setSonido(on); if (on) sonar() }} />
-      {a.estado === 'activo' && <button className="boton" onClick={probar}>Enviarme una prueba</button>}
+      <Interruptor titulo={tx('Correo de respaldo')} nota={tx('Solicitudes, cancelaciones y eventos a {0}', sesion.user.email)} on={correo} disabled={DEMO} onCambio={guardarCorreo} />
+      <Interruptor titulo={tx('Sonido')} nota={tx('Cuando la pantalla está abierta. Se guarda en este dispositivo.')} on={sonido} onCambio={(on) => { localStorage.setItem(SONIDO, on ? 'si' : 'no'); setSonido(on); if (on) sonar() }} />
+      {a.estado === 'activo' && <button className="boton" onClick={probar}>{tx('Enviarme una prueba')}</button>}
       {a.nota && <p className="nota" role="status">{a.nota}</p>}
     </div>
   )
@@ -120,10 +121,10 @@ export function Bandeja({ api, sesion, avisos, onVer, inicial = 'lista' }) {
   const [vista, setVista] = useState(inicial)
   return (
     <div className="av-bandeja">
-      <div className="av-pestanas" role="tablist">{[['lista', 'Recibidas'], ['ajustes', 'Ajustes']].map(([k, x]) => <button key={k} role="tab" aria-selected={vista === k} className={vista === k ? 'sel' : ''} onClick={() => setVista(k)}>{x}</button>)}</div>
+      <div className="av-pestanas" role="tablist">{[['lista', tx('Recibidas')], ['ajustes', tx('Ajustes')]].map(([k, x]) => <button key={k} role="tab" aria-selected={vista === k} className={vista === k ? 'sel' : ''} onClick={() => setVista(k)}>{x}</button>)}</div>
       {vista === 'ajustes' ? <AjustesAvisos api={api} sesion={sesion} /> : <>
-        {avisos.sinLeer > 0 && <button className="boton texto av-todo" onClick={avisos.leerTodo}>Marcar todas como leídas</button>}
-        {!avisos.lista.length && <p className="nota">Aquí verás tus solicitudes nuevas, cancelaciones, eventos y reseñas.</p>}
+        {avisos.sinLeer > 0 && <button className="boton texto av-todo" onClick={avisos.leerTodo}>{tx('Marcar todas como leídas')}</button>}
+        {!avisos.lista.length && <p className="nota">{tx('Aquí verás tus solicitudes nuevas, cancelaciones, eventos y reseñas.')}</p>}
         <ul>{avisos.lista.map((n) => { const x = textoAviso(n); return <li key={n.id} className={n.leida_en ? '' : 'nueva'}><button onClick={() => { avisos.leer(n.leida_en ? [] : [n.id]); onVer(n) }}><span><b>{x.titulo}</b><small>{x.texto}</small></span><time dateTime={n.creada}>{hace(n.creada)}</time></button></li> })}</ul>
       </>}
     </div>

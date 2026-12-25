@@ -1,6 +1,7 @@
 // Medios de pago: íconos y botones, iguales en For Her y en For Her Pro
 import './medios.css'
 import { Deslizante } from './movimiento.jsx'
+import { tx } from './idiomaPro.js'
 
 // Iconos propios de los medios de pago
 const TRAZOS_PAGO = {
@@ -13,7 +14,7 @@ const TRAZOS_PAGO = {
 export const IconoPago = ({ n }) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={TRAZOS_PAGO[n]} /></svg>
 
 // Un toque elige. Con más de tres medios, los nombres largos se abrevian
-const CORTO = { transferencia: 'Banco', ach_xpress: 'ACH' }
+const CORTO = { transferencia: tx('Banco'), ach_xpress: 'ACH' }
 export const BotonesPago = ({ medios, nombres, valor, elegir, titulo }) => (
   <Deslizante className="medios" role="radiogroup" aria-label={titulo} style={{ '--n': medios.length }}>
     {medios.map((k) => (

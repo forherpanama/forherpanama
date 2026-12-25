@@ -1,6 +1,7 @@
 // Catálogo de servicios del salón: precio, duración, quién lo hace y reglas
 import { useState } from 'react'
 import { Ico, Kpi, Modal, dinero, nombreServ, ZONAS, ACTIVAS, serviciosDe } from './comun.jsx'
+import { tx } from '../idiomaPro.js'
 
 export default function Servicios({ api, d, salon, recargar, setAviso }) {
   const [zona, setZona] = useState('')
@@ -23,33 +24,33 @@ export default function Servicios({ api, d, salon, recargar, setAviso }) {
   return (
     <section className="vista">
       <header className="vista-cab">
-        <div><h1>Servicios</h1><p className="nota">Las zonas son las mismas que ve la clienta en la app.</p></div>
-        <div className="herramientas"><button className="boton primario" disabled={!faltan.length} onClick={() => setEditar({ nuevo: true })}><Ico n="mas" />Nuevo servicio</button></div>
+        <div><h1>{tx('Servicios')}</h1><p className="nota">{tx('Las zonas son las mismas que ve la clienta en la app.')}</p></div>
+        <div className="herramientas"><button className="boton primario" disabled={!faltan.length} onClick={() => setEditar({ nuevo: true })}><Ico n="mas" />{tx('Nuevo servicio')}</button></div>
       </header>
       <div className="kpis">
-        <Kpi valor={d.servicios.filter((s) => s.activo).length} txt="Servicios activos" />
-        <Kpi valor={d.servicios.filter((s) => !s.activo).length} txt="Pausados" />
-        <Kpi valor={d.servicios.filter((s) => s.activo && !quienes(s).length).length} txt="Sin quién los haga" />
-        <Kpi valor={masReservado ? nombreServ(masReservado[0]) : '—'} txt="Más reservado" nota={masReservado ? `${masReservado[1]} citas` : ''} />
+        <Kpi valor={d.servicios.filter((s) => s.activo).length} txt={tx('Servicios activos')} />
+        <Kpi valor={d.servicios.filter((s) => !s.activo).length} txt={tx('Pausados')} />
+        <Kpi valor={d.servicios.filter((s) => s.activo && !quienes(s).length).length} txt={tx('Sin quién los haga')} />
+        <Kpi valor={masReservado ? nombreServ(masReservado[0]) : '—'} txt={tx('Más reservado')} nota={masReservado ? tx('{0} citas', masReservado[1]) : ''} />
       </div>
       <div className="herramientas izquierda">
-        <label className="buscador"><Ico n="buscar" /><input placeholder="Buscar servicio" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-        <div className="chips">{[['', 'Todos'], ...Object.entries(ZONAS)].map(([k, t]) => <button key={k} className={`chip ${zona === k ? 'sel' : ''}`} onClick={() => setZona(k)}>{t}</button>)}</div>
+        <label className="buscador"><Ico n="buscar" /><input placeholder={tx('Buscar servicio')} value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <div className="chips">{[['', tx('Todos')], ...Object.entries(ZONAS)].map(([k, t]) => <button key={k} className={`chip ${zona === k ? 'sel' : ''}`} onClick={() => setZona(k)}>{t}</button>)}</div>
       </div>
       <div className="tarjeta">
         <table className="tabla">
-          <thead><tr><th>Servicio</th><th>Zona</th><th>Duración</th><th>Precio</th><th>Quién lo hace</th><th>Dónde</th><th>Estado</th><th /></tr></thead>
+          <thead><tr><th>{tx('Servicio')}</th><th>{tx('Zona')}</th><th>{tx('Duración')}</th><th>{tx('Precio')}</th><th>{tx('Quién lo hace')}</th><th>{tx('Dónde')}</th><th>{tx('Estado')}</th><th /></tr></thead>
           <tbody>
             {lista.map((s) => { const q2 = quienes(s); return (
               <tr key={s.servicio_clave} className={s.activo ? '' : 'apagada'}>
                 <td><b>{nombreServ(s.servicio_clave)}</b>{s.descripcion && <small className="bloque-texto">{s.descripcion}</small>}</td>
                 <td>{ZONAS[zonaDe(s.servicio_clave)] ?? '—'}</td>
-                <td>{s.duracion_min} min{s.preparacion_min ? ` + ${s.preparacion_min}` : ''}</td>
+                <td>{s.duracion_min}{tx(' min')}{s.preparacion_min ? ` + ${s.preparacion_min}` : ''}</td>
                 <td>{dinero(s.precio_centavos)}</td>
-                <td>{q2.length ? q2.map((e) => e.nombre).join(', ') : <span className="alerta-txt">Sin asignar</span>}</td>
-                <td>{[s.en_salon && 'Salón', s.a_domicilio && 'Domicilio'].filter(Boolean).join(' · ') || '—'}</td>
-                <td><span className={`estado ${s.activo ? 'es-aceptada' : 'es-cancelada'}`}>{s.activo ? 'Activo' : 'Pausado'}</span>{(s.revision ?? 'aprobado') !== 'aprobado' && <small className="bloque-revision">{s.revision === 'en_revision' ? 'En revisión: sube el certificado desde For Her Pro' : `Certificado por corregir: ${s.revision_nota}`}</small>}</td>
-                <td><button className="boton chico" onClick={() => setEditar(s)}>Editar</button></td>
+                <td>{q2.length ? q2.map((e) => e.nombre).join(', ') : <span className="alerta-txt">{tx('Sin asignar')}</span>}</td>
+                <td>{[s.en_salon && tx('Salón'), s.a_domicilio && tx('Domicilio')].filter(Boolean).join(' · ') || '—'}</td>
+                <td><span className={`estado ${s.activo ? 'es-aceptada' : 'es-cancelada'}`}>{s.activo ? tx('Activo') : tx('Pausado')}</span>{(s.revision ?? 'aprobado') !== 'aprobado' && <small className="bloque-revision">{s.revision === 'en_revision' ? tx('En revisión: sube el certificado desde For Her Pro') : tx('Certificado por corregir: {0}', s.revision_nota)}</small>}</td>
+                <td><button className="boton chico" onClick={() => setEditar(s)}>{tx('Editar')}</button></td>
               </tr>) })}
           </tbody>
         </table>
@@ -75,42 +76,42 @@ function Editor({ api, d, salon, s, faltan, onCerrar, recargar, setAviso }) {
       descripcion: f.descripcion ?? '', en_salon: !!f.en_salon, a_domicilio: !!f.a_domicilio, pide_anticipo: !!f.pide_anticipo,
       activo: !!f.activo, profesionales: f.profesionales ?? [],
     }
-    if (!(fila.precio_centavos > 0) || !(fila.duracion_min > 0)) { setError('Precio y duración deben ser mayores que cero.'); return }
+    if (!(fila.precio_centavos > 0) || !(fila.duracion_min > 0)) { setError(tx('Precio y duración deben ser mayores que cero.')); return }
     const { error: er } = nuevo
       ? await api.from('servicios_salon').insert({ salon_id: salon.id, servicio_clave: f.servicio_clave, ...fila })
       : await api.from('servicios_salon').update(fila).eq('salon_id', salon.id).eq('servicio_clave', s.servicio_clave)
-    if (er) { setError('No se pudo guardar: ' + (er.message ?? '')); return }
-    setAviso(nuevo && salon.tipo === 'independiente' ? 'Servicio guardado: sube tu certificado desde For Her Pro para publicarlo' : fila.activo ? 'Servicio guardado' : 'Servicio guardado y pausado: no se muestra a las clientas'); await recargar(); onCerrar()
+    if (er) { setError(tx('No se pudo guardar: ') + (er.message ?? '')); return }
+    setAviso(nuevo && salon.tipo === 'independiente' ? tx('Servicio guardado: sube tu certificado desde For Her Pro para publicarlo') : fila.activo ? tx('Servicio guardado') : tx('Servicio guardado y pausado: no se muestra a las clientas')); await recargar(); onCerrar()
   }
 
   return (
-    <Modal titulo={nuevo ? 'Nuevo servicio' : `Editar · ${nombreServ(s.servicio_clave)}`} onCerrar={onCerrar} ancho={640}>
+    <Modal titulo={nuevo ? tx('Nuevo servicio') : tx('Editar · {0}', nombreServ(s.servicio_clave))} onCerrar={onCerrar} ancho={640}>
       <form className="formulario" onSubmit={guardar}>
-        {nuevo && <label>Servicio del catálogo de For Her<select value={f.servicio_clave} onChange={(e) => { const c = d.catalogo.find((x) => x.clave === e.target.value); setF({ ...f, servicio_clave: e.target.value, precio: c.precio_base_centavos / 100, duracion_min: c.duracion_min }) }}>
+        {nuevo && <label>{tx('Servicio del catálogo de For Her')}<select value={f.servicio_clave} onChange={(e) => { const c = d.catalogo.find((x) => x.clave === e.target.value); setF({ ...f, servicio_clave: e.target.value, precio: c.precio_base_centavos / 100, duracion_min: c.duracion_min }) }}>
           {faltan.map((c) => <option key={c.clave} value={c.clave}>{nombreServ(c.clave)} · {ZONAS[c.zona]}</option>)}</select></label>}
         <div className="tres">
-          <label>Precio ($)<input inputMode="decimal" value={f.precio} onChange={(e) => setF({ ...f, precio: e.target.value })} /></label>
-          <label>Duración (min)<input inputMode="numeric" value={f.duracion_min} onChange={(e) => setF({ ...f, duracion_min: e.target.value })} /></label>
-          <label>Preparación (min)<input inputMode="numeric" value={f.preparacion_min} onChange={(e) => setF({ ...f, preparacion_min: e.target.value })} /></label>
+          <label>{tx('Precio ($)')}<input inputMode="decimal" value={f.precio} onChange={(e) => setF({ ...f, precio: e.target.value })} /></label>
+          <label>{tx('Duración (min)')}<input inputMode="numeric" value={f.duracion_min} onChange={(e) => setF({ ...f, duracion_min: e.target.value })} /></label>
+          <label>{tx('Preparación (min)')}<input inputMode="numeric" value={f.preparacion_min} onChange={(e) => setF({ ...f, preparacion_min: e.target.value })} /></label>
         </div>
-        <label>Descripción corta (la ve la clienta)<input value={f.descripcion ?? ''} onChange={(e) => setF({ ...f, descripcion: e.target.value })} maxLength={140} /></label>
-        <fieldset><legend>Dónde se ofrece</legend><div className="chips">
-          <label className="check"><input type="checkbox" checked={!!f.en_salon} onChange={(e) => setF({ ...f, en_salon: e.target.checked })} />En salón</label>
-          <label className="check"><input type="checkbox" checked={!!f.a_domicilio} disabled={!salon.ofrece_domicilio} onChange={(e) => setF({ ...f, a_domicilio: e.target.checked })} />A domicilio{!salon.ofrece_domicilio && ' (activa domicilio en Ajustes)'}</label>
+        <label>{tx('Descripción corta (la ve la clienta)')}<input value={f.descripcion ?? ''} onChange={(e) => setF({ ...f, descripcion: e.target.value })} maxLength={140} /></label>
+        <fieldset><legend>{tx('Dónde se ofrece')}</legend><div className="chips">
+          <label className="check"><input type="checkbox" checked={!!f.en_salon} onChange={(e) => setF({ ...f, en_salon: e.target.checked })} />{tx('En salón')}</label>
+          <label className="check"><input type="checkbox" checked={!!f.a_domicilio} disabled={!salon.ofrece_domicilio} onChange={(e) => setF({ ...f, a_domicilio: e.target.checked })} />{tx('A domicilio')}{!salon.ofrece_domicilio && tx(' (activa domicilio en Ajustes)')}</label>
         </div></fieldset>
-        <fieldset><legend>Quién lo puede hacer</legend><div className="chips">
+        <fieldset><legend>{tx('Quién lo puede hacer')}</legend><div className="chips">
           {d.equipo.filter((e) => e.activo).map((e) => { const on = (f.profesionales ?? []).includes(e.id); return (
             <button type="button" key={e.id} className={`chip ${on ? 'sel' : ''}`} aria-pressed={on} onClick={() => setF({ ...f, profesionales: on ? f.profesionales.filter((x) => x !== e.id) : [...(f.profesionales ?? []), e.id] })}>{e.nombre}</button>) })}
-        </div><p className="nota">Si no eliges a nadie, lo hacen las colaboradoras que tengan esta especialidad en su ficha.</p></fieldset>
-        <fieldset><legend>Reglas</legend><div className="chips">
-          <label className="check"><input type="checkbox" checked={!!f.pide_anticipo} onChange={(e) => setF({ ...f, pide_anticipo: e.target.checked })} />Pedir anticipo</label>
-          <label className="check"><input type="checkbox" checked={!!f.activo} onChange={(e) => setF({ ...f, activo: e.target.checked })} />Visible en la app</label>
+        </div><p className="nota">{tx('Si no eliges a nadie, lo hacen las colaboradoras que tengan esta especialidad en su ficha.')}</p></fieldset>
+        <fieldset><legend>{tx('Reglas')}</legend><div className="chips">
+          <label className="check"><input type="checkbox" checked={!!f.pide_anticipo} onChange={(e) => setF({ ...f, pide_anticipo: e.target.checked })} />{tx('Pedir anticipo')}</label>
+          <label className="check"><input type="checkbox" checked={!!f.activo} onChange={(e) => setF({ ...f, activo: e.target.checked })} />{tx('Visible en la app')}</label>
         </div></fieldset>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="acciones">
-          <button className="boton primario">Guardar</button>
-          {!nuevo && <button type="button" className="boton" onClick={() => setF({ ...f, activo: !f.activo })}>{f.activo ? 'Pausar servicio' : 'Reactivar servicio'}</button>}
-          <button type="button" className="boton texto" onClick={onCerrar}>Cancelar</button>
+          <button className="boton primario">{tx('Guardar')}</button>
+          {!nuevo && <button type="button" className="boton" onClick={() => setF({ ...f, activo: !f.activo })}>{f.activo ? tx('Pausar servicio') : tx('Reactivar servicio')}</button>}
+          <button type="button" className="boton texto" onClick={onCerrar}>{tx('Cancelar')}</button>
         </div>
       </form>
     </Modal>

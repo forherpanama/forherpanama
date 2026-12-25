@@ -1,18 +1,19 @@
 // Piezas comunes del panel del salón
 import { servicioNombre } from '../i18n.js'
+import { tx, LANG, LOCALE } from '../idiomaPro.js'
 
 export const TZ = 'America/Panama'
-export const ZONAS = { cabello: 'Cabello', rostro: 'Rostro', manos_pies: 'Uñas', cuerpo: 'Cuerpo' }
+export const ZONAS = { cabello: tx('Cabello'), rostro: tx('Rostro'), manos_pies: tx('Uñas'), cuerpo: tx('Cuerpo') }
 export const ESTADOS = {
-  solicitada: 'Por confirmar', aceptada: 'Confirmada', en_curso: 'En curso', completada: 'Atendida',
-  cancelada: 'Cancelada', rechazada: 'Rechazada', no_show: 'No show',
+  solicitada: tx('Por confirmar'), aceptada: tx('Confirmada'), en_curso: tx('En curso'), completada: tx('Atendida'),
+  cancelada: tx('Cancelada'), rechazada: tx('Rechazada'), no_show: tx('No show'),
 }
 export const ACTIVAS = ['solicitada', 'aceptada', 'en_curso']
-export const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
-export const ROLES = { administradora: 'Administradora', recepcion: 'Recepción', estilista: 'Estilista (solo su agenda)' }
-export const TIPOS_EVENTO = { boda: 'Boda', quince: '15 años', comunion: 'Primera comunión', graduacion: 'Graduación', cumpleanos: 'Cumpleaños', grupo: 'Grupo', otro: 'Otro' }
+export const DIAS = [tx('Dom'), tx('Lun'), tx('Mar'), tx('Mié'), tx('Jue'), tx('Vie'), tx('Sáb')]
+export const ROLES = { administradora: tx('Administradora'), recepcion: tx('Recepción'), estilista: tx('Estilista (solo su agenda)') }
+export const TIPOS_EVENTO = { boda: tx('Boda'), quince: tx('15 años'), comunion: tx('Primera comunión'), graduacion: tx('Graduación'), cumpleanos: tx('Cumpleaños'), grupo: tx('Grupo'), otro: tx('Otro') }
 
-export const nombreServ = (k) => servicioNombre(k, 'es')
+export const nombreServ = (k) => servicioNombre(k, LANG)
 export const serviciosDe = (c) => (c.servicios?.length ? c.servicios : [c.servicio_clave])
 export const nombresCita = (c) => serviciosDe(c).map(nombreServ).join(' + ')
 
@@ -29,8 +30,8 @@ export const hoyISO = (offset = 0) => { const d = new Date(Date.now() + offset *
 export const sumarDias = (iso, n) => { const d = new Date(`${iso}T12:00:00-05:00`); d.setUTCDate(d.getUTCDate() + n); return d.toLocaleDateString('en-CA', { timeZone: TZ }) }
 export const diaSemana = (iso) => new Date(`${iso}T12:00:00-05:00`).getUTCDay()
 export const instante = (iso, hhmm) => new Date(`${iso}T${hhmm}:00-05:00`)
-export const fechaLarga = (iso) => new Date(`${iso}T12:00:00-05:00`).toLocaleDateString('es-PA', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' })
-export const fechaCorta = (iso) => new Date(iso).toLocaleDateString('es-PA', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' })
+export const fechaLarga = (iso) => new Date(`${iso}T12:00:00-05:00`).toLocaleDateString(LOCALE, { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' })
+export const fechaCorta = (iso) => new Date(iso).toLocaleDateString(LOCALE, { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' })
 export const aMin = (hhmm) => { if (!hhmm) return null; const [h, m] = hhmm.slice(0, 5).split(':').map(Number); return h * 60 + m }
 export const aHHMM = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 export const inicioMes = (desplazar = 0) => { const h = hoyISO(); const [y, m] = h.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + desplazar, 1)); return d.toISOString().slice(0, 7) }
@@ -76,7 +77,7 @@ export function Modal({ titulo, onCerrar, children, ancho = 560 }) {
   return (
     <div className="modal-fondo" onMouseDown={onCerrar}>
       <div className="modal" role="dialog" aria-label={titulo} style={{ maxWidth: ancho }} onMouseDown={(e) => e.stopPropagation()}>
-        <header><h2>{titulo}</h2><button className="icono" aria-label="Cerrar" onClick={onCerrar}><Ico n="cerrar" /></button></header>
+        <header><h2>{titulo}</h2><button className="icono" aria-label={tx('Cerrar')} onClick={onCerrar}><Ico n="cerrar" /></button></header>
         <div className="modal-cuerpo">{children}</div>
       </div>
     </div>
@@ -86,7 +87,7 @@ export function Modal({ titulo, onCerrar, children, ancho = 560 }) {
 export function Estado({ e }) { return <span className={`estado es-${e}`}>{ESTADOS[e] ?? e}</span> }
 
 export function Estrellas({ v }) {
-  return <span className="estrellas" aria-label={`${v} de 5`}>{'★★★★★'.slice(0, Math.round(v))}<span>{'★★★★★'.slice(Math.round(v))}</span></span>
+  return <span className="estrellas" aria-label={tx('{0} de 5', v)}>{'★★★★★'.slice(0, Math.round(v))}<span>{'★★★★★'.slice(Math.round(v))}</span></span>
 }
 
 // Servicios del negocio listos para <ListaServicios>: nombre, zona del catálogo y, si se pide, el precio
@@ -94,5 +95,5 @@ export const itemsServ = (d, lista, precio) => lista.map((s) => ({ clave: s.serv
   zona: d.catalogo?.find((c) => c.clave === s.servicio_clave)?.zona, detalle: precio ? dinero(s.precio_centavos) : null }))
 
 // Por qué se rechaza una solicitud: obligatorio, la clienta lo ve y sirve para medir reservas perdidas
-export const MOTIVOS_RECHAZO = { ocupada: 'Ya no tengo ese horario', zona: 'No llego a esa zona', servicio: 'No puedo hacer ese servicio', imprevisto: 'Tuve un imprevisto', otro: 'Otro motivo' }
+export const MOTIVOS_RECHAZO = { ocupada: tx('Ya no tengo ese horario'), zona: tx('No llego a esa zona'), servicio: tx('No puedo hacer ese servicio'), imprevisto: tx('Tuve un imprevisto'), otro: tx('Otro motivo') }
 export const motivosRechazo = (c) => Object.entries(MOTIVOS_RECHAZO).filter(([k]) => k !== 'zona' || c.modalidad === 'domicilio')

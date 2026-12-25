@@ -1,6 +1,7 @@
 // Modo de demostración: /salon?demo y /pro/?demo
 // Muestra el panel y For Her Pro con datos de ejemplo guardados solo en la memoria del navegador.
 // No usa la base de datos ni necesita cuenta; al recargar, todo vuelve al inicio.
+import { tx } from './idiomaPro.js'
 import { hoyISO, sumarDias, instante, minDelDia, aHHMM } from './salon/comun.jsx'
 
 const ruta = typeof window === 'undefined' ? '' : window.location.pathname
@@ -14,12 +15,12 @@ function crearDatos() {
   const SERV = { corte: ['cabello', 15, 45], secado: ['cabello', 12, 40], tinte: ['cabello', 45, 120], peinado: ['cabello', 25, 60], maquillaje: ['rostro', 35, 60], cejas: ['rostro', 10, 45], pestanas: ['rostro', 30, 75], manicura: ['manos_pies', 12, 45], pedicura: ['manos_pies', 18, 60], diseno_unas: ['manos_pies', 22, 60], masaje: ['cuerpo', 40, 60] }
   const servicios = Object.entries(SERV).map(([clave, [zona, precio, min]], i) => ({ clave, zona, orden: i, duracion_min: min, precio_base_centavos: precio * 100 }))
   const salon = PRO
-    ? { id: 1, nombre: 'Valeria Nails', tipo: 'independiente', ofrece_salon: false, ofrece_domicilio: true, zona_texto: 'Bella Vista', direccion: '', radio_km: 10, color: '#A8035F', descripcion: 'Uñas y cejas a domicilio.' }
-    : { id: 1, nombre: 'Casa Lirio', tipo: 'salon', ofrece_salon: true, ofrece_domicilio: false, zona_texto: 'Bella Vista', direccion: 'Calle 50', radio_km: 0, color: '#D9047F', descripcion: 'Cabello, uñas y maquillaje.' }
+    ? { id: 1, nombre: 'Valeria Nails', tipo: 'independiente', ofrece_salon: false, ofrece_domicilio: true, zona_texto: 'Bella Vista', direccion: '', radio_km: 10, color: '#A8035F', descripcion: tx('Uñas y cejas a domicilio.') }
+    : { id: 1, nombre: 'Casa Lirio', tipo: 'salon', ofrece_salon: true, ofrece_domicilio: false, zona_texto: 'Bella Vista', direccion: 'Calle 50', radio_km: 0, color: '#D9047F', descripcion: tx('Cabello, uñas y maquillaje.') }
   Object.assign(salon, { owner_id: YO, idiomas: ['es', 'en'], activo: true, verificado: true, lat: 8.985, lng: -79.52, hora_apertura: '08:00:00', hora_cierre: '19:00:00', telefono: '6000-0000', yappy: '@ejemplo', created_at: a(-75, '09:00') })
   const mios = PRO ? ['manicura', 'pedicura', 'diseno_unas', 'cejas'] : Object.keys(SERV).filter((k) => k !== 'masaje' && k !== 'pestanas')
   const servicios_salon = mios.map((k) => ({ salon_id: 1, servicio_clave: k, precio_centavos: SERV[k][1] * 100, duracion_min: SERV[k][2], preparacion_min: 0, activo: true, revision: PRO && k === 'cejas' ? 'en_revision' : 'aprobado', revision_nota: '', descripcion: '', en_salon: !PRO, a_domicilio: PRO, pide_anticipo: false, profesionales: [] }))
-  const equipo = PRO ? [] : [[9, 'Daniela', 'Cabello', ['corte', 'secado', 'tinte', 'peinado']], [10, 'Yuli', 'Uñas', ['manicura', 'pedicura', 'diseno_unas']], [11, 'Karen', 'Maquillaje', ['maquillaje', 'cejas']]]
+  const equipo = PRO ? [] : [[9, 'Daniela', tx('Cabello'), ['corte', 'secado', 'tinte', 'peinado']], [10, 'Yuli', tx('Uñas'), ['manicura', 'pedicura', 'diseno_unas']], [11, 'Karen', tx('Maquillaje'), ['maquillaje', 'cejas']]]
     .map(([id, nombre, especialidad, especialidades]) => ({ id, salon_id: 1, nombre, especialidad, especialidades, activo: true, telefono: '', horario: {}, descanso: '', ausencias: '', rol: 'estilista', desde: dia(-200) }))
   const CLIENTAS = ['Mariela Soto', 'Andrea Ríos', 'Paola Vega', 'Kenia Batista', 'Laura Pérez', 'Ivette Chong', 'Dayana Ruiz', 'Marta Lam', 'Rosa Díaz', 'Yadira Gil']
   let n = 0
@@ -39,17 +40,17 @@ function crearDatos() {
   // Lo de hoy avanza con el reloj: lo que ya pasó sale atendido y lo de ahora, en curso
   const ahora = new Date().toISOString()
   for (const c of citas) if (c.estado === 'aceptada' && c.inicio < ahora) Object.assign(c, c.fin < ahora ? { estado: 'completada', pagada: true, metodo_pago: 'yappy', pagada_en: c.fin } : { estado: 'en_curso' })
-  const resenas = [[5, 'Llegó puntual y quedaron perfectas.', '¡Gracias! Te esperamos pronto.'], [5, 'Muy amable, volveré.', null], [4, 'Todo bien, solo tardó un poco.', null]]
+  const resenas = [[5, tx('Llegó puntual y quedaron perfectas.'), tx('¡Gracias! Te esperamos pronto.')], [5, tx('Muy amable, volveré.'), null], [4, tx('Todo bien, solo tardó un poco.'), null]]
     .map(([estrellas, comentario, respuesta], i) => ({ id: i + 1, cita_id: hechas[i].id, salon_id: 1, autora_id: hechas[i].clienta_id, autora_nombre: hechas[i].clienta_nombre.split(' ')[0], estrellas, etiquetas: [], comentario, respuesta_salon: respuesta, visible: true, created_at: a(-1 - i * 3, '18:00') }))
   const pref = PRO ? 'VALERI' : 'LIRIO'
   const promo = (id, tipo, titulo, codigo, descuento_tipo, valor, dias, extra = {}) => ({ id, salon_id: 1, tipo, titulo, codigo, descuento_tipo, valor, descripcion: '', servicios: [], saldo_centavos: null, minimo_centavos: 0, solo_primera_cita: false, solo_domicilio: false, dias_semana: [], hora_desde: null, hora_hasta: null, valida_desde: dia(-5), valida_hasta: dia(dias), usos_max: null, usos_por_clienta: 1, publica: tipo === 'promo_mes', activa: true, para_nombre: null, created_at: a(-5, '09:00'), ...extra })
   return {
     salones: [salon], servicios, servicios_salon, equipo, citas, resenas,
-    promociones: [promo(1, 'promo_mes', '15 % en manicure', `${pref}-15`, 'porcentaje', 15, 30, { servicios: ['manicura'] }), promo(2, 'cupon', 'Clientas fieles', `${pref}-FIEL`, 'monto', 500, 60), promo(3, 'tarjeta_regalo', 'Tarjeta de regalo', `${pref}-REGALO`, 'saldo', 0, 365, { saldo_centavos: 5000, para_nombre: 'Laura' })],
+    promociones: [promo(1, 'promo_mes', tx('15 % en manicure'), `${pref}-15`, 'porcentaje', 15, 30, { servicios: ['manicura'] }), promo(2, 'cupon', tx('Clientas fieles'), `${pref}-FIEL`, 'monto', 500, 60), promo(3, 'tarjeta_regalo', tx('Tarjeta de regalo'), `${pref}-REGALO`, 'saldo', 0, 365, { saldo_centavos: 5000, para_nombre: 'Laura' })],
     canjes: [{ id: 1, promocion_id: 1, cita_id: hechas[0].id, salon_id: 1, clienta_id: 'c0', descuento_centavos: 180, estado: 'aplicado', created_at: a(-2, '10:00') }],
-    notas_clienta: [{ salon_id: 1, clienta_id: hechas[0].clienta_id, nota: 'Prefiere tonos nude y uñas cortas.' }],
-    eventos: PRO ? [{ id: 1, salon_id: 1, solicitud_id: 1, clienta_id: 'c4', tipo: 'cumpleanos', titulo: 'Cumpleaños de Kenia', fecha: dia(18), hora: '17:00:00', lugar: 'domicilio', zona: 'San Francisco', direccion: null, personas: 5, grupos: [{ rol: 'cumpleanera', cantidad: 1, servicios: ['manicura', 'pedicura'] }, { rol: 'invitada', cantidad: 4, servicios: ['manicura'] }], pide_prueba: false, presupuesto_centavos: 12000, nota_clienta: 'Queremos tonos rosados. Hay mesa y buena luz.', contacto_nombre: 'Kenia Batista', contacto: '6000-0000', idioma: 'es', estado: 'nueva', detalle: [], cronograma: [], estilistas: 1, total_centavos: 0, anticipo_centavos: 0, anticipo_recibido: false, mensaje: '', condiciones: '', notas: '', created_at: a(-1, '12:00') }]
-      : [{ id: 2, salon_id: 1, solicitud_id: 1, clienta_id: 'c1', tipo: 'quince', titulo: '15 años de Sofía', fecha: dia(32), hora: '16:00:00', lugar: 'salon', zona: '', direccion: null, personas: 4, grupos: [{ rol: 'quinceanera', cantidad: 1, servicios: ['peinado', 'maquillaje'] }, { rol: 'mama', cantidad: 1, servicios: ['peinado', 'maquillaje'] }, { rol: 'dama', cantidad: 2, servicios: ['peinado'] }], pide_prueba: true, presupuesto_centavos: null, nota_clienta: 'Sofía quiere un peinado recogido.', contacto_nombre: 'Andrea Ríos', contacto: '6000-0000', idioma: 'es', estado: 'nueva', detalle: [], cronograma: [], estilistas: 1, total_centavos: 0, anticipo_centavos: 0, anticipo_recibido: false, mensaje: '', condiciones: '', notas: '', created_at: a(-1, '15:00') }, { id: 1, salon_id: 1, clienta_id: 'c4', tipo: 'boda', titulo: 'Boda de Laura', fecha: dia(40), hora: '10:00', lugar: 'salon', direccion: null, personas: 5, contacto_nombre: 'Laura Pérez', contacto: '6000-0000', prueba_fecha: null, estado: 'nueva', detalle: [], total_centavos: 0, anticipo_centavos: 0, anticipo_recibido: false, notas: 'Novia y cuatro damas', created_at: a(-1, '12:00') }],
+    notas_clienta: [{ salon_id: 1, clienta_id: hechas[0].clienta_id, nota: tx('Prefiere tonos nude y uñas cortas.') }],
+    eventos: PRO ? [{ id: 1, salon_id: 1, solicitud_id: 1, clienta_id: 'c4', tipo: 'cumpleanos', titulo: tx('Cumpleaños de Kenia'), fecha: dia(18), hora: '17:00:00', lugar: 'domicilio', zona: 'San Francisco', direccion: null, personas: 5, grupos: [{ rol: 'cumpleanera', cantidad: 1, servicios: ['manicura', 'pedicura'] }, { rol: 'invitada', cantidad: 4, servicios: ['manicura'] }], pide_prueba: false, presupuesto_centavos: 12000, nota_clienta: tx('Queremos tonos rosados. Hay mesa y buena luz.'), contacto_nombre: 'Kenia Batista', contacto: '6000-0000', idioma: 'es', estado: 'nueva', detalle: [], cronograma: [], estilistas: 1, total_centavos: 0, anticipo_centavos: 0, anticipo_recibido: false, mensaje: '', condiciones: '', notas: '', created_at: a(-1, '12:00') }]
+      : [{ id: 2, salon_id: 1, solicitud_id: 1, clienta_id: 'c1', tipo: 'quince', titulo: tx('15 años de Sofía'), fecha: dia(32), hora: '16:00:00', lugar: 'salon', zona: '', direccion: null, personas: 4, grupos: [{ rol: 'quinceanera', cantidad: 1, servicios: ['peinado', 'maquillaje'] }, { rol: 'mama', cantidad: 1, servicios: ['peinado', 'maquillaje'] }, { rol: 'dama', cantidad: 2, servicios: ['peinado'] }], pide_prueba: true, presupuesto_centavos: null, nota_clienta: tx('Sofía quiere un peinado recogido.'), contacto_nombre: 'Andrea Ríos', contacto: '6000-0000', idioma: 'es', estado: 'nueva', detalle: [], cronograma: [], estilistas: 1, total_centavos: 0, anticipo_centavos: 0, anticipo_recibido: false, mensaje: '', condiciones: '', notas: '', created_at: a(-1, '15:00') }, { id: 1, salon_id: 1, clienta_id: 'c4', tipo: 'boda', titulo: tx('Boda de Laura'), fecha: dia(40), hora: '10:00', lugar: 'salon', direccion: null, personas: 5, contacto_nombre: 'Laura Pérez', contacto: '6000-0000', prueba_fecha: null, estado: 'nueva', detalle: [], total_centavos: 0, anticipo_centavos: 0, anticipo_recibido: false, notas: tx('Novia y cuatro damas'), created_at: a(-1, '12:00') }],
     visitas_perfil: Array.from({ length: 260 }, (_, i) => ({ id: i + 1, salon_id: 1, tipo: i % 4 ? 'perfil' : 'reserva', created_at: a(-(i % 28), '12:00') })),
     nps: [{ id: 1, salon_id: 1, periodo: hoyISO().slice(0, 7), nota: 9 }], certificados: PRO ? [{ salon_id: 1, servicio_clave: 'cejas', nombre: 'certificado.jpg', created_at: a(-1, '10:00') }] : [], bloqueos: [], vinculos_pro: [], invitaciones_pro: [], ajustes_avisos: [], dispositivos_push: [],
     notificaciones: [...hechas.slice(0, 1).map((c) => ({ tipo: 'resena', cita_id: c.id, datos: { estrellas: 5, nombre: c.clienta_nombre.split(' ')[0] }, min: 1500, leida: true })),
@@ -108,16 +109,16 @@ function completar(tabla, x, lista) {
   return fila
 }
 
-const noDisponible = async () => ({ data: null, error: { message: 'No disponible en la demostración', code: 'DEMO' } })
+const noDisponible = async () => ({ data: null, error: { message: tx('No disponible en la demostración'), code: 'DEMO' } })
 export const apiDemo = {
   from: consulta,
   rpc: async (nombre, p) => {
     if (nombre !== 'validar_codigo') return noDisponible()
     const x = datos().promociones.find((r) => r.codigo === String(p.p_codigo).toUpperCase() && r.activa)
-    return { data: x ? { valido: true, titulo: x.titulo, salon: datos().salones[0].nombre, saldo_centavos: x.saldo_centavos, valida_hasta: x.valida_hasta } : { valido: false, motivo: 'Ese código no existe en la demostración' }, error: null }
+    return { data: x ? { valido: true, titulo: x.titulo, salon: datos().salones[0].nombre, saldo_centavos: x.saldo_centavos, valida_hasta: x.valida_hasta } : { valido: false, motivo: tx('Ese código no existe en la demostración') }, error: null }
   },
   auth: {
-    getSession: async () => ({ data: { session: { user: { id: 'demo', name: PRO ? 'Valeria' : 'Dueña de ejemplo', email: 'demostración', twoFactorEnabled: true } } } }),
+    getSession: async () => ({ data: { session: { user: { id: 'demo', name: PRO ? 'Valeria' : tx('Dueña de ejemplo'), email: tx('demostración'), twoFactorEnabled: true } } } }),
     getMethods: async () => ({ data: null }),
     signOut: async () => { window.location.href = '/web/negocios/' },
     signIn: { email: noDisponible, social: noDisponible }, signUp: { email: noDisponible }, requestPasswordReset: noDisponible,

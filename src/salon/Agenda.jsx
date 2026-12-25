@@ -4,6 +4,7 @@ import { fechaCorta, itemsServ, ZONAS, Ico, Kpi, Modal, Estado, dinero, nombresC
 import { ListaServicios } from '../ListaServicios.jsx'
 import CitaDetalle, { hace, tareasDe } from './Cita.jsx'
 import { calcularValor, sugerencias } from './Valor.jsx'
+import { tx } from '../idiomaPro.js'
 
 const ALTO = 26 // px por media hora
 
@@ -39,7 +40,7 @@ export default function Agenda(ctx) {
   const Bloque = ({ c, top, alto, servicios, inicio = c.inicio }) => (
     <button className={`bloque-cita es-${c.estado} ${c.origen === 'manual' ? 'manual' : ''}`} style={{ top, height: Math.max(alto, 22) }} onClick={() => setAbierta(c)}>
       <b>{horaDe(inicio)} · {servicios ? servicios.map(nombreServ).join(' + ') : nombresCita(c)}</b>
-      <span>{c.clienta_nombre || 'Clienta'} · {c.modalidad === 'domicilio' ? 'domicilio' : 'salón'}</span>
+      <span>{c.clienta_nombre || tx('Clienta')} · {c.modalidad === 'domicilio' ? 'domicilio' : tx('salón')}</span>
       <Estado e={c.estado} />
     </button>
   )
@@ -51,29 +52,29 @@ export default function Agenda(ctx) {
   const Bloqueo = ({ b, dia }) => {
     const ini = diaDe(b.inicio) < dia ? apertura : minDelDia(b.inicio)
     const fin = diaDe(b.fin) > dia ? cierre : minDelDia(b.fin)
-    return <div className="bloqueado" style={{ top: ((ini - apertura) / 30) * ALTO, height: ((fin - ini) / 30) * ALTO - 3 }} title={b.motivo}>Bloqueado · {b.motivo || 'agenda'}</div>
+    return <div className="bloqueado" style={{ top: ((ini - apertura) / 30) * ALTO, height: ((fin - ini) / 30) * ALTO - 3 }} title={b.motivo}>{tx('Bloqueado · ')}{b.motivo || 'agenda'}</div>
   }
 
   return (
     <section className="vista">
       <header className="vista-cab">
         <div>
-          <h1>{vista === 'dia' ? `Agenda · ${fechaLarga(fecha)}` : `Semana del ${fechaLarga(lunes)}`}</h1>
-          <p className="nota">{fecha === hoyISO() ? 'Hoy' : ''} {visibles(fecha).filter((c) => ACTIVAS.includes(c.estado)).length} citas activas este día</p>
+          <h1>{vista === 'dia' ? tx('Agenda · {0}', fechaLarga(fecha)) : tx('Semana del {0}', fechaLarga(lunes))}</h1>
+          <p className="nota">{fecha === hoyISO() ? tx('Hoy') : ''} {visibles(fecha).filter((c) => ACTIVAS.includes(c.estado)).length}{tx(' citas activas este día')}</p>
         </div>
         <div className="herramientas">
           <div className="segmento">
-            <button className={vista === 'dia' ? 'sel' : ''} onClick={() => setVista('dia')}>Día</button>
-            <button className={vista === 'semana' ? 'sel' : ''} onClick={() => setVista('semana')}>Semana</button>
+            <button className={vista === 'dia' ? 'sel' : ''} onClick={() => setVista('dia')}>{tx('Día')}</button>
+            <button className={vista === 'semana' ? 'sel' : ''} onClick={() => setVista('semana')}>{tx('Semana')}</button>
           </div>
           <div className="segmento">
-            <button aria-label="Anterior" onClick={() => setFecha(sumarDias(fecha, vista === 'dia' ? -1 : -7))}><Ico n="izq" /></button>
-            <button onClick={() => setFecha(hoyISO())}>Hoy</button>
-            <button aria-label="Siguiente" onClick={() => setFecha(sumarDias(fecha, vista === 'dia' ? 1 : 7))}><Ico n="der" /></button>
+            <button aria-label={tx('Anterior')} onClick={() => setFecha(sumarDias(fecha, vista === 'dia' ? -1 : -7))}><Ico n="izq" /></button>
+            <button onClick={() => setFecha(hoyISO())}>{tx('Hoy')}</button>
+            <button aria-label={tx('Siguiente')} onClick={() => setFecha(sumarDias(fecha, vista === 'dia' ? 1 : 7))}><Ico n="der" /></button>
           </div>
-          <input type="date" value={fecha} onChange={(e) => e.target.value && setFecha(e.target.value)} aria-label="Ir a fecha" />
-          <button className="boton" onClick={() => setBloquear(true)}>Bloquear agenda</button>
-          <button className="boton primario" onClick={() => setNueva(true)}><Ico n="mas" />Cita manual</button>
+          <input type="date" value={fecha} onChange={(e) => e.target.value && setFecha(e.target.value)} aria-label={tx('Ir a fecha')} />
+          <button className="boton" onClick={() => setBloquear(true)}>{tx('Bloquear agenda')}</button>
+          <button className="boton primario" onClick={() => setNueva(true)}><Ico n="mas" />{tx('Cita manual')}</button>
         </div>
       </header>
 
@@ -81,7 +82,7 @@ export default function Agenda(ctx) {
         <div className="calendario">
           {vista === 'dia' ? (
             <div className="grilla" style={{ '--cols': equipo.length + 1 }}>
-              <div className="grilla-cab"><span />{[...equipo, { id: null, nombre: 'Sin asignar' }].map((e) => <b key={e.id ?? 'x'}>{e.nombre}</b>)}</div>
+              <div className="grilla-cab"><span />{[...equipo, { id: null, nombre: tx('Sin asignar') }].map((e) => <b key={e.id ?? 'x'}>{e.nombre}</b>)}</div>
               <div className="grilla-cuerpo" style={{ height: filas.length * ALTO }}>
                 <div className="horas-col">{filas.map((m) => <span key={m} style={{ height: ALTO }}>{m % 60 === 0 ? aHHMM(m) : ''}</span>)}</div>
                 {[...equipo, { id: null }].map((e) => (
@@ -111,43 +112,41 @@ export default function Agenda(ctx) {
             </div>
           )}
           <p className="nota leyenda">
-            <span className="punto es-solicitada" />Por confirmar <span className="punto es-aceptada" />Confirmada <span className="punto es-en_curso" />En curso
-            <span className="punto es-completada" />Atendida <span className="punto es-no_show" />No show (borde punteado) · Las citas manuales tienen borde gris.
-          </p>
+            <span className="punto es-solicitada" />{tx('Por confirmar ')}<span className="punto es-aceptada" />{tx('Confirmada ')}<span className="punto es-en_curso" />{tx('En curso')}<span className="punto es-completada" />{tx('Atendida ')}<span className="punto es-no_show" />{tx('No show (borde punteado) · Las citas manuales tienen borde gris.')}</p>
         </div>
 
         <aside className="columna-lateral">
           <div className="tarjeta">
-            <h2>Solicitudes y avisos</h2>
-            {!solicitudes.length && !noLlegaron.length && !eventosNuevos.length && <p className="nota">Todo al día.</p>}
+            <h2>{tx('Solicitudes y avisos')}</h2>
+            {!solicitudes.length && !noLlegaron.length && !eventosNuevos.length && <p className="nota">{tx('Todo al día.')}</p>}
             {solicitudes.slice(0, 4).map((c) => (
-              <div key={c.id} className="aviso"><div><b>{nombresCita(c)} · {horaDe(c.inicio)}</b><small>{fechaLarga(diaDe(c.inicio))} · {c.modalidad === 'domicilio' ? 'a domicilio' : 'en salón'}</small></div>
-                <button className="boton chico primario" onClick={() => setAbierta(c)}>Asignar</button></div>
+              <div key={c.id} className="aviso"><div><b>{nombresCita(c)} · {horaDe(c.inicio)}</b><small>{fechaLarga(diaDe(c.inicio))} · {c.modalidad === 'domicilio' ? tx('a domicilio') : tx('en salón')}</small></div>
+                <button className="boton chico primario" onClick={() => setAbierta(c)}>{tx('Asignar')}</button></div>
             ))}
-            {solicitudes.length > 4 && <button className="boton texto" onClick={() => ir('solicitudes')}>Ver las {solicitudes.length} solicitudes</button>}
+            {solicitudes.length > 4 && <button className="boton texto" onClick={() => ir('solicitudes')}>{tx('Ver las ')}{solicitudes.length}{tx(' solicitudes')}</button>}
             {noLlegaron.map((c) => (
-              <div key={c.id} className="aviso alerta"><div><b>{nombresCita(c)} · {horaDe(c.inicio)}</b><small>No llegó (15 min de tolerancia)</small></div>
-                <button className="boton chico" onClick={() => setAbierta(c)}>Resolver</button></div>
+              <div key={c.id} className="aviso alerta"><div><b>{nombresCita(c)} · {horaDe(c.inicio)}</b><small>{tx('No llegó (15 min de tolerancia)')}</small></div>
+                <button className="boton chico" onClick={() => setAbierta(c)}>{tx('Resolver')}</button></div>
             ))}
             {eventosNuevos.slice(0, 2).map((e) => (
-              <div key={e.id} className="aviso"><div><b>{e.titulo || 'Evento'} · {fechaCorta(`${e.fecha}T12:00:00-05:00`)}</b><small>{e.personas} personas · pide cotización</small></div>
-                <button className="boton chico" onClick={() => ir('eventos')}>Cotizar</button></div>
+              <div key={e.id} className="aviso"><div><b>{e.titulo || tx('Evento')} · {fechaCorta(`${e.fecha}T12:00:00-05:00`)}</b><small>{e.personas}{tx(' personas · pide cotización')}</small></div>
+                <button className="boton chico" onClick={() => ir('eventos')}>{tx('Cotizar')}</button></div>
             ))}
           </div>
           <div className="tarjeta">
-            <h2>Lo que For Her te trajo este mes</h2>
+            <h2>{tx('Lo que For Her te trajo este mes')}</h2>
             <div className="kpis mini">
-              <Kpi valor={mes.citasApp} txt="Citas por For Her" />
-              <Kpi valor={mes.nuevas} txt="Clientas nuevas" />
-              <Kpi valor={dinero(mes.ingresosApp)} txt="Ingresos generados" />
-              <Kpi valor={`${mes.tasaNoShow}%`} txt="Tasa de no show" />
+              <Kpi valor={mes.citasApp} txt={tx('Citas por For Her')} />
+              <Kpi valor={mes.nuevas} txt={tx('Clientas nuevas')} />
+              <Kpi valor={dinero(mes.ingresosApp)} txt={tx('Ingresos generados')} />
+              <Kpi valor={`${mes.tasaNoShow}%`} txt={tx('Tasa de no show')} />
             </div>
-            <button className="boton texto" onClick={() => ir('valor')}>Ver reporte de valor</button>
+            <button className="boton texto" onClick={() => ir('valor')}>{tx('Ver reporte de valor')}</button>
           </div>
           <div className="tarjeta">
-            <h2>Sugerencias para tu salón</h2>
+            <h2>{tx('Sugerencias para tu salón')}</h2>
             {sugs.map((s, i) => <div key={i} className="sugerencia"><b>{s.titulo}</b><small>{s.texto}</small>{s.ir && <button className="boton texto" onClick={() => ir(s.ir)}>{s.accion}</button>}</div>)}
-            <p className="nota">Salen de tus propias citas, reseñas y visitas a tu perfil.</p>
+            <p className="nota">{tx('Salen de tus propias citas, reseñas y visitas a tu perfil.')}</p>
           </div>
         </aside>
       </div>
@@ -168,36 +167,36 @@ function CitaManual({ api, d, salon, fecha: f0, onCerrar, recargar, setAviso }) 
   const total = f.servicios.reduce((n, k) => n + (activos.find((s) => s.servicio_clave === k)?.precio_centavos ?? 0), 0)
   async function guardar(e) {
     e.preventDefault(); setError('')
-    if (!f.servicios.length || !f.hora || !f.nombre.trim()) { setError('Completa nombre, servicios y hora.'); return }
+    if (!f.servicios.length || !f.hora || !f.nombre.trim()) { setError(tx('Completa nombre, servicios y hora.')); return }
     const { error: er } = await api.from('citas').insert({
       salon_id: salon.id, servicio_clave: f.servicios[0], servicios: f.servicios, inicio: instante(f.fecha, f.hora).toISOString(),
       modalidad: f.modalidad, direccion_servicio: f.modalidad === 'domicilio' ? f.direccion : null, clienta_nombre: f.nombre.trim(),
-      profesional_id: f.pro ? Number(f.pro) : null, nota: f.telefono ? `Tel: ${f.telefono}` : null, codigo_promocion: f.codigo.trim() || null,
+      profesional_id: f.pro ? Number(f.pro) : null, nota: f.telefono ? tx('Tel: {0}', f.telefono) : null, codigo_promocion: f.codigo.trim() || null,
     })
-    if (er) { setError(/ocupado|duplicate|23505/i.test(er.message ?? er.code ?? '') ? 'A esa hora no hay quien haga esos servicios. Prueba otra hora.' : /no hace ese/i.test(er.message ?? '') ? 'Esa colaboradora no hace alguno de los servicios.' : /código/i.test(er.message ?? '') ? er.message : `No se pudo crear: ${er.message ?? er.code}`); return }
-    setAviso('Cita manual creada'); await recargar(); onCerrar()
+    if (er) { setError(/ocupado|duplicate|23505/i.test(er.message ?? er.code ?? '') ? tx('A esa hora no hay quien haga esos servicios. Prueba otra hora.') : /no hace ese/i.test(er.message ?? '') ? tx('Esa colaboradora no hace alguno de los servicios.') : /código/i.test(er.message ?? '') ? er.message : tx('No se pudo crear: {0}', er.message ?? er.code)); return }
+    setAviso(tx('Cita manual creada')); await recargar(); onCerrar()
   }
   return (
-    <Modal titulo="Cita manual" onCerrar={onCerrar}>
+    <Modal titulo={tx('Cita manual')} onCerrar={onCerrar}>
       <form className="formulario" onSubmit={guardar}>
-        <p className="nota">Para clientas que reservan por teléfono, WhatsApp o llegan sin cita. Queda confirmada y no cuenta como cita traída por For Her.</p>
-        <div className="dos"><label>Nombre de la clienta<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required /></label>
-          <label>Teléfono (opcional)<input value={f.telefono} onChange={(e) => setF({ ...f, telefono: e.target.value })} /></label></div>
-        <fieldset><legend>Servicios{f.servicios.length ? ` · ${f.servicios.length} elegidos` : ''}</legend><ListaServicios items={itemsServ(d, activos, true)} zonas={Object.entries(ZONAS)} valor={f.servicios}
+        <p className="nota">{tx('Para clientas que reservan por teléfono, WhatsApp o llegan sin cita. Queda confirmada y no cuenta como cita traída por For Her.')}</p>
+        <div className="dos"><label>{tx('Nombre de la clienta')}<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required /></label>
+          <label>{tx('Teléfono (opcional)')}<input value={f.telefono} onChange={(e) => setF({ ...f, telefono: e.target.value })} /></label></div>
+        <fieldset><legend>{tx('Servicios')}{f.servicios.length ? tx(' · {0} elegidos', f.servicios.length) : ''}</legend><ListaServicios items={itemsServ(d, activos, true)} zonas={Object.entries(ZONAS)} valor={f.servicios}
           onElegir={(k) => setF({ ...f, servicios: f.servicios.includes(k) ? f.servicios.filter((x) => x !== k) : [...f.servicios, k] })} /></fieldset>
         <div className="tres">
-          <label>Fecha<input type="date" min={hoyISO()} value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></label>
-          <label>Hora<select value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })}><option value="">Elegir</option>{horas.map((h) => <option key={h}>{h}</option>)}</select></label>
-          <label>Colaboradora<select value={f.pro} onChange={(e) => setF({ ...f, pro: e.target.value })}><option value="">La que esté libre</option>{d.equipo.filter((e) => e.activo && f.servicios.every((k) => hace(d, e, k))).map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label>
+          <label>{tx('Fecha')}<input type="date" min={hoyISO()} value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></label>
+          <label>{tx('Hora')}<select value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })}><option value="">{tx('Elegir')}</option>{horas.map((h) => <option key={h}>{h}</option>)}</select></label>
+          <label>{tx('Colaboradora')}<select value={f.pro} onChange={(e) => setF({ ...f, pro: e.target.value })}><option value="">{tx('La que esté libre')}</option>{d.equipo.filter((e) => e.activo && f.servicios.every((k) => hace(d, e, k))).map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label>
         </div>
         {salon.ofrece_domicilio && (
-          <div className="dos"><label>Lugar<select value={f.modalidad} onChange={(e) => setF({ ...f, modalidad: e.target.value })}><option value="salon">En salón</option><option value="domicilio">A domicilio</option></select></label>
-            {f.modalidad === 'domicilio' && <label>Dirección<input value={f.direccion} onChange={(e) => setF({ ...f, direccion: e.target.value })} /></label>}</div>
+          <div className="dos"><label>{tx('Lugar')}<select value={f.modalidad} onChange={(e) => setF({ ...f, modalidad: e.target.value })}><option value="salon">{tx('En salón')}</option><option value="domicilio">{tx('A domicilio')}</option></select></label>
+            {f.modalidad === 'domicilio' && <label>{tx('Dirección')}<input value={f.direccion} onChange={(e) => setF({ ...f, direccion: e.target.value })} /></label>}</div>
         )}
-        <label>Código promocional (opcional)<input value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value.toUpperCase() })} placeholder="De un cupón, promoción o tarjeta de regalo" /></label>
-        <p className="total-linea">Subtotal <b>{dinero(total)}</b></p>
+        <label>{tx('Código promocional (opcional)')}<input value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value.toUpperCase() })} placeholder={tx('De un cupón, promoción o tarjeta de regalo')} /></label>
+        <p className="total-linea">{tx('Subtotal ')}<b>{dinero(total)}</b></p>
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="acciones"><button className="boton primario">Crear cita</button><button type="button" className="boton" onClick={onCerrar}>Cancelar</button></div>
+        <div className="acciones"><button className="boton primario">{tx('Crear cita')}</button><button type="button" className="boton" onClick={onCerrar}>{tx('Cancelar')}</button></div>
       </form>
     </Modal>
   )
@@ -208,19 +207,19 @@ export function Bloquear({ api, d, salon, fecha: f0, onCerrar, recargar, setAvis
   async function guardar(e) {
     e.preventDefault()
     const { error } = await api.from('bloqueos').insert({ salon_id: salon.id, profesional_id: f.pro ? Number(f.pro) : null, inicio: instante(f.fecha, f.desde).toISOString(), fin: instante(f.fecha, f.hasta).toISOString(), motivo: f.motivo })
-    if (error) { setAviso('No se pudo bloquear: ' + (error.message ?? '')); return }
-    setAviso('Agenda bloqueada'); await recargar(); onCerrar()
+    if (error) { setAviso(tx('No se pudo bloquear: ') + (error.message ?? '')); return }
+    setAviso(tx('Agenda bloqueada')); await recargar(); onCerrar()
   }
   return (
-    <Modal titulo="Bloquear agenda" onCerrar={onCerrar}>
+    <Modal titulo={tx('Bloquear agenda')} onCerrar={onCerrar}>
       <form className="formulario" onSubmit={guardar}>
-        <p className="nota">Si bloqueas todo el salón, esas horas dejan de mostrarse a las clientas en la app.</p>
-        <div className="tres"><label>Fecha<input type="date" value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></label>
-          <label>Desde<input type="time" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} /></label>
-          <label>Hasta<input type="time" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} /></label></div>
-        <div className="dos"><label>¿Quién?<select value={f.pro} onChange={(e) => setF({ ...f, pro: e.target.value })}><option value="">Todo el salón</option>{d.equipo.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label>
-          <label>Motivo<input value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} placeholder="Vacaciones, evento, capacitación…" /></label></div>
-        <div className="acciones"><button className="boton primario">Bloquear</button><button type="button" className="boton" onClick={onCerrar}>Cancelar</button></div>
+        <p className="nota">{tx('Si bloqueas todo el salón, esas horas dejan de mostrarse a las clientas en la app.')}</p>
+        <div className="tres"><label>{tx('Fecha')}<input type="date" value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></label>
+          <label>{tx('Desde')}<input type="time" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} /></label>
+          <label>{tx('Hasta')}<input type="time" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} /></label></div>
+        <div className="dos"><label>{tx('¿Quién?')}<select value={f.pro} onChange={(e) => setF({ ...f, pro: e.target.value })}><option value="">{tx('Todo el salón')}</option>{d.equipo.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label>
+          <label>{tx('Motivo')}<input value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} placeholder={tx('Vacaciones, evento, capacitación…')} /></label></div>
+        <div className="acciones"><button className="boton primario">{tx('Bloquear')}</button><button type="button" className="boton" onClick={onCerrar}>{tx('Cancelar')}</button></div>
       </form>
     </Modal>
   )

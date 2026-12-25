@@ -3,6 +3,7 @@
 // Usa la View Transitions API del navegador; donde no existe, la app cambia de pantalla sin animar.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { tx } from './idiomaPro.js'
 
 export const sinMovimiento = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
@@ -67,7 +68,7 @@ export function enfocar(e, seguir) {
 // Se puede deslizar el dedo por el menú y soltar sobre la pestaña que se quiere abrir.
 const SIGMA = 46
 const AUMENTO = 0.42
-export function Dock({ items, activo, onElegir, etiqueta = 'Menú', accion = null }) {
+export function Dock({ items, activo, onElegir, etiqueta = tx('Menú'), accion = null }) {
   const nav = useRef(null)
   const gesto = useRef(null)
   const ignorarClic = useRef(false)
@@ -176,7 +177,7 @@ export function Cifra({ centavos, formato }) {
 
 // Siluetas mientras cargan los datos
 export function Esqueleto({ n = 3, alto = 72 }) {
-  return <div className="esqueletos" role="status" aria-label="Cargando">{Array.from({ length: n }, (_, i) => <i key={i} style={{ height: alto }} />)}</div>
+  return <div className="esqueletos" role="status" aria-label={tx('Cargando')}>{Array.from({ length: n }, (_, i) => <i key={i} style={{ height: alto }} />)}</div>
 }
 
 // Agarradera de las hojas: se arrastra hacia abajo para cerrar

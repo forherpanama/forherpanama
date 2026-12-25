@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Ico, Estado, nombresCita, horaDe, diaDe, fechaCorta, hoyISO, sumarDias, TIPOS_EVENTO } from './comun.jsx'
 import CitaDetalle, { historialClienta, tareasDe } from './Cita.jsx'
+import { tx } from '../idiomaPro.js'
 
 export default function Solicitudes(ctx) {
   const { d, ir } = ctx
@@ -17,7 +18,7 @@ export default function Solicitudes(ctx) {
   const eventos = d.eventos.filter((e) => e.estado === 'nueva')
   const porRevisar = d.citas.filter((c) => c.estado === 'aceptada' && (
     tareasDe(d, c).some((t) => !t.equipo_id) || historialClienta(d, c).noShows >= 2 || (new Date(c.inicio).getTime() - ahora < 2 * 3600000 && new Date(c.inicio).getTime() > ahora - 3600000)))
-  const motivo = (c) => (tareasDe(d, c).some((t) => !t.equipo_id) ? 'Confirmada con un servicio por asignar' : historialClienta(d, c).noShows >= 2 ? 'Clienta con varios no shows · riesgo' : 'Empieza pronto · confirma que la clienta viene')
+  const motivo = (c) => (tareasDe(d, c).some((t) => !t.equipo_id) ? tx('Confirmada con un servicio por asignar') : historialClienta(d, c).noShows >= 2 ? tx('Clienta con varios no shows · riesgo') : tx('Empieza pronto · confirma que la clienta viene'))
 
   let items = [
     ...nuevas.map((c) => ({ tipo: 'nueva', c })), ...cambios.map((c) => ({ tipo: 'cambio', c })),
@@ -32,24 +33,24 @@ export default function Solicitudes(ctx) {
   items.sort((a, b) => fechaDe(a).localeCompare(fechaDe(b)))
   const actual = sel && (sel.c ? { ...sel, c: d.citas.find((c) => c.id === sel.c.id) ?? sel.c } : sel)
 
-  const etiqueta = { nueva: 'Cita nueva', cambio: 'Cancelación', evento: 'Evento', revisar: 'Por revisar' }
-  const tabs = [['todas', `Todas · ${nuevas.length + cambios.length + eventos.length + porRevisar.length}`], ['nueva', `Citas nuevas · ${nuevas.length}`], ['cambio', `Cambios y cancelaciones · ${cambios.length}`], ['evento', `Eventos y cotizaciones · ${eventos.length}`], ['revisar', `Por revisar · ${porRevisar.length}`]]
+  const etiqueta = { nueva: tx('Cita nueva'), cambio: tx('Cancelación'), evento: tx('Evento'), revisar: tx('Por revisar') }
+  const tabs = [['todas', tx('Todas · {0}', nuevas.length + cambios.length + eventos.length + porRevisar.length)], ['nueva', tx('Citas nuevas · {0}', nuevas.length)], ['cambio', tx('Cambios y cancelaciones · {0}', cambios.length)], ['evento', tx('Eventos y cotizaciones · {0}', eventos.length)], ['revisar', tx('Por revisar · {0}', porRevisar.length)]]
 
   return (
     <section className="vista">
       <header className="vista-cab">
-        <div><h1>Solicitudes</h1><p className="nota">Responde rápido: si una cita nueva no tiene respuesta, la clienta puede irse a otro salón.</p></div>
+        <div><h1>{tx('Solicitudes')}</h1><p className="nota">{tx('Responde rápido: si una cita nueva no tiene respuesta, la clienta puede irse a otro salón.')}</p></div>
         <div className="herramientas">
-          <label className="buscador"><Ico n="buscar" /><input placeholder="Buscar clienta o servicio" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-          <div className="segmento">{[['todo', 'Todas las fechas'], ['hoy', 'Hoy'], ['semana', 'Esta semana']].map(([k, t]) => <button key={k} className={cuando === k ? 'sel' : ''} onClick={() => setCuando(k)}>{t}</button>)}</div>
-          <select value={pro} onChange={(e) => setPro(e.target.value)} aria-label="Colaboradora"><option value="">Todas las colaboradoras</option>{d.equipo.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select>
+          <label className="buscador"><Ico n="buscar" /><input placeholder={tx('Buscar clienta o servicio')} value={q} onChange={(e) => setQ(e.target.value)} /></label>
+          <div className="segmento">{[['todo', tx('Todas las fechas')], ['hoy', tx('Hoy')], ['semana', tx('Esta semana')]].map(([k, t]) => <button key={k} className={cuando === k ? 'sel' : ''} onClick={() => setCuando(k)}>{t}</button>)}</div>
+          <select value={pro} onChange={(e) => setPro(e.target.value)} aria-label={tx('Colaboradora')}><option value="">{tx('Todas las colaboradoras')}</option>{d.equipo.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select>
         </div>
       </header>
       <div className="chips">{tabs.map(([k, t]) => <button key={k} className={`chip ${tab === k ? 'sel' : ''}`} onClick={() => setTab(k)}>{t}</button>)}</div>
 
       <div className="bandeja">
         <ul className="lista-bandeja">
-          {!items.length && <li className="nota vacio">No hay solicitudes en esta vista.</li>}
+          {!items.length && <li className="nota vacio">{tx('No hay solicitudes en esta vista.')}</li>}
           {items.map((i) => {
             const k = i.c ? `c${i.c.id}-${i.tipo}` : `e${i.e.id}`
             const activo = actual && ((actual.c && i.c && actual.c.id === i.c.id && actual.tipo === i.tipo) || (actual.e && i.e && actual.e.id === i.e.id))
@@ -57,7 +58,7 @@ export default function Solicitudes(ctx) {
               <li key={k}>
                 <button className={activo ? 'sel' : ''} onClick={() => (i.e ? ir('eventos') : setSel(i))}>
                   <div className="fila-entre"><b>{i.c ? `${nombresCita(i.c)} · ${fechaCorta(i.c.inicio)} ${horaDe(i.c.inicio)}` : `${TIPOS_EVENTO[i.e.tipo]} · ${i.e.fecha}`}</b><span className={`etiqueta t-${i.tipo}`}>{etiqueta[i.tipo]}</span></div>
-                  <small>{i.c ? (i.tipo === 'revisar' ? motivo(i.c) : `${historialClienta(d, i.c).nueva ? 'Clienta nueva' : 'Clienta recurrente'} · ${i.c.modalidad === 'domicilio' ? 'a domicilio' : 'en salón'}${i.tipo === 'nueva' ? ' · responde antes de 15 min' : ''}`) : `${i.e.personas} personas · pide cotización`}</small>
+                  <small>{i.c ? (i.tipo === 'revisar' ? motivo(i.c) : `${historialClienta(d, i.c).nueva ? tx('Clienta nueva') : tx('Clienta recurrente')} · ${i.c.modalidad === 'domicilio' ? tx('a domicilio') : tx('en salón')}${i.tipo === 'nueva' ? tx(' · responde antes de 15 min') : ''}`) : tx('{0} personas · pide cotización', i.e.personas)}</small>
                 </button>
               </li>
             )
@@ -66,13 +67,13 @@ export default function Solicitudes(ctx) {
         <div className="detalle-bandeja">
           {actual?.c ? (
             <>
-              {actual.tipo === 'cambio' && <p className="nota">La clienta canceló esta cita. El horario quedó libre en la app.</p>}
+              {actual.tipo === 'cambio' && <p className="nota">{tx('La clienta canceló esta cita. El horario quedó libre en la app.')}</p>}
               <CitaDetalle {...ctx} cita={actual.c} inline onCerrar={() => setSel(null)} />
             </>
-          ) : <div className="tarjeta vacio"><p className="nota">Elige una solicitud para ver el detalle, asignarla a una colaboradora y responder.</p></div>}
+          ) : <div className="tarjeta vacio"><p className="nota">{tx('Elige una solicitud para ver el detalle, asignarla a una colaboradora y responder.')}</p></div>}
         </div>
       </div>
-      <p className="nota">Las cotizaciones de eventos se continúan en <button className="enlace" onClick={() => ir('eventos')}>Eventos</button>.</p>
+      <p className="nota">{tx('Las cotizaciones de eventos se continúan en ')}<button className="enlace" onClick={() => ir('eventos')}>{tx('Eventos')}</button>.</p>
     </section>
   )
 }

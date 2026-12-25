@@ -24,10 +24,11 @@ import Nps from './Nps.jsx'
 import Promociones from './Promociones.jsx'
 import { PUBLICO, contactos, conContacto } from '../negocio.js'
 import { Splash, Entrar, DosPasos, ConfigurarDosPasos, VERIFICACION_OBLIGATORIA } from './Acceso.jsx'
+import { tx, LANG } from '../idiomaPro.js'
 
 const SECCIONES = [
-  ['agenda', 'Agenda'], ['solicitudes', 'Solicitudes'], ['avisos', 'Notificaciones'], ['equipo', 'Equipo'], ['servicios', 'Servicios'],
-  ['eventos', 'Eventos'], ['promociones', 'Promociones'], ['clientas', 'Clientas'], ['resenas', 'Reseñas'], ['valor', 'Reporte de valor'], ['ajustes', 'Ajustes'],
+  ['agenda', tx('Agenda')], ['solicitudes', tx('Solicitudes')], ['avisos', tx('Notificaciones')], ['equipo', tx('Equipo')], ['servicios', tx('Servicios')],
+  ['eventos', tx('Eventos')], ['promociones', tx('Promociones')], ['clientas', tx('Clientas')], ['resenas', tx('Reseñas')], ['valor', tx('Reporte de valor')], ['ajustes', tx('Ajustes')],
 ]
 
 function useHash() {
@@ -38,7 +39,7 @@ function useHash() {
 }
 
 export default function Salon() {
-  const api = useMemo(() => backend('es'), [])
+  const api = useMemo(() => backend(LANG), [])
   const [sesion, setSesion] = useState(undefined)
   const [salones, setSalones] = useState(null)
   const [salonId, setSalonId] = useState(() => Number(localStorage.getItem('fh-salon')) || null)
@@ -68,20 +69,20 @@ export default function Salon() {
 
   useEffect(() => { if (aviso) { const id = setTimeout(() => setAviso(''), 4000); return () => clearTimeout(id) } }, [aviso])
 
-  if (!backendDisponible()) return <Centro><p>El backend no está configurado en este despliegue.</p></Centro>
+  if (!backendDisponible()) return <Centro><p>{tx('El backend no está configurado en este despliegue.')}</p></Centro>
   if (splash || sesion === undefined) return <Splash />
   if (dosPasos) return <DosPasos api={api} metodos={dosPasos} onListo={leerSesion} onVolver={() => setDosPasos(null)} />
   if (!sesion) return <Entrar api={api} onListo={leerSesion} onDosPasos={setDosPasos} />
   if (configurar) return <ConfigurarDosPasos api={api} passInicial={configurar.pass}
     onListo={() => { setConfigurar(null); leerSesion() }}
     onOmitir={async () => { if (VERIFICACION_OBLIGATORIA) { await api.auth.signOut(); setSesion(null) } else sessionStorage.setItem('fh-2fa-luego', '1'); setConfigurar(null) }} />
-  if (salones === null) return <Centro><p className="nota">Cargando tu salón…</p></Centro>
+  if (salones === null) return <Centro><p className="nota">{tx('Cargando tu salón…')}</p></Centro>
   if (!salones.length) return <Reclamar api={api} sesion={sesion} onListo={cargarSalones} onSalir={async () => { await api.auth.signOut(); setSesion(null) }} />
 
   const salon = salones.find((s) => s.id === salonId) ?? salones[0]
   const salir = async () => { await quitarPush(api); await api.auth.signOut(); setSesion(null); setSalones(null) }
   return (
-    <PuertaLegal key={salon.id} api={api} sesion={sesion} quien="salon" salonId={salon.id} onSalir={salir}><Panel key={salon.id} api={api} sesion={sesion} salon={salon} salones={salones} seccion={seccion} ir={ir}
+    <PuertaLegal lang={LANG} key={salon.id} api={api} sesion={sesion} quien="salon" salonId={salon.id} onSalir={salir}><Panel key={salon.id} api={api} sesion={sesion} salon={salon} salones={salones} seccion={seccion} ir={ir}
       elegirSalon={(id) => { localStorage.setItem('fh-salon', id); setSalonId(id) }}
       onSalonCambiado={cargarSalones} aviso={aviso} setAviso={setAviso}
       onSalir={salir} /></PuertaLegal>
@@ -134,11 +135,11 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
           <span className="logo-salon" style={{ background: salon.color }}>{salon.nombre[0]}</span>
           <div>
             {salones.length > 1 ? (
-              <select aria-label="Salón" value={salon.id} onChange={(e) => elegirSalon(Number(e.target.value))}>
+              <select aria-label={tx('Salón')} value={salon.id} onChange={(e) => elegirSalon(Number(e.target.value))}>
                 {salones.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
               </select>
             ) : <b>{salon.nombre}</b>}
-            <small>{salon.tipo === 'independiente' ? 'Profesional a domicilio' : 'Salón'} · {salon.zona_texto}</small>
+            <small>{salon.tipo === 'independiente' ? tx('Profesional a domicilio') : tx('Salón')} · {salon.zona_texto}</small>
           </div>
         </div>
         <nav>
@@ -149,16 +150,16 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
           ))}
         </nav>
         <div className="pie-lateral">
-          <a href="/" target="_blank" rel="noreferrer"><Ico n="app" />Ver la app de clientas</a>
-          <button onClick={onSalir}><Ico n="salir" />Cerrar sesión</button>
-          <div className="firma"><Mariposa size={22} /><span>For Her para salones</span></div>
+          <a href="/" target="_blank" rel="noreferrer"><Ico n="app" />{tx('Ver la app de clientas')}</a>
+          <button onClick={onSalir}><Ico n="salir" />{tx('Cerrar sesión')}</button>
+          <div className="firma"><Mariposa size={22} /><span>{tx('For Her para salones')}</span></div>
         </div>
       </aside>
       <main className="principal">
         <Suspendido api={api} salon={salon} />
         {d && ['agenda', 'solicitudes'].includes(seccion) && <InvitarAvisos api={api} />}
         {d && <Nps api={api} salon={salon} votos={d.nps} onListo={cargar} />}
-        {!d ? <p className="nota">Cargando datos del salón…</p> : <Vista {...ctx} onSalonCambiado={onSalonCambiado} />}
+        {!d ? <p className="nota">{tx('Cargando datos del salón…')}</p> : <Vista {...ctx} onSalonCambiado={onSalonCambiado} />}
       </main>
       <Franja avisos={avisos} onVer={verAviso} />
       {aviso && <div className="toast" role="status">{aviso}</div>}
@@ -167,7 +168,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
 }
 
 function Notificaciones({ api, sesion, avisos, verAviso }) {
-  return <section><h1>Notificaciones</h1><p className="nota">Cada solicitud nueva, cancelación, evento y reseña de tu salón.</p><Bandeja api={api} sesion={sesion} avisos={avisos} onVer={verAviso} /></section>
+  return <section><h1>{tx('Notificaciones')}</h1><p className="nota">{tx('Cada solicitud nueva, cancelación, evento y reseña de tu salón.')}</p><Bandeja api={api} sesion={sesion} avisos={avisos} onVer={verAviso} /></section>
 }
 
 function Centro({ children }) {
@@ -187,12 +188,12 @@ function Reclamar({ api, sesion, onListo, onSalir }) {
       <div className="tarjeta-centro ancha">
         <Mariposa size={48} />
         <Alta api={api} tipo="salon" sesion={sesion} onListo={onListo} />
-        {libres.length > 0 && <details><summary>Usar un salón de ejemplo (solo en la versión de prueba)</summary><ul className="lista-elegir">
+        {libres.length > 0 && <details><summary>{tx('Usar un salón de ejemplo (solo en la versión de prueba)')}</summary><ul className="lista-elegir">
           {libres.map((s) => (
             <li key={s.id}><button onClick={() => tomar(s)}><span className="logo-salon" style={{ background: s.color }}>{s.nombre[0]}</span>
-              <span><b>{s.nombre}</b><small>{s.zona_texto} · {s.tipo === 'independiente' ? 'Profesional a domicilio' : 'Salón'}</small></span><Ico n="der" /></button></li>
+              <span><b>{s.nombre}</b><small>{s.zona_texto} · {s.tipo === 'independiente' ? tx('Profesional a domicilio') : tx('Salón')}</small></span><Ico n="der" /></button></li>
           ))}</ul></details>}
-        <button className="boton texto" onClick={onSalir}>Cerrar sesión</button>
+        <button className="boton texto" onClick={onSalir}>{tx('Cerrar sesión')}</button>
       </div>
     </div>
   )

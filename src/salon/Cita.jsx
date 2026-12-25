@@ -5,6 +5,7 @@ import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe
 import { avisarConfirmacion, avisarCancelacion } from '../backend.js'
 import { DEMO } from '../demo.js'
 import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
+import { tx } from '../idiomaPro.js'
 
 // Quién hace un servicio: las marcadas en el servicio; si no hay, las que lo tienen en su ficha; una ficha vacía hace de todo
 export function hace(d, e, clave) {
@@ -30,7 +31,7 @@ function libre(d, e, t) {
   const ocupada = d.citas.some((c) => c.id !== t.cita_id && ACTIVAS.includes(c.estado) && tareasDe(d, c).some((x) => x.equipo_id === e.id && new Date(x.inicio).getTime() < fin && ini < new Date(x.fin).getTime()))
   const dia = new Date(`${diaDe(t.inicio)}T12:00:00-05:00`).getUTCDay(), h = e.horario?.[dia], m = minDelDia(t.inicio)
   const enHorario = !e.horario || !Object.keys(e.horario).length || (Array.isArray(h) && m >= aMinutos(h[0]) && m + (fin - ini) / 60000 <= aMinutos(h[1]))
-  return ocupada ? 'ocupada' : enHorario ? 'libre' : 'fuera de horario'
+  return ocupada ? 'ocupada' : enHorario ? 'libre' : tx('fuera de horario')
 }
 const aMinutos = (s) => { const [a, b] = String(s).split(':').map(Number); return a * 60 + (b || 0) }
 
@@ -65,111 +66,111 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
   }
   async function guardarReparto() {
     setOcupado(true); const error = await repartir(); setOcupado(false)
-    if (error) { setAviso(error.message || 'No se pudo asignar'); return }
-    setCambio({}); setAviso('Asignación guardada'); await recargar(); if (!inline) onCerrar()
+    if (error) { setAviso(error.message || tx('No se pudo asignar')); return }
+    setCambio({}); setAviso(tx('Asignación guardada')); await recargar(); if (!inline) onCerrar()
   }
   async function cambiar(cambios, ok) {
     setOcupado(true)
     const e1 = await repartir()
-    if (e1) { setOcupado(false); setAviso(e1.message || 'No se pudo asignar'); return }
+    if (e1) { setOcupado(false); setAviso(e1.message || tx('No se pudo asignar')); return }
     const { error } = await api.from('citas').update(cambios).eq('id', cita.id)
     setOcupado(false)
-    if (error) { setAviso('No se pudo guardar: ' + (error.message || 'error')); return }
+    if (error) { setAviso(tx('No se pudo guardar: ') + (error.message || 'error')); return }
     if (cambios.estado === 'aceptada') avisarConfirmacion(api, cita.id)
     if ((cambios.estado === 'cancelada' && cita.estado === 'aceptada') || (cambios.estado === 'rechazada' && cita.cambio_de_agendada)) avisarCancelacion(api, cita.id)
     setAviso(ok); await recargar(); if (!inline) onCerrar()
   }
 
-  if (reportando) return <Modal titulo="Reportar un problema" onCerrar={() => setReportando(false)}><p className="nota">{cita.clienta_nombre || 'Clienta'} · {fechaCorta(cita.inicio)} {horaDe(cita.inicio)}</p><FormReporte api={api} cita={cita} clase="opciones-pro" onVolver={() => setReportando(false)} onListo={(x) => { setAviso(x); setReportando(false) }} /></Modal>
+  if (reportando) return <Modal titulo={tx('Reportar un problema')} onCerrar={() => setReportando(false)}><p className="nota">{cita.clienta_nombre || tx('Clienta')} · {fechaCorta(cita.inicio)} {horaDe(cita.inicio)}</p><FormReporte api={api} cita={cita} clase="opciones-pro" onVolver={() => setReportando(false)} onListo={(x) => { setAviso(x); setReportando(false) }} /></Modal>
 
   return (
     <Envoltura inline={inline} titulo={serviciosDe(cita).map(nombreServ).join(' + ')} onCerrar={onCerrar} ancho={620}>
       <div className="ficha-clienta">
         <span className="avatar">{(cita.clienta_nombre || '?')[0]}</span>
         <div>
-          <b>{cita.clienta_nombre || 'Clienta'}</b>
-          <small>{hist.nueva ? 'Clienta nueva' : `Recurrente · ${hist.atendidas} visitas`} · {hist.noShows} no show{hist.noShows === 1 ? '' : 's'}</small>
+          <b>{cita.clienta_nombre || tx('Clienta')}</b>
+          <small>{hist.nueva ? tx('Clienta nueva') : tx('Recurrente · {0} visitas', hist.atendidas)} · {hist.noShows}{tx(' no show')}{hist.noShows === 1 ? '' : 's'}</small>
         </div>
         <Estado e={cita.estado} />
       </div>
       <table className="tabla datos">
         <tbody>
-          <tr><th>Fecha y hora</th><td>{fechaCorta(cita.inicio)} · {horaDe(cita.inicio)}–{horaDe(cita.fin ?? cita.inicio)}</td></tr>
-          <tr><th>Lugar</th><td>{cita.modalidad === 'domicilio' ? `A domicilio · ${cita.direccion_servicio ?? ''}` : 'En salón'}</td></tr>
-          <tr><th>Origen</th><td>{cita.origen === 'manual' ? 'Cita manual del salón' : 'Reservada por For Her'}</td></tr>
-          {lineas.map(({ k, p }) => <tr key={k}><th>{nombreServ(k)}</th><td>{p ? `${p.duracion_min} min · ${dinero(p.precio_centavos)}` : '—'}</td></tr>)}
-          {cita.estado === 'rechazada' && cita.motivo_cancelacion && <tr><th>Motivo del rechazo</th><td>{MOTIVOS_RECHAZO[cita.motivo_cancelacion]}</td></tr>}
-          {cita.descuento_centavos > 0 && <tr><th>Promoción · {cita.codigo_promocion}</th><td>−{dinero(cita.descuento_centavos)}</td></tr>}
-          <tr className="total"><th>Total</th><td>{dinero(cita.precio_centavos)}</td></tr>
-          <tr><th>Pago</th><td>{cita.pagada ? `Pagada · ${METODOS[cita.metodo_pago] ?? cita.metodo_pago}` : cita.metodo_preferido ? `Pendiente · prefiere ${METODOS[cita.metodo_preferido]}` : 'Pendiente'}</td></tr>
-          {cita.cargo_no_show_centavos != null && <tr><th>Cargo por no show</th><td>{dinero(cita.cargo_no_show_centavos)}</td></tr>}
-          {cita.llego_tarde_min != null && <tr><th>Llegó tarde</th><td>{cita.llego_tarde_min} min</td></tr>}
+          <tr><th>{tx('Fecha y hora')}</th><td>{fechaCorta(cita.inicio)} · {horaDe(cita.inicio)}–{horaDe(cita.fin ?? cita.inicio)}</td></tr>
+          <tr><th>{tx('Lugar')}</th><td>{cita.modalidad === 'domicilio' ? tx('A domicilio · {0}', cita.direccion_servicio ?? '') : tx('En salón')}</td></tr>
+          <tr><th>{tx('Origen')}</th><td>{cita.origen === 'manual' ? tx('Cita manual del salón') : tx('Reservada por For Her')}</td></tr>
+          {lineas.map(({ k, p }) => <tr key={k}><th>{nombreServ(k)}</th><td>{p ? tx('{0} min · {1}', p.duracion_min, dinero(p.precio_centavos)) : '—'}</td></tr>)}
+          {cita.estado === 'rechazada' && cita.motivo_cancelacion && <tr><th>{tx('Motivo del rechazo')}</th><td>{MOTIVOS_RECHAZO[cita.motivo_cancelacion]}</td></tr>}
+          {cita.descuento_centavos > 0 && <tr><th>{tx('Promoción · ')}{cita.codigo_promocion}</th><td>−{dinero(cita.descuento_centavos)}</td></tr>}
+          <tr className="total"><th>{tx('Total')}</th><td>{dinero(cita.precio_centavos)}</td></tr>
+          <tr><th>{tx('Pago')}</th><td>{cita.pagada ? tx('Pagada · {0}', METODOS[cita.metodo_pago] ?? cita.metodo_pago) : cita.metodo_preferido ? tx('Pendiente · prefiere {0}', METODOS[cita.metodo_preferido]) : tx('Pendiente')}</td></tr>
+          {cita.cargo_no_show_centavos != null && <tr><th>{tx('Cargo por no show')}</th><td>{dinero(cita.cargo_no_show_centavos)}</td></tr>}
+          {cita.llego_tarde_min != null && <tr><th>{tx('Llegó tarde')}</th><td>{cita.llego_tarde_min}{tx(' min')}</td></tr>}
         </tbody>
       </table>
 
       {ACTIVAS.includes(cita.estado) && salon.tipo === 'salon' && (
         <div className="bloque">
-          <b>Quién hace cada servicio</b>
+          <b>{tx('Quién hace cada servicio')}</b>
           <ul className="reparto">{tareas.map((t) => {
             const quienes = d.equipo.filter((e) => hace(d, e, t.servicio_clave))
             return (
               <li key={t.servicio_clave}>
-                <span><b>{nombreServ(t.servicio_clave)}</b><small>{horaDe(t.inicio)} a {horaDe(t.fin)}</small></span>
+                <span><b>{nombreServ(t.servicio_clave)}</b><small>{horaDe(t.inicio)}{tx(' a ')}{horaDe(t.fin)}</small></span>
                 {quienes.length ? (
-                  <select aria-label={`Quién hace ${nombreServ(t.servicio_clave)}`} value={deQuien(t)} onChange={(x) => setCambio({ ...cambio, [t.servicio_clave]: Number(x.target.value) })}>
-                    {!deQuien(t) && <option value="">Por asignar</option>}
+                  <select aria-label={tx('Quién hace {0}', nombreServ(t.servicio_clave))} value={deQuien(t)} onChange={(x) => setCambio({ ...cambio, [t.servicio_clave]: Number(x.target.value) })}>
+                    {!deQuien(t) && <option value="">{tx('Por asignar')}</option>}
                     {quienes.map((e) => { const l = libre(d, e, t); return <option key={e.id} value={e.id} disabled={l !== 'libre' && e.id !== t.equipo_id}>{e.nombre}{l !== 'libre' ? ` · ${l}` : ''}</option> })}
                   </select>
-                ) : <small className="falta">Nadie de tu equipo lo tiene marcado. Agrégalo en Equipo.</small>}
+                ) : <small className="falta">{tx('Nadie de tu equipo lo tiene marcado. Agrégalo en Equipo.')}</small>}
               </li>
             )
           })}</ul>
-          <p className="nota">Solo salen las colaboradoras que hacen ese servicio. For Her propone a la que está libre y tiene menos citas ese día.</p>
+          <p className="nota">{tx('Solo salen las colaboradoras que hacen ese servicio. For Her propone a la que está libre y tiene menos citas ese día.')}</p>
         </div>
       )}
 
       <div className="acciones">
         {cita.estado === 'solicitada' && <>
-          <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'aceptada' }, 'Cita aceptada')}>Aceptar{tareas.some(deQuien) ? ' y asignar' : ''}</button>
-          <button className="boton" disabled={ocupado} aria-expanded={rechazando} onClick={() => setRechazando(!rechazando)}>Rechazar</button>
+          <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'aceptada' }, tx('Cita aceptada'))}>{tx('Aceptar')}{tareas.some(deQuien) ? tx(' y asignar') : ''}</button>
+          <button className="boton" disabled={ocupado} aria-expanded={rechazando} onClick={() => setRechazando(!rechazando)}>{tx('Rechazar')}</button>
         </>}
         {['aceptada', 'en_curso'].includes(cita.estado) && sinGuardar && (
-          <button className="boton" disabled={ocupado} onClick={guardarReparto}>Guardar asignación</button>
+          <button className="boton" disabled={ocupado} onClick={guardarReparto}>{tx('Guardar asignación')}</button>
         )}
-        {cita.estado === 'aceptada' && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'en_curso' }, cita.modalidad === 'domicilio' ? 'Marcada en camino' : 'Cita en curso')}>{cita.modalidad === 'domicilio' ? 'En camino' : 'Iniciar'}</button>}
-        {['aceptada', 'en_curso'].includes(cita.estado) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'completada' }, 'Cita atendida')}>Marcar atendida</button>}
-        {cita.estado === 'aceptada' && <button className="boton texto" disabled={ocupado} onClick={() => cambiar({ estado: 'cancelada' }, 'Cita cancelada')}>Cancelar cita</button>}
+        {cita.estado === 'aceptada' && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'en_curso' }, cita.modalidad === 'domicilio' ? tx('Marcada en camino') : tx('Cita en curso'))}>{cita.modalidad === 'domicilio' ? tx('En camino') : tx('Iniciar')}</button>}
+        {['aceptada', 'en_curso'].includes(cita.estado) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'completada' }, tx('Cita atendida'))}>{tx('Marcar atendida')}</button>}
+        {cita.estado === 'aceptada' && <button className="boton texto" disabled={ocupado} onClick={() => cambiar({ estado: 'cancelada' }, tx('Cita cancelada'))}>{tx('Cancelar cita')}</button>}
       </div>
 
       {rechazando && cita.estado === 'solicitada' && (
         <div className="bloque">
-          <b>¿Por qué la rechazas?</b>
+          <b>{tx('¿Por qué la rechazas?')}</b>
           <div className="opciones-pro">{motivosRechazo(cita).map(([k, x]) => <label key={k} className={motivo === k ? 'sel' : ''}><input type="radio" name="motivo-rechazo" checked={motivo === k} onChange={() => setMotivo(k)} />{x}</label>)}</div>
-          <p className="nota">La clienta verá este motivo y podrá buscar otra opción.</p>
-          <button className="boton primario" style={{ justifySelf: 'start', alignSelf: 'start' }} disabled={ocupado || !motivo} onClick={() => cambiar({ estado: 'rechazada', motivo_cancelacion: motivo }, 'Solicitud rechazada')}>Rechazar la solicitud</button>
+          <p className="nota">{tx('La clienta verá este motivo y podrá buscar otra opción.')}</p>
+          <button className="boton primario" style={{ justifySelf: 'start', alignSelf: 'start' }} disabled={ocupado || !motivo} onClick={() => cambiar({ estado: 'rechazada', motivo_cancelacion: motivo }, tx('Solicitud rechazada'))}>{tx('Rechazar la solicitud')}</button>
         </div>
       )}
 
       {['aceptada', 'en_curso', 'completada'].includes(cita.estado) && !cita.pagada && (
         <div className="bloque fila">
-          <b>Marcar pagada</b>
+          <b>{tx('Marcar pagada')}</b>
           {Object.entries(METODOS).map(([k, txt]) => (
-            <button key={k} className="boton chico" disabled={ocupado} onClick={() => cambiar({ pagada: true, metodo_pago: k }, 'Pago registrado')}>{txt}</button>
+            <button key={k} className="boton chico" disabled={ocupado} onClick={() => cambiar({ pagada: true, metodo_pago: k }, tx('Pago registrado'))}>{txt}</button>
           ))}
         </div>
       )}
 
       {cita.estado === 'aceptada' && new Date(cita.inicio).getTime() < Date.now() + 30 * 60000 && (
         <div className="bloque punteado">
-          <b><Ico n="alerta" size={16} /> ¿La clienta no llega?</b>
-          <p className="nota">Tolerancia de 15 minutos. El no show queda en el historial de la clienta.</p>
+          <b><Ico n="alerta" size={16} />{tx(' ¿La clienta no llega?')}</b>
+          <p className="nota">{tx('Tolerancia de 15 minutos. El no show queda en el historial de la clienta.')}</p>
           <div className="fila">
-            <label>Cargo acordado $<input className="corto" inputMode="decimal" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="0" /></label>
-            <button className="boton" disabled={ocupado} onClick={() => cambiar({ estado: 'no_show', cargo_no_show_centavos: cargo ? Math.round(Number(cargo) * 100) : null }, 'No show registrado')}>Marcar no show</button>
+            <label>{tx('Cargo acordado $')}<input className="corto" inputMode="decimal" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="0" /></label>
+            <button className="boton" disabled={ocupado} onClick={() => cambiar({ estado: 'no_show', cargo_no_show_centavos: cargo ? Math.round(Number(cargo) * 100) : null }, tx('No show registrado'))}>{tx('Marcar no show')}</button>
           </div>
           <div className="fila">
-            <label>Llegó tarde (min)<input className="corto" inputMode="numeric" value={tarde} onChange={(e) => setTarde(e.target.value)} placeholder="20" /></label>
-            <button className="boton" disabled={ocupado || !tarde} onClick={() => cambiar({ llego_tarde_min: Number(tarde), estado: 'en_curso' }, 'Llegada tarde registrada')}>Llegó tarde</button>
+            <label>{tx('Llegó tarde (min)')}<input className="corto" inputMode="numeric" value={tarde} onChange={(e) => setTarde(e.target.value)} placeholder="20" /></label>
+            <button className="boton" disabled={ocupado || !tarde} onClick={() => cambiar({ llego_tarde_min: Number(tarde), estado: 'en_curso' }, tx('Llegada tarde registrada'))}>{tx('Llegó tarde')}</button>
           </div>
         </div>
       )}
