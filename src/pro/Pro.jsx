@@ -388,11 +388,12 @@ function PanelBloqueo({ b, proxima, abrir, onBloqueo }) {
   const falta = [h && `${h} h`, min % 60 && `${min % 60} min`].filter(Boolean).join(' ')
   return (
     <div className="pro-bloqueada" role="status">
-      <div className="cual"><i aria-hidden="true"><Candado /></i><div><small>{tx('Agenda bloqueada')}</small><b>{horaDe(b.inicio)}{tx(' a ')}{horaDe(b.fin)}</b><span>{b.motivo && `${b.motivo} · `}{tx('Faltan {0}', falta)}</span></div></div>
+      {/* «Desbloquear» va arriba, lejos del «Bloquear» de la semana */}
+      <div className="alto"><small>{tx('Agenda bloqueada')}</small><button type="button" className="quita" onClick={() => onBloqueo(b)}>{b.evento_id ? tx('Ver bloqueo') : tx('Desbloquear')}</button></div>
+      <div className="cual"><i aria-hidden="true"><Candado /></i><div><b>{horaDe(b.inicio)}{tx(' a ')}{horaDe(b.fin)}</b><span>{b.motivo && `${b.motivo} · `}{tx('Faltan {0}', falta)}</span></div></div>
       <div className="luego">
         {proxima ? <button type="button" className="sigue" onClick={() => abrir(proxima.id)}><b>{tx('Próxima cita:')}</b>{' '}{diaDe(proxima.inicio) === hoyISO() ? horaDe(proxima.inicio) : `${fechaLarga(diaDe(proxima.inicio))}, ${horaDe(proxima.inicio)}`}<br />{nombresCita(proxima)} · {proxima.clienta_nombre || tx('Clienta')}</button>
           : <p><b>{tx('Después:')}</b>{' '}{tx('disponible a las {0}', horaDe(b.fin))}</p>}
-        <button type="button" className="quita" onClick={() => onBloqueo(b)}>{b.evento_id ? tx('Ver bloqueo') : tx('Desbloquear')}</button>
       </div>
     </div>
   )
