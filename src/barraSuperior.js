@@ -82,7 +82,7 @@ async function terminar(e) {
   const c = cuerpo(); if (c) c.style.transform = 'translateY(30px)'
   const a = alas(); if (a) a.style.transform = ''
   const espera = (ms) => new Promise((r) => setTimeout(r, ms))
-  await Promise.all([Promise.race([Promise.allSettled([...recargas].map((f) => f())), espera(9000)]), espera(900)])
+  await Promise.all([Promise.race([Promise.allSettled([...recargas].map((f) => f())), espera(9000)]), espera(1680)]) // 1,68 s: un aleteo completo, para que las alas no se corten a la mitad
   raiz.removeAttribute('data-refresca'); raiz.removeAttribute('aria-busy'); soltar(); ocupado = false
 }
 window.addEventListener('touchend', terminar); window.addEventListener('touchcancel', terminar)

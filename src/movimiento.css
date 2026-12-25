@@ -78,8 +78,8 @@
 /* Bienvenida: la mariposa da una vuelta completa sobre su eje (1,5 s) y se queda quieta un instante */
 .gira { animation: vuelta 1.5s .15s cubic-bezier(.45, .05, .3, 1) both; }
 @keyframes vuelta { from { transform: perspective(var(--lejos, 800px)) rotateY(0) } to { transform: perspective(var(--lejos, 800px)) rotateY(360deg) } }
-/* Encabezado: la misma vuelta, rápida, al entrar a cada pantalla */
-.giro-corto { --lejos: 200px; animation: vuelta .8s .12s cubic-bezier(.45, .05, .3, 1); }
+/* Encabezado: la misma vuelta al entrar a cada pantalla */
+.giro-corto { --lejos: 200px; animation: vuelta 1.6s .12s cubic-bezier(.45, .05, .3, 1); }
 
 /* Selección que se desliza */
 .deslizante { position: relative; }
@@ -129,7 +129,8 @@ button, .btn { -webkit-tap-highlight-color: transparent; }
 [data-jala] :is(.contenido, .pro-main) { will-change: transform; }
 [data-suelta] :is(.app > .contenido, .pro-main) { transition: transform .44s cubic-bezier(.25, .8, .3, 1); }
 [data-suelta] :is(.i2b-cab, .i3-cab, .cabecera, .pro-cab) svg[data-vt^="marca"] { transition: transform .44s cubic-bezier(.3, 1.5, .5, 1); }
-[data-refresca] :is(.i2b-cab, .i3-cab, .cabecera, .pro-cab) svg[data-vt^="marca"] { animation: aleteo .42s ease-in-out infinite alternate; transform-origin: 50% 50%; }
+[data-refresca] :is(.i2b-cab, .i3-cab, .cabecera, .pro-cab) svg[data-vt^="marca"] { animation: aleteo .84s ease-in-out infinite alternate; transform-origin: 50% 50%; }
+.pro-cab .aletea { animation-duration: 1.24s; }
 @media (prefers-reduced-motion: reduce) { [data-refresca] :is(.i2b-cab, .i3-cab, .cabecera, .pro-cab) svg[data-vt^="marca"] { opacity: .5; } }
 
 /* «Dilo»: es una acción, no un lugar; por eso va aparte de la barra, a la derecha */

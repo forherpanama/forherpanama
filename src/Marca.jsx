@@ -29,7 +29,7 @@ export function Mariposa({ size = 40, color = base, aletea = false, gira = false
   )
 }
 
-// La del encabezado: una vuelta rápida al entrar a cada pantalla y se queda quieta
+// La del encabezado: una vuelta al entrar a cada pantalla y se queda quieta
 export function MariposaCabeza({ entra = true, ...resto }) {
   const [girando, setGirando] = useState(() => entra && !enBienvenida)
   return <Mariposa {...resto} entra={girando} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setGirando(false) }} />
