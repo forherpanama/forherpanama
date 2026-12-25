@@ -1157,7 +1157,7 @@ export default {
   'Tuve un imprevisto': 'Something came up',
   'Términos': 'Terms',
   'Título': 'Title',
-  'Un evento puede cubrirse con colaboradoras del salón o con profesionales de la belleza, según el lugar.': 'An event can be covered by the salon\'s team or by beauty pros, depending on the place.',
+  'El salón atiende los eventos en su local, con sus colaboradoras.': 'The salon hosts events at its own location, with its team.',
   'Un momento…': 'One moment…',
   'Un pago': 'A payment',
   'Un recordatorio a tiempo trae de vuelta a muchas clientas.': 'A timely reminder brings many clients back.',

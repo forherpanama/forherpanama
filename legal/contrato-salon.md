@@ -1,6 +1,6 @@
 # Contrato de afiliación para salones de belleza
 
-Versión 0.10 (borrador para revisión legal) · 24 de diciembre de 2026
+Versión 0.11 (borrador para revisión legal) · 25 de diciembre de 2026
 
 > **Borrador.** Una abogada o un abogado idóneo en Panamá debe revisarlo antes de que alguien lo firme o de publicarlo como definitivo. Lo que está entre [CORCHETES] falta por completar.
 
@@ -13,6 +13,7 @@ Es el contrato entre For Her y un salón de belleza. Se puede firmar en papel o 
 | Papel de cada parte | For Her pone la plataforma. El Salón presta el servicio y responde por él |
 | Costo | Plan Básico: $0, siempre |
 | Comisión | Las primeras 5 clientas nuevas no pagan comisión. Después, 20 % de la primera cita de cada clienta nueva, una vez, con un máximo de $20. Fundadoras: 12 % con un máximo de $10, desde el 1 de octubre de 2027 |
+| Dónde atiende | Únicamente en su local. El servicio a domicilio es de las profesionales independientes |
 | Quién cobra a la clienta | El Salón, directo. For Her no recibe ese dinero |
 | Precios y horarios | Los decide el Salón |
 | Exclusividad | No hay |
@@ -75,16 +76,20 @@ For Her no garantiza una cantidad de clientas, citas ni ingresos.
 
 ## 7. Eventos especiales
 
-- El Salón decide si cotiza. La cotización indica precio por grupo, traslado y otros cargos, cuántas personas atienden, hora de inicio, anticipo, vigencia y condiciones de cancelación.
+- El Salón cotiza los eventos que se atienden en su local. Los eventos a domicilio los cotizan las profesionales independientes.
+- El Salón decide si cotiza. La cotización indica precio por grupo y otros cargos, cuántas personas atienden, hora de inicio, anticipo, vigencia y condiciones de cancelación.
 - Mientras esté vigente, la cotización obliga al Salón. Cuando la clienta la elige, el precio no cambia sin acuerdo de las dos.
 - El anticipo lo recibe el Salón directo y lo marca en la app el mismo día.
-- La dirección y el contacto de la clienta se usan solo para ese evento. Si no eligen su cotización, no la contacta por fuera.
+- El contacto de la clienta se usa solo para ese evento. Si no eligen su cotización, no la contacta por fuera.
 - Si el Salón cancela, devuelve el anticipo completo y responde por los daños que la ley reconozca.
 - **Comisión:** 10 % de la cotización aceptada, solo si el evento se realizó. Reemplaza la comisión por clienta nueva: nunca se cobran las dos. Las fundadoras no la pagan hasta el 30 de septiembre de 2027.
 
-## 8. Servicio a domicilio
+## 8. Lugar del servicio: únicamente en el local
 
-Si el Salón ofrece domicilio, envía solo a personal propio, identificado y con experiencia en el servicio. El traslado corre por cuenta y riesgo del Salón. Usa la dirección solo para llegar a la cita. Puede retirarse si no hay condiciones seguras. En una emergencia llama al 911 y después lo reporta. For Her no es transportista ni servicio de emergencia.
+- **El Salón atiende las citas y eventos de For Her únicamente en el local que registró.** No ofrece servicio a domicilio en la plataforma ni envía a su personal a donde la clienta.
+- Si la dueña o una estilista quiere atender a domicilio por su cuenta, crea su perfil de profesional independiente. Es un registro aparte, con su propia verificación y con el Contrato de afiliación para profesionales independientes. En esas citas actúa en nombre propio, no del Salón.
+- Esta cláusula define la modalidad del Salón dentro de For Her. No limita lo que hace fuera de la plataforma.
+- En una emergencia en el local, el Salón llama al 911 y después lo reporta. For Her no es un servicio de emergencia.
 
 ## 9. Precio de la plataforma y comisión
 
@@ -202,4 +207,4 @@ Primero, una conversación directa por hasta 15 días. Si no hay acuerdo, mediac
 
 **Texto para la aceptación en línea**
 
-> Acepto el Contrato de afiliación y la Política de prestación de servicios de For Her en nombre de este salón, y declaro que puedo representarlo.
+> Acepto el Contrato de afiliación y la Política de prestación de servicios de For Her en nombre de este salón, y declaro que puedo representarlo. Entiendo que el salón atiende únicamente en su local.

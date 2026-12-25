@@ -1,6 +1,6 @@
 # Términos de servicio para la clienta
 
-Versión 0.10 (borrador para revisión legal) · 24 de diciembre de 2026
+Versión 0.11 (borrador para revisión legal) · 25 de diciembre de 2026
 
 > **Borrador.** Una abogada o un abogado idóneo en Panamá debe revisarlo antes de que alguien lo firme o de publicarlo como definitivo. Lo que está entre [CORCHETES] falta por completar.
 
@@ -9,6 +9,7 @@ Estos términos son el acuerdo entre tú y For Her cuando usas la app o el sitio
 ## En pocas palabras
 
 - For Her te ayuda a encontrar y reservar. **El servicio lo presta y lo cobra el salón o la profesional que elijas.**
+- Tú eliges cómo: **vas a un salón, o una profesional llega a donde estás**.
 - Usar For Her es **gratis** para ti.
 - Una cita queda en firme cuando el negocio la **confirma**.
 - Puedes cancelar sin costo **hasta 12 horas antes** de una cita. Los eventos tienen las condiciones de su cotización.
@@ -22,6 +23,11 @@ Estos términos son el acuerdo entre tú y For Her cuando usas la app o el sitio
 ## 2. Qué hace For Her y qué no
 
 For Her es una plataforma tecnológica que conecta a clientas con salones de belleza y profesionales independientes («negocios»).
+
+Hay dos formas de recibir tu servicio, y la app te dice cuál es antes de reservar:
+
+- **En salón:** vas al local del salón. Los salones atienden solo en su local.
+- **A domicilio:** una profesional independiente va a la dirección que indicas. Las profesionales atienden solo a domicilio.
 
 For Her **sí** hace esto:
 
@@ -76,6 +82,7 @@ Aplica a bodas, 15 años, primeras comuniones, graduaciones, cumpleaños y grupo
 
 ## 8. Servicio a domicilio
 
+- Lo prestan solo las profesionales independientes, y siempre en la dirección que indicaste. No atienden en un local propio ni en su casa. Si una profesional te cita en otro lugar, repórtalo en la app.
 - Da una dirección correcta y ofrece un lugar limpio, iluminado y seguro. Asegura a tus mascotas.
 - Debes estar presente, tú o la persona adulta que va a recibir el servicio.
 - La dirección exacta la ve la profesional cuando acepta tu cita.

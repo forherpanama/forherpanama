@@ -47,7 +47,7 @@ export function PuertaLegal({ api, sesion, quien, salonId = null, lang = 'es', o
     <main className="legal-puerta">
       <Mariposa size={44} />
       <h1>{x.titulo}</h1>
-      <ul className="legal-puntos">{x[quien === 'clienta' ? 'p_clienta' : 'p_salon'].map((p) => <li key={p}>{p}</li>)}</ul>
+      <ul className="legal-puntos">{(quien === 'clienta' ? x.p_clienta : [x[`donde_${quien}`], ...x.p_salon]).map((p) => <li key={p}>{p}</li>)}</ul>
       <p>{x.intro}</p>
       <ul className="legal-docs">{faltan.map((k) => <li key={k}><a href={ruta(k, lang)} target="_blank" rel="noreferrer">{x[k]}<span aria-hidden="true">↗</span></a></li>)}</ul>
       <form onSubmit={aceptar}>

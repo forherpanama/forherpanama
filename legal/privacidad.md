@@ -1,6 +1,6 @@
 # Política de privacidad
 
-Versión 0.10 (borrador para revisión legal) · 24 de diciembre de 2026
+Versión 0.11 (borrador para revisión legal) · 25 de diciembre de 2026
 
 > **Borrador.** Una abogada o un abogado idóneo en Panamá debe revisarlo antes de que alguien lo firme o de publicarlo como definitivo. Lo que está entre [CORCHETES] falta por completar.
 

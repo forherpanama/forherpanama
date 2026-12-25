@@ -1,6 +1,6 @@
 # Contrato de afiliación para profesionales independientes
 
-Versión 0.10 (borrador para revisión legal) · 24 de diciembre de 2026
+Versión 0.11 (borrador para revisión legal) · 25 de diciembre de 2026
 
 > **Borrador.** Una abogada o un abogado idóneo en Panamá debe revisarlo antes de que alguien lo firme o de publicarlo como definitivo. Lo que está entre [CORCHETES] falta por completar.
 
@@ -13,6 +13,7 @@ Es el contrato entre For Her y una profesional que trabaja por su cuenta. Se pue
 | Papel de cada parte | For Her pone la plataforma. La Profesional presta el servicio y responde por él |
 | Costo | Plan Básico: $0, siempre |
 | Comisión | Las primeras 5 clientas nuevas no pagan comisión. Después, 20 % de la primera cita de cada clienta nueva, una vez, con un máximo de $20. Fundadoras: 12 % con un máximo de $10, desde el 1 de octubre de 2027 |
+| Dónde atiende | Con su perfil de profesional, únicamente a domicilio. Para atender en un local, lo registra aparte como salón |
 | Quién cobra a la clienta | La Profesional, directo. For Her no recibe ese dinero |
 | Precios y horarios | Los decide la Profesional |
 | Exclusividad | No hay |
@@ -60,6 +61,7 @@ For Her puede pedir una aclaración, aprobar o no un perfil, y retirarle el sell
 8. Marcar cada cita como atendida, cobrada o no asistida con la verdad.
 9. Reportar a For Her el mismo día cualquier lesión, accidente o reporte de acoso.
 10. Atender en persona. No enviar a otra profesional en su lugar.
+11. Atender las citas y eventos de For Her a domicilio, según la cláusula 8.
 
 ## 5. Obligaciones de For Her
 
@@ -88,9 +90,14 @@ For Her no garantiza una cantidad de clientas, citas ni ingresos.
 - Si la Profesional cancela, devuelve el anticipo completo y responde por los daños que la ley reconozca.
 - **Comisión:** 10 % de la cotización aceptada, solo si el evento se realizó. Reemplaza la comisión por clienta nueva: nunca se cobran las dos. Las fundadoras no la pagan hasta el 30 de septiembre de 2027.
 
-## 8. Servicio a domicilio
+## 8. Lugar del servicio: únicamente a domicilio
 
-El traslado corre por cuenta y riesgo de la Profesional. Usa la dirección solo para llegar a la cita. Puede retirarse si no hay condiciones seguras. En una emergencia llama al 911 y después lo reporta. For Her no es transportista ni servicio de emergencia.
+- **Con su perfil de profesional, la Profesional atiende únicamente a domicilio.** Va a la dirección que la clienta indica en la app. No recibe a las clientas de For Her en un local propio, en su casa ni en otro espacio suyo.
+- **Si quiere atender en un local, lo registra como salón.** Es un registro aparte, con su propia verificación y con el Contrato de afiliación para salones. La misma persona puede tener los dos registros con la misma cuenta.
+- Lo que se reserva con su perfil de profesional se rige por este contrato. Lo que se reserva en su salón se rige por el contrato del salón.
+- Esta cláusula define la modalidad del perfil dentro de For Her. No limita dónde ni cómo trabaja la Profesional fuera de la plataforma.
+- El traslado corre por cuenta y riesgo de la Profesional. Usa la dirección solo para llegar a la cita.
+- Puede retirarse si no hay condiciones seguras. En una emergencia llama al 911 y después lo reporta. For Her no es transportista ni servicio de emergencia.
 
 ## 9. Precio de la plataforma y comisión
 
@@ -208,4 +215,4 @@ Primero, una conversación directa por hasta 15 días. Si no hay acuerdo, mediac
 
 **Texto para la aceptación en línea**
 
-> Acepto el Contrato de afiliación y la Política de conducta de For Her. Confirmo que mis datos y certificados son verdaderos y que trabajo por cuenta propia.
+> Acepto el Contrato de afiliación y la Política de conducta de For Her. Confirmo que mis datos y certificados son verdaderos y que trabajo por cuenta propia. Entiendo que con este perfil atiendo únicamente a domicilio y que, para atender en un local, debo registrarlo como salón.
