@@ -571,7 +571,7 @@ button.zona { appearance: none; border: 0; padding: 0; width: 100%; font: inheri
 /* Certificación For Her: tres niveles */
 .cert { list-style: none; margin: 56px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: end; }
 .cert > li { background: #fff; border-radius: 24px; padding: 28px 28px 20px; border-top: 5px solid var(--rosa-clara); } .cert > li:nth-child(2) { padding-top: 48px; border-color: #EC6FB3; } .cert > li:nth-child(3) { padding-top: 68px; border-color: var(--fucsia); }
-.cert-ico { display: block; width: 92px; height: 92px; margin: -14px 0 -6px -14px; }
+.cert-ico { display: block; width: 92px; height: 92px; margin: 0 0 14px; }
 .cert h3 { font-size: 27px; margin: 14px 0 6px; } .cert p { color: var(--gris); margin: 0; font-size: 17px; }
 .cert dl { margin: 18px 0 0; } .cert dl div { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 11px 0; border-top: 1px solid var(--rosa-clara); font-size: 15.5px; } .cert dt { color: var(--gris); } .cert dd { margin: 0; font-weight: 500; }
 .cert-que { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 40px; margin-top: 40px; } .cert-que p { margin: 0; color: var(--gris); font-size: 17px; } .cert-que b { color: var(--ciruela); }
