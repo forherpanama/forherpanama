@@ -1242,6 +1242,7 @@ export default {
   'Volver sin rechazar': 'Go back without declining',
   'Voy hasta (km)': 'I travel up to (km)',
   'WhatsApp de tu negocio': 'Your business WhatsApp',
+  'y': 'and',
   'y asignar': 'and assign',
   'y escanea este código. Aparecerá “For Her Panamá”.': 'and scan this code. "For Her Panamá" will appear.',
   'y luego': 'and then',

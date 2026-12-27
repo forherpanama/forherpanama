@@ -124,7 +124,7 @@ function VistaClienta({ salon, foto, d }) {
     <article className="pro-vista"><FotoPerfil src={foto} className="pro-vista-foto" style={{ background: salon.color }}>{salon.nombre[0]}</FotoPerfil><h2>{salon.nombre}</h2>
       <p>{prom ? tx('{0} ★ · {1} reseñas', prom, d.resenas.length) : tx('Nueva en For Her')} · {salon.zona_texto || tx('Sin zona')}</p><p>{salon.descripcion || tx('Aún no escribes tu presentación.')}</p><p className="nota">{tx('Habla ')}{listaIdiomas(salon.idiomas)}</p>
       <ul>{servicios.map((s) => <li key={s.servicio_clave}><span>{nombreServ(s.servicio_clave)}<small>{s.duracion_min}{tx(' min')}</small></span><b>{dinero(s.precio_centavos)}</b></li>)}</ul></article>
-    {falta.length > 0 && <p className="pro-tip">{tx('Para verte mejor, agrega ')}{falta.join(', ').replace(/, ([^,]*)$/, ' y $1')}.</p>}
+    {falta.length > 0 && <p className="pro-tip">{tx('Para verte mejor, agrega ')}{falta.join(', ').replace(/, ([^,]*)$/, `${tx(' y ')}$1`)}.</p>}
     {!salon.activo && <p className="pro-tip">{tx('Ahora estás como «Ocupada»: las clientas no te ven hasta que lo enciendas en Agenda.')}</p>}
   </>
 }

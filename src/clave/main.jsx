@@ -15,7 +15,7 @@ const FALLO = q.has('error')
 const VOLVER = app ? `/${app}/` : '/'
 // El enlace es de un solo uso: no se deja a la vista en la barra ni en el historial
 if (TOKEN) window.history.replaceState(null, '', `/clave/${app ? `?${app}` : ''}`)
-const lang = app ? 'es' : { en: 'en', pt: 'pt' }[localStorage.getItem('fh_lang')] ?? 'es'
+const lang = { en: 'en', pt: 'pt' }[localStorage.getItem(app ? 'fh_lang_negocio' : 'fh_lang')] ?? 'es'
 document.documentElement.lang = lang
 
 const T = {
