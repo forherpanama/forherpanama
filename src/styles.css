@@ -579,6 +579,8 @@ html { scroll-padding-top: 78px; }
 @media (max-height: 740px) { .cierre { position: static; } }
 /* A domicilio la pantalla lleva el mapa: el resumen no queda fijo encima, para no taparlo */
 .cierre.suelto { position: static; }
+.elige-hora { scroll-margin-top: 90px; }
+.elige-hora.pide .linea-pista { outline: 3px solid var(--fucsia); outline-offset: 3px; }
 .exito.solicitada { flex-direction: column; align-items: center; text-align: center; gap: 6px; border: 0; border-radius: 22px; background: #F0FAF4; color: var(--ciruela); padding: 20px 16px; margin-top: 8px; }
 .solicitada > b { font-size: 20px; line-height: 1.25; }
 .solicitada small { font-size: 14px; line-height: 1.45; color: #4F4252; }

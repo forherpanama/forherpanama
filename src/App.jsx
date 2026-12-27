@@ -948,6 +948,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const direccion = [barrio.trim(), casa.trim()].filter(Boolean).join(', ')
   const [puntos, setPuntos] = useState({}) // punto en el mapa que marcó, por dirección guardada o 'nueva'
   const [hayMapa, setHayMapa] = useState(mapaDisponible)
+  const [faltaHora, setFaltaHora] = useState(false) // tocó el botón sin elegir la hora
   const ponerDireccion = (x) => { const i = x.indexOf(','); setBarrio(i < 0 ? x : x.slice(0, i)); setCasa(i < 0 ? '' : x.slice(i + 1).trim()) }
   const [dirs, setDirs] = useState([]) // direcciones guardadas de la clienta, la principal primero
   const [dirId, setDirId] = useState('nueva')
@@ -1087,6 +1088,15 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const distancia = distanciaKm(ubic, salon)
 
   // De la agenda al pago: aquí todavía no se crea nada
+  // Sin hora, el botón lleva a la barra de horas y dice qué falta, en vez de quedarse apagado
+  function pedirHora() {
+    vibrar(5); setError(''); setFaltaHora(true)
+    requestAnimationFrame(() => {
+      const zona = document.querySelector('.elige-hora')
+      zona?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+      zona?.querySelector('[role="slider"]')?.focus({ preventScroll: true })
+    })
+  }
   function continuar() {
     setError('')
     if (esMio) { setError(t('es_tuyo')); return }
@@ -1230,7 +1240,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           )
         })}
       </Deslizante>
-      {!buscaDia && <ElegirHora {...{ t, lang, salon, minutos, fecha, slots, hora }} varios={elegidos.length > 1} key={fecha} ocupados={[...(reprogramar ? ocupados.filter((o) => !o.propia) : ocupados), ...mias]} onHora={setHora} />}
+      {!buscaDia && <ElegirHora {...{ t, lang, salon, minutos, fecha, slots, hora }} falta={faltaHora && !hora} varios={elegidos.length > 1} key={fecha} ocupados={[...(reprogramar ? ocupados.filter((o) => !o.propia) : ocupados), ...mias]} onHora={setHora} />}
       {modo === 'domicilio' && (
         <div className="lugar-servicio" role="group" aria-label={t('direccion_servicio')}>
           {dirs.length > 0 && (
@@ -1274,7 +1284,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
               <span className="cierre-cifra"><Cifra centavos={total - descuento} formato={dinero} /></span>
             </div>
           </div>
-          {boton(!!hora, hora ? t('continuar') : t('elige_hora'), 'flecha', continuar, hora ? t('continuar') : t('elige_hora'))}
+          {boton(!!hora || slots.length > 0, hora ? t('continuar') : t('elige_hora'), 'flecha', hora ? continuar : pedirHora, hora ? t('continuar') : t('elige_hora'))}
         </div>
         {politica}
       </div>
