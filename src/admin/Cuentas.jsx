@@ -11,10 +11,11 @@ export function Cuentas(ctx) {
   const [abierta, setAbierta] = useState(null)
   const [susp, setSusp] = useState(false)
   if (!d) return <Cargando error={error} reintentar={cargar} />
-  const filtro = { '': () => true, suspendidas: (u) => !!u.suspension }
+  const mezcla = (u) => u.negocios.length > 0 && u.equipos?.length > 0 // anteriores a la regla: empleada o independiente
+  const filtro = { '': () => true, mezcla, suspendidas: (u) => !!u.suspension }
   const lista = d.filter((u) => (filtro[tipo] ? filtro[tipo](u) : u.tipo === tipo) && plano(`${u.nombre} ${u.correo}`).includes(plano(q)))
   const u = d.find((x) => x.id === abierta)
-  const chips = [['', 'Todas', d.length], ...Object.entries(TIPOS_CUENTA).map(([k, x]) => [k, x, d.filter((z) => z.tipo === k).length]), ['suspendidas', 'Suspendidas', d.filter((z) => z.suspension).length]]
+  const chips = [['', 'Todas', d.length], ...Object.entries(TIPOS_CUENTA).map(([k, x]) => [k, x, d.filter((z) => z.tipo === k).length]), ['mezcla', 'Empleadas con negocio propio', d.filter(mezcla).length], ['suspendidas', 'Suspendidas', d.filter((z) => z.suspension).length]]
   return (
     <section className="vista">
       <Cabecera titulo="Cuentas" nota="Una cuenta suspendida puede entrar y ver sus citas, pero no pedir nuevas." />
@@ -25,7 +26,7 @@ export function Cuentas(ctx) {
       {lista.length > 300 && <p className="nota">Se muestran 300. Usa la búsqueda para acotar.</p>}
       {u && !susp && <Modal titulo={u.nombre || u.correo} onCerrar={() => setAbierta(null)} ancho={820}>
         <table className="tabla datos"><tbody><tr><th>Correo</th><td><a className="enlace" href={`mailto:${u.correo}`}>{u.correo}</a>{!u.verificado && ' · sin confirmar'}</td></tr><tr><th>Tipo</th><td>{TIPOS_CUENTA[u.tipo]}</td></tr><tr><th>Desde</th><td>{fecha(u.creada)}</td></tr>
-          {u.negocios.length > 0 && <tr><th>Negocio</th><td>{u.negocios.map((n) => <a key={n.id} className="enlace" href={`#negocio/${n.id}`}>{n.nombre}</a>)}</td></tr>}{u.suspension && <tr><th>Suspendida por</th><td>{u.suspension}</td></tr>}</tbody></table>
+          {u.negocios.length > 0 && <tr><th>Negocio</th><td>{u.negocios.map((n) => <a key={n.id} className="enlace" href={`#negocio/${n.id}`}>{n.nombre}</a>)}</td></tr>}{u.equipos?.length > 0 && <tr><th>En el equipo de</th><td>{u.equipos.map((n) => <a key={n.id} className="enlace" href={`#negocio/${n.id}`}>{n.nombre}</a>)}</td></tr>}{u.suspension && <tr><th>Suspendida por</th><td>{u.suspension}</td></tr>}</tbody></table>
         {u.tipo !== 'administracion' && <div>{u.suspension ? <button className="boton primario" onClick={async () => { if (await accion(ctx, 'reactivar_cuenta', u.id, {}, 'Cuenta reactivada')) cargar() }}>Reactivar cuenta</button> : <button className="boton" onClick={() => setSusp(true)}>Suspender cuenta</button>}</div>}
         {u.citas > 0 && <><h3>Citas de los últimos 90 días</h3><TablaCitas api={ctx.api} args={{ p_dias: 90, p_usuario: u.id }} /></>}
       </Modal>}

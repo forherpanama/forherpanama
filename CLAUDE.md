@@ -36,6 +36,7 @@ Responde siempre en español, claro y breve.
 
 ## Reglas de negocio
 - Un salón atiende solo en su local. Una profesional independiente atiende solo a domicilio.
+- Una cuenta es de empleada o de negocio propio: quien está en el equipo de un salón ajeno no abre con esa cuenta perfil independiente ni salón. La dueña sí puede tener su salón, su perfil a domicilio y vincularse a su propio equipo.
 - La clienta elige salón o domicilio al inicio; después el flujo sigue solo por esa opción, con flecha para volver.
 - Nadie puede tener dos citas a la misma hora, ni en For Her ni en For Her Pro.
 - For Her es una plataforma: no es dueña de salones, no emplea profesionales y no fija precios.
