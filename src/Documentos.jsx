@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { avisarEquipo } from './alta/Alta.jsx'
 import { DOCUMENTOS, documentosDe, leerArchivo, porEntregar } from './documentos.js'
 import { tx } from './idiomaPro.js'
-import './documentos.css'
+import { EstadoDocumento } from './EstadoDocumento.jsx'
 
 const CAMBIO = 'fh-documentos'   // avisa a la franja del panel cuando se entrega uno
 export function useDocumentos(api, salon) {
@@ -47,7 +47,7 @@ export function Documentos({ api, salon, setAviso }) {
     <ul>{documentosDe(salon.tipo).map(([tipo, obligatorio]) => {
       const d = filas.find((x) => x.tipo === tipo)
       return <li key={tipo}>
-        <div><b>{DOCUMENTOS[tipo]}</b><small>{d ? <em className={`doc-${d.estado}`}>{ESTADO[d.estado]}{d.nota && `: ${d.nota}`}</em> : tipo === 'ruc_aviso' ? tx('O la constancia de que está en trámite') : obligatorio ? tx('Obligatorio') : tx('Si lo tienes')}</small>
+        <div><b>{DOCUMENTOS[tipo]}</b><small>{d ? <><EstadoDocumento estado={d.estado}>{ESTADO[d.estado]}</EstadoDocumento>{d.nota && ` ${d.nota}`}</> : tipo === 'ruc_aviso' ? tx('O la constancia de que está en trámite') : obligatorio ? tx('Obligatorio') : tx('Si lo tienes')}</small>
           {mal[tipo] && <small className="error" role="alert">{mal[tipo]}</small>}</div>
         {d?.estado !== 'aprobado' && <label className={`boton doc-subir ${!d && obligatorio ? 'primario' : ''}`} aria-disabled={!!ocupado}>{ocupado === tipo ? tx('Subiendo…') : d ? tx('Cambiar') : tx('Subir')}
           <input type="file" accept="image/*,application/pdf" disabled={!!ocupado} aria-label={tx('Subir foto o PDF: {0}', DOCUMENTOS[tipo])} onChange={(e) => { const a = e.target.files[0]; e.target.value = ''; subir(tipo, a) }} /></label>}
