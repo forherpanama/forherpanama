@@ -55,7 +55,9 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
   const [motivo, setMotivo] = useState('')
   const [reportando, setReportando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
-  const [medio, setMedio] = useState(METODOS[cita.metodo_preferido] ? cita.metodo_preferido : '')
+  const [medio, setMedio] = useState(() => [cita.metodo_pago, cita.metodo_preferido].find((k) => METODOS[k]) ?? '')
+  const [corrige, setCorrige] = useState(false)   // pago ya registrado: cambiar el medio o quitarlo
+  const cobrable = ['aceptada', 'en_curso', 'completada'].includes(cita.estado)
   const hist = historialClienta(d, cita)
   const lineas = serviciosDe(cita).map((k) => ({ k, p: d.servicios.find((s) => s.servicio_clave === k) }))
   const conCuenta = !!cita.clienta_id && cita.origen !== 'manual'
@@ -105,7 +107,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
           {cita.estado === 'rechazada' && cita.motivo_cancelacion && <tr><th>{tx('Motivo del rechazo')}</th><td>{MOTIVOS_RECHAZO[cita.motivo_cancelacion]}</td></tr>}
           {cita.descuento_centavos > 0 && <tr><th>{tx('Promoción · ')}{cita.codigo_promocion}</th><td>−{dinero(cita.descuento_centavos)}</td></tr>}
           <tr className="total"><th>{tx('Total')}</th><td>{dinero(cita.precio_centavos)}</td></tr>
-          <tr><th>{tx('Pago')}</th><td>{cita.pagada ? tx('Pagada · {0}', METODOS[cita.metodo_pago] ?? cita.metodo_pago) : cita.metodo_preferido ? tx('Pendiente · prefiere {0}', METODOS[cita.metodo_preferido]) : tx('Pendiente')}</td></tr>
+          <tr><th>{tx('Pago')}</th><td>{cita.pagada ? tx('Pagada · {0}', METODOS[cita.metodo_pago] ?? cita.metodo_pago) : cita.metodo_preferido ? tx('Pendiente · prefiere {0}', METODOS[cita.metodo_preferido]) : tx('Pendiente')}{cita.pagada && cobrable && !corrige && <button className="boton texto editar-pago" onClick={() => setCorrige(true)}>{tx('Editar pago')}</button>}</td></tr>
           {cita.cargo_no_show_centavos != null && <tr><th>{tx('Cargo por no show')}</th><td>{dinero(cita.cargo_no_show_centavos)}</td></tr>}
           {cita.llego_tarde_min != null && <tr><th>{tx('Llegó tarde')}</th><td>{cita.llego_tarde_min}{tx(' min')}</td></tr>}
         </tbody>
@@ -154,10 +156,11 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
         </div>
       )}
 
-      {['aceptada', 'en_curso', 'completada'].includes(cita.estado) && !cita.pagada && (
+      {cobrable && (!cita.pagada || corrige) && (
         <div className="fila">
-          <b>{tx('Marcar pagada')}</b><select aria-label={tx('¿Cómo pagó?')} value={medio} onChange={(e) => setMedio(e.target.value)}><option value="">{tx('¿Cómo pagó?')}</option>{Object.entries(METODOS).map(([k, txt]) => <option key={k} value={k}>{txt}</option>)}</select>
-          <button className="boton" disabled={ocupado || !medio} onClick={() => cambiar({ pagada: true, metodo_pago: medio }, tx('Pago registrado'))}>{tx('Registrar pago')}</button>
+          <b>{corrige ? tx('Editar pago') : tx('Marcar pagada')}</b><select aria-label={tx('¿Cómo pagó?')} value={medio} onChange={(e) => setMedio(e.target.value)}><option value="">{tx('¿Cómo pagó?')}</option>{Object.entries(METODOS).map(([k, txt]) => <option key={k} value={k}>{txt}</option>)}</select>
+          <button className="boton" disabled={ocupado || !medio || (cita.pagada && medio === cita.metodo_pago)} onClick={() => cambiar({ pagada: true, metodo_pago: medio }, corrige ? tx('Pago actualizado') : tx('Pago registrado'))}>{corrige ? tx('Guardar') : tx('Registrar pago')}</button>
+          {corrige && <button className="boton texto" disabled={ocupado} onClick={() => cambiar({ pagada: false, metodo_pago: null }, tx('Pago quitado: la cita queda pendiente de pago'))}>{tx('Quitar pago')}</button>}
         </div>
       )}
 

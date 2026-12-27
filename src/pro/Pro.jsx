@@ -831,6 +831,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
   const pedido = c?.metodo_pago ?? c?.metodo_preferido, acepta = mediosDe(salon)
   const medios = !pedido || acepta.includes(pedido) ? acepta : [...acepta, pedido]
   const [metodo, setMetodo] = useState(pedido ?? medios[0])
+  const [corrige, setCorrige] = useState(false)   // pago ya registrado: cambiar el medio o quitarlo
   const [reportando, setReportando] = useState(false)
   const conCuenta = !!c?.clienta_id && c.origen !== 'manual'
   if (!c) return null
@@ -880,7 +881,15 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
         )}
         {c.estado === 'en_curso' && !cobrando && <p className="nota">{tx('Cuando termines, toca «Finalizar servicio» al inicio de tu agenda.')}</p>}
         {!c.pagada && c.metodo_preferido && !cobrando && ['solicitada', 'aceptada', 'en_curso'].includes(c.estado) && <p>{tx('Prefiere pagar con ')}<b>{METODOS[c.metodo_preferido]}</b></p>}
-        {c.pagada && <p className="nota">{tx('Pagada · ')}{METODOS[c.metodo_pago] ?? ''}</p>}
+        {c.pagada && !corrige && <p className="nota">{tx('Pagada · ')}{METODOS[c.metodo_pago] ?? ''}{indep && ['aceptada', 'en_curso', 'completada'].includes(c.estado) && <button className="boton texto editar-pago" onClick={() => setCorrige(true)}>{tx('Editar pago')}</button>}</p>}
+        {c.pagada && corrige && (
+          <div className="pro-cobro">
+            <b>{tx('Editar pago')}</b>
+            <BotonesPago medios={medios} nombres={METODOS} valor={metodo} elegir={(k) => { vibrar(5); setMetodo(k) }} titulo={tx('¿Cómo te pagó?')} />
+            <button className="boton primario grande" disabled={metodo === c.metodo_pago} onClick={async () => { if (await cambiar(c, { metodo_pago: metodo }, tx('Pago actualizado'))) onCerrar() }}>{tx('Guardar')}</button>
+            <button className="boton texto" onClick={async () => { if (await cambiar(c, { pagada: false, metodo_pago: null }, tx('Pago quitado: la cita queda pendiente de pago'))) onCerrar() }}>{tx('Quitar pago')}</button>
+          </div>
+        )}
         {/* Hechos, no opiniones: una nota para atenderla mejor y, si pasó algo grave, el reporte a For Her */}
         {indep && conCuenta && !cobrando && c.estado !== 'solicitada' && <NotaServicio key={c.clienta_id} api={api} salonId={salon.id} clientaId={c.clienta_id} nota={d.notas?.find((x) => x.clienta_id === c.clienta_id)?.nota} onGuardada={(x, bien) => { setAviso(x); if (bien) cargar() }} />}
         {conCuenta && !finaliza && ['aceptada', 'en_curso', 'completada', 'no_show'].includes(c.estado) && <BotonReportar onClick={() => setReportando(true)} />}
