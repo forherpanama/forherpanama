@@ -4,7 +4,7 @@ import { tx } from './idiomaPro.js'
 import { SelectorIdioma } from './SelectorIdioma.jsx'
 
 // La vista previa usa otra base de datos: lo que se pide aquí nunca llega a la app real.
-const PRUEBA = typeof window !== 'undefined' && window.location.hostname.startsWith('preview-')
+export const PRUEBA = typeof window !== 'undefined' && window.location.hostname.startsWith('preview-')
 export function FranjaPrueba() {
   if (!PRUEBA || DEMO) return null
   return <div className="franja-prueba" role="note"><b>{tx('Versión de prueba.')}</b>{tx(' Tus citas de aquí no llegan a la app real. ')}<a href={`https://app.forherpanama.com${window.location.pathname}`}>{tx('Abrir For Her')}</a></div>

@@ -35,6 +35,7 @@ import { fechaEvento } from '../Eventos.jsx'
 import { motivosRechazo, Ico, Estado, Estrellas, dinero, nombresCita, horaDe, diaDe, hoyISO, sumarDias, fechaLarga, instante, serviciosDe, nombreServ } from '../salon/comun.jsx'
 import { tx, LANG, LOCALE } from '../idiomaPro.js'
 import { SelectorIdioma } from '../SelectorIdioma.jsx'
+import { PRUEBA } from '../BarraDemo.jsx'
 
 const t = makeT(LANG)
 // Menú inferior: lo que más se usa en cada forma de trabajar.
@@ -145,6 +146,7 @@ function Entrar({ api, onListo, onDosPasos }) {
         <button type="button" className="boton texto" onClick={() => mover('fundido', () => { setRegistro(!registro); setError('') })}>{registro ? tx('Ya tengo cuenta') : tx('¿Primera vez? Crea tu cuenta')}</button>
         <p className="seguro"><Ico n="candado" size={14} />{tx('Conexión cifrada · verificación en 2 pasos')}</p>
       </form>
+      {PRUEBA && <a className="pro-link" href="/pro/?demo">{tx('Explorar sin cuenta')}</a>}
       <a className="pro-link" href="/">{tx('¿Eres clienta? Ir a For Her')}</a>
       <SelectorIdioma />
       <div className="con-aws"><picture><source srcSet="/powered-by-aws-white.avif" type="image/avif" /><img src="/powered-by-aws-white.webp" alt="Powered by AWS" width="100" height="36" /></picture></div>
