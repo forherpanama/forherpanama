@@ -34,7 +34,8 @@ import { ruta } from './legal.js'
 import { ConfirmaCorreo, TEXTO_CONFIRMA } from './alta/Alta.jsx'
 import Promociones, { MisCupones } from './Promos.jsx'
 import SeguridadCuenta, { PasoDos } from './SeguridadCuenta.jsx'
-import { EntrarPasskey } from './passkeys.jsx'
+import { EntrarPasskey, usePasskeys } from './passkeys.jsx'
+import { LogoGoogle, abrirGoogle, useGoogle } from './google.jsx'
 import { useRefrescar } from './barraSuperior.js'
 import { MisDatos, MisDirecciones, Favoritos, MisResenas, Avisos, Privacidad, Ayuda, BotonFavorito } from './PerfilSecciones.jsx'
 
@@ -479,6 +480,13 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
   const [enviando, setEnviando] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
   const [paso2, setPaso2] = useState(false)   // cuenta con verificación en 2 pasos
+  const google = useGoogle(api), passkey = usePasskeys(api)
+
+  // Al volver de Google, la cuenta nueva acepta los textos legales en PuertaLegal
+  async function conGoogle() {
+    setError(''); setEnviando(true)
+    if (!(await abrirGoogle(api, '/'))) { setEnviando(false); setError(t('err_google')) }
+  }
 
   async function enviar(e) {
     e.preventDefault()
@@ -509,9 +517,8 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
       <Cabecera titulo={registro ? t('crea_tu_cuenta') : t('inicia_sesion')} onVolver={onVolver} />
       <form className="form" onSubmit={enviar}>
         {!registro && <EntrarPasskey api={api} lang={localStorage.getItem('fh_lang') ?? 'es'} clase="btn" onListo={onListo} onDosPasos={() => setPaso2(true)} onError={setError} />}
-        <button type="button" className="btn social" disabled title={t('pronto')}><span className="g">G</span>{t('google')}<small>{t('pronto')}</small></button>
-        <button type="button" className="btn social" disabled title={t('pronto')}><span className="g" aria-hidden="true">●</span>{t('apple')}<small>{t('pronto')}</small></button>
-        <div className="separador"><span>{t('o_con_correo')}</span></div>
+        {google && <button type="button" className="btn social" disabled={enviando} onClick={conGoogle}><LogoGoogle size={22} />{t('google')}</button>}
+        {(google || (!registro && passkey)) && <div className="separador"><span>{t('o_con_correo')}</span></div>}
         <label>{t('correo')}<input type="email" autoComplete="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} placeholder="nombre@correo.com" /></label>
         {registro && <label>{t('nombre')}<input autoComplete="given-name" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></label>}
         <label>{t('contrasena')}<input type="password" autoComplete={registro ? 'new-password' : 'current-password'} required minLength={registro ? 10 : 1}
