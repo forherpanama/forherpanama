@@ -31,6 +31,7 @@ function Medidor({ b, ahora }) {
   const min = Math.ceil(b.fin - ahora), nivel = nivelFalta(min)
   return (
     <span className={`medidor falta-${nivel}`}>
+      <Etiqueta e="ocupada" />
       <span className="barras" aria-hidden="true"><i /><i /><i /></span>
       <small><span className="palabra">{FALTA[nivel]}</span>{nivel > 0 && <span>{duracion(min)}</span>}</small>
     </span>
@@ -62,7 +63,7 @@ function Linea({ dia, ahora, sel, elegir, abrir }) {
         <div key={s.id} className={`fila-silla ${sel === s.id ? 'sel' : ''}`} style={{ '--i': i }}>
           <button className="quien-silla" aria-pressed={sel === s.id} onClick={() => elegir(s.id)}>
             <DibujoSilla estado={s.estado} ancho={48} />
-            <span><b>{s.nombre}</b><small>{s.personas}</small><Etiqueta e={s.estado} />{s.actual && <Medidor b={s.actual} ahora={ahora} />}</span>
+            <span><b>{s.nombre}</b><small>{s.personas}</small>{s.actual ? <Medidor b={s.actual} ahora={ahora} /> : <Etiqueta e={s.estado} />}</span>
           </button>
           <div className="pista">
             {s.bloqueos.map((b) => <div key={b.id} className="turno-bloqueado" style={pos(b)} title={b.motivo}>{b.motivo || tx('Bloqueada')}</div>)}
@@ -99,7 +100,7 @@ function Detalle({ s, ahora, abrir }) {
     <div className="detalle-silla" key={s.id}>
       <section className="tarjeta silla-grande" aria-live="polite">
         <DibujoSilla estado={s.estado} ancho={132} herramienta />
-        <div><h2>{s.nombre}</h2><Etiqueta e={s.estado} /><b>{titulo}</b>
+        <div><h2>{s.nombre}</h2>{!s.actual && <Etiqueta e={s.estado} />}<b>{titulo}</b>
           {s.actual && <Medidor b={s.actual} ahora={ahora} />}
           <p className="nota">{nota}</p></div>
       </section>
