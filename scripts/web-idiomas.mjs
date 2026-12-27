@@ -23,7 +23,7 @@ for (const [n, lang] of ['en', 'pt'].entries()) {
       if (!x.startsWith('<')) return tr(x)
       return x.replace(/ (alt|aria-label|data-correo|data-disponible)="([^"]*)"/g, (_, a, v) => ` ${a}="${tr(v)}"`)
         .replace(/^(<meta (?:name="description"|property="og:(?:title|description)") content=")([^"]*)/, (_, a, v) => a + tr(v))
-        .replace(/ href="(\.\/|#[^"]*|(?:negocios|descargar|terminos|privacidad|contrato-salon|contrato-profesional)\/[^"]*)"/, (_, h) => ` href="${lang}/${h === './' ? '' : h}"`)
+        .replace(/ href="(\.\/|#[^"]*|(?:negocios|descargar|terminos|privacidad|contrato-salon|contrato-profesional|politica-salon|politica-profesional)\/[^"]*)"/, (_, h) => ` href="${lang}/${h === './' ? '' : h}"`)
         .replace(/ href="\/web\/((?:#|negocios|descargar|terminos|privacidad)?[^"]*)"/, (_, h) => ` href="/web/${lang}/${h}"`)
         .replace(/img\/app\/(paso-[a-z]+)\./g, (m, f) => (existsSync(`${WEB}img/app/${lang}/${f}.webp`) ? `img/app/${lang}/${f}.` : m))
     }).join('')

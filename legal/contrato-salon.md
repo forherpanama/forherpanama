@@ -1,10 +1,10 @@
 # Contrato de afiliación para salones de belleza
 
-Versión 0.11 (borrador para revisión legal) · 25 de diciembre de 2026
+Versión 0.12 (borrador para revisión legal) · 27 de diciembre de 2026
 
 > **Borrador.** Una abogada o un abogado idóneo en Panamá debe revisarlo antes de que alguien lo firme o de publicarlo como definitivo. Lo que está entre [CORCHETES] falta por completar.
 
-Es el contrato entre For Her y un salón de belleza. Se puede firmar en papel o aceptar en línea al unirse. Los anexos forman parte de él.
+Es el contrato entre For Her y un salón de belleza. Se puede firmar en papel o aceptar en línea al unirse. Los anexos y la Política de prestación de servicios para salones forman parte de él.
 
 ## Resumen
 
@@ -21,7 +21,7 @@ Es el contrato entre For Her y un salón de belleza. Se puede firmar en papel o 
 
 ## Partes
 
-**1. For Her.** **For Her Panamá** («For Her»), operada por [RAZÓN SOCIAL], con RUC [NÚMERO] y aviso de operación [NÚMERO], domicilio en [DIRECCIÓN], Ciudad de Panamá. Correo: info@forherpanama.com. Representada por [NOMBRE], con cédula [NÚMERO].
+**1. For Her.** **For Her Panamá** («For Her»), operada por [RAZÓN SOCIAL, PENDIENTE: SOCIEDAD POR CONSTITUIR], con RUC [PENDIENTE] y aviso de operación [PENDIENTE], domicilio en [DIRECCIÓN PENDIENTE], Ciudad de Panamá. Correo: info@forherpanama.com. Representada por [NOMBRE], con cédula [NÚMERO].
 
 **2. El Salón.** [NOMBRE O RAZÓN SOCIAL], nombre comercial [NOMBRE], RUC [NÚMERO], aviso de operación [NÚMERO], domicilio en [DIRECCIÓN]. Representado por [NOMBRE], con cédula [NÚMERO], quien declara que puede obligarlo.
 
@@ -38,6 +38,8 @@ Es una relación comercial entre partes independientes. No crea sociedad, agenci
 - Que una estilista use For Her Pro para ver su agenda no crea ningún vínculo de trabajo con For Her.
 
 ## 3. Requisitos y verificación
+
+Crear la cuenta es rápido y no requiere documentos. **El perfil se activa y aparece en la app cuando el Salón entrega los documentos del Anexo C y For Her los revisa y aprueba.**
 
 El Salón entrega: aviso de operación, RUC, identificación de quien lo representa, dirección, fotos reales y los permisos sanitarios o municipales que su actividad exija. Los mantiene vigentes y avisa si cambian.
 
@@ -160,7 +162,7 @@ Primero, una conversación directa por hasta 15 días. Si no hay acuerdo, mediac
 | Concepto | Condición |
 | --- | --- |
 | Plan Básico | $0 mientras la cuenta esté activa |
-| Periodo sin comisión, fundadoras | Hasta el 30 de septiembre de 2027 inclusive. Son los 4 salones piloto y las primeras 50 cuentas creadas antes del lanzamiento, el 1 de abril de 2027 |
+| Periodo sin comisión, fundadoras | Hasta el 30 de septiembre de 2027 inclusive. Son todas las cuentas de negocio creadas antes del lanzamiento, el 1 de abril de 2027, sin límite de cantidad |
 | Sin comisión, demás cuentas | Las primeras 5 clientas nuevas atendidas, sin límite de tiempo |
 | Comisión después, demás cuentas | 20 % del precio de la primera cita atendida de cada clienta nueva |
 | Tope, demás cuentas | $20 por clienta nueva, una sola vez |

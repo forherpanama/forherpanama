@@ -1,6 +1,6 @@
 # Política de privacidad
 
-Versión 0.11 (borrador para revisión legal) · 25 de diciembre de 2026
+Versión 0.12 (borrador para revisión legal) · 27 de diciembre de 2026
 
 > **Borrador.** Una abogada o un abogado idóneo en Panamá debe revisarlo antes de que alguien lo firme o de publicarlo como definitivo. Lo que está entre [CORCHETES] falta por completar.
 
@@ -15,7 +15,7 @@ Explica qué datos usa For Her, para qué, con quién los comparte y cómo decid
 
 ## 1. Responsable
 
-**For Her Panamá** («For Her»), operada por [RAZÓN SOCIAL], con RUC [NÚMERO] y aviso de operación [NÚMERO], domicilio en [DIRECCIÓN], Ciudad de Panamá. Correo: info@forherpanama.com. Encargada de privacidad: [NOMBRE Y CORREO].
+**For Her Panamá** («For Her»), operada por [RAZÓN SOCIAL, PENDIENTE: SOCIEDAD POR CONSTITUIR], con RUC [PENDIENTE] y aviso de operación [PENDIENTE], domicilio en [DIRECCIÓN PENDIENTE], Ciudad de Panamá. Correo: info@forherpanama.com. Encargada de privacidad: [NOMBRE Y CORREO].
 
 ## 2. Qué datos usamos
 
