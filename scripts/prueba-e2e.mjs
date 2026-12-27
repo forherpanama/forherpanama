@@ -575,7 +575,7 @@ if (process.env.SITIO_URL) {
 
 console.log('\nSillas del salón')
 {
-  const duenaC = u['duena-salon'].c, otraC = u['duena-domicilio'].c, salon = casaDespues.id
+  const duenaC = u['duena-salon'].c, otraC = u['duena-domicilio'].c, salon = casa.id
   const guardar = (c, p_sillas, p_salon = salon) => c.rpc('guardar_sillas', { p_salon, p_sillas })
   const leer = async (c = duenaC) => (await c.from('sillas').select('*').eq('salon_id', salon).order('orden')).data ?? []
   const { data: gente } = await duenaC.from('equipo').select('id').eq('salon_id', salon).order('id')
