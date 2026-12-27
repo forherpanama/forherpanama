@@ -136,7 +136,8 @@ small { color: var(--gris); }
 .pin-pro { border-radius: 999px; background: var(--ciruela); }
 .pin { cursor: pointer; font-family: inherit; }
 .pin-yo { width: 18px; height: 18px; border-radius: 50%; background: var(--ciruela); border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(217, 4, 127, .25); }
-.pin-activo { z-index: 2; transform: scale(1.2); outline: 3px solid var(--fucsia-claro); }
+/* Elegido: más grande y en el color contrario. Sin transform: MapLibre lo usa para ubicar el pin */
+.pin-activo { z-index: 2; min-width: 54px; height: 36px; font-size: 15px; background: var(--ciruela); } .pin-pro.pin-activo { background: var(--fucsia); }
 .aviso-ubic { border: 0; background: var(--fucsia-claro); border-radius: 12px; padding: 10px 12px; display: flex; gap: 8px; align-items: center; text-align: left; font-size: 13px; }
 .aviso-ubic b { color: var(--fucsia); white-space: nowrap; }
 .conteo { margin: 0; font-size: 13px; color: var(--gris); }
@@ -281,8 +282,10 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 .i4-mapa { margin: 0 -16px 8px; }
 .i4-mapa .mapa { height: 200px; border-radius: 0; border: 0; border-top: 2px solid var(--borde); border-bottom: 2px solid var(--borde); }
 .i4-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.i4-lista button { width: 100%; display: flex; gap: 10px; align-items: center; border: 2px solid var(--borde); border-radius: 14px; padding: 7px 8px; background: #fff; color: var(--ciruela); text-align: left; }
-.i4-lista button.sel, .i4-lista button:hover { border-color: var(--ciruela); }
+.i4-tarjeta { display: flex; align-items: stretch; border: 2px solid var(--borde); border-radius: 14px; background: #fff; color: var(--ciruela); }
+.i4-tarjeta.sel, .i4-tarjeta:hover { border-color: var(--ciruela); }
+.i4-marcar { flex: 1; min-width: 0; display: flex; gap: 10px; align-items: center; border: 0; border-radius: 12px; padding: 7px 0 7px 8px; background: none; color: inherit; text-align: left; }
+.i4-marcar:focus-visible, .i4-ver:focus-visible { outline: 3px solid var(--fucsia); outline-offset: -1px; }
 .i4-ico { width: 52px; height: 52px; border-radius: 12px; background: var(--fucsia-claro); color: var(--fucsia); flex: none; display: grid; place-items: center; }
 .i4-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .i4-txt b { font-size: 14px; }

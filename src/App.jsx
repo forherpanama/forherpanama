@@ -150,6 +150,8 @@ export default function App() {
   }, [pista, enApp])
   const [salirA, setSalirA] = useState(null) // pestaña a la que quería ir con una cita sin confirmar
   const altura = useRef(0) // scroll de la lista antes de abrir un salón
+  const marcado = useRef(null) // último negocio que tocó en los resultados: sigue marcado al volver de su perfil
+  useEffect(() => { if (!verRes) marcado.current = null }, [verRes])
   // «Atrás» del teléfono: cuántas pantallas la separan de la principal
   const [pasoSalon, setPasoSalon] = useState(0), atrasSalon = useRef(null), regresar = useRef(null)
   const enInicio = tab === 'inicio' ? (frase || (verZonas && !verRes) || (nuevaCita && !verRes) ? 1 : verRes ? 2 : 0) + (cotizando ? 1 : 0) : 1 + ((tab === 'citas' && eventoId) || (tab === 'perfil' && seccionPerfil) ? 1 : 0)
@@ -350,7 +352,7 @@ export default function App() {
   } else if (tab === 'inicio' && verRes) {
     contenido = <Resultados {...ctx} modoElegido={modoElegido} servicio={elegidos} luego={luego} onSinLuego={() => setReparto(null)}
       onRepartir={([uno, ...otros]) => mover('fundido', () => { setElegidos(uno.servicios); setReparto({ para: uno.servicios.join(), luego: otros.flatMap((x) => x.servicios) }); if (!uno[modalidad]) setModalidad(uno.salon ? 'salon' : 'domicilio') }, { scroll: 0 })} onAgregar={() => mover('atras', () => { setVerRes(false); setDesdeFrase(false) }, { scroll: 0 })}
-      onVolver={() => mover('atras', () => { setVerRes(false); if (desdeFrase) { setDesdeFrase(false); setVerZonas(false); setElegidos([]); setFrase(true) } }, { scroll: 0 })} onAbrir={(id) => abrirSalon(id)} />
+      onVolver={() => mover('atras', () => { setVerRes(false); if (desdeFrase) { setDesdeFrase(false); setVerZonas(false); setElegidos([]); setFrase(true) } }, { scroll: 0 })} marcado={marcado} onAbrir={(id) => { abrirSalon(id); altura.current = 0 }} />
   } else if (tab === 'inicio' && !verZonas && !nuevaCita && sesion && (citasActivas.length || eventos?.some(eventoVivo))) {
     contenido = <InicioConCitas {...ctx} nombre={primerNombre} citas={citasActivas} eventos={eventos} onOcasion={cotizar} onEvento={abrirEvento} onElegir={elegirModalidad}
       onVerCitas={(c) => mover('adelante', () => setTab('citas'), { clave: c ? `cita-${c.id}` : [], scroll: 0 })} />
@@ -749,8 +751,9 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, modoElegido, elegidos
 
 /* ---------------------------------------------------------------- resultados */
 // I4A / I4B · Salones o profesionales cerca de ti
-function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic, pedirUbicacion, servicio, onVolver, onAbrir, luego = [], onSinLuego, onRepartir, onAgregar }) {
-  const [sel, setSel] = useState(null)
+function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic, pedirUbicacion, servicio, onVolver, onAbrir, luego = [], onSinLuego, onRepartir, onAgregar, marcado }) {
+  const [sel, ponerSel] = useState(() => marcado.current)
+  const setSel = (id) => { marcado.current = id; ponerSel(id) }
   const [orden, setOrden] = useState('') // vacío: nadie ha filtrado; la lista sale por disponibilidad
   const [habla, setHabla] = useState('') // vacío: todos los idiomas
   const [reordenada, setReordenada] = useState(false) // la entrada escalonada solo se ve la primera vez
@@ -768,11 +771,14 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic
   const items = buscando ? porNombre : completos
   const enOtra = useMemo(() => (completos.length || !servicio.length ? 0 : buscarNegocios({ datos, modalidad: otra, servicio, ubic, habla }).completos.length), [datos, otra, servicio, ubic, habla, completos.length])
   const plan = useMemo(() => (datos.cargado && !completos.length && servicio.length ? repartir({ datos, servicio, ubic, habla, lang, modalidad, solo: enOtra > 0, max: enOtra ? 1 : 3 }) : null), [datos, completos.length, enOtra, servicio, ubic, habla, lang, modalidad])
-  // Lo que se toca en el mapa va primero en la lista, sea cual sea el orden elegido
+  // Lo que se toca en el mapa o en la lista va primero en la lista, sea cual sea el orden elegido
   const elegido = items.find((it) => it.salon.id === sel)
   const lista = elegido ? [elegido, ...items.filter((it) => it !== elegido)] : items
   const reordenar = (cambio) => mover('orden', () => { setReordenada(true); cambio() }, { clave: 'orden' })
   const elegirEnMapa = (id) => { if (id === sel) return; vibrar(); reordenar(() => setSel(id)) }
+  // Tocar la tarjeta la marca y vuelve al mapa; el detalle se abre solo con «Ver perfil». Al buscar por nombre no hay mapa: la tarjeta abre
+  const elegirEnLista = (id) => { vibrar(); mover('orden', () => { setReordenada(true); setSel(id) }, { clave: 'orden', scroll: 0 }) }
+  const abrir = (e, it) => enfocar(e, () => { marcado.current = it.salon.id; if (it.aparte === 'modalidad') setModalidad(otra); onAbrir(it.salon.id) })
 
   const nombres = (cs) => cs.map((c) => servicioNombre(c, lang)).join(' + ')
   const MUESTRA = 5, visibles = buscando || todos || lista.length <= MUESTRA + 1 ? lista : lista.slice(0, MUESTRA)
@@ -822,9 +828,10 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic
         </div>
       )}
       <ul className={`i4-lista ${reordenada ? '' : 'entra'}`} data-grupo>
-        {visibles.map((it, i) => (
+        {visibles.map((it) => (
           <li key={it.salon.id} data-vt={`orden|fila-${it.salon.id}`}>
-            <button className={i === 0 ? 'sel' : ''} onClick={(e) => enfocar(e, () => { if (it.aparte === 'modalidad') setModalidad(otra); onAbrir(it.salon.id) })}>
+            <div className={`i4-tarjeta ${it === elegido ? 'sel' : ''}`}>
+              <button type="button" className="i4-marcar" aria-pressed={buscando ? undefined : it === elegido} onClick={(e) => (buscando ? abrir(e, it) : elegirEnLista(it.salon.id))}>
               <FotoPerfil src={it.salon.foto} nombre={it.salon.nombre} className="i4-ico" data-vt={`salon-${it.salon.id}|foto`}>{modalidad === 'domicilio' ? <IconoDomicilio alto={24} /> : <IconoSalon ancho={24} alto={24} />}</FotoPerfil>
               <span className="i4-txt">
                 <b data-vt={`salon-${it.salon.id}|titulo`}>{it.salon.nombre}{it.salon.es_demo && <i className="ejemplo">{t('ejemplo')}</i>}</b>
@@ -835,8 +842,9 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic
                 <small>{t('habla')} {listaIdiomas(it.salon.idiomas)}</small>
                 <span>{t('abierto')} · {hhmm(it.salon.hora_apertura)}–{hhmm(it.salon.hora_cierre)}</span>
               </span>
-              <span className="i4-ver">{t('ver_perfil')}<Icono n="flecha" size={14} /></span>
-            </button>
+              </button>
+              <button type="button" className="i4-ver" aria-label={`${t('ver_perfil')}: ${it.salon.nombre}`} onClick={(e) => abrir(e, it)}><span>{t('ver_perfil')}<Icono n="flecha" size={14} /></span></button>
+            </div>
           </li>
         ))}
       </ul>
