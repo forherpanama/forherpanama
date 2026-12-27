@@ -16,6 +16,7 @@
 - **For Her Pro (`/pro/`)**, a second app for professionals: independents manage requests, services, promotions, photos and payments; salon stylists link with a code and see only their own day.
 - **Photos:** salons upload a logo and a gallery (swipeable carousel); professionals upload a portrait and their work.
 - **Promotions, coupons and gift cards** with codes validated on the server.
+- **Verified before going live:** signing up is quick and asks for no documents. The owner then uploads them, For Her approves or returns each one in `/admin/`, and only then activates the account. The database rejects activation without them, and copies are deleted 90 days after review.
 - **Certificates:** a new at-home service stays under review until For Her approves the professional's certificate in `/admin/`.
 - **Emails in 3 languages** (verification, password reset, and confirmed, rescheduled, cancelled and reminder messages for appointments).
 - **Account security:** two-step verification and passkeys.
@@ -72,6 +73,8 @@ To try the salon panel with a real account on a preview deployment: open `/salon
 ```bash
 AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=... PRUEBA_PASSWORD=... node scripts/prueba-e2e.mjs
 ```
+
+`scripts/prueba-documentos.sql` checks the document review cycle on a local database and rolls everything back.
 
 It creates test accounts, so run it only against preview, never production.
 
