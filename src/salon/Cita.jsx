@@ -55,6 +55,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
   const [motivo, setMotivo] = useState('')
   const [reportando, setReportando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
+  const [medio, setMedio] = useState(METODOS[cita.metodo_preferido] ? cita.metodo_preferido : '')
   const hist = historialClienta(d, cita)
   const lineas = serviciosDe(cita).map((k) => ({ k, p: d.servicios.find((s) => s.servicio_clave === k) }))
   const conCuenta = !!cita.clienta_id && cita.origen !== 'manual'
@@ -154,11 +155,9 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
       )}
 
       {['aceptada', 'en_curso', 'completada'].includes(cita.estado) && !cita.pagada && (
-        <div className="bloque fila">
-          <b>{tx('Marcar pagada')}</b>
-          {Object.entries(METODOS).map(([k, txt]) => (
-            <button key={k} className="boton chico" disabled={ocupado} onClick={() => cambiar({ pagada: true, metodo_pago: k }, tx('Pago registrado'))}>{txt}</button>
-          ))}
+        <div className="fila">
+          <b>{tx('Marcar pagada')}</b><select aria-label={tx('¿Cómo pagó?')} value={medio} onChange={(e) => setMedio(e.target.value)}><option value="">{tx('¿Cómo pagó?')}</option>{Object.entries(METODOS).map(([k, txt]) => <option key={k} value={k}>{txt}</option>)}</select>
+          <button className="boton" disabled={ocupado || !medio} onClick={() => cambiar({ pagada: true, metodo_pago: medio }, tx('Pago registrado'))}>{tx('Registrar pago')}</button>
         </div>
       )}
 

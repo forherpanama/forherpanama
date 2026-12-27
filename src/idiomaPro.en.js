@@ -655,6 +655,8 @@ export default {
   'Marcar atendida': 'Mark as completed',
   'Marcar como realizado': 'Mark as done',
   'Marcar no show': 'Mark as no-show',
+  '¿Cómo pagó?': 'How did she pay?',
+  'Registrar pago': 'Record payment',
   'Marcar pagada': 'Mark as paid',
   'Marcar realizado': 'Mark as done',
   'Marcar todas como leídas': 'Mark all as read',
