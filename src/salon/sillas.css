@@ -37,12 +37,12 @@
 .silla-grande .dibujo-silla { animation: silla-llega .5s cubic-bezier(.2, .8, .2, 1); }
 .silla-grande > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
 .silla-grande h2 { font-size: 24px; margin: 0; } .silla-grande b { font-size: 17px; }
-.medidor { display: flex; flex-direction: column; gap: 4px; }
+.medidor { display: flex; flex-direction: column; gap: 4px; width: 144px; max-width: 100%; }
+.vista-sillas .medidor .estado { align-self: stretch; text-align: center; }
 .medidor small { display: flex; gap: 5px; font-weight: 700; } .medidor small span + span::before { content: '· '; }
 .barras { display: flex; gap: 3px; } .barras i { flex: 1; height: 6px; border-radius: 6px; background: var(--borde); transition: background .5s; }
-.falta-1 i:first-child { background: var(--verde); } .falta-2 i:not(:last-child) { background: #E09A00; } .falta-3 i { background: var(--fucsia); }
-.falta-0 .barras i { background: #F3B5D3; }
-.silla-grande .medidor { gap: 7px; } .silla-grande .barras i { height: 11px; } .silla-grande .medidor small { font-size: 15px; }
+.falta-1 i:first-child, .falta-2 i:not(:last-child), .falta-3 i { background: var(--verde); }
+.silla-grande .medidor { gap: 7px; width: 200px; } .silla-grande .barras i { height: 11px; } .silla-grande .medidor small { font-size: 15px; }
 .pasos-silla { list-style: none; margin: 12px 0 0; padding: 0; }
 .pasos-silla li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1.5px solid var(--borde); }
 .pasos-silla li > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
