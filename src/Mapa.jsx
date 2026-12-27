@@ -89,7 +89,12 @@ export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, l
         limites.extend([it.salon.lng, it.salon.lat])
       }
       const clave = [centro.lat, centro.lng, ...items.map((it) => it.salon.id).sort()].join()
-      if (clave === encuadre.current) return
+      if (clave === encuadre.current) {
+        // Elegido desde la lista con el mapa movido: se trae a la vista sin cambiar el zoom
+        const s = items.find((it) => it.salon.id === seleccionado)?.salon
+        if (s && !m.getBounds().contains([s.lng, s.lat])) m.easeTo({ center: [s.lng, s.lat] })
+        return
+      }
       encuadre.current = clave
       if (items.length) m.fitBounds(limites, { padding: 48, maxZoom: 14, duration: 0 })
       else m.jumpTo({ center: [centro.lng, centro.lat], zoom: 12 })

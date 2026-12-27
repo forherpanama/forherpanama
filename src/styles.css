@@ -134,7 +134,8 @@ small { color: var(--gris); }
 .pin-pro { border-radius: 999px; background: var(--ciruela); }
 .pin { cursor: pointer; font-family: inherit; }
 .pin-yo { width: 18px; height: 18px; border-radius: 50%; background: var(--ciruela); border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(217, 4, 127, .25); }
-.pin-activo { z-index: 2; transform: scale(1.2); outline: 3px solid var(--fucsia-claro); }
+/* Elegido: más grande y en el color contrario. Sin transform: MapLibre lo usa para ubicar el pin */
+.pin-activo { z-index: 2; min-width: 54px; height: 36px; font-size: 15px; background: var(--ciruela); } .pin-pro.pin-activo { background: var(--fucsia); }
 .aviso-ubic { border: 0; background: var(--fucsia-claro); border-radius: 12px; padding: 10px 12px; display: flex; gap: 8px; align-items: center; text-align: left; font-size: 13px; }
 .aviso-ubic b { color: var(--fucsia); white-space: nowrap; }
 .conteo { margin: 0; font-size: 13px; color: var(--gris); }
@@ -276,11 +277,13 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: #F3EAF1; color: var(--gris); font-size: 10px; font-style: normal; font-weight: 500; line-height: 1.3; vertical-align: 1px; white-space: nowrap; } span.ejemplo { background: #F3EAF1; }
 .chip-oscuro, .chip-claro { border-radius: 999px; padding: 4px 9px; font-size: 11px; white-space: nowrap; border: 2px solid var(--fucsia); background: var(--fucsia); color: #fff; }
 .chip-claro { background: #fff; color: var(--ciruela); border-color: var(--borde); }
-.i4-mapa { margin: 0 -16px; }
+.i4-mapa { margin: 0 -16px 8px; }
 .i4-mapa .mapa { height: 200px; border-radius: 0; border: 0; border-top: 2px solid var(--borde); border-bottom: 2px solid var(--borde); }
 .i4-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.i4-lista button { width: 100%; display: flex; gap: 10px; align-items: center; border: 2px solid var(--borde); border-radius: 14px; padding: 7px 8px; background: #fff; color: var(--ciruela); text-align: left; }
-.i4-lista button.sel, .i4-lista button:hover { border-color: var(--ciruela); }
+.i4-tarjeta { display: flex; align-items: stretch; border: 2px solid var(--borde); border-radius: 14px; background: #fff; color: var(--ciruela); }
+.i4-tarjeta.sel, .i4-tarjeta:hover { border-color: var(--ciruela); }
+.i4-marcar { flex: 1; min-width: 0; display: flex; gap: 10px; align-items: center; border: 0; border-radius: 12px; padding: 7px 0 7px 8px; background: none; color: inherit; text-align: left; }
+.i4-marcar:focus-visible, .i4-ver:focus-visible { outline: 3px solid var(--fucsia); outline-offset: -1px; }
 .i4-ico { width: 52px; height: 52px; border-radius: 12px; background: var(--fucsia-claro); color: var(--fucsia); flex: none; display: grid; place-items: center; }
 .i4-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .i4-txt b { font-size: 14px; }
@@ -742,19 +745,19 @@ html { scroll-padding-top: 78px; }
 .i3 .i3-titulo .i3-pregunta { margin: 0; }
 .i4-titulo { margin: 4px 0 0; font-size: 20px; text-align: center; }
 
-/* Resultados: lo pedido, la lista de una vez, el mapa a un toque y la búsqueda por nombre al final */
+/* Resultados: lo pedido, la lista de una vez, el mapa siempre a la vista y la búsqueda por nombre al final */
 .i4 .i4-cabeza { margin: 0; } .i4 .i4-cabeza .i4-titulo { margin: 0; } .i4 .i4-cabeza:has(.i4-modo) { grid-template-columns: 40px 1fr; gap: 8px; }
 .i4-pedido { padding: 4px 6px 4px 14px; border-radius: 14px; background: var(--fucsia-claro); } .i4-pedido p { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
 .i4-pedido span { font-size: 15px; font-weight: 700; line-height: 1.25; color: var(--ciruela); } .i4-pedido small { font-size: 13px; color: var(--ciruela); }
 .i4-pedido button { flex: none; min-height: 40px; padding: 0 8px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--fucsia-osc); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.dos-listas.y-mapa { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.dos-listas.con-filtro { grid-template-columns: minmax(0, 1fr); }
 .filtrar { min-width: 0; display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 9px; } .filtrar > svg { color: var(--fucsia); }
 .filtrar .orden.lista-uno { position: relative; box-sizing: border-box; display: flex; align-items: center; min-width: 0; font-weight: 500; white-space: nowrap; } .orden > span { overflow: hidden; text-overflow: ellipsis; }
 .orden select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; } .orden:has(select:focus-visible) { outline: 3px solid var(--fucsia); outline-offset: 2px; }
-.ver-mapa { display: flex; align-items: center; gap: 5px; min-height: 46px; padding: 0 11px; border: 2px solid var(--borde); border-radius: 12px; background: #fff; font: inherit; font-size: 14px; font-weight: 500; color: var(--ciruela); cursor: pointer; } .ver-mapa.sel { border-color: var(--fucsia); background: var(--fucsia-claro); color: var(--fucsia-osc); font-weight: 700; }
+.ver-mapa { display: flex; align-items: center; gap: 5px; min-height: 46px; padding: 0 11px; border: 2px solid var(--borde); border-radius: 12px; background: #fff; font: inherit; font-size: 14px; font-weight: 500; color: var(--ciruela); cursor: pointer; }
 .ver-mapa:focus-visible, .i4-pedido button:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }
 .i4 .i4-buscador { padding-left: 16px; } .i4-final { display: grid; gap: 10px; margin-top: 8px; } .i4 .i4-abre { width: 100%; min-height: 52px; justify-content: center; gap: 9px; font-size: 17px; }
-.dos-listas.y-mapa { margin: 8px 0; }
+.dos-listas.con-filtro { margin: 8px 0; }
 
 /* Citas sin ninguna próxima */
 .c1-vacia { display: grid; justify-items: center; gap: 14px; padding: 48px 16px 24px; text-align: center; color: var(--fucsia); } .c1-vacia p { margin: 0; font-size: 18px; font-weight: 500; color: var(--ciruela); } .c1-vacia .btn { width: 100%; min-height: 52px; justify-content: center; font-size: 17px; }

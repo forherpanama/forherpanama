@@ -10,7 +10,7 @@
   :is(.btn.link, .boton.texto, .enlace):not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; }
   :is(.mas, .icon-btn, .icono, .pro-sol-no, .pro-sol-si, .dock-accion):not(:disabled):hover:not(:active) { transform: scale(1.1); }
   :is(.chip-claro, .chip-oscuro, .horas button, .fr-rapidas button, .falta-pago button, .medios button, .c1-ir a, .confirma):not(:disabled):hover:not(:active) { transform: scale(1.04); }
-  :is( .i2b-barra, .i3-zona, .i4-lista button, .lista-promos button, .ev-lista button, .opcion, .pro-opcion, .pro-cita-cuerpo, .lista-bandeja button, .tarjeta-evento):hover:not(:active) { transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgba(43, 27, 46, .35); }
+  :is( .i2b-barra, .i3-zona, .i4-tarjeta, .lista-promos button, .ev-lista button, .opcion, .pro-opcion, .pro-cita-cuerpo, .lista-bandeja button, .tarjeta-evento):hover:not(:active) { transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgba(43, 27, 46, .35); }
 }
 @media (prefers-reduced-motion: reduce) { :is(.btn, .boton, .mas, .icon-btn, .icono, button, a):is(:hover, :active) { transform: none !important; } }
 
