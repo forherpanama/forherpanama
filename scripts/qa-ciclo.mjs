@@ -1,17 +1,25 @@
 // Ciclo completo con navegadores reales: clienta (/), profesional (/pro/), salón (/salon/) y administración (/admin/),
-// comprobando cada paso en la base de datos. Solo para la vista previa y con cuentas de prueba.
+// comprobando cada paso en la base de datos. Solo en local (npm run pruebas) o en la vista previa, con las cuentas de prueba que deja prueba-e2e.mjs.
 //   SITIO_URL=... AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=... PRUEBA_PASSWORD=... PLAYWRIGHT=/tmp/pw/node_modules/playwright/index.mjs node scripts/qa-ciclo.mjs
 import { PUBLICO } from '../src/negocio.js'
-import { execFileSync } from 'node:child_process'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
+import { consultar, exigirAmbienteDePrueba } from './pruebas/entorno.mjs'
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright')
 const { SITIO_URL: SITIO, AMPLIFY_BACKEND_URL: URL_, AMPLIFY_BACKEND_PUBLISHABLE_KEY: KEY, PRUEBA_PASSWORD: PASS } = process.env
 if (!SITIO || !URL_ || !KEY || !PASS) throw new Error('Faltan variables')
-if (!/preview/.test(SITIO)) throw new Error('Solo para la vista previa')
+const LOCAL = await exigirAmbienteDePrueba({ backend: URL_, sitio: SITIO })
 
 let ok = 0, mal = 0
 const check = (n, c, x = '') => { if (c) { ok++; console.log(`  ✓ ${n}`) } else { mal++; console.log(`  ✗ ${n} ${String(x).slice(0, 160)}`) } }
-const paso = async (n, f) => { try { await f() } catch (e) { check(n, false, `se detuvo: ${e.message.split('\n')[0]}`) } }
+// Si un paso se detiene, queda dicho en qué línea y, con PRUEBA_CAPTURAS=carpeta, una imagen de cada pantalla abierta
+const paginas = {}
+const paso = async (n, f) => {
+  try { await f() } catch (e) {
+    const linea = /qa-ciclo\.mjs:(\d+)/.exec(e.stack ?? '')?.[1]
+    check(n, false, `se detuvo${linea ? ` (línea ${linea})` : ''}: ${e.message.split('\n').slice(0, 3).join(' ')}`)
+    if (process.env.PRUEBA_CAPTURAS) for (const [quien, p] of Object.entries(paginas)) await p.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/${n.replace(/\W+/g, '-')}-${quien}.png` }).catch(() => {})
+  }
+}
 const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Panama' })
 const hhmm = (iso) => new Date(iso).toLocaleTimeString('es-PA', { timeZone: 'America/Panama', hour: '2-digit', minute: '2-digit', hour12: false })
 const api = async (email) => { const c = createClient(URL_, KEY); const r = await c.auth.signIn.email({ email, password: PASS }); if (r.error) throw new Error(`${email}: ${r.error.message}`); const { data } = await c.auth.getSession(); return Object.assign(c, { uid: data.session.user.id }) }
@@ -40,7 +48,7 @@ const yaPedidas = ((await cli.from('notificaciones').select('cita_id').eq('tipo'
 async function pagina(quien, ancho = 390, alto = 844) {
   const c = await nav.newContext({ viewport: { width: ancho, height: alto }, locale: 'es-PA', timezoneId: 'America/Panama', isMobile: ancho < 600, hasTouch: ancho < 600 })
   await c.addInitScript(([k, xs]) => { localStorage.setItem('fh_lang', 'es'); localStorage.getItem(k) ?? localStorage.setItem(k, JSON.stringify(xs)) }, [`fh_calif_${cli.uid}`, yaPedidas])
-  const p = await c.newPage(); p.setDefaultTimeout(15000)
+  const p = await c.newPage(); p.setDefaultTimeout(15000); paginas[quien] = p
   p.on('pageerror', (e) => errores.push(`${quien}: ${e.message}`))
   p.on('response', (r) => { if (r.status() >= 500) errores.push(`${quien}: ${r.status()} ${r.url().split('?')[0]}`) })
   return p
@@ -65,13 +73,20 @@ const ultima = async () => (await cli.from('citas').select('*').eq('salon_id', v
 const responder = async (hora, accion) => { await P.locator('.pro-sol', { hasText: hora }).first().locator('.pro-sol-datos').dispatchEvent('click'); await P.locator('.pro-responder').getByRole('button', { name: accion, exact: true }).click() }
 const menu = (p, n) => p.getByRole('button', { name: n, exact: true }).last().click()
 async function buscar() {
-  if (await C.locator('.i2a-opcion').count() === 0) { await menu(C, 'Citas'); await C.locator('.agendar-oscuro').click() }
-  await C.locator('.i2a-opcion').nth(1).click(); await C.locator('.i3-zona').nth(2).click()
+  // Con una cita activa, Inicio pregunta salón o domicilio en «Agendar nueva cita» (Citas ya no tiene ese botón desde la v201)
+  const lugar = C.locator('.i2a-opcion, .i2b-caja button'); if (!await lugar.count()) { await menu(C, 'Inicio'); await lugar.first().waitFor() }
+  await lugar.nth(1).click(); await C.locator('.i3-zona').nth(2).click()
   const man = C.locator('.hoja-servicios button', { hasText: 'Manicure' }).first(); await man.waitFor()
   if (!buscar.equis) { buscar.equis = true; const x = C.locator('button.cerrar-x').first(); const fondo = () => x.evaluate((e) => getComputedStyle(e).backgroundColor); const antes = await fondo(); await x.hover(); await C.mouse.down(); await C.waitForTimeout(250); const toque = await fondo(); const cx = await x.boundingBox(); await C.mouse.move(cx.x - 40, cx.y + 10); await C.mouse.up(); check('La X de cerrar se ilumina al presionarla', antes !== toque, `${antes} ${toque}`) }
   if (await man.getAttribute('aria-pressed') !== 'true') await man.click()
   await C.locator('.hoja-pie .btn.primario').click(); await C.locator('.i4-lista').waitFor(); await C.waitForTimeout(600)
-  if (!buscar.idioma) { buscar.idioma = true; const casas = C.locator('.fi input'), estado = () => casas.evaluateAll((xs) => xs.map((x) => +x.checked).join('')); const inicio = await estado(); await casas.nth(1).click(); await C.waitForTimeout(400); const dos = await estado(); await casas.nth(1).click(); await C.waitForTimeout(400); await casas.nth(0).click({ force: true }); await C.waitForTimeout(300); check('Idioma: tres casillas, empieza en español, admite varios y nunca queda vacío', inicio === '100' && dos === '110' && await estado() === '100', `${inicio} ${dos} ${await estado()}`) }
+  if (!buscar.idioma) {
+    buscar.idioma = true
+    const lista = C.locator('.filtrar select'), filas = C.locator('.i4-lista button', { hasText: 'Ver perfil' }), puesto = () => C.locator('.filtrar .orden > span').innerText(), todas = await filas.count(), antes = await puesto()
+    await lista.selectOption('h:en'); await C.waitForTimeout(600); const enIngles = await filas.allInnerTexts(), con = await puesto()
+    await lista.selectOption('h:'); await C.waitForTimeout(600)
+    check('Filtrar por idioma deja solo a quien lo habla, y «Todos» los devuelve', antes === 'Filtrar' && con === 'English' && enIngles.length > 0 && enIngles.every((x) => /Habla .*English/.test(x)) && await puesto() === 'Filtrar' && await filas.count() === todas, JSON.stringify([antes, con, todas, enIngles.length, await filas.count()]))
+  }
 }
 async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   await buscar(); await C.locator('.i4-lista button', { hasText: NOMBRE }).first().click()
@@ -310,7 +325,7 @@ await paso('Administración', async () => {
   const ac = await due.rpc('admin_accion', { p_accion: 'suspender_negocio', p_id: String(val.id), p_datos: { motivo: 'prueba de permisos' } }); check('Una dueña no puede suspender a otra', !!ac.error)
   const { data: rp, error: re } = await cli.from('reportes').insert({ tipo: 'cita', cita_id: a.c.id, detalle: 'Reporte del ciclo de prueba' }).select().single(); if (re) throw re
   // Permiso de administradora solo dentro de una transacción que se deshace: no queda ninguna cuenta con ese permiso.
-  const como = (sql) => execFileSync('aws', ['amplifygen3', 'db', 'query', `begin; insert into public.administradoras(usuario_id) values ('${cli.uid}'); select set_config('request.jwt.claims', '{"sub":"${cli.uid}"}', true); ${sql} rollback;`, '--env', 'preview', '--psql', '/usr/bin/psql'], { encoding: 'utf8', maxBuffer: 4e7 })
+  const como = (sql) => consultar(`begin; insert into public.administradoras(usuario_id) values ('${cli.uid}'); select set_config('request.jwt.claims', '{"sub":"${cli.uid}"}', true); ${sql} rollback;`, LOCAL)
   const lit = (v) => (v === null || v === undefined ? 'null' : typeof v === 'number' ? v : `'${(typeof v === 'object' ? JSON.stringify(v) : String(v)).replace(/'/g, "''")}'`)
   const llamar = (fn, args = {}, antes = '') => { const l = como(`${antes} select 'JSON:' || coalesce(to_jsonb(public.${fn}(${Object.entries(args).map(([k, v]) => `${k} => ${lit(v)}`).join(', ')}))::text, 'null');`).split('\n').map((x) => x.trim()).find((x) => x.startsWith('JSON:')); return JSON.parse(l.slice(5)) }
   const f = llamar('admin_citas', { p_buscar: String(a.c.id) })[0]

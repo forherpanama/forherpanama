@@ -1,20 +1,21 @@
-// Prueba de punta a punta de For Her contra el backend de PREVIEW (nunca producción).
+// Prueba de punta a punta de For Her contra el ambiente local o el de PREVIEW (nunca producción).
 // Crea 5 usuarias de prueba (correos @example.com, nombres con "(prueba)") y recorre:
 // registro, inicio de sesión, reservas en salón y a domicilio, horario ocupado,
 // reglas de seguridad (RLS), panel del salón, pago, cancelación, reseñas de 5 estrellas
 // y reporte de valor.
 //
-// Uso (en la carpeta del proyecto):
-//   export AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=...
+// Uso: npm run pruebas (todo local). Contra la vista previa:
+//   export SITIO_URL=https://preview-... AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=...
 //   PRUEBA_PASSWORD="$(openssl rand -base64 18)" node scripts/prueba-e2e.mjs
 import { PUBLICO } from '../src/negocio.js'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
+import { exigirAmbienteDePrueba } from './pruebas/entorno.mjs'
 
 const URL = process.env.AMPLIFY_BACKEND_URL
 const KEY = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
 const PASS = process.env.PRUEBA_PASSWORD
 if (!URL || !KEY || !PASS) throw new Error('Faltan AMPLIFY_BACKEND_URL, AMPLIFY_BACKEND_PUBLISHABLE_KEY o PRUEBA_PASSWORD')
-if (/production|prod--/i.test(URL)) throw new Error('Este script es solo para preview')
+await exigirAmbienteDePrueba({ backend: URL, sitio: process.env.SITIO_URL })
 
 let ok = 0, fallas = 0
 const check = (nombre, cond, extra = '') => {
@@ -64,8 +65,8 @@ for (const [k, s] of [['duena-salon', casa], ['duena-domicilio', valeria]]) {
   if (actual?.owner_id && actual.owner_id !== u[k].id) {
     check(`${s.nombre} ya tenía otra dueña (se usa igual para leer)`, false)
   } else if (!actual?.owner_id) {
-    const { error } = await u[k].c.from('salones').update({ owner_id: u[k].id }).eq('id', s.id).is('owner_id', null).select('id')
-    check(`${u[k].nombre} administra "${s.nombre}"`, !error, error?.message)
+    const { data: tomado, error } = await u[k].c.from('salones').update({ owner_id: u[k].id }).eq('id', s.id).is('owner_id', null).select('id')
+    check(`${u[k].nombre} administra "${s.nombre}"`, !error && tomado?.length === 1, error?.message ?? 'no se pudo tomar: ¿está encendido tomar_ejemplos?')
   } else check(`${u[k].nombre} ya administraba "${s.nombre}"`, true)
 }
 const { error: robo } = await u.laura.c.from('salones').update({ owner_id: u.laura.id }).eq('id', casa.id).select('id')
