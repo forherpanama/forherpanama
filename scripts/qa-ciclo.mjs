@@ -82,14 +82,14 @@ async function buscar() {
   await C.locator('.hoja-pie .btn.primario').click(); await C.locator('.i4-lista').waitFor(); await C.waitForTimeout(600)
   if (!buscar.idioma) {
     buscar.idioma = true
-    const lista = C.locator('.filtrar select'), filas = C.locator('.i4-lista button', { hasText: 'Ver perfil' }), puesto = () => C.locator('.filtrar .orden > span').innerText(), todas = await filas.count(), antes = await puesto()
+    const lista = C.locator('.filtrar select'), filas = C.locator('.i4-lista .i4-tarjeta'), puesto = () => C.locator('.filtrar .orden > span').innerText(), todas = await filas.count(), antes = await puesto()
     await lista.selectOption('h:en'); await C.waitForTimeout(600); const enIngles = await filas.allInnerTexts(), con = await puesto()
     await lista.selectOption('h:'); await C.waitForTimeout(600)
     check('Filtrar por idioma deja solo a quien lo habla, y «Todos» los devuelve', antes === 'Filtrar' && con === 'English' && enIngles.length > 0 && enIngles.every((x) => /Habla .*English/.test(x)) && await puesto() === 'Filtrar' && await filas.count() === todas, JSON.stringify([antes, con, todas, enIngles.length, await filas.count()]))
   }
 }
 async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
-  await buscar(); await C.locator('.i4-lista button', { hasText: NOMBRE }).first().click()
+  await buscar(); await C.locator('.i4-lista .i4-tarjeta', { hasText: NOMBRE }).first().locator('.i4-ver').click()
   await C.locator('.barra-total .btn').click(); await C.locator('.linea-pista').waitFor()
   // 0 = la primera libre (el botón + la propone); -1 = la última: se toca el final de la barra
   if (cual) { const r = await C.locator('.linea-pista').boundingBox(); await C.locator('.linea-pista').click({ position: { x: r.width - 3, y: 20 } }) } else await C.locator('.linea-mando button').last().click()
