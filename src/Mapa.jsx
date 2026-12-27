@@ -106,3 +106,41 @@ export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, l
   if (!API_KEY || sinMapa) return null
   return <div ref={div} className="mapa" role="region" aria-label="Mapa de resultados (Amazon Location Service)" />
 }
+
+// Punto donde atienden a la clienta: toca el mapa o mueve el punto. Sin mapa en el equipo avisa con onSinMapa y queda el texto.
+export function MapaPunto({ centro, punto, onPunto, onSinMapa, nombre, lang = 'es' }) {
+  const div = useRef(null)
+  const mapa = useRef(null)
+  const pin = useRef(null)
+  const elegir = useRef(onPunto)
+  const [sinMapa, setSinMapa] = useState(false)
+  useEffect(() => { elegir.current = onPunto })
+  useEffect(() => {
+    if (mapa.current || !API_KEY) return
+    let m
+    const donde = punto ?? centro
+    try {
+      m = new maplibregl.Map({ container: div.current, style: estilo(lang), center: [donde.lng, donde.lat], zoom: punto ? 16 : 12, attributionControl: { compact: true } })
+    } catch { setSinMapa(true); onSinMapa?.(); return }
+    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
+    m.on('click', (e) => elegir.current({ lat: e.lngLat.lat, lng: e.lngLat.lng }))
+    mapa.current = m
+    return () => { m.remove(); mapa.current = null; pin.current = null }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const m = mapa.current
+    if (!m) return
+    if (!punto) { pin.current?.remove(); pin.current = null; return }
+    const aqui = [punto.lng, punto.lat]
+    if (!pin.current) {
+      const el = document.createElement('div')
+      el.className = 'pin-punto'
+      pin.current = new maplibregl.Marker({ element: el, anchor: 'bottom', draggable: true }).setLngLat(aqui).addTo(m)
+      pin.current.on('dragend', () => { const p = pin.current.getLngLat(); elegir.current({ lat: p.lat, lng: p.lng }) })
+    } else pin.current.setLngLat(aqui)
+    m.easeTo({ center: aqui, zoom: Math.max(m.getZoom(), 15) })
+  }, [punto?.lat, punto?.lng]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!API_KEY || sinMapa) return null
+  return <div ref={div} className="mapa mapa-punto" role="region" aria-label={nombre} />
+}

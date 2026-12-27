@@ -8,6 +8,7 @@ import { useRefrescar } from '../barraSuperior.js'
 import { OfrecerPasskey } from '../passkeys.jsx'
 import { OtrasEntradas } from '../social.jsx'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { listaIdiomas } from '../Idiomas.jsx'
 import { Suspendido } from '../salon/Suspendido.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from '../backend.js'
@@ -19,6 +20,7 @@ import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto } from
 import { DosPasos } from '../salon/Acceso.jsx'
 import { PUBLICO, contactos, conContacto, METODOS, mediosDe, paraMapa } from '../negocio.js'
 import { Hoja } from './Hoja.jsx'
+import { appsPara } from '../ComoLlegar.jsx'
 import { BotonesPago } from '../MedioPago.jsx'
 import { ChipsTema, ResumenTemas } from '../temas.jsx'
 import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
@@ -46,9 +48,23 @@ const PESTANAS = {
 }
 // La pestaña de abajo y el contenido ya dicen dónde estás: arriba queda solo la mariposa (el título sigue para lectores de pantalla)
 const SOLO_MARIPOSA = ['servicios', 'promos', 'negocio']
-const mapa = (c, s) => (c.direccion_servicio
+const mapaTexto = (c, s) => (c.direccion_servicio
   ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(paraMapa(c.direccion_servicio))}`
   : `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`)
+
+// Con el punto que marcó la clienta se elige la app y solo viajan las coordenadas. Las citas de antes no lo tienen: van por el texto
+function Ruta({ c, salon, className }) {
+  const [abierta, setAbierta] = useState(false)
+  if (c.destino_lat == null) return <a className={className} href={mapaTexto(c, salon)} target="_blank" rel="noreferrer">{tx('Cómo llegar')}</a>
+  const cerrar = () => setAbierta(false)
+  return <>
+    <button type="button" className={className} onClick={() => setAbierta(true)}>{tx('Cómo llegar')}</button>
+    {abierta && createPortal(<Hoja titulo={tx('Cómo llegar')} onCerrar={cerrar}>
+      <p>{c.direccion_servicio}</p>
+      <div className="pro-rutas">{appsPara({ lat: c.destino_lat, lng: c.destino_lng }).map(([n, u]) => <a key={n} className="boton" href={u} target="_blank" rel="noreferrer" onClick={cerrar}>{n}</a>)}</div>
+    </Hoja>, document.body)}
+  </>
+}
 
 export default function Pro() {
   const api = useMemo(() => backend(LANG), [])
@@ -477,7 +493,7 @@ function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
         : esHoy ? <Deslizar key={c.id} texto={tx('Desliza para iniciar')} nombre={tx('Deslizar para iniciar')} onListo={() => cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))} />
           : <p className="pro-despues">{tx('Podrás iniciarla ese día')}</p>}
       {!enCurso && <div className="pro-secundarias">
-        <a className="boton" href={mapa(c, salon)} target="_blank" rel="noreferrer">{tx('Cómo llegar')}</a>
+        <Ruta {...{ c, salon }} className="boton" />
         {indep && <button className="pro-no-puedo" onClick={() => noPuedo(c.id)}>{tx('No puedo atender')}</button>}
       </div>}
     </div>
@@ -868,7 +884,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
           </div>
         )}
         {/* En curso ya llegó: la ruta solo sirve antes de empezar */}
-        {verDireccion && c.estado === 'aceptada' && <a className="boton pro-ruta" href={mapa(c, salon)} target="_blank" rel="noreferrer">{tx('Cómo llegar')}</a>}
+        {verDireccion && c.estado === 'aceptada' && <Ruta {...{ c, salon }} className="boton pro-ruta" />}
         {c.estado === 'aceptada' && <button className="boton primario grande" disabled={d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id)} onClick={async () => { if (await cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))) onCerrar() }}>{tx('Iniciar servicio')}</button>}
         {c.estado === 'aceptada' && d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id) && <p className="nota">{tx('Primero termina la cita en curso.')}</p>}
         {indep && c.estado === 'aceptada' && <button className="boton texto" onClick={() => noPuedo(c.id)}>{tx('No puedo atender')}</button>}
