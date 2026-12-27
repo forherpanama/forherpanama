@@ -1,11 +1,13 @@
 // Detalle de una cita y acciones del salón (usado en Agenda, Solicitudes y Clientas)
 import { METODOS } from '../negocio.js'
 import { useState } from 'react'
-import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
+import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, motivoError, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
 import { avisarConfirmacion, avisarCancelacion } from '../backend.js'
 import { DEMO } from '../demo.js'
 import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
 import { tx } from '../idiomaPro.js'
+
+const NO_PUEDE = tx('Esa persona no está libre a esa hora o no hace ese servicio.')
 
 // Quién hace un servicio: las marcadas en el servicio; si no hay, las que lo tienen en su ficha; una ficha vacía hace de todo
 export function hace(d, e, clave) {
@@ -66,16 +68,16 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
   }
   async function guardarReparto() {
     setOcupado(true); const error = await repartir(); setOcupado(false)
-    if (error) { setAviso(error.message || tx('No se pudo asignar')); return }
+    if (error) { setAviso(motivoError(error, NO_PUEDE) || tx('No se pudo asignar')); return }
     setCambio({}); setAviso(tx('Asignación guardada')); await recargar(); if (!inline) onCerrar()
   }
   async function cambiar(cambios, ok) {
     setOcupado(true)
     const e1 = await repartir()
-    if (e1) { setOcupado(false); setAviso(e1.message || tx('No se pudo asignar')); return }
+    if (e1) { setOcupado(false); setAviso(motivoError(e1, NO_PUEDE) || tx('No se pudo asignar')); return }
     const { error } = await api.from('citas').update(cambios).eq('id', cita.id)
     setOcupado(false)
-    if (error) { setAviso(tx('No se pudo guardar: ') + (error.message || 'error')); return }
+    if (error) { setAviso(tx('No se pudo guardar: ') + motivoError(error, tx('revisa la cita e intenta otra vez.'))); return }
     if (cambios.estado === 'aceptada') avisarConfirmacion(api, cita.id)
     if ((cambios.estado === 'cancelada' && cita.estado === 'aceptada') || (cambios.estado === 'rechazada' && cita.cambio_de_agendada)) avisarCancelacion(api, cita.id)
     setAviso(ok); await recargar(); if (!inline) onCerrar()

@@ -1,6 +1,6 @@
 // Agenda del día y de la semana: la "torre de control" del salón
-import { useMemo, useState } from 'react'
-import { fechaCorta, itemsServ, ZONAS, Ico, Kpi, Modal, Estado, dinero, nombresCita, nombreServ, diaDe, horaDe, minDelDia, hoyISO, sumarDias, diaSemana, fechaLarga, instante, aMin, aHHMM, DIAS, ACTIVAS } from './comun.jsx'
+import { useEffect, useMemo, useState } from 'react'
+import { fechaCorta, itemsServ, ZONAS, Ico, Kpi, Modal, Estado, dinero, nombresCita, nombreServ, diaDe, horaDe, minDelDia, motivoError, hoyISO, sumarDias, diaSemana, fechaLarga, instante, aMin, aHHMM, DIAS, ACTIVAS } from './comun.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
 import CitaDetalle, { hace, tareasDe } from './Cita.jsx'
 import { calcularValor, sugerencias } from './Valor.jsx'
@@ -164,16 +164,26 @@ function CitaManual({ api, d, salon, fecha: f0, onCerrar, recargar, setAviso }) 
   const [error, setError] = useState('')
   const apertura = aMin(salon.hora_apertura) ?? 540, cierre = aMin(salon.hora_cierre) ?? 1080
   const horas = []; for (let m = apertura; m < cierre; m += 30) horas.push(aHHMM(m))
+  // Solo se ofrecen las horas en que alguien del equipo está libre y hace esos servicios
+  const [tomadas, setTomadas] = useState([])
+  const pedido = f.servicios.length && f.servicios.length <= 6 && f.fecha ? JSON.stringify({ p_salon: salon.id, p_dia: f.fecha, p_servicios: f.servicios, p_pro: f.pro ? Number(f.pro) : null }) : ''
+  useEffect(() => {
+    let vigente = true
+    if (!pedido) { setTomadas([]); return }
+    api.rpc('horas_tomadas', JSON.parse(pedido)).then(({ data }) => { if (vigente) setTomadas((Array.isArray(data) ? data : []).filter((x) => x.exacto).map((x) => horaDe(x.inicio))) })
+    return () => { vigente = false }
+  }, [api, pedido])
+  const libres = horas.filter((h) => instante(f.fecha || hoyISO(), h) > new Date() && !tomadas.includes(h)), hora = libres.includes(f.hora) ? f.hora : ''
   const total = f.servicios.reduce((n, k) => n + (activos.find((s) => s.servicio_clave === k)?.precio_centavos ?? 0), 0)
   async function guardar(e) {
     e.preventDefault(); setError('')
-    if (!f.servicios.length || !f.hora || !f.nombre.trim()) { setError(tx('Completa nombre, servicios y hora.')); return }
+    if (!f.servicios.length || !hora || !f.nombre.trim()) { setError(tx('Completa nombre, servicios y hora.')); return }
     const { error: er } = await api.from('citas').insert({
-      salon_id: salon.id, servicio_clave: f.servicios[0], servicios: f.servicios, inicio: instante(f.fecha, f.hora).toISOString(),
+      salon_id: salon.id, servicio_clave: f.servicios[0], servicios: f.servicios, inicio: instante(f.fecha, hora).toISOString(),
       modalidad: 'salon', clienta_nombre: f.nombre.trim(),
       profesional_id: f.pro ? Number(f.pro) : null, nota: f.telefono ? tx('Tel: {0}', f.telefono) : null, codigo_promocion: f.codigo.trim() || null,
     })
-    if (er) { setError(/ocupado|duplicate|23505/i.test(er.message ?? er.code ?? '') ? tx('A esa hora no hay quien haga esos servicios. Prueba otra hora.') : /no hace ese/i.test(er.message ?? '') ? tx('Esa colaboradora no hace alguno de los servicios.') : /código/i.test(er.message ?? '') ? er.message : tx('No se pudo crear: {0}', er.message ?? er.code)); return }
+    if (er) { setError(er.code === 'WRITE_CONFLICT' || /ocupado|duplicate|23505/i.test(er.message ?? er.code ?? '') ? (f.codigo.trim() ? tx('No se pudo crear. Revisa el código promocional o prueba otra hora.') : tx('A esa hora no hay quien haga esos servicios. Prueba otra hora.')) : /no hace ese/i.test(er.message ?? '') ? tx('Esa colaboradora no hace alguno de los servicios.') : /código/i.test(er.message ?? '') ? er.message : tx('No se pudo crear: {0}', er.message ?? er.code)); return }
     setAviso(tx('Cita manual creada')); await recargar(); onCerrar()
   }
   return (
@@ -186,9 +196,10 @@ function CitaManual({ api, d, salon, fecha: f0, onCerrar, recargar, setAviso }) 
           onElegir={(k) => setF({ ...f, servicios: f.servicios.includes(k) ? f.servicios.filter((x) => x !== k) : [...f.servicios, k] })} /></fieldset>
         <div className="tres">
           <label>{tx('Fecha')}<input type="date" min={hoyISO()} value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></label>
-          <label>{tx('Hora')}<select value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })}><option value="">{tx('Elegir')}</option>{horas.map((h) => <option key={h}>{h}</option>)}</select></label>
+          <label>{tx('Hora')}<select value={hora} disabled={!libres.length} onChange={(e) => setF({ ...f, hora: e.target.value })}><option value="">{libres.length ? tx('Elegir') : tx('Sin horas')}</option>{libres.map((h) => <option key={h}>{h}</option>)}</select></label>
           <label>{tx('Colaboradora')}<select value={f.pro} onChange={(e) => setF({ ...f, pro: e.target.value })}><option value="">{tx('La que esté libre')}</option>{d.equipo.filter((e) => e.activo && f.servicios.every((k) => hace(d, e, k))).map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label>
         </div>
+        {!libres.length && <p className="nota" role="status">{tx('Ese día no hay horas libres para esos servicios. Prueba otra fecha o revisa los horarios en Equipo.')}</p>}
         <label>{tx('Código promocional (opcional)')}<input value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value.toUpperCase() })} placeholder={tx('De un cupón, promoción o tarjeta de regalo')} /></label>
         <p className="total-linea">{tx('Subtotal ')}<b>{dinero(total)}</b></p>
         {error && <p className="error" role="alert">{error}</p>}
