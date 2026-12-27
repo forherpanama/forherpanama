@@ -5,8 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { errorSesion } from '../backend.js'
 import { registrar } from '../claveSegura.js'
-import { EntrarPasskey } from '../passkeys.jsx'
-import { LogoGoogle, abrirGoogle, useGoogle } from '../google.jsx'
+import { OtrasEntradas } from '../social.jsx'
 import { makeT } from '../i18n.js'
 import { Mariposa } from '../Marca.jsx'
 import { Ico } from './comun.jsx'
@@ -51,7 +50,6 @@ export function Entrar({ api, onListo, onDosPasos }) {
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [enviando, setEnviando] = useState(false)
-  const google = useGoogle(api)
 
   useEffect(() => {
     const r = api.auth.getRedirectResult?.()
@@ -60,11 +58,6 @@ export function Entrar({ api, onListo, onDosPasos }) {
   }, [api, onDosPasos])
 
   const [confirmar, setConfirmar] = useState(false)
-  async function conGoogle() {
-    setError(''); setInfo(''); setEnviando(true)
-    if (!(await abrirGoogle(api, '/salon/'))) { setEnviando(false); setError(tx('No se pudo abrir Google. Intenta de nuevo o entra con tu correo.')) }
-  }
-
   async function enviar(e) {
     e.preventDefault(); setError(''); setInfo(''); setEnviando(true)
     try {
@@ -94,9 +87,7 @@ export function Entrar({ api, onListo, onDosPasos }) {
           <p className="paso">{modo === 'login' ? tx('Paso 1 de 2 · Identifícate') : tx('Crea la cuenta de tu salón')}</p>
           <h2>{modo === 'login' ? tx('Bienvenida de vuelta') : tx('Empieza con For Her')}</h2>
           <p className="nota">{modo === 'login' ? tx('Entra al panel de tu salón.') : tx('Con esta cuenta administras tu salón.')}</p>
-          {modo === 'login' && <EntrarPasskey lang={LANG} api={api} onListo={() => onListo({})} onDosPasos={onDosPasos} onError={setError} />}
-          {google && <><button type="button" className="boton google" onClick={conGoogle} disabled={enviando}><LogoGoogle size={18} />{tx('Continuar con Google')}</button>
-          <div className="separador"><span>{tx('o con tu correo')}</span></div></>}
+          <OtrasEntradas api={api} lang={LANG} ruta="/salon/" registro={modo === 'registro'} onListo={() => onListo({})} onDosPasos={onDosPasos} onError={setError} />
           {modo === 'registro' && <label>{tx('Nombre')}<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} autoComplete="name" /></label>}
           <label>{tx('Correo')}<input type="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} autoComplete="email" autoFocus /></label>
           <label>{tx('Contraseña')}<input type="password" required minLength={modo === 'registro' ? 10 : 1} value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} autoComplete={modo === 'registro' ? 'new-password' : 'current-password'} /></label>
