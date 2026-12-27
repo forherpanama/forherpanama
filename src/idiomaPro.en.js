@@ -483,6 +483,7 @@ export default {
   'Eventos especiales: 10 % de la cotización aceptada, solo si el evento se realizó.': 'Special events: 10% of the accepted quote, only if the event took place.',
   'Eventos y cotizaciones · {0}': 'Events and quotes · {0}',
   'Eventos y grupos': 'Events and groups',
+  'Explorar sin cuenta': 'Explore without an account',
   'Falta corregir:': 'Needs correction:',
   'Falta corregir: {0}': 'Needs correction: {0}',
   'Falta tu primer certificado': 'Your first certificate is missing',
