@@ -184,6 +184,7 @@ export default {
   'Cita nueva': 'New booking',
   'Cita terminada. Recepción registra el cobro.': 'Service finished. The front desk records the payment.',
   'citas': 'bookings',
+  '1 cita activa este día': '1 active booking this day',
   'citas activas este día': 'active bookings this day',
   'citas de For Her atendidas': 'For Her bookings completed',
   'Citas nuevas · {0}': 'New bookings · {0}',
