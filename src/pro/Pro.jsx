@@ -142,9 +142,9 @@ function Entrar({ api, onListo, onDosPasos }) {
         {!registro && <EntrarPasskey lang={LANG} api={api} onListo={onListo} onDosPasos={onDosPasos} onError={setError} />}
         {!registro && <a className="boton texto" href="/clave/?pro">{tx('¿Olvidaste tu contraseña?')}</a>}
         <button type="button" className="boton texto" onClick={() => mover('fundido', () => { setRegistro(!registro); setError('') })}>{registro ? tx('Ya tengo cuenta') : tx('¿Primera vez? Crea tu cuenta')}</button>
-        {PRUEBA && <a className="boton texto" href="/pro/?demo">{tx('Explorar sin cuenta')}</a>}
         <p className="seguro"><Ico n="candado" size={14} />{tx('Conexión cifrada · verificación en 2 pasos')}</p>
       </form>
+      {PRUEBA && <a className="pro-link" href="/pro/?demo">{tx('Explorar sin cuenta')}</a>}
       <a className="pro-link" href="/">{tx('¿Eres clienta? Ir a For Her')}</a>
       <SelectorIdioma />
       <div className="con-aws"><picture><source srcSet="/powered-by-aws-white.avif" type="image/avif" /><img src="/powered-by-aws-white.webp" alt="Powered by AWS" width="100" height="36" /></picture></div>
