@@ -234,6 +234,8 @@ export function DetalleEvento({ t, lang, api, ev, datos, ubic, setAviso, cargar,
 
   async function hacer(fn, args, ok) {
     setOcupado(true); const { error } = await api.rpc(fn, args); setOcupado(false)
+    if (/compromiso a esa hora/i.test(error?.message ?? '')) { setConfirma(null); setAviso(e('pro_ocupada')); return }
+    if (/cita o evento a esa hora/i.test(error?.message ?? '')) { setConfirma(null); setAviso(e('tu_ocupada')); return }
     if (error) { setAviso(error.code === 'P0001' && lang === 'es' ? error.message : e('err')); return }
     entregarAvisos(api); vibrar([10, 40, 16]); setConfirma(null); setVer(null); setMas(null); if (ok) setAviso(ok); await cargar()
   }
