@@ -17,7 +17,7 @@ Responde siempre en español, claro y breve.
 
 ## Comandos
 - Instalar: `npm ci`
-- Compilar mostrando solo el resumen: `npm run build > /tmp/build.log 2>&1 && echo OK || tail -20 /tmp/build.log`
+- Compilar mostrando solo el resumen (máximo 10 líneas): `npm run verificar`. Registro completo: `node_modules/.cache/verificar.log`
 - Pruebas: `CI=true aws amplifygen3 deploy -e preview` (requiere credenciales de AWS; si no hay, no las pidas por chat).
 
 ## Producción
