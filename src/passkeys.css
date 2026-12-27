@@ -3,6 +3,9 @@
 .entra-passkey svg { color: var(--fucsia, #D9047F); flex: none; }
 .entra-passkey span { display: flex; flex-direction: column; align-items: flex-start; flex: 1; text-align: left; min-width: 0; line-height: 1.25; }
 .entra-passkey b { font-size: 15px; } .entra-passkey small { font-size: 12.5px; font-weight: 400; color: var(--gris, #6b5a66); }
+/* Google y Apple sin conectar: se leen, pero no se tocan */
+.social:disabled { opacity: 1; cursor: default; color: var(--gris, #6b5a66); background: #faf7f9; } .social:disabled svg { opacity: .55; }
+.social small { margin-left: 4px; padding: 3px 9px; border-radius: 999px; background: var(--fucsia-claro, #FCE6F1); color: var(--fucsia-osc, #A8035F); font-size: 11.5px; font-weight: 600; }
 .mis-passkeys { display: flex; flex-direction: column; gap: 12px; padding: 14px 0; }
 .pk-cab { display: flex; gap: 12px; } .pk-cab > svg { color: var(--fucsia, #D9047F); flex: none; }
 .pk-cab p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--gris, #6b5a66); }

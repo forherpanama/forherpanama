@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { errorSesion } from '../backend.js'
 import { registrar } from '../claveSegura.js'
-import { EntrarPasskey } from '../passkeys.jsx'
+import { OtrasEntradas } from '../social.jsx'
 import { makeT } from '../i18n.js'
 import { Mariposa } from '../Marca.jsx'
 import { Ico } from './comun.jsx'
@@ -43,13 +43,6 @@ function Marca() {
   )
 }
 
-function Google({ onClick, activo, cargando }) {
-  return (
-    <button type="button" className="boton google" onClick={onClick} disabled={cargando} title={activo ? '' : tx('Se activa cuando For Her configure la cuenta de Google')}>
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2.4" /><path d="M12 12h9" stroke="currentColor" strokeWidth="2.4" /></svg>{tx('Continuar con Google')}</button>
-  )
-}
-
 // Paso 1: inicio de sesión o registro
 export function Entrar({ api, onListo, onDosPasos }) {
   const [modo, setModo] = useState(() => (new URLSearchParams(window.location.search).has('unirme') ? 'registro' : 'login'))
@@ -57,25 +50,14 @@ export function Entrar({ api, onListo, onDosPasos }) {
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [enviando, setEnviando] = useState(false)
-  const [google, setGoogle] = useState(false)
 
   useEffect(() => {
-    api.auth.getMethods?.().then(({ data }) => setGoogle(!!data?.social?.some((p) => (p.id ?? p.provider ?? p) === 'google'))).catch(() => {})
     const r = api.auth.getRedirectResult?.()
     if (r?.data?.twoFactorRedirect) onDosPasos(r.data.twoFactorMethods ?? ['totp'])
     else if (r?.error) setError(tx('Para entrar con verificación en 2 pasos usa tu correo y contraseña.'))
   }, [api, onDosPasos])
 
   const [confirmar, setConfirmar] = useState(false)
-  async function conGoogle() {
-    setError(''); setInfo('')
-    if (!google) { setInfo(tx('El acceso con Google se activa cuando For Her conecte su cuenta de Google. Mientras tanto entra con tu correo y contraseña.')); return }
-    setEnviando(true)
-    const { data, error: er } = await api.auth.signIn.social({ provider: 'google', callbackURL: `${window.location.origin}/salon/` })
-    if (er || !data?.url) { setEnviando(false); setError(tx('No se pudo abrir Google. Intenta de nuevo o entra con tu correo.')); return }
-    window.location.assign(data.url)
-  }
-
   async function enviar(e) {
     e.preventDefault(); setError(''); setInfo(''); setEnviando(true)
     try {
@@ -105,9 +87,7 @@ export function Entrar({ api, onListo, onDosPasos }) {
           <p className="paso">{modo === 'login' ? tx('Paso 1 de 2 · Identifícate') : tx('Crea la cuenta de tu salón')}</p>
           <h2>{modo === 'login' ? tx('Bienvenida de vuelta') : tx('Empieza con For Her')}</h2>
           <p className="nota">{modo === 'login' ? tx('Entra al panel de tu salón.') : tx('Con esta cuenta administras tu salón.')}</p>
-          {modo === 'login' && <EntrarPasskey lang={LANG} api={api} onListo={() => onListo({})} onDosPasos={onDosPasos} onError={setError} />}
-          {google && <><Google onClick={conGoogle} activo cargando={enviando} />
-          <div className="separador"><span>{tx('o con tu correo')}</span></div></>}
+          <OtrasEntradas api={api} lang={LANG} ruta="/salon/" registro={modo === 'registro'} onListo={() => onListo({})} onDosPasos={onDosPasos} onError={setError} />
           {modo === 'registro' && <label>{tx('Nombre')}<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} autoComplete="name" /></label>}
           <label>{tx('Correo')}<input type="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} autoComplete="email" autoFocus /></label>
           <label>{tx('Contraseña')}<input type="password" required minLength={modo === 'registro' ? 10 : 1} value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} autoComplete={modo === 'registro' ? 'new-password' : 'current-password'} /></label>

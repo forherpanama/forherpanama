@@ -5,7 +5,8 @@
 import { Letras } from '../Letras.jsx'
 import { anchoTexto } from '../anchotexto.js'
 import { useRefrescar } from '../barraSuperior.js'
-import { EntrarPasskey } from '../passkeys.jsx'
+import { OfrecerPasskey } from '../passkeys.jsx'
+import { OtrasEntradas } from '../social.jsx'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { listaIdiomas } from '../Idiomas.jsx'
 import { Suspendido } from '../salon/Suspendido.jsx'
@@ -132,13 +133,13 @@ function Entrar({ api, onListo, onDosPasos }) {
       <form className="pro-form" onSubmit={enviar}>
         <h1>{registro ? tx('Crea tu cuenta') : tx('Bienvenida')}</h1>
         <p className="nota">{registro ? tx('Para profesionales independientes y estilistas de salón.') : tx('Entra con la misma cuenta que usas en For Her.')}</p>
+        <OtrasEntradas api={api} lang={LANG} ruta="/pro/" registro={registro} onListo={onListo} onDosPasos={onDosPasos} onError={setError} />
         {registro && <label>{tx('Nombre')}<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} autoComplete="name" /></label>}
         <label>{tx('Correo')}<input type="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} autoComplete="email" /></label>
         <label>{tx('Contraseña')}<input type="password" required minLength={registro ? 10 : 1} value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} autoComplete={registro ? 'new-password' : 'current-password'} /></label>
         {error && <p className="error" role="alert">{error}</p>}
         {info && <p className="info" role="status">{info}</p>}
         <button className="boton primario grande" disabled={enviando}>{enviando ? tx('Un momento…') : registro ? tx('Crear cuenta') : tx('Entrar')}</button>
-        {!registro && <EntrarPasskey lang={LANG} api={api} onListo={onListo} onDosPasos={onDosPasos} onError={setError} />}
         {!registro && <a className="boton texto" href="/clave/?pro">{tx('¿Olvidaste tu contraseña?')}</a>}
         <button type="button" className="boton texto" onClick={() => mover('fundido', () => { setRegistro(!registro); setError('') })}>{registro ? tx('Ya tengo cuenta') : tx('¿Primera vez? Crea tu cuenta')}</button>
         <p className="seguro"><Ico n="candado" size={14} />{tx('Conexión cifrada · verificación en 2 pasos')}</p>
@@ -190,6 +191,7 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
           <button className="pro-opcion" onClick={() => setPaso('codigo')}><Ico n="equipo" size={26} /><span><b>{tx('En un salón')}</b><small>{tx('Tengo un código de invitación de la dueña')}</small></span><Ico n="der" /></button>
           <button className="pro-opcion" onClick={porMiCuenta}><Ico n="app" size={26} /><span><b>{tx('Por mi cuenta')}</b><small>{tx('Voy a donde la clienta, siempre a domicilio')}</small></span><Ico n="der" /></button>
           <a className="pro-opcion" href="/salon/"><Ico n="valor" size={26} /><span><b>{tx('Tengo un salón')}</b><small>{tx('Las clientas vienen a mi local: lo registro como salón')}</small></span><Ico n="der" /></a>
+          <OfrecerPasskey api={api} lang={LANG} boton="boton grande" />
         </>}
         {paso === 'codigo' && <form onSubmit={vincular}>
           <h1>{tx('Vincúlate a tu salón')}</h1>
