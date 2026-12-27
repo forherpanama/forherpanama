@@ -1075,6 +1075,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     if (e && /cuenta está suspendida/i.test(e.message ?? '')) { setEnviando(false); setError(t('cuenta_suspendida')); return }
     if (e && /negocio es tuyo/i.test(e.message ?? '')) { setEnviando(false); setError(t('es_tuyo')); return }
     if (e && /otra cita a esa hora/i.test(e.message ?? '')) { setEnviando(false); setHora(''); setPaso('agenda'); setError(t('ya_a_esa_hora_corto')); return }
+    if (e && /un evento a esa hora/i.test(e.message ?? '')) { setEnviando(false); setHora(''); setPaso('agenda'); setError(t('evento_a_esa_hora')); return }
     if (e && /recibiendo solicitudes/i.test(e.message ?? '')) { setEnviando(false); setError(t('no_recibe')); cargarDatos(); return }
     if (e && /no hace ese servicio/i.test(e.message ?? '')) { setEnviando(false); setPro(''); setError(t('ella_no_lo_hace')); setPaso('agenda'); return }
     if (e && /no ofrece/i.test(e.message ?? '')) { setEnviando(false); setError(t('ya_no_ofrece')); cargarDatos(); return }
