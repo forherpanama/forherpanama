@@ -24,6 +24,8 @@ export function dinero(c) {
 }
 // Fechas en hora de Panamá
 export const diaDe = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: TZ })
+// La base rechaza sin decir por qué (cruce de horario o regla): se muestra una explicación clara, nunca el texto técnico
+export const motivoError = (error, siRechaza) => (error.code === 'WRITE_CONFLICT' ? siRechaza : error.message || error.code || '')
 export const horaDe = (iso) => new Date(iso).toLocaleTimeString('es-PA', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false })
 export const minDelDia = (iso) => { const [h, m] = horaDe(iso).split(':').map(Number); return h * 60 + m }
 export const hoyISO = (offset = 0) => { const d = new Date(Date.now() + offset * 86400000); return d.toLocaleDateString('en-CA', { timeZone: TZ }) }

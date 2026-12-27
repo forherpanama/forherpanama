@@ -80,7 +80,7 @@ export default function Equipo({ api, d, salon, recargar, setAviso }) {
 function Ficha({ api, d, e, salon, recargar, setAviso }) {
   const [f, setF] = useState({
     nombre: e.nombre, telefono: e.telefono ?? '', especialidad: e.especialidad ?? '', especialidades: e.especialidades ?? [],
-    horario: e.horario ?? {}, descanso: e.descanso ?? '', ausencias: e.ausencias ?? '', rol: e.rol ?? 'estilista', relacion: e.relacion ?? 'empleada',
+    horario: e.horario ?? {}, descanso: e.descanso ?? '', ausencias: e.ausencias ?? '', rol: e.rol ?? 'estilista',
   })
   const mes = d.citas.filter((c) => suya(d, c, e) && diaDe(c.inicio) >= `${inicioMes(0)}-01`)
   const setDia = (w, i, v) => { const h = [...(rango(f.horario[w]) ?? ['09:00', '17:00'])]; h[i] = v; setF({ ...f, horario: { ...f.horario, [w]: h } }) }
@@ -124,7 +124,6 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
           <label>{tx('Ausencias')}<input value={f.ausencias} maxLength={300} onChange={(x) => setF({ ...f, ausencias: x.target.value })} placeholder={tx('Vacaciones: 2-9 enero')} /></label>
           <label>{tx('Acceso al panel')}<select value={f.rol} onChange={(x) => setF({ ...f, rol: x.target.value })}>{Object.entries(ROLES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
         </div>
-        {salon.tipo !== 'independiente' && <label>{tx('Relación con el salón')}<select value={f.relacion} onChange={(x) => setF({ ...f, relacion: x.target.value })}><option value="empleada">{tx('Trabaja solo para el salón')}</option><option value="independiente">{tx('Profesional independiente que colabora con el salón')}</option></select></label>}
         <AccesoPro api={api} d={d} e={e} salon={salon} recargar={recargar} setAviso={setAviso} />
         <div className="desempeno"><b>{tx('Desempeño del mes')}</b><span>{tx('Citas: ')}{mes.filter((c) => [...ACTIVAS, 'completada'].includes(c.estado)).length}</span><span>{tx('Atendidas: ')}{mes.filter((c) => c.estado === 'completada').length}</span><span>{tx('No shows: ')}{mes.filter((c) => c.estado === 'no_show').length}</span></div>
         <div className="acciones"><button className="boton primario" onClick={guardar}>{tx('Guardar cambios')}</button><button className="boton" onClick={pausar}>{e.activo ? tx('Pausar colaboradora') : tx('Reactivar colaboradora')}</button></div>
