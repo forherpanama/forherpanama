@@ -1,6 +1,6 @@
 # Política de conducta para profesionales independientes
 
-Versión 0.12 (borrador para revisión legal) · 27 de diciembre de 2026
+Versión 0.13 (borrador para revisión legal) · 27 de diciembre de 2026
 
 > **Borrador.** Una abogada o un abogado idóneo en Panamá debe revisarlo antes de que alguien lo firme o de publicarlo como definitivo. Lo que está entre [CORCHETES] falta por completar.
 
@@ -24,6 +24,7 @@ Forma parte del Contrato de afiliación para profesionales independientes. Reún
 ## 2. Antes de la cita
 
 - Mantén tu perfil verdadero: nombre, fotos de trabajos propios, servicios, precios y certificados vigentes.
+- Usa este perfil solo si no eres empleada de un salón de belleza. No abras otra cuenta con otro correo para evitar esta regla.
 - Acepta solo lo que puedes cumplir.
 - Si vas tarde o no puedes ir, avisa lo antes posible en la app y elige el motivo real.
 - Asiste tú misma. No envíes a otra persona en tu lugar.

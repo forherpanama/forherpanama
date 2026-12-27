@@ -16,6 +16,7 @@ export function PuertaLegal({ api, sesion, quien, salonId = null, lang = 'es', o
   const sello = `${sesion?.user?.id}:${VERSION_LEGAL}:${quien}:${salonId ?? ''}` // en este teléfono ya consta: no se hace esperar
   const [faltan, setFaltan] = useState(() => (DEMO || !api || !sesion || localStorage.getItem('fh-legal') === sello ? [] : null))
   const [si, setSi] = useState(false)
+  const [declara, setDeclara] = useState(quien !== 'pro') // solo la independiente declara que no es empleada de un salón: queda en su aceptación del contrato
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const x = textosLegales(lang), uid = sesion?.user?.id
@@ -41,7 +42,7 @@ export function PuertaLegal({ api, sesion, quien, salonId = null, lang = 'es', o
   if (!faltan.length) return children ?? null
   async function aceptar(e) {
     e.preventDefault()
-    if (!si) { setError(x.marca); return }
+    if (!si || !declara) { setError(quien === 'pro' ? x.marca_todas : x.marca); return }
     setOcupado(true); const { error: er } = await guardar(faltan); setOcupado(false)
     if (er) setError(x.falla); else { localStorage.setItem('fh-legal', sello); setFaltan([]) }
   }
@@ -54,6 +55,7 @@ export function PuertaLegal({ api, sesion, quien, salonId = null, lang = 'es', o
       <ul className="legal-docs">{visibles(faltan).map((k) => <li key={k}><a href={ruta(k, lang)} target="_blank" rel="noreferrer">{x[k]}<span aria-hidden="true">↗</span></a></li>)}</ul>
       <form onSubmit={aceptar}>
         <label><input type="checkbox" checked={si} onChange={(e) => { setSi(e.target.checked); setError('') }} /><span>{x[`si_${quien}`]}</span></label>
+        {quien === 'pro' && <label><input type="checkbox" checked={declara} onChange={(e) => { setDeclara(e.target.checked); setError('') }} /><span>{x.declara_pro}</span></label>}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="legal-si" disabled={ocupado}>{x.boton}</button>
         <button type="button" className="legal-no" onClick={onSalir}>{x.salir}</button>

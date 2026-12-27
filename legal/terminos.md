@@ -1,6 +1,6 @@
 # Términos de servicio para la clienta
 
-Versión 0.12 (borrador para revisión legal) · 27 de diciembre de 2026
+Versión 0.13 (borrador para revisión legal) · 27 de diciembre de 2026
 
 > **Borrador.** Una abogada o un abogado idóneo en Panamá debe revisarlo antes de que alguien lo firme o de publicarlo como definitivo. Lo que está entre [CORCHETES] falta por completar.
 
@@ -42,6 +42,7 @@ For Her **no** es dueña ni socia de los negocios. No emplea a sus estilistas, n
 
 - Debes tener 18 años o más. Si eres menor, solo puedes usar For Her con autorización y supervisión de tu madre, padre o tutor.
 - Tus datos deben ser verdaderos. Es una cuenta por persona.
+- Si trabajas como empleada de un salón de belleza, no puedes abrir una cuenta de profesional independiente, ni con tu cuenta ni con otro correo. La dueña de un salón sí puede tener también su perfil de profesional.
 - Cuida tu contraseña. Avísanos si alguien entró a tu cuenta sin permiso.
 - Puedes cerrar tu cuenta cuando quieras desde Perfil › Mis datos y privacidad.
 

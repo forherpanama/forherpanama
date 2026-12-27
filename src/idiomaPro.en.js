@@ -1345,6 +1345,7 @@ export default {
   'usos': 'uses',
   'a {0}': 'for {0}',
   'o': 'or',
+  'Este perfil es para quien no es empleada de un salón. Si trabajas en el salón de otra persona, entra con el código que te dio.': 'This profile is for people who are not employed by a salon. If you work at someone else’s salon, sign in with the code they gave you.',
   'Como profesional vas siempre a donde la clienta.': 'As a beauty pro, you always go to the client.',
   '¿Tienes un local?': 'Do you have a location?',
   'Regístralo como salón': 'Register it as a salon',
