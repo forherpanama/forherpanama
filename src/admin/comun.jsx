@@ -64,6 +64,13 @@ export function Motivo({ titulo, texto, boton, onListo, onCerrar }) {
   )
 }
 
+// Archivo guardado como data URL: la foto se muestra; el PDF se abre en otra pestaña
+export function verArchivo(archivo) {
+  if (archivo.startsWith('data:image/jpeg;')) return { img: archivo }
+  const bytes = Uint8Array.from(atob(archivo.split(',')[1]), (c) => c.charCodeAt(0))
+  return { pdf: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })) }
+}
+
 export async function accion(ctx, nombre, id, datos, ok) {
   const { error } = await ctx.api.rpc('admin_accion', { p_accion: nombre, p_id: String(id), p_datos: datos ?? {} })
   ctx.setAviso(error ? (error.code === 'P0001' ? error.message : 'No se pudo guardar. Intenta otra vez.') : ok)

@@ -28,7 +28,7 @@ const SECRETOS = { 'clave de AWS': /AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}/, 'llave p
 for (const [n, re] of Object.entries(SECRETOS)) check(`En ${js.size} archivos JavaScript no hay ${n}`, !re.test(todo), todo.match(re)?.[0]?.slice(0, 24))
 
 P('3 y 9 Base de datos y administración')
-for (const t of ['perfiles', 'direcciones', 'citas', 'citas_direccion', 'equipo_privado', 'certificados', 'notificaciones', 'administradoras', 'dispositivos_push', 'reportes', 'eventos_seguridad']) { const r = await anon.from(t).select('*').limit(1); check(`Sin sesión, ${t} no entrega nada`, !!r.error || !r.data.length) }
+for (const t of ['perfiles', 'direcciones', 'citas', 'citas_direccion', 'equipo_privado', 'certificados', 'documentos_negocio', 'notificaciones', 'administradoras', 'dispositivos_push', 'reportes', 'eventos_seguridad']) { const r = await anon.from(t).select('*').limit(1); check(`Sin sesión, ${t} no entrega nada`, !!r.error || !r.data.length) }
 for (const f of ['admin_cuentas', 'admin_resumen', 'admin_ver_actividad', 'admin_inventario', 'admin_seguridad']) check(`Sin sesión, ${f} se niega`, !!(await anon.rpc(f, {})).error)
 for (const [m, r] of [['GET', '/api/estado'], ['POST', '/api/admin/dos-pasos'], ['POST', '/api/avisos/barrer'], ['POST', '/api/avisos/despachar']]) { const x = await ir(S + r, { method: m, headers: { origin: S } }); check(`${m} ${r} sin sesión se niega`, x.status === 401, x.status) }
 { const falso = `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from('{"sub":"1","role":"service_role"}').toString('base64url')}.`; const x = await ir(`${S}/api/estado`, { headers: { authorization: `Bearer ${falso}` } }); check('Un token falsificado se niega', [401, 403].includes(x.status), x.status) }

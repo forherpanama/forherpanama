@@ -1,19 +1,21 @@
-// Negocios nuevos: For Her los revisa antes de que aparezcan en la app.
+// Negocios nuevos: For Her revisa sus documentos y activa la cuenta. Abajo, las cuentas activas que todavía deben documentos.
 import { useState } from 'react'
 import { dinero, nombreServ } from '../salon/comun.jsx'
 import { Cabecera, Cargando, accion, fecha } from './comun.jsx'
+import { DocumentosNegocio } from './Documentos.jsx'
 
 export function Altas(ctx) {
-  const { altas: [d, cargar, error] } = ctx
+  const { api, setAviso, altas: [d, cargar, error], documentos: [docs, cargarDocs, errorDocs] } = ctx
+  const activas = (docs ?? []).filter((x) => x.alta !== 'en_revision')
   const [ocupado, setOcupado] = useState(0)
   async function aprobar(s) {
     setOcupado(s.id)
-    if (await accion(ctx, 'reactivar_negocio', s.id, {}, `${s.nombre} ya aparece en la app`)) { await cargar(); ctx.inicio[1]() }
+    if (await accion(ctx, 'reactivar_negocio', s.id, {}, `${s.nombre} ya está activa y aparece en la app`)) { await cargar(); cargarDocs(); ctx.inicio[1]() }
     setOcupado(0)
   }
-  return <section className="vista"><Cabecera titulo="Negocios por aprobar" nota="Un salón aparece en la app cuando lo apruebas aquí. Una profesional independiente, cuando apruebas su primer certificado." />
-    {!d ? <Cargando error={error} reintentar={cargar} /> : !d.length ? <div className="tarjeta vacio"><p>No hay negocios esperando.</p></div>
-      : d.map((s) => { const con = s.servicios.filter((x) => x.certificado).length; return (
+  return <section className="vista"><Cabecera titulo="Negocios por aprobar" nota="Revisa los documentos y activa la cuenta. Una profesional también necesita al menos un certificado aprobado." />
+    {!d || !docs ? <Cargando error={error || errorDocs} reintentar={() => { cargar(); cargarDocs() }} /> : !d.length ? <div className="tarjeta vacio"><p>No hay negocios esperando.</p></div>
+      : d.map((s) => { const con = s.servicios.filter((x) => x.certificado && x.revision === 'en_revision').length, doc = docs.find((x) => x.id === s.id), sinCert = s.tipo !== 'salon' && !s.servicios.some((x) => x.revision === 'aprobado'), listo = doc && !doc.faltan.length && !sinCert; return (
         <article key={s.id} className="tarjeta">
           <h2>{s.nombre}</h2>
           <table className="tabla datos"><tbody>
@@ -24,8 +26,11 @@ export function Altas(ctx) {
             <tr><th>Servicios</th><td>{s.servicios.map((x) => `${nombreServ(x.clave)} ${dinero(x.precio)}`).join(' · ') || 'Ninguno todavía'}</td></tr>
             <tr><th>Contrato</th><td>{s.contrato ? 'Aceptado' : 'Sin aceptar'}</td></tr>
           </tbody></table>
-          {s.tipo === 'salon' ? <div className="acciones"><button className="boton primario" disabled={ocupado === s.id} onClick={() => aprobar(s)}>Aprobar y publicar</button></div>
-            : con ? <a className="boton primario" href="#certificados">Revisar {con === 1 ? 'su certificado' : `sus ${con} certificados`}</a> : <p className="nota">Falta que suba su primer certificado.</p>}
+          {doc && <DocumentosNegocio {...{ api, setAviso }} negocio={doc} alCambiar={cargarDocs} />}
+          {con > 0 && <p><a className="enlace" href="#certificados">Revisar {con === 1 ? 'su certificado' : `sus ${con} certificados`}</a></p>}
+          <div className="acciones"><button className="boton primario" disabled={!listo || ocupado === s.id} onClick={() => aprobar(s)}>Activar cuenta</button>
+            {!listo && <span className="nota">{doc?.faltan.length ? 'Faltan documentos por aprobar.' : 'Falta aprobar al menos un certificado.'}</span>}</div>
         </article>) })}
+    {d && activas.length > 0 && <><h2>Cuentas activas con documentos pendientes</h2>{activas.map((x) => <article key={x.id} className="tarjeta"><h2><a className="enlace" href={`#negocio/${x.id}`}>{x.nombre}</a></h2><DocumentosNegocio {...{ api, setAviso }} negocio={x} alCambiar={cargarDocs} /></article>)}</>}
   </section>
 }

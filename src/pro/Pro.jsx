@@ -25,6 +25,7 @@ import { Servicios, Promociones } from './Gestion.jsx'
 import { PuertaLegal } from '../PuertaLegal.jsx'
 import { Alta, ConfirmaCorreo, TEXTO_CONFIRMA } from '../alta/Alta.jsx'
 import { Cuenta, ABRE_EN } from './Cuenta.jsx'
+import { porEntregar } from '../documentos.js'
 import { useAvisos, Franja, InvitarAvisos, Bandeja, Campanita } from '../Avisos.jsx'
 import { FotoPerfil } from '../Fotos.jsx'
 import { quitarPush } from '../avisosCliente.js'
@@ -214,7 +215,8 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
 function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const [tab, ponerTab] = useState(() => { const k = localStorage.getItem(ABRE_EN); return k === 'negocio' ? k : 'agenda' })
   const [vuelta, setVuelta] = useState(0) // tocar otra vez la misma pestaña regresa a su primera pantalla
-  const setTab = (k) => mover('fundido', () => { ponerTab(k); setVuelta((n) => n + 1) }, { scroll: 0 })
+  const seccion = useRef(null) // pantalla de Cuenta que se abre directo
+  const setTab = (k, sub = null) => mover('fundido', () => { seccion.current = sub; ponerTab(k); setVuelta((n) => n + 1) }, { scroll: 0 })
   const raiz = useRef(tab), regresar = useRef(null); regresar.current = () => setTab(raiz.current)
   useAtras(tab === raiz.current ? 0 : 1, regresar)
   const [d, setD] = useState(null)
@@ -245,7 +247,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       q = q.in('id', [0, ...new Set(mias.map((x) => x.cita_id))])
     }
     const nada = Promise.resolve({ data: [] })
-    const [ci, re, bl, sv, cat, pm, cj, sa, ev, ft, ce, cc] = await Promise.all([
+    const [ci, re, bl, sv, cat, pm, cj, sa, ev, ft, ce, cc, dc] = await Promise.all([
       q,
       api.from('resenas').select('*').eq('salon_id', salon.id).order('created_at', { ascending: false }),
       api.from('bloqueos').select('*').eq('salon_id', salon.id).gte('fin', new Date().toISOString()).order('inicio'),
@@ -258,6 +260,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       indep ? api.from('fotos_salon').select('archivo').eq('salon_id', salon.id).eq('uso', 'perfil') : nada,
       indep && salon.alta === 'en_revision' ? api.from('certificados').select('servicio_clave').eq('salon_id', salon.id) : nada,
       indep ? api.from('notas_clienta').select('clienta_id, nota').eq('salon_id', salon.id) : nada,
+      indep && !salon.es_demo ? api.from('documentos_negocio').select('tipo, estado').eq('salon_id', salon.id) : nada,
     ])
     // La disponibilidad es la de la base de datos, también si se cambió desde otro teléfono
     if (typeof sa.data?.activo === 'boolean' && !sinSoltar.current) negocio.current.activo = sa.data.activo
@@ -265,7 +268,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     // Ve lo que le toca a ella: sus servicios y su hora
     const citas = indep ? ci.data ?? [] : (ci.data ?? []).map((c) => { const xs = mias.filter((x) => x.cita_id === c.id); return xs.length ? { ...c, servicios: xs.map((x) => x.servicio_clave), servicio_clave: xs[0].servicio_clave, inicio: xs[0].inicio, fin: xs.at(-1).fin } : c }).sort((a, b) => a.inicio.localeCompare(b.inicio))
     const ids = new Set(citas.map((c) => c.id))
-    const nuevo = { foto: ft.data?.[0]?.archivo ?? null, eventos: (ev.data ?? []).filter((x) => x.solicitud_id), citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [], certificados: ce.data ?? [], notas: cc.data ?? [] }
+    const nuevo = { foto: ft.data?.[0]?.archivo ?? null, eventos: (ev.data ?? []).filter((x) => x.solicitud_id), citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [], certificados: ce.data ?? [], notas: cc.data ?? [], sinEntregar: indep && !salon.es_demo && dc.data ? porEntregar(salon.tipo, dc.data).length : 0 }
     if (animar || primera.current) mover(primera.current ? 'fundido' : 'orden', () => { setD(nuevo); setTocada(null) }, { clave: 'orden' })
     else setD(nuevo)
     primera.current = false
@@ -280,7 +283,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const [bandeja, setBandeja] = useState(false)
   const irAEnlace = (cita, ev) => { setBandeja(false); if (cita) { ponerEvento(null); ponerAbierta(Number(cita)) } else if (ev) { ponerAbierta(null); ponerEvento(Number(ev)) } }
   const avisos = useAvisos({ api, sesion, salonId: salon.id, rol: indep ? 'negocio' : 'estilista', onNuevo: () => cargar(), onAbrir: (url) => { cargar(); irAEnlace(url.searchParams.get('cita'), url.searchParams.get('evento')) } })
-  const verAviso = (n) => { if (n.tipo === 'resena') { setBandeja(false); setTab('negocio') } else if (n.tipo.startsWith('servicio_')) { setBandeja(false); setTab('servicios') } else if (['alta_aprobada', 'sigue_ocupada'].includes(n.tipo)) { setBandeja(false); setTab('agenda') } else irAEnlace(n.cita_id, n.evento_id) }
+  const verAviso = (n) => { if (n.tipo === 'resena') { setBandeja(false); setTab('negocio') } else if (n.tipo === 'documento_rechazado') { setBandeja(false); setTab('perfil', 'certificados') } else if (n.tipo.startsWith('servicio_')) { setBandeja(false); setTab('servicios') } else if (['alta_aprobada', 'sigue_ocupada'].includes(n.tipo)) { setBandeja(false); setTab('agenda') } else irAEnlace(n.cita_id, n.evento_id) }
   useEffect(() => { const p = new URLSearchParams(window.location.search); if (p.has('cita') || p.has('evento')) { irAEnlace(p.get('cita'), p.get('evento')); p.delete('cita'); p.delete('evento'); window.history.replaceState(window.history.state, '', `${window.location.pathname}${p.size ? `?${p}` : ''}`) } }, [])
 
   // Al terminar la última cita del día la base la vuelve a poner «Disponible»: aquí se le dice y puede seguir ocupada
@@ -297,7 +300,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     return true
   }
 
-  const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, sinSoltar, ultimo, avisos, verAviso, reactivada, setReactivada, noPuedo: (id) => { vibrar(); mover('hoja', () => setCancelando(id), { clave: ['hoja'] }) }, abrir: setAbierta, abrirEvento: setEvento, modos, elegir, onSalir, onCambio, irA: setTab }
+  const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, sinSoltar, ultimo, avisos, verAviso, reactivada, setReactivada, noPuedo: (id) => { vibrar(); mover('hoja', () => setCancelando(id), { clave: ['hoja'] }) }, abrir: setAbierta, abrirEvento: setEvento, modos, elegir, onSalir, onCambio, irA: setTab, seccion: seccion.current }
   const solicitudes = d ? d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).length + d.eventos.filter((x) => x.estado === 'nueva' && x.fecha > hoyISO()).length : 0
   const Vista = { agenda: Agenda, servicios: Servicios, promos: Promociones, negocio: Negocio, perfil: Perfil }[tab]
 
@@ -500,7 +503,7 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
     api.from('salones').update({ activo: true }).eq('id', salon.id).then(({ error }) => { if (!error) { salon.activo = true; setReactivada(true); cargar() } })
   }, [!!bloqueo]) // eslint-disable-line react-hooks/exhaustive-deps
   async function disponible() {
-    if (salon.verificado === false) { setAviso(salon.alta === 'en_revision' ? tx('Tu perfil se publica cuando For Her apruebe tu primer certificado') : tx('Tu negocio está suspendido')); return }
+    if (salon.verificado === false) { setAviso(salon.alta === 'en_revision' ? tx('Tu perfil se activa cuando For Her aprueba tus documentos') : tx('Tu negocio está suspendido')); return }
     if (cambiando || Date.now() - ultimo.current < 900) return
     vibrar(14); setReactivada(false); setCambiando(true); sinSoltar.current = true
     const { error } = await api.from('salones').update({ activo: !salon.activo }).eq('id', salon.id)
@@ -523,6 +526,7 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
         <button type="button" className="cerrar" aria-label={tx('Cerrar')} onClick={() => setReactivada(false)}>×</button>
       </div>}
       {indep && <Suspendido api={api} salon={salon} />}
+      {indep && salon.alta !== 'en_revision' && salon.verificado !== false && d.sinEntregar > 0 && <button className="pro-pendiente" onClick={() => irA('perfil', 'certificados')}><span><b>{tx('Completa tu verificación')}</b><small>{tx('Tu cuenta sigue activa. Entrega los documentos que faltan.')}</small></span><Ico n="der" /></button>}
       {indep && salon.alta === 'en_revision' && <Pasos {...{ d, salon, irA }} />}
       {(!indep || salon.alta !== 'en_revision' || proxima) && (
         <div className="pro-mando">
@@ -550,8 +554,9 @@ function Pasos({ d, salon, irA }) {
   const pasos = [
     [true, tx('Cuenta y perfil creados')],
     [d.servicios.length > 0, tx('Agrega tus servicios y precios'), () => irA('servicios')],
+    [!d.sinEntregar, tx('Entrega tus documentos'), () => irA('perfil', 'certificados')],
     [con > 0, tx('Sube el certificado de al menos un servicio'), () => irA('servicios')],
-    [false, con > 0 ? tx('For Her está revisando tu certificado. Te avisamos.') : tx('For Her revisa tu certificado y publica tu perfil')],
+    [false, con > 0 && !d.sinEntregar ? tx('For Her está revisando tus documentos. Te avisamos.') : tx('For Her los revisa y activa tu perfil')],
   ]
   return <div className="pro-tip" role="status"><b>{salon.nombre}{tx(', te falta poco para recibir citas')}</b><ul className="alta-lista">{pasos.map(([ok, txt, ir]) => <li key={txt} className={ok ? 'si' : ''}><i aria-label={ok ? tx('Listo') : tx('Pendiente')}>{ok ? '✓' : ''}</i>{!ok && ir ? <button onClick={ir}>{txt}</button> : <span>{txt}</span>}</li>)}</ul></div>
 }

@@ -7,6 +7,8 @@ import { Hoja } from './Hoja.jsx'
 import { IconoZona } from '../IconosInicio.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
 import { avisarEquipo } from '../alta/Alta.jsx'
+import { leerArchivo } from '../documentos.js'
+import { Documentos } from '../Documentos.jsx'
 import { tx } from '../idiomaPro.js'
 
 const usarHoja = () => {
@@ -15,19 +17,6 @@ const usarHoja = () => {
 }
 const DURACIONES = [15, 20, 30, 40, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240]
 const duracion = (m) => (m < 60 ? tx('{0} min', m) : `${Math.floor(m / 60)} h${m % 60 ? tx(' {0} min', m % 60) : ''}`)
-
-// La foto se reduce en el celular antes de subirla; un PDF va tal cual si es pequeño.
-async function leerCertificado(archivo) {
-  if (archivo.type === 'application/pdf') {
-    if (archivo.size > 1500000) throw new Error(tx('El PDF pesa más de 1.5 MB. Sube una foto del certificado.'))
-    return new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => mal(new Error(tx('No se pudo leer el archivo.'))); r.readAsDataURL(archivo) })
-  }
-  const img = await createImageBitmap(archivo).catch(() => { throw new Error(tx('No se pudo abrir esa foto. Usa una imagen JPG o PNG, o un PDF.')) })
-  const k = Math.min(1, 1600 / Math.max(img.width, img.height))
-  const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) })
-  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height)
-  return c.toDataURL('image/jpeg', 0.8)
-}
 
 function Interruptor({ on, onCambio, etiqueta }) {
   return <button type="button" role="switch" aria-checked={on} aria-label={etiqueta} className={`pro-sw ${on ? 'on' : ''}`} onClick={onCambio}><i /></button>
@@ -56,7 +45,8 @@ export function Servicios({ api, d, salon, cargar, setAviso, certificados = fals
 
   return (
     <section>
-      <div className="pro-fila">{certificados ? <p className="nota">{salon.verificado ? tx('✓ Tu perfil está verificado.') : salon.alta === 'en_revision' ? tx('Tu perfil se publica con el primer certificado aprobado.') : tx('Tu perfil está suspendido.')}{tx(' Toca un servicio para ver o subir su certificado.')}</p> : d.servicios.length > 0 ? <Cuantos n={d.servicios.filter((s) => s.activo && (s.revision ?? 'aprobado') === 'aprobado').length} uno={tx('servicio activo')} varios={tx('servicios activos')} /> : null}{faltan.length > 0 && d.servicios.length > 0 && <button className="boton primario" onClick={() => setHoja({ nuevo: true })}><Ico n="mas" />{tx('Agregar')}</button>}</div>
+      {certificados && !salon.es_demo && <><h2 className="pro-sub">{tx('Tus documentos')}</h2><Documentos {...{ api, salon, setAviso }} /><h2 className="pro-sub">{tx('Tus certificados')}</h2></>}
+      <div className="pro-fila">{certificados ? <p className="nota">{salon.verificado ? tx('✓ Tu perfil está verificado.') : salon.alta === 'en_revision' ? tx('Tu perfil se publica cuando For Her aprueba tus documentos y al menos un certificado.') : tx('Tu perfil está suspendido.')}{tx(' Toca un servicio para ver o subir su certificado.')}</p> : d.servicios.length > 0 ? <Cuantos n={d.servicios.filter((s) => s.activo && (s.revision ?? 'aprobado') === 'aprobado').length} uno={tx('servicio activo')} varios={tx('servicios activos')} /> : null}{faltan.length > 0 && d.servicios.length > 0 && <button className="boton primario" onClick={() => setHoja({ nuevo: true })}><Ico n="mas" />{tx('Agregar')}</button>}</div>
       {!d.servicios.length ? (
         <div className="pro-inicio">
           <Ico n="servicios" size={34} />
@@ -103,7 +93,7 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
     const fila = { precio_centavos: Math.round(Number(String(f.precio).replace(',', '.')) * 100), duracion_min: Number(f.duracion_min), descripcion: f.descripcion.trim(), a_domicilio: f.a_domicilio, en_salon: f.en_salon, pide_anticipo: f.pide_anticipo }
     if (!(fila.precio_centavos > 0)) { setError(tx('Escribe un precio mayor que cero.')); return }
     let datos = null
-    if (archivo) { try { datos = await leerCertificado(archivo) } catch (er) { setError(er.message); return } }
+    if (archivo) { try { datos = await leerArchivo(archivo) } catch (er) { setError(er.message); return } }
     setEnviando(true)
     const { error: er } = s.nuevo
       ? await api.from('servicios_salon').insert({ salon_id: salon.id, servicio_clave: clave, activo: true, ...fila })

@@ -1,10 +1,11 @@
 // Texto de cada aviso. Lo usan la app, el panel, el push y el correo, para que digan lo mismo.
 import { servicioNombre } from './i18n.js'
 import { tx, LANG, LOCALE } from './idiomaPro.js'
+import { DOCUMENTOS } from './documentos.js'
 
 const Z = { timeZone: 'America/Panama' }
 const EVENTOS = { boda: tx('boda'), quince: tx('15 años'), comunion: tx('comunión'), graduacion: tx('graduación'), cumple: tx('cumpleaños'), cumpleanos: tx('cumpleaños') }
-export const CON_CORREO = ['solicitud', 'cancelo_clienta', 'cita_cancelada', 'evento_nuevo', 'evento_elegido', 'evento_cancelado', 'alta_aprobada', 'servicio_aprobado', 'servicio_rechazado']
+export const CON_CORREO = ['solicitud', 'cancelo_clienta', 'cita_cancelada', 'evento_nuevo', 'evento_elegido', 'evento_cancelado', 'alta_aprobada', 'servicio_aprobado', 'servicio_rechazado', 'documento_rechazado']
 // Si la clienta retira una solicitud que nadie había confirmado, basta el aviso en la app
 export const llevaCorreo = (n) => CON_CORREO.includes(n.tipo) && !(n.tipo === 'cancelo_clienta' && n.datos?.agendada === false)
 export const URGENTES = ['solicitud', 'recordatorio', 'evento_nuevo']
@@ -33,6 +34,7 @@ export function textoAviso(n) {
     case 'alta_aprobada': return { titulo: tx('¡Ya apareces en For Her!'), texto: tx('{0} está publicado. Las clientas ya pueden pedirte citas.', d.negocio || tx('Tu negocio')), boton: tx('Abrir mi agenda') }
     case 'servicio_aprobado': return { titulo: tx('Aprobado: {0}', servicios), texto: tx('Las clientas ya pueden reservarlo.'), boton: tx('Ver mis servicios') }
     case 'servicio_rechazado': return { titulo: tx('Falta corregir: {0}', servicios), texto: d.nota || tx('Revisa el certificado y súbelo otra vez.'), boton: tx('Corregirlo') }
+    case 'documento_rechazado': return { titulo: tx('Falta corregir: {0}', DOCUMENTOS[d.documento] ?? tx('Documentos')), texto: d.nota || tx('Sube el documento otra vez.'), boton: tx('Corregirlo') }
     case 'sigue_ocupada': return { titulo: tx('Sigues como «Ocupada»'), texto: tx('Las clientas no te ven. Si ya puedes atender, ponte «Disponible».'), boton: tx('Abrir mi agenda') }
     default: return { titulo: 'For Her', texto: '', boton: tx('Abrir') }
   }
@@ -41,7 +43,7 @@ export function textoAviso(n) {
 // A dónde lleva el aviso en cada aplicación
 export function enlaceAviso(n, app) {
   if (app === 'salon') {
-    const sec = n.tipo === 'resena' ? 'resenas' : n.evento_id ? 'eventos' : n.tipo.startsWith('servicio_') ? 'servicios' : ['solicitud', 'recordatorio'].includes(n.tipo) ? 'solicitudes' : 'agenda'
+    const sec = n.tipo === 'resena' ? 'resenas' : n.evento_id ? 'eventos' : n.tipo.startsWith('servicio_') ? 'servicios' : n.tipo === 'documento_rechazado' ? 'ajustes' : ['solicitud', 'recordatorio'].includes(n.tipo) ? 'solicitudes' : 'agenda'
     return `/salon/#${sec}`
   }
   return n.evento_id ? `/pro/?evento=${n.evento_id}` : n.cita_id && n.tipo !== 'resena' ? `/pro/?cita=${n.cita_id}` : '/pro/'
