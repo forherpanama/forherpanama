@@ -20,6 +20,7 @@ Responde siempre en español, claro y breve.
 - Compilar mostrando solo el resumen (máximo 10 líneas): `npm run verificar`. Registro completo: `node_modules/.cache/verificar.log`
 - Pruebas automáticas en local, sin tocar preview ni producción: `npm run pruebas` (necesita Docker, AWS CLI v2, `psql` y Playwright)
 - Pruebas: al subir una rama, Amplify la publica sola en pruebas. `main` no publica en producción.
+- Versión conjunta de pruebas: la rama `pruebas` reúne todos los cambios y conserva las cuentas de prueba. En tu rama, el último commit de cada subida lleva `[skip amplify]` para no reemplazar el sitio; luego une tu rama a `pruebas` y súbela sin esa marca. Cada rama que se publica gasta una base de datos (máximo 10 en el plan gratis).
 
 ## Producción
 - NUNCA despliegues a producción, ni fusiones en `main`, sin la confirmación final de Norelis para ese cambio concreto. Un «sí» a las pruebas no autoriza producción.
