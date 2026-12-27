@@ -80,7 +80,7 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   if (cual) { const r = await C.locator('.linea-pista').boundingBox(); await C.locator('.linea-pista').click({ position: { x: r.width - 3, y: 20 } }) } else await C.locator('.linea-mando button').last().click()
   const hora = await C.locator('.cierre .cuando').getAttribute('data-hora')
   const nueva = C.locator('.lugar-chips button').last(); if (await nueva.count()) await nueva.click()
-  await C.locator('.caja-input').fill('PH de prueba, Costa del Este, apto 4B')
+  await C.locator('.lugar-barrio').fill('Costa del Este'); await C.locator('.lugar-casa').fill('PH de prueba, apto 4B')
   await C.locator('.confirma').click(); await C.locator('.medios').waitFor(); await C.waitForTimeout(500)
   if (!cual) { // sin medio de pago no hay cita, y salir por la barra de abajo avisa
     const antes = (await ultima())?.id

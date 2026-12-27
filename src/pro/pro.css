@@ -335,6 +335,7 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 @media (hover: hover) and (pointer: fine) { .pro-cobrar:hover span { transform: scale(1.13); } } .pro-cobrar:active span { transform: scale(1.13); }
 @media (prefers-reduced-motion: reduce) { .pro-cobrar span { transition: none; } }
 
+.pro-rutas { display: grid; gap: 10px; } .pro-rutas .boton { justify-content: center; min-height: 48px; }
 .pro-ruta { justify-content: center; min-height: 44px; }
 .pro-cobro label { display: grid; gap: 6px; }
 

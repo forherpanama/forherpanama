@@ -21,13 +21,13 @@ import { CabeceraFicha, ResumenResenas, Certificacion, InfoFicha, tipoFicha, tex
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from './backend.js'
 import { registrar } from './claveSegura.js'
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio, hora12 } from './util.js'
-import Mapa from './Mapa.jsx'
+import Mapa, { MapaPunto, mapaDisponible } from './Mapa.jsx'
 import ElegirHora from './ElegirHora.jsx'
 import { useAtras, useCapa } from './atras.js'
 import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
 import { PedirEvento, ListaEventos, DetalleEvento, BarrasEventos, useEventos, eventoVivo } from './Eventos.jsx'
 import { IconoPago } from './MedioPago.jsx'
-import { PUBLICO, contactos, conContacto, direccionCompleta, linkYappyValido, mediosDe } from './negocio.js'
+import { PUBLICO, contactos, conContacto, direccionCompleta, direccionClara, barrioYCasa, linkYappyValido, mediosDe } from './negocio.js'
 import './eventos.css'
 import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
 import { ruta } from './legal.js'
@@ -559,9 +559,9 @@ const guardarVistas = (uid, ids) => { try { localStorage.setItem(`fh_vistas_${ui
 async function conDireccion(api, citas) {
   const ids = citas.filter((c) => c.modalidad === 'domicilio').map((c) => c.id)
   if (!ids.length) return citas
-  const { data } = await api.from('citas_direccion').select('cita_id, direccion').in('cita_id', ids)
-  const m = new Map((data ?? []).map((x) => [x.cita_id, x.direccion]))
-  return citas.map((c) => (m.has(c.id) ? { ...c, direccion_servicio: m.get(c.id) } : c))
+  const { data } = await api.from('citas_direccion').select('cita_id, direccion, lat, lng').in('cita_id', ids)
+  const m = new Map((data ?? []).map((x) => [x.cita_id, { direccion_servicio: x.direccion, destino_lat: x.lat, destino_lng: x.lng }]))
+  return citas.map((c) => (m.has(c.id) ? { ...c, ...m.get(c.id) } : c))
 }
 const MarcaLinea = () => <span className="i2b-marca"><MariposaCabeza size={30} /><i aria-hidden="true" /><span><Letras /></span></span>
 
@@ -939,7 +939,12 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const [fecha, setFecha] = useState(diaInicial)
   const [hora, setHora] = useState(pedido?.hora ?? '')
   const [pro, setPro] = useState(proInicial ? String(proInicial) : '')
-  const [direccion, setDireccion] = useState('')
+  const [barrio, setBarrio] = useState('')
+  const [casa, setCasa] = useState('') // calle y casa, edificio o apartamento
+  const direccion = [barrio.trim(), casa.trim()].filter(Boolean).join(', ')
+  const [puntos, setPuntos] = useState({}) // punto en el mapa que marcó, por dirección guardada o 'nueva'
+  const [hayMapa, setHayMapa] = useState(mapaDisponible)
+  const ponerDireccion = (x) => { const i = x.indexOf(','); setBarrio(i < 0 ? x : x.slice(0, i)); setCasa(i < 0 ? '' : x.slice(i + 1).trim()) }
   const [dirs, setDirs] = useState([]) // direcciones guardadas de la clienta, la principal primero
   const [dirId, setDirId] = useState('nueva')
   const [guardarDir, setGuardarDir] = useState(false)
@@ -1014,17 +1019,22 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       const lista = data ?? [], antes = reprogramar?.modalidad === 'domicilio' ? reprogramar.direccion_servicio ?? '' : ''
       setDirs(lista)
       // Se propone la principal; al reprogramar, la misma de la cita. Lo que ya escribió no se toca
-      if (direccion.trim() || dirPropuesta.current) return
+      if (direccion || dirPropuesta.current) return
       dirPropuesta.current = true
       const igual = antes && lista.find((d) => direccionCompleta(d) === antes)
-      if (antes && !igual) { setDirId('nueva'); setDireccion(antes) } else setDirId((igual || lista[0])?.id ?? 'nueva')
+      if (antes && !igual) { setDirId('nueva'); ponerDireccion(antes); if (reprogramar.destino_lat != null) setPuntos((x) => ({ ...x, nueva: { lat: reprogramar.destino_lat, lng: reprogramar.destino_lng } })) } else setDirId((igual || lista[0])?.id ?? 'nueva')
     })
     return () => { vivo = false }
   }, [api, uid, paso]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!salon) return null
 
   const guardada = dirs.find((d) => d.id === dirId)
-  const lugarServicio = guardada ? direccionCompleta(guardada) : direccion.trim()
+  // El punto: el que marcó; si no, el de la dirección guardada o, en una nueva, donde está ahora
+  const clavePunto = guardada?.id ?? 'nueva'
+  const punto = puntos[clavePunto] ?? (guardada ? (guardada.lat != null && guardada.lng != null ? { lat: guardada.lat, lng: guardada.lng } : null) : ubic.aprox ? null : { lat: ubic.lat, lng: ubic.lng })
+  const ponerPunto = (p) => { vibrar(5); setError(''); setPuntos((x) => ({ ...x, [clavePunto]: p })) }
+  const puntoAqui = () => navigator.geolocation?.getCurrentPosition((p) => ponerPunto({ lat: p.coords.latitude, lng: p.coords.longitude }), () => setError(t('falta_punto')), { enableHighAccuracy: true, timeout: 8000 })
+  const lugarServicio = guardada ? direccionCompleta(guardada) : direccion
   const nombres = (cs) => cs.map((c) => servicioNombre(c, lang)).join(' + ')
   const lineas = elegidos.map((c) => precios.find((p) => p.servicio_clave === c)).filter(Boolean)
   const descuento = promo?.valido ? promo.descuento_centavos : 0
@@ -1060,7 +1070,12 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     if (esMio) { setError(t('es_tuyo')); return }
     if (codigoTxt.trim() && !promo) { setCodigo(codigoTxt.trim().toUpperCase()); return } // primero se revisa el código, para que vea el total correcto
     if (!sesion) { setAviso(t('inicia_para_reservar')); pedirLogin(); return }
-    if (modo === 'domicilio' && lugarServicio.length < 3) { setError(t('falta_direccion')); return }
+    // Con solo «Panamá» la profesional no puede llegar. Si la guardada está incompleta, se abre para terminarla
+    if (modo === 'domicilio' && !(guardada ? direccionClara(lugarServicio) : barrioYCasa(barrio, casa))) {
+      if (guardada) { ponerDireccion([guardada.direccion, guardada.detalle].filter(Boolean).join(', ')); setPuntos((x) => ({ ...x, nueva: punto })); setDirId('nueva') }
+      setError(t('falta_direccion')); return
+    }
+    if (modo === 'domicilio' && hayMapa && !punto) { setError(t('falta_punto')); return }
     setPaso('pago')
   }
   // La cita se crea una sola vez, al final y con su medio de pago
@@ -1073,6 +1088,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       salon_id: salon.id, servicio_clave: elegidos[0], servicios: elegidos, inicio: instantePanama(fecha, hora).toISOString(),
       profesional_id: pro ? Number(pro) : null, modalidad: modo,
       direccion_servicio: modo === 'domicilio' ? lugarServicio : null,
+      ...(modo === 'domicilio' && punto ? { destino_lat: punto.lat, destino_lng: punto.lng } : {}),
       clienta_nombre: sesion.user?.name || '', idioma: lang || 'es',
       codigo_promocion: promo?.valido ? promo.codigo : null, metodo_preferido: medio,
     }).select('id').maybeSingle()
@@ -1090,9 +1106,11 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       if (e2) setAviso(t('no_reprogramada')); else if (creada) avisarCancelacion(api, creada.id)
     }
     if (modo === 'domicilio' && !guardada && guardarDir) {
-      const { error: e3 } = await api.from('direcciones').insert({ etiqueta: 'Otra', direccion: lugarServicio, principal: !dirs.length })
+      const { error: e3 } = await api.from('direcciones').insert({ etiqueta: 'Otra', direccion: lugarServicio, lat: punto?.lat ?? null, lng: punto?.lng ?? null, principal: !dirs.length })
       if (e3) setAviso(t('dir_no_guardada'))
     }
+    // Una dirección guardada sin punto lo aprende de esta cita
+    if (modo === 'domicilio' && guardada && guardada.lat == null && punto) await api.from('direcciones').update({ lat: punto.lat, lng: punto.lng }).eq('id', guardada.id)
     try { sessionStorage.setItem('fh_cita_nueva', `${salon.id}|${instantePanama(fecha, hora).getTime()}`) } catch { /* sin almacenamiento */ }
     entregarAvisos(api)
     setEnviando(false)
@@ -1206,8 +1224,13 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
                   </div>
                 )}
                 {guardada ? <p className="lugar-texto">{[guardada.direccion, guardada.detalle].filter(Boolean).join(' · ')}</p> : <>
-                  <input className="caja-input" value={direccion} maxLength={160} onChange={(e) => { setError(''); setDireccion(e.target.value) }} placeholder={t('tu_direccion')} aria-label={t('direccion_servicio')} autoComplete="street-address" />
-                  {uid && direccion.trim().length > 2 && <label className="lugar-guardar"><input type="checkbox" checked={guardarDir} onChange={(e) => setGuardarDir(e.target.checked)} />{t('dir_guardar')}</label>}
+                  <input className="caja-input lugar-barrio" value={barrio} maxLength={60} onChange={(e) => { setError(''); setBarrio(e.target.value) }} placeholder={t('dir_barrio')} aria-label={t('dir_barrio')} autoComplete="address-level3" />
+                  <input className="caja-input lugar-casa" value={casa} maxLength={98} onChange={(e) => { setError(''); setCasa(e.target.value) }} placeholder={t('dir_casa')} aria-label={t('dir_casa')} autoComplete="street-address" />
+                  {uid && barrioYCasa(barrio, casa) && <label className="lugar-guardar"><input type="checkbox" checked={guardarDir} onChange={(e) => setGuardarDir(e.target.checked)} />{t('dir_guardar')}</label>}
+                </>}
+                {hayMapa && <>
+                  <MapaPunto key={clavePunto} {...{ lang, punto }} centro={ubic} nombre={t('punto_mapa')} onPunto={ponerPunto} onSinMapa={() => setHayMapa(false)} />
+                  <p className="lugar-punto"><span>{t(punto ? 'punto_ayuda' : 'falta_punto')}</span><button type="button" className="btn link mini" onClick={puntoAqui}>{t('usar_ubicacion')}</button></p>
                 </>}
               </div>
             ) : (
