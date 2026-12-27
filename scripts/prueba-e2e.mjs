@@ -96,9 +96,16 @@ const r2 = await u.sofia.c.from('citas').insert({ salon_id: casa.id, servicio_cl
 check('Sofía reserva otro horario', !r2.error, r2.error?.message)
 const r3 = await u.mariana.c.from('citas').insert({
   salon_id: valeria.id, servicio_clave: servVal.servicio_clave, inicio: t15, modalidad: 'domicilio',
-  direccion_servicio: 'Costa del Este, PH de prueba, apto 1A', metodo_preferido: 'efectivo', clienta_nombre: u.mariana.nombre,
+  direccion_servicio: 'Costa del Este, PH de prueba, apto 1A', destino_lat: 9.0123, destino_lng: -79.4712, metodo_preferido: 'efectivo', clienta_nombre: u.mariana.nombre,
 }).select().single()
 check('Mariana reserva a domicilio con dirección', !r3.error, r3.error?.message)
+const puntoDe = async (c) => (await c.from('citas').select('direccion_servicio, destino_lat, destino_lng').eq('id', r3.data?.id).maybeSingle()).data
+const puntoGuardado = async (c) => (await c.from('citas_direccion').select('lat, lng').eq('cita_id', r3.data?.id)).data?.[0]
+{
+  const antes = await puntoDe(u['duena-domicilio'].c), suyo = await puntoGuardado(u.mariana.c)
+  check('Antes de aceptar, la profesional ve el barrio y no el punto', antes?.direccion_servicio === 'Costa del Este' && antes.destino_lat === null && antes.destino_lng === null, JSON.stringify(antes))
+  check('La clienta sí ve su punto y la profesional no puede leerlo', suyo?.lat === 9.0123 && suyo.lng === -79.4712 && !(await puntoGuardado(u['duena-domicilio'].c)))
+}
 
 // Varios servicios: el negocio debe ofrecerlos todos en la modalidad pedida (si no, la cita no existe)
 {
@@ -211,6 +218,7 @@ const pro = u['duena-domicilio'].c
 for (const cambios of [{ estado: 'aceptada' }, { estado: 'en_curso' }, { pagada: true, metodo_pago: 'efectivo' }, { estado: 'completada' }]) {
   const { error } = await pro.from('citas').update(cambios).eq('id', r3.data.id).select()
   check(`La profesional a domicilio: ${JSON.stringify(cambios)}`, !error, error?.message)
+  if (cambios.estado === 'aceptada') { const x = await puntoDe(pro); check('Al aceptar, la profesional recibe el punto exacto', x?.destino_lat === 9.0123 && x.destino_lng === -79.4712, JSON.stringify(x)) }
 }
 
 console.log('\n6 · Reseñas de 5 estrellas')
