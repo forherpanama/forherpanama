@@ -145,6 +145,7 @@ function Entrar({ api, onListo, onDosPasos }) {
       </form>
       <a className="pro-link" href="/">{tx('¿Eres clienta? Ir a For Her')}</a>
       <SelectorIdioma />
+      <div className="con-aws"><picture><source srcSet="/powered-by-aws-white.avif" type="image/avif" /><img src="/powered-by-aws-white.webp" alt="Powered by AWS" width="100" height="36" /></picture></div>
     </div>
   )
 }

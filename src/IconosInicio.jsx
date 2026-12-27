@@ -15,15 +15,6 @@ export function IconoDomicilio({ alto = 76 }) {
   )
 }
 
-export function IconoOcasiones({ size = 28 }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="9" cy="8" r="3.5" /><circle cx="17" cy="9" r="2.5" />
-      <path d="M2.5 20c1-3.5 3.8-5.5 6.5-5.5s5.5 2 6.5 5.5M15.5 14.5c2.5 0 4.6 1.6 5.5 4.5" />
-    </svg>
-  )
-}
-
 // Íconos de las zonas (I3A–I3F), dibujados a mano en vector
 const ZONA_SVG = {
   cabello: (<><path fill="currentColor" fillRule="evenodd" d="M24 2C15 2 10 8 10 16c0 5-2 8-4 12 2 1 3 1 4 0-1 4-4 7-6 10 3 1 5 0 7-1-1 4-3 7-4 9 5-1 9-5 10-10 0-3 1-6 2-8q5 5 10 0c1 2 2 5 2 8 1 5 5 9 10 10-1-2-3-5-4-9 2 1 4 2 7 1-2-3-5-6-6-10 1 1 2 1 4 0-2-4-4-7-4-12C38 8 33 2 24 2zM17 17c0-6 3-8 7-8s7 2 7 8c0 6-3 11-7 12-4-1-7-6-7-12z"/>

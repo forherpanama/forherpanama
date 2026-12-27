@@ -762,3 +762,11 @@ html { scroll-padding-top: 78px; }
 .c1-vacia { display: grid; justify-items: center; gap: 14px; padding: 48px 16px 24px; text-align: center; color: var(--fucsia); } .c1-vacia p { margin: 0; font-size: 18px; font-weight: 500; color: var(--ciruela); } .c1-vacia .btn { width: 100%; min-height: 52px; justify-content: center; font-size: 17px; }
 .c1-viene { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px; line-height: 1.3; color: var(--ciruela); } .c1-viene > svg { flex: none; color: var(--fucsia); }
 .choca.con-boton { display: grid; gap: 10px; margin: 0; padding: 12px 14px; font-size: 15px; } .choca.con-boton p { margin: 0; } .choca.con-boton .btn { justify-self: start; }
+
+/* Botón Eventos dentro del inicio con citas activas */
+.i2b-agendar .i2a-ocasion { margin: 0; }
+
+/* Entrada de las apps: logo oficial de AWS al pie, separado del de For Her */
+.bienvenida::before { content: ''; flex: 1; }
+.bienvenida .con-aws { flex: 1; }
+.con-aws { display: flex; align-items: flex-end; justify-content: center; min-height: 60px; }

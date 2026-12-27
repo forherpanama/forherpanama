@@ -22,6 +22,7 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-marca small { font-size: 15px; }
 .pro-marca small { color: #d9c9e4; }
 .pro-form { background: #fff; border-radius: 22px; padding: 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.pro-acceso .con-aws { flex: 1; }
 .pro-form form { display: flex; flex-direction: column; gap: 12px; }
 .pro-form h1 { font-size: 22px; }
 .pro-form label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }

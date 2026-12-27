@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom'
 import { Carrusel, FotoPerfil, useGaleria } from './Fotos.jsx'
 import { BotonCuenta, CabezaMarca, CuentaCtx, MiFoto, useFotoPropia } from './Cabeza.jsx'
 import { Mariposa, MariposaCabeza } from './Marca.jsx'
-import { IconoSalon, IconoDomicilio, IconoOcasiones, IconoZona } from './IconosInicio.jsx'
+import { IconoSalon, IconoDomicilio, IconoZona } from './IconosInicio.jsx'
 import { IDIOMAS, makeT, servicioNombre } from './i18n.js'
 import { listaIdiomas } from './Idiomas.jsx'
 import { anchoTexto } from './anchotexto.js'
@@ -466,6 +466,7 @@ function Bienvenida({ t, onCrear, onEntrar, onExplorar }) {
         <button className="btn link" onClick={onExplorar}>{t('explorar')}</button>
       </div>
       <p className="nota demo">{t('demo_aviso')}</p>
+      <div className="con-aws"><picture><source srcSet="/powered-by-aws.avif" type="image/avif" /><img src="/powered-by-aws.webp" alt="Powered by AWS" width="100" height="36" /></picture></div>
     </section>
   )
 }
@@ -560,6 +561,11 @@ async function conDireccion(api, citas) {
 }
 const MarcaLinea = () => <span className="i2b-marca"><MariposaCabeza size={30} /><i aria-hidden="true" /><span><Letras /></span></span>
 
+// Mismo botón en los dos inicios: sin cita y con citas activas
+function BotonEventos({ t, onClick }) {
+  return <button className="i2a-ocasion" onClick={onClick}>{t('ocasiones')}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+}
+
 function InicioSinCita({ t, nombre, onElegir, onOcasion }) {
   return (
     <section className="i2a">
@@ -575,7 +581,7 @@ function InicioSinCita({ t, nombre, onElegir, onOcasion }) {
         </button>
       </div>
       {/* Opción secundaria: píldora sin borde ni dibujo, solo su flecha, para no competir con las dos principales */}
-      <button className="i2a-ocasion" onClick={onOcasion}>{t('ocasiones')}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+      <BotonEventos t={t} onClick={onOcasion} />
     </section>
   )
 }
@@ -633,7 +639,7 @@ function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onE
           <span className="i2b-sep" />
           <button onClick={(e) => enfocar(e, () => onElegir('domicilio'))}><IconoDomicilio alto={58} /><b>{t('una_pro')}</b></button>
         </div>
-        <button className="i2b-ocasion" onClick={onOcasion}><IconoOcasiones /><span><b>{t('ocasiones')}</b><small>{t('ocasiones_sub')}</small></span></button>
+        <BotonEventos t={t} onClick={onOcasion} />
       </div>
     </section>
   )

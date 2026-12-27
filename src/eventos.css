@@ -35,7 +35,7 @@
 .ev-cot { display: grid; gap: 10px; } .ev-cot .lineas li { font-size: 14px; } .ev-cot .lineas small { display: block; } .ev-mensaje { margin: 0; background: var(--fucsia-claro); border-radius: 12px; padding: 10px 12px; font-size: 14px; } .ev-mensaje b { display: block; font-size: 12px; color: var(--fucsia-osc); }
 .ev-grande { margin: 0; font-size: 32px; font-weight: 700; display: grid; } .ev-grande small { font-size: 14px; font-weight: 400; }
 .hoja h3 { margin: 0; } .hoja > h2, .hoja div > h2 { font-size: 16px; margin: 0; }
-.i2b-ocasion { min-height: 56px; border: 2px solid var(--borde); border-radius: 18px; background: #fff; display: flex; align-items: center; gap: 12px; padding: 8px 16px; text-align: left; color: var(--ciruela); } .i2b-ocasion svg { color: var(--fucsia); flex: none; } .i2b-ocasion span { display: grid; }
+
 
 .cotz { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .cotz a.boton { color: inherit; justify-content: center; text-decoration: none; min-height: 44px; } .cotz h3 { margin: 0; font-size: 15px; } .cotz p { margin: 0; }
 .cotz-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; background: var(--fondo); border-radius: 14px; padding: 12px; } .cotz-datos div { display: grid; align-content: start; gap: 1px; min-width: 0; overflow-wrap: anywhere; } .cotz-datos small { font-size: 12px; } .cotz-datos .ancho { grid-column: 1 / -1; }
