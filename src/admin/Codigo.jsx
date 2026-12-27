@@ -60,7 +60,7 @@ export function CodigoAdministracion({ api, estado, onListo, onSalir }) {
         {estado === 'nuevo' && clave && <div className="qr-paso">
           <div className="qr-caja"><img src={clave.qr} alt="Código QR para tu app autenticadora" width={220} height={220} /></div>
           <div>
-            <p className="nota"><b>1.</b> En tu app autenticadora toca <b>+</b> y escanea este código. Aparecerá <b>For Her Administración</b>.</p>
+            <p className="nota"><b>1.</b> En tu app autenticadora toca <b>+</b> y escanea este código. Aparecerá <b>{clave.nombre}</b>.</p>
             <a className="boton texto" href={clave.enlace}>¿Estás en el celular? Abrir en mi app autenticadora</a>
             <p className="nota"><b>2.</b> Guarda esta clave en un lugar seguro. Si cambias de celular, la necesitas para volver a agregarlo: <code className="clave">{clave.secreto.match(/.{1,4}/g).join(' ')}</code></p>
             <p className="nota"><b>3.</b> Escribe el código de 6 dígitos que muestra la app:</p>
