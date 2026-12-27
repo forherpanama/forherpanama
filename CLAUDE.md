@@ -1,0 +1,58 @@
+# For Her Panamá
+
+Plataforma de reservas de belleza para Panamá: la clienta encuentra un salón cercano o una profesional que va a su casa. React + Vite sobre AWS Amplify Gen 3 (PostgreSQL, inicio de sesión y API). Node 22.12 o superior.
+
+Responde siempre en español, claro y breve.
+
+## Mapa del código
+- `src/`: app de clientas (For Her). Entrada: `src/App.jsx`. Versión: `src/version.js`.
+- `src/pro/`: app de profesionales (For Her Pro), en `/pro`.
+- `src/salon/`: panel web del salón, en `/salon`.
+- `src/admin/`: administración interna, en `/admin`.
+- `src/clave/`, `src/alta/`: contraseña olvidada y registro.
+- `public/web/`: sitio web. `website/`: archivos del proyecto de Amplify separado para el sitio.
+- `server/`: servidor de `/api`. `migrations/`: base de datos. `correos/`, `email-templates/`: correos.
+- `scripts/`: comprobaciones que corren antes de compilar. `legal/`: textos legales.
+- `amplify.jsonc`: compilación y rutas.
+
+## Comandos
+- Instalar: `npm ci`
+- Compilar mostrando solo el resumen: `npm run build > /tmp/build.log 2>&1 && echo OK || tail -20 /tmp/build.log`
+- Pruebas: `CI=true aws amplifygen3 deploy -e preview` (requiere credenciales de AWS; si no hay, no las pidas por chat).
+
+## Producción
+- NUNCA despliegues a producción, ni fusiones en `main`, sin la confirmación final de Norelis para ese cambio concreto. Un «sí» a las pruebas no autoriza producción.
+- Trabaja en una rama por tarea. Primero pruebas, luego su visto bueno.
+- Sube el número de `src/version.js` en cada versión.
+- Cuando algo pase a producción, recuerda actualizar mockups, wireframes, manuales y flujos. Los cambios de seguridad van también al manual de ciberseguridad y al BRD/SOW.
+
+## Ahorro de tokens
+- Antes de ejecutar, elige la vía con código: un solo script o comando que haga varios pasos y devuelva solo el resumen. Usa MCP solo si no hay comando equivalente.
+- No imprimas archivos ni registros completos: usa `rg`, rangos de líneas y `tail`.
+- Capturas de pantalla solo para revisar un cambio visual, una por pantalla.
+- Una sesión por tarea.
+
+## Reglas de negocio
+- Un salón atiende solo en su local. Una profesional independiente atiende solo a domicilio.
+- La clienta elige salón o domicilio al inicio; después el flujo sigue solo por esa opción, con flecha para volver.
+- Nadie puede tener dos citas a la misma hora, ni en For Her ni en For Her Pro.
+- For Her es una plataforma: no es dueña de salones, no emplea profesionales y no fija precios.
+
+## Textos y marca
+- El nombre es «For Her» (dos palabras) y «For Her Pro». Eslogan: «Tu belleza a un toque».
+- Di «plataforma», no «ecosistema». No compares For Her con marcas de transporte. Presenta salón y domicilio con el mismo peso.
+- El sitio web cambia siempre en español, inglés y portugués. Los textos de las apps van en sus archivos de idioma.
+- For Her usa fucsia `#D9047F`; For Her Pro usa morado `#4C2478`. No mezcles los colores.
+- «Powered by AWS» va solo en la pantalla de entrada, abajo y centrado. Nunca en encabezados.
+- Los cambios de logo o identidad se muestran primero en imagen y se espera aprobación.
+
+## Interfaz
+- Muy simple: pocos botones y poca fricción. Nada de filas de botones con desplazamiento lateral ni varias líneas de botones.
+- Un mismo elemento se ve igual en todas las pantallas; al cambiarlo, busca todos sus usos.
+- Imágenes: el proyecto exige AVIF y WebP en `public/`.
+
+## Seguridad y calidad
+- Cumple ISO 27001 control 8.28 (codificación segura) e ISO 5055 (calidad del código).
+- En auditorías entrega primero el informe con hallazgos y espera la decisión antes de corregir.
+- Nunca subas claves, `.env*` ni `.secrets/`. Este repositorio puede hacerse público: no escribas aquí datos personales ni información comercial privada.
+- Cambios de base de datos: siempre una migración nueva con permisos y políticas por fila (RLS); nunca edites una ya aplicada.
