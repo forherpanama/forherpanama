@@ -1,0 +1,44 @@
+# Corre npm run pruebas en cada pull request: todo local y con datos ficticios. Sin claves, no publica nada.
+name: Pruebas
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pruebas:
+    name: Datos y pantallas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      AWS_AMPLIFY_TELEMETRY: '0'
+      PLAYWRIGHT: /tmp/pw/node_modules/playwright/index.mjs
+      PRUEBA_CAPTURAS: /tmp/capturas
+    steps:
+      # Versiones fijadas por su commit: una etiqueta se puede mover
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: AWS CLI y navegador
+        run: |
+          curl -fsSo /tmp/aws.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+          unzip -q /tmp/aws.zip -d /tmp && sudo /tmp/aws/install --update
+          npm install --no-save --prefix /tmp/pw playwright@1.63.0
+          /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+          mkdir -p "$PRUEBA_CAPTURAS"
+      - run: npm run pruebas
+      - name: Guardar capturas si algo falló
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: capturas
+          path: /tmp/capturas
+          if-no-files-found: ignore
+          retention-days: 7
