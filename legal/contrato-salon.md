@@ -41,7 +41,11 @@ Es una relación comercial entre partes independientes. No crea sociedad, agenci
 
 Crear la cuenta es rápido y no requiere documentos. **El perfil se activa y aparece en la app cuando el Salón entrega los documentos del Anexo C y For Her los revisa y aprueba.**
 
-El Salón entrega: aviso de operación, RUC, identificación de quien lo representa, dirección, fotos reales y los permisos sanitarios o municipales que su actividad exija. Los mantiene vigentes y avisa si cambian.
+**Son obligatorios para activar la cuenta:** aviso de operación, RUC y cédula o pasaporte de quien representa al Salón. El Salón entrega también su dirección, fotos reales y los permisos sanitarios o municipales que su actividad exija. Los mantiene vigentes y avisa si cambian.
+
+Las cuentas que ya estaban activas cuando empezó este requisito siguen activas, y For Her les pide los documentos obligatorios que falten.
+
+For Her borra la copia de cada documento de identidad o del negocio 90 días después de revisarla y conserva solo la constancia de la revisión, como explica la Política de privacidad.
 
 For Her puede pedir una aclaración, aprobar o no un perfil, y retirarle el sello de verificado si un documento vence o resulta falso. La verificación revisa documentos; no reemplaza los permisos que el Salón debe tener.
 
@@ -191,9 +195,9 @@ Primero, una conversación directa por hasta 15 días. Si no hay acuerdo, mediac
 
 ## Anexo C. Documentos que se entregan
 
-- [ ] Aviso de operación
-- [ ] RUC
-- [ ] Cédula o pasaporte de quien representa al Salón
+- [ ] Aviso de operación (obligatorio para activar)
+- [ ] RUC (obligatorio para activar)
+- [ ] Cédula o pasaporte de quien representa al Salón (obligatorio para activar)
 - [ ] Permiso sanitario o municipal, si aplica
 - [ ] Fotos reales del local
 - [ ] Póliza de responsabilidad civil, si la tiene

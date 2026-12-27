@@ -26,6 +26,7 @@ Explica qué datos usa For Her, para qué, con quién los comparte y cómo decid
 | Clienta | Ubicación aproximada o exacta, para ordenar negocios por cercanía | Tu teléfono, solo si das permiso. No la guardamos |
 | Profesional y salón | Nombre del negocio, dirección o zona, WhatsApp, Yappy, horario, idiomas, fotos, equipo, servicios y precios | Los das tú. Casi todo es público en tu perfil |
 | Profesional | Certificados de cada servicio | Los subes tú. Los ve solo el equipo de verificación |
+| Profesional y salón | Documentos para activar la cuenta: cédula o pasaporte, RUC, aviso de operación o constancia de trámite y, si los entregas, permisos y póliza | Los subes tú. Solo la administración de For Her puede abrir la copia, y cada apertura queda registrada |
 | Todas | Datos técnicos de acceso y seguridad, como fecha de ingreso y dirección IP | Se generan al entrar |
 
 ## 3. Datos de salud
@@ -58,6 +59,7 @@ Los servidores están en Estados Unidos (AWS, región de Ohio). Al crear tu cuen
 
 - Mientras tu cuenta esté activa.
 - Si la cierras, borramos o anonimizamos tus datos en un máximo de [30] días, salvo lo que la ley obligue a conservar o lo necesario para un reclamo abierto.
+- La copia de cada documento que entregas para activar tu cuenta se borra 90 días después de revisarla, tanto si la aprobamos como si la devolvemos. Queda solo la constancia de qué documento se revisó, quién lo revisó, el resultado y la fecha. Si borras tu cuenta antes, los documentos se borran con ella. Este plazo no cubre los certificados de servicio.
 - Los registros de aceptación de términos y contratos se guardan durante [el plazo de prescripción que confirme la abogada].
 
 ## 8. Tus derechos

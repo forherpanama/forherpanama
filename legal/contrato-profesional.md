@@ -47,7 +47,11 @@ La Profesional declara que For Her no es ni se espera que sea su única fuente d
 
 Crear la cuenta es rápido y no requiere documentos. **El perfil se activa y aparece en la app cuando la Profesional entrega los documentos del Anexo C y For Her los revisa y aprueba.**
 
-La Profesional entrega: cédula vigente, foto reciente, un certificado por cada servicio y fotos de trabajos propios. Los mantiene vigentes y avisa si cambian. **Cada servicio aparece en la app cuando For Her aprueba su certificado.** Si más adelante se pide un certificado de antecedentes, será con su autorización expresa.
+**Son obligatorios para activar la cuenta:** cédula o pasaporte vigente, RUC con aviso de operación o constancia de trámite, y al menos un certificado de servicio aprobado. La Profesional entrega también una foto reciente, un certificado por cada servicio que ofrece y fotos de trabajos propios. Los mantiene vigentes y avisa si cambian. **Cada servicio aparece en la app cuando For Her aprueba su certificado.** Si más adelante se pide un certificado de antecedentes, será con su autorización expresa.
+
+Las cuentas que ya estaban activas cuando empezó este requisito siguen activas, y For Her les pide los documentos obligatorios que falten.
+
+For Her borra la copia de cada documento de identidad o del negocio 90 días después de revisarla y conserva solo la constancia de la revisión, como explica la Política de privacidad.
 
 For Her puede pedir una aclaración, aprobar o no un perfil, y retirarle el sello de verificado si un documento vence o resulta falso. La verificación revisa documentos; no reemplaza los permisos que la Profesional debe tener.
 
@@ -199,10 +203,10 @@ Primero, una conversación directa por hasta 15 días. Si no hay acuerdo, mediac
 
 ## Anexo C. Documentos que se entregan
 
-- [ ] Cédula o identificación vigente
+- [ ] Cédula o pasaporte vigente (obligatorio para activar)
 - [ ] Foto reciente
-- [ ] Certificado de cada servicio que ofrece
-- [ ] RUC y aviso de operación, o constancia de trámite
+- [ ] Certificado de cada servicio que ofrece (al menos uno aprobado para activar)
+- [ ] RUC y aviso de operación, o constancia de trámite (obligatorio para activar)
 - [ ] Fotos de trabajos propios
 - [ ] Póliza de responsabilidad civil, si la tiene
 
