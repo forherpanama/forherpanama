@@ -11,6 +11,8 @@ export const recordarAceptacion = () => { try { localStorage.setItem(YA, VERSION
 // quien: clienta · salon · pro. Devuelve los hijos cuando todo está aceptado.
 export function PuertaLegal({ api, sesion, quien, salonId = null, lang = 'es', onSalir, onListo, children }) {
   const docs = quien === 'clienta' ? ['terminos', 'privacidad'] : [quien === 'salon' ? 'contrato-salon' : 'contrato-profesional', 'privacidad']
+  // La política es parte del contrato: se muestra junto a él y queda aceptada con su misma versión
+  const visibles = (ds) => ds.flatMap((k) => (k.startsWith('contrato-') ? [k, k.replace('contrato-', 'politica-')] : [k]))
   const sello = `${sesion?.user?.id}:${VERSION_LEGAL}:${quien}:${salonId ?? ''}` // en este teléfono ya consta: no se hace esperar
   const [faltan, setFaltan] = useState(() => (DEMO || !api || !sesion || localStorage.getItem('fh-legal') === sello ? [] : null))
   const [si, setSi] = useState(false)
@@ -49,7 +51,7 @@ export function PuertaLegal({ api, sesion, quien, salonId = null, lang = 'es', o
       <h1>{x.titulo}</h1>
       <ul className="legal-puntos">{(quien === 'clienta' ? x.p_clienta : [x[`donde_${quien}`], ...x.p_salon]).map((p) => <li key={p}>{p}</li>)}</ul>
       <p>{x.intro}</p>
-      <ul className="legal-docs">{faltan.map((k) => <li key={k}><a href={ruta(k, lang)} target="_blank" rel="noreferrer">{x[k]}<span aria-hidden="true">↗</span></a></li>)}</ul>
+      <ul className="legal-docs">{visibles(faltan).map((k) => <li key={k}><a href={ruta(k, lang)} target="_blank" rel="noreferrer">{x[k]}<span aria-hidden="true">↗</span></a></li>)}</ul>
       <form onSubmit={aceptar}>
         <label><input type="checkbox" checked={si} onChange={(e) => { setSi(e.target.checked); setError('') }} /><span>{x[`si_${quien}`]}</span></label>
         {error && <p className="error" role="alert">{error}</p>}

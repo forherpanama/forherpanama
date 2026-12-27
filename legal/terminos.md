@@ -1,6 +1,6 @@
 # Términos de servicio para la clienta
 
-Versión 0.11 (borrador para revisión legal) · 25 de diciembre de 2026
+Versión 0.12 (borrador para revisión legal) · 27 de diciembre de 2026
 
 > **Borrador.** Una abogada o un abogado idóneo en Panamá debe revisarlo antes de que alguien lo firme o de publicarlo como definitivo. Lo que está entre [CORCHETES] falta por completar.
 
@@ -18,7 +18,7 @@ Estos términos son el acuerdo entre tú y For Her cuando usas la app o el sitio
 
 ## 1. Quiénes somos
 
-**For Her Panamá** («For Her»), operada por [RAZÓN SOCIAL], con RUC [NÚMERO] y aviso de operación [NÚMERO], domicilio en [DIRECCIÓN], Ciudad de Panamá. Correo: info@forherpanama.com.
+**For Her Panamá** («For Her»), operada por [RAZÓN SOCIAL, PENDIENTE: SOCIEDAD POR CONSTITUIR], con RUC [PENDIENTE] y aviso de operación [PENDIENTE], domicilio en [DIRECCIÓN PENDIENTE], Ciudad de Panamá. Correo: info@forherpanama.com.
 
 ## 2. Qué hace For Her y qué no
 
