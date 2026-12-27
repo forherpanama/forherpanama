@@ -362,6 +362,8 @@ const vin = await esti.rpc('vincular_pro', { p_codigo: inv.data.codigo.toLowerCa
 check('La estilista se vincula con el código', vin.data?.salon === 'Casa Lirio', vin.error?.message)
 const reuso = await u.sofia.c.rpc('vincular_pro', { p_codigo: inv.data.codigo })
 check('El código no se puede usar dos veces', !!reuso.error)
+const suyo = await esti.rpc('crear_negocio', { p: { tipo: 'independiente', nombre: 'Aparte (prueba)', ofrece_domicilio: true, radio_km: 10, lat: 8.98, lng: -79.52, zona_texto: 'Bella Vista', servicios: [] } })
+check('Quien está en el equipo de un salón NO abre un negocio propio con esa cuenta', /equipo de un salón/.test(suyo.error?.message ?? ''), suyo.error?.message ?? 'lo aceptó')
 // Cita asignada a la estilista
 const inicioP = new Date(`${manana}T15:${mins}:00-05:00`).toISOString()
 let suServ = servCasa.servicio_clave
@@ -384,6 +386,14 @@ check('La dueña ve el vínculo en Equipo', vinDuena?.[0]?.usuario_id === idEsti
 await duena.from('vinculos_pro').delete().eq('equipo_id', ficha.id)
 const { data: trasQuitar } = await esti.from('citas').select('id')
 check('Al desvincularla deja de ver las citas del salón', (trasQuitar ?? []).length === 0)
+{ // Una cuenta es de empleada o de negocio propio; la dueña sí entra al equipo de su salón
+  const { data: otra } = await duena.from('invitaciones_pro').insert({ equipo_id: ficha.id, salon_id: casa.id }).select().single()
+  const ajena = await u['duena-domicilio'].c.rpc('vincular_pro', { p_codigo: otra.codigo })
+  check('Una independiente NO se vincula al equipo de otro salón', /negocio propio/.test(ajena.error?.message ?? ''), ajena.error?.message ?? 'lo aceptó')
+  const propia = await duena.rpc('vincular_pro', { p_codigo: otra.codigo })
+  check('La dueña sí se vincula a su propio salón, y el código rechazado seguía vigente', propia.data?.salon === 'Casa Lirio', propia.error?.message)
+  await duena.from('vinculos_pro').delete().eq('equipo_id', ficha.id)
+}
 
 console.log('\n12 · Certificados: un servicio nuevo de una independiente queda en revisión')
 const vc = u['duena-domicilio'].c

@@ -69,14 +69,15 @@ export default function Pro() {
   const cargarModos = useCallback(async () => {
     if (!api || !sesion) return
     const [ind, vin, ct, np] = await Promise.all([
-      api.from('salones').select(PUBLICO).eq('owner_id', sesion.user.id).eq('tipo', 'independiente').order('nombre'),
+      api.from('salones').select(PUBLICO).eq('owner_id', sesion.user.id).order('nombre'),
       api.from('vinculos_pro').select(`*, equipo(nombre, especialidad), salones(${PUBLICO})`).eq('usuario_id', sesion.user.id),
       contactos(api),
       api.rpc('mis_nombres_profesionales'),
     ])
+    const propios = ind.data ?? []
     const lista = [
-      ...conContacto(ind.data ?? [], ct).map((s) => ({ clave: `i${s.id}`, tipo: 'independiente', salon: { ...s, nombre_profesional: np.data?.find((x) => x.salon_id === s.id)?.nombre ?? '' }, nombre: s.nombre })),
-      ...(vin.data ?? []).map((v) => ({ clave: `e${v.equipo_id}`, tipo: 'estilista', salon: { ...v.salones, ...ct.get(v.salones?.id) }, equipo_id: v.equipo_id, nombre: v.equipo?.nombre ?? '' })),
+      ...conContacto(propios.filter((s) => s.tipo === 'independiente'), ct).map((s) => ({ clave: `i${s.id}`, tipo: 'independiente', salon: { ...s, nombre_profesional: np.data?.find((x) => x.salon_id === s.id)?.nombre ?? '' }, nombre: s.nombre })),
+      ...(vin.data ?? []).map((v) => ({ clave: `e${v.equipo_id}`, tipo: 'estilista', salon: { ...v.salones, ...ct.get(v.salones?.id) }, equipo_id: v.equipo_id, propio: propios.some((s) => s.id === v.salon_id), nombre: v.equipo?.nombre ?? '' })),
     ]
     mover('splash', () => setModos(lista), { clave: 'marca' })
   }, [api, sesion])
@@ -152,8 +153,8 @@ function Entrar({ api, onListo, onDosPasos }) {
   )
 }
 
-// P1 · P3 · P4 · ¿Cómo trabajas?
-function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
+// P1 · P3 · P4 · ¿Cómo trabajas? Una cuenta es de empleada o de negocio propio: quien ya tiene negocio (onVolver) solo suma los suyos
+function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver, conPerfil }) {
   const [paso, ponerPaso] = useState('elegir')
   const setPaso = (p) => mover(p === 'elegir' ? 'atras' : 'adelante', () => ponerPaso(p), { scroll: 0 })
   const [codigo, setCodigo] = useState('')
@@ -165,7 +166,7 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
     e.preventDefault(); setError(''); setEnviando(true)
     const { data, error: er } = await api.rpc('vincular_pro', { p_codigo: codigo })
     setEnviando(false)
-    if (er) { setError(er.message?.includes('código') || er.message?.includes('vinculada') ? er.message : tx('No se pudo vincular. Revisa el código con la dueña del salón.')); return }
+    if (er) { setError(er.message?.includes('negocio propio') ? tx('Esta cuenta ya tiene un negocio propio: no puede quedar vinculada al equipo de otro salón.') : er.message?.includes('código') || er.message?.includes('vinculada') ? er.message : tx('No se pudo vincular. Revisa el código con la dueña del salón.')); return }
     localStorage.setItem('fh-pro-modo', `e${data.equipo_id}`)
     onListo()
   }
@@ -188,9 +189,9 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
       <div className="pro-form">
         {paso === 'elegir' && <>
           <h1>{tx('¿Cómo trabajas?')}</h1>
-          <p className="nota">{tx('Elige una opción. Puedes agregar las otras más adelante desde Perfil.')}</p>
-          <button className="pro-opcion" onClick={() => setPaso('codigo')}><Ico n="equipo" size={26} /><span><b>{tx('En un salón')}</b><small>{tx('Tengo un código de invitación de la dueña')}</small></span><Ico n="der" /></button>
-          <button className="pro-opcion" onClick={porMiCuenta}><Ico n="app" size={26} /><span><b>{tx('Por mi cuenta')}</b><small>{tx('Voy a donde la clienta, siempre a domicilio')}</small></span><Ico n="der" /></button>
+          <p className="nota">{onVolver ? tx('Suma tu propio salón o tu trabajo a domicilio.') : tx('Si trabajas en el salón de otra persona, esta cuenta será solo para la agenda de ese salón.')}</p>
+          <button className="pro-opcion" onClick={() => setPaso('codigo')}><Ico n="equipo" size={26} /><span><b>{onVolver ? tx('Atiendo en mi salón') : tx('En un salón')}</b><small>{onVolver ? tx('Ya lo registré y tengo mi código de Equipo') : tx('Tengo un código de invitación de la dueña')}</small></span><Ico n="der" /></button>
+          {!conPerfil && <button className="pro-opcion" onClick={porMiCuenta}><Ico n="app" size={26} /><span><b>{tx('Por mi cuenta')}</b><small>{tx('Voy a donde la clienta, siempre a domicilio')}</small></span><Ico n="der" /></button>}
           <a className="pro-opcion" href="/salon/"><Ico n="valor" size={26} /><span><b>{tx('Tengo un salón')}</b><small>{tx('Las clientas vienen a mi local: lo registro como salón')}</small></span><Ico n="der" /></a>
         </>}
         {paso === 'codigo' && <form onSubmit={vincular}>
@@ -792,7 +793,7 @@ function Perfil(p) {
     const { error } = await api.from('vinculos_pro').delete().eq('equipo_id', modo.equipo_id)
     if (error) setAviso(tx('No se pudo desvincular')); else { localStorage.removeItem('fh-pro-modo'); onCambio() }
   }
-  if (agregar) return <ComoTrabajas api={api} sesion={sesion} onListo={() => { setAgregar(false); onCambio() }} onSalir={onSalir} onVolver={() => setAgregar(false)} />
+  if (agregar) return <ComoTrabajas api={api} sesion={sesion} onListo={() => { setAgregar(false); onCambio() }} onSalir={onSalir} onVolver={() => setAgregar(false)} conPerfil={p.modos.some((m) => m.tipo === 'independiente')} />
   return <Cuenta {...p} foto={p.d.foto} onAgregar={() => setAgregar(true)} onDesvincular={salirDelSalon} />
 }
 

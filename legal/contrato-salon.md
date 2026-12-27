@@ -87,7 +87,8 @@ For Her no garantiza una cantidad de clientas, citas ni ingresos.
 ## 8. Lugar del servicio: únicamente en el local
 
 - **El Salón atiende las citas y eventos de For Her únicamente en el local que registró.** No ofrece servicio a domicilio en la plataforma ni envía a su personal a donde la clienta.
-- Si la dueña o una estilista quiere atender a domicilio por su cuenta, crea su perfil de profesional independiente. Es un registro aparte, con su propia verificación y con el Contrato de afiliación para profesionales independientes. En esas citas actúa en nombre propio, no del Salón.
+- Si la dueña quiere atender a domicilio por su cuenta, crea su perfil de profesional independiente. Es un registro aparte, con su propia verificación y con el Contrato de afiliación para profesionales independientes. En esas citas actúa en nombre propio, no del Salón.
+- La cuenta de una estilista vinculada al equipo de un Salón que no es suyo sirve solo para la agenda de ese Salón. No se combina con un perfil de profesional independiente ni con un salón propio. Es una regla de las cuentas de For Her: no crea exclusividad laboral ni reemplaza lo que el Salón y su estilista acuerden entre ellos.
 - Esta cláusula define la modalidad del Salón dentro de For Her. No limita lo que hace fuera de la plataforma.
 - En una emergencia en el local, el Salón llama al 911 y después lo reporta. For Her no es un servicio de emergencia.
 

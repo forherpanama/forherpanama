@@ -49,7 +49,7 @@ export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto
         <Fila k="preferencias" ico="ajustes" sub={tx('Pantalla de inicio y vibración')} />
         <Fila k="ayuda" ico="alerta" sub={tx('Preguntas, reportes y emergencia')} />
         <Fila k="privacidad" ico="resenas" sub={tx('Descargar mis datos o cerrar mi cuenta')} />
-        <Fila ico="equipo" sub={indep ? tx('También trabajo en un salón') : tx('También trabajo por mi cuenta')} onClick={onAgregar}>{tx('Agregar otra forma de trabajar')}</Fila>
+        {(indep || modo.propio) && <Fila ico="equipo" sub={indep ? tx('Mi propio salón') : tx('También voy a domicilio')} onClick={onAgregar}>{tx('Agregar otra forma de trabajar')}</Fila>}
       </ul>
       {!indep && <button className="boton texto" onClick={onDesvincular}>{tx('Desvincularme de ')}{salon.nombre}</button>}
       <button className="boton grande pro-salir" onClick={onSalir}><Ico n="salir" />{tx('Cerrar sesión')}</button>

@@ -162,7 +162,7 @@ function AccesoPro({ api, d, e, salon, recargar, setAviso }) {
         <p className="codigo-pro" aria-label={tx('Código de invitación')}>{inv.codigo}</p>
         <div className="acciones"><button type="button" className="boton primario" onClick={whatsapp}>{tx('Enviar por WhatsApp')}</button><button type="button" className="boton" onClick={invitar}>{tx('Generar otro')}</button></div>
       </> : <>
-        <p className="nota">{tx('Genera un código para que ')}{e.nombre}{tx(' vea su agenda en For Her Pro con su propia cuenta.')}</p>
+        <p className="nota">{tx('Genera un código para que ')}{e.nombre}{tx(' vea su agenda en For Her Pro con su propia cuenta.')} {tx('Esa cuenta será solo para tu salón: si ya tiene un negocio propio en For Her, el código no la vincula.')}</p>
         <button type="button" className="boton primario" onClick={invitar}>{tx('Invitar a For Her Pro')}</button>
       </>}
     </fieldset>
