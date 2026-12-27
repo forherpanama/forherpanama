@@ -37,7 +37,7 @@ Es una relación comercial entre partes independientes. **No es un contrato de t
 - Acepta o rechaza cada solicitud sin dar explicaciones. Rechazar no reduce sus derechos en la plataforma.
 - Puede apagar su disponibilidad cuando quiera.
 - Trabaja con sus herramientas y productos, y asume sus gastos.
-- Atiende a sus propias clientas, usa otras plataformas, incluso competidoras.
+- Atiende a sus propias clientas y usa otras plataformas, incluso competidoras.
 - For Her no le da órdenes sobre cómo hacer su trabajo, no le exige uniforme ni un mínimo de horas o citas, y no le paga: le paga la clienta.
 - Los estándares de higiene, seguridad y trato son condiciones para aparecer en la plataforma y proteger a las clientas.
 
