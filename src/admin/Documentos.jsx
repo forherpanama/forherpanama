@@ -1,9 +1,10 @@
 // Documentos de un negocio: administración los abre, los aprueba o los devuelve con una explicación.
 import { useState } from 'react'
 import { DOCUMENTOS, documentosDe } from '../documentos.js'
+import { EstadoDocumento } from '../EstadoDocumento.jsx'
 import { fecha, verArchivo } from './comun.jsx'
 
-const ESTADO = { en_revision: 'Por revisar', aprobado: 'Aprobado', rechazado: 'Devuelto' }
+const ESTADO = { en_revision: 'En revisión', aprobado: 'Aprobado', rechazado: 'Rechazado', sin_entregar: 'Sin entregar' }
 
 export function DocumentosNegocio({ api, setAviso, negocio, alCambiar }) {
   return <ul className="adm-docs">{documentosDe(negocio.tipo).map(([tipo, obligatorio]) => {
@@ -17,6 +18,7 @@ function Documento({ api, setAviso, negocio, tipo, d, alCambiar }) {
   const [devolver, setDevolver] = useState(false)
   const [nota, setNota] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const estado = d?.estado ?? 'sin_entregar'
   const porRevisar = d?.estado === 'en_revision'
   async function abrir() {
     setOcupado(true)
@@ -33,7 +35,8 @@ function Documento({ api, setAviso, negocio, tipo, d, alCambiar }) {
     setAviso(aprobar ? 'Documento aprobado' : 'Devuelto: verá tu explicación'); alCambiar()
   }
   return <li>
-    <div className="adm-doc"><span><b>{DOCUMENTOS[tipo]}</b><small>{d ? `${ESTADO[d.estado]} · ${fecha(d.estado === 'en_revision' ? d.subido_en : d.revisado_en)}${d.nota ? ` · ${d.nota}` : ''}` : 'Sin entregar'}</small></span>
+    <div className="adm-doc"><span><b>{DOCUMENTOS[tipo]}</b>{d && <small>{fecha(porRevisar ? d.subido_en : d.revisado_en)}{d.nota && ` · ${d.nota}`}</small>}</span>
+      <EstadoDocumento estado={estado}>{ESTADO[estado]}</EstadoDocumento>
       {d?.con_copia && !ver && <button className="boton" disabled={ocupado} onClick={abrir}>{porRevisar ? 'Revisar' : 'Ver'}</button>}</div>
     {ver && <div className="admin-ficha">
       {ver.img ? <img src={ver.img} alt={`${DOCUMENTOS[tipo]} de ${negocio.nombre}`} /> : <a className="boton" href={ver.pdf} target="_blank" rel="noreferrer">Abrir el PDF en otra pestaña</a>}
