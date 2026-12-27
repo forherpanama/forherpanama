@@ -43,7 +43,7 @@ export function Documentos({ api, salon, setAviso }) {
   }
 
   return <div className="docs">
-    <p className="nota">{salon.alta === 'en_revision' ? tx('For Her revisa estos documentos y después activa tu cuenta.') : salon.verificado !== false && tx('Tu cuenta sigue activa. Entrega estos documentos para completar tu verificación.')} {tx('Solo los ve el equipo de For Her.')}</p>
+    <p className="nota">{!porEntregar(salon.tipo, filas).length ? tx('Ya entregaste los documentos obligatorios.') : salon.alta === 'en_revision' ? tx('For Her revisa estos documentos y después activa tu cuenta.') : salon.verificado !== false && tx('Tu cuenta sigue activa. Entrega estos documentos para completar tu verificación.')} {tx('Solo los ve el equipo de For Her.')}</p>
     <ul>{documentosDe(salon.tipo).map(([tipo, obligatorio]) => {
       const d = filas.find((x) => x.tipo === tipo)
       return <li key={tipo}>
