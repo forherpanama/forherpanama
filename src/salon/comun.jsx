@@ -40,6 +40,7 @@ export const inicioMes = (desplazar = 0) => { const h = hoyISO(); const [y, m] =
 
 const PATHS = {
   agenda: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4',
+  sillas: 'M7 3h10v9H7zM4 10v5h16v-5M12 15v5M8 21h8',
   solicitudes: 'M4 13l2.5-8h11L20 13v6H4zM4 13h5l1.5 2.5h3L15 13h5',
   equipo: 'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM17 11.5a2.5 2.5 0 1 0 0-5M2.5 20c1-3.5 3.8-5.5 6.5-5.5s5.5 2 6.5 5.5M15.5 14.5c2.5 0 4.6 1.6 5.5 4.5',
   servicios: 'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.1 7.9L20 18M8.1 16.1L20 6',

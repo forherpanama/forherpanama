@@ -1,0 +1,60 @@
+/* Sillas en vivo: línea del día por silla */
+.silla-ocupada { background: var(--fucsia); color: #fff; }
+.silla-reservada { background: var(--fucsia-claro); color: var(--fucsia-osc); }
+.silla-pend { background: #FFF3CD; color: #6B4600; }
+.silla-libre { background: #E8F6EE; color: #1E6B44; }
+.silla-bloqueada { background: #F1EDF0; color: var(--gris); }
+.reloj-sillas { font-size: 26px; font-variant-numeric: tabular-nums; }
+.vista-sillas .estado { align-self: flex-start; transition: background .5s, color .5s; }
+
+.tarjeta.linea-dia { overflow-x: auto; padding: 12px 28px 8px 0; }
+.linea-cuerpo { position: relative; min-width: calc(200px + var(--horas) * 74px); --quien: 200px; }
+.linea-horas { position: relative; height: 26px; margin-left: var(--quien); }
+.linea-horas span { position: absolute; transform: translateX(-50%); font-size: 12px; color: var(--gris); }
+.fila-silla { display: flex; align-items: center; height: 88px; border-top: 1.5px solid var(--borde); transition: background .3s; animation: silla-entra .5s calc(var(--i) * 70ms) backwards; }
+.fila-silla.sel, .fila-silla.sel .quien-silla { background: #FDF1F7; }
+.quien-silla { position: sticky; left: 0; z-index: 2; flex: none; width: var(--quien); height: 100%; display: flex; align-items: center; gap: 12px; border: 0; background: #fff; transition: background .3s; padding: 0 8px 0 16px; text-align: left; cursor: pointer; }
+.quien-silla > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.quien-silla :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quien-silla small { font-size: 12px; }
+.pista { position: relative; flex: 1; height: 58px; background: repeating-linear-gradient(90deg, var(--borde) 0 1px, transparent 1px calc(100% / var(--horas))); }
+.turno { position: absolute; border: 1.5px solid; border-radius: 10px; padding: 0 6px; overflow: hidden; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: center; font-size: 12px; line-height: 17px; transition: background .6s, color .6s, border-color .6s, left .6s, width .6s; }
+.turno :is(b, span) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.turno i { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--ciruela); transition: width 1s linear; }
+.t-hecha { background: #EAF7F0; border-color: #A7DDBF; color: #1E6B44; }
+.t-curso { background: var(--fucsia); border-color: var(--fucsia); color: #fff; }
+.t-conf { background: var(--fucsia-claro); border-color: #F3B5D3; color: var(--fucsia-osc); }
+.t-pend { background: #FFF8E1; border-color: #F2C46D; color: #6B4600; }
+.t-no_show { background: #fff; border: 1.5px dashed #A11; color: #A11; }
+@media (hover: hover) { .turno:hover { border-color: var(--ciruela); } }
+.turno-bloqueado { position: absolute; inset-block: 0; border: 1px solid var(--borde); border-radius: 10px; background: repeating-linear-gradient(45deg, #F4EFF2, #F4EFF2 6px, #fff 6px, #fff 12px); color: var(--gris); font-size: 12px; padding: 6px 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.linea-ahora { position: absolute; left: var(--quien); right: 0; top: 24px; bottom: 0; pointer-events: none; }
+.linea-ahora div { position: absolute; top: 0; bottom: 0; border-left: 2.5px solid var(--ciruela); transition: left 1s linear; }
+.linea-ahora span { position: absolute; top: -26px; left: 0; transform: translateX(-50%); background: var(--ciruela); color: #fff; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 9px; }
+
+.detalle-silla { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; }
+.silla-grande { display: flex; align-items: center; gap: 28px; }
+.silla-grande .dibujo-silla { animation: silla-llega .5s cubic-bezier(.2, .8, .2, 1); }
+.silla-grande > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.silla-grande h2 { font-size: 24px; margin: 0; } .silla-grande b { font-size: 17px; }
+.avance { height: 9px; border-radius: 9px; background: var(--fucsia-claro); overflow: hidden; } .avance i { display: block; height: 100%; background: var(--fucsia); transition: width 1s linear; }
+.pasos-silla { list-style: none; margin: 12px 0 0; padding: 0; }
+.pasos-silla li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1.5px solid var(--borde); }
+.pasos-silla li > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pasos-silla li > i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #F1E9EE; color: var(--gris); font-style: normal; font-size: 12px; font-weight: 700; transition: background .5s; }
+.pasos-silla li.activo > i { background: var(--fucsia); color: #fff; } .pasos-silla li.hecho > i { background: var(--verde); color: #fff; }
+.sigue-silla { background: var(--ciruela); color: #fff; border-radius: var(--radio); padding: 18px; } .sigue-silla :is(small, p) { color: #D8C8DB; margin: 0; } .sigue-silla b { display: block; font-size: 20px; margin: 8px 0 6px; }
+
+.dibujo-silla { display: block; flex: none; height: auto; overflow: visible; }
+.dibujo-silla .capa { transition: clip-path 1s linear; }
+.dibujo-silla .respira { transform-origin: 210px 170px; animation: silla-respira 4s ease-in-out infinite; }
+.dibujo-silla .espera { fill-opacity: .75; animation: silla-latido 2s ease-in-out infinite; }
+.dibujo-silla .tijera { transform-box: fill-box; transform-origin: center; animation: silla-tijera 1.6s ease-in-out infinite; }
+@keyframes silla-entra { from { opacity: 0; transform: translateX(-40px); } }
+@keyframes silla-llega { from { opacity: 0; transform: translateX(60px); } }
+@keyframes silla-latido { 50% { opacity: .45; } }
+@keyframes silla-respira { 50% { transform: translateY(-2px) rotate(-1.2deg); } }
+@keyframes silla-tijera { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
+@media (max-width: 1200px) { .detalle-silla { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .linea-cuerpo { --quien: 158px; } .quien-silla { padding-left: 10px; gap: 8px; } .silla-grande { gap: 16px; } }
+@media (prefers-reduced-motion: reduce) { .vista-sillas *, .vista-sillas { animation: none !important; transition: none !important; } }
