@@ -6,6 +6,7 @@
     "dev": "vite",
     "prebuild": "node scripts/revisar-secretos.mjs && node scripts/revisar-imagenes.mjs && node scripts/web-idiomas.mjs && node scripts/legales.mjs && node scripts/revisar-idiomas.mjs",
     "build": "vite build",
+    "verificar": "node scripts/verificar.mjs",
     "preview": "vite preview"
   },
   "engines": {
