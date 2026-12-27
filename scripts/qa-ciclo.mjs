@@ -39,7 +39,7 @@ await pro.from('salones').update({ activo: true, hora_cierre: '23:45' }).eq('id'
 // Los términos y contratos ya aceptados: el ciclo prueba la operación (la aceptación se prueba en prueba-e2e.mjs)
 { const { VERSION_LEGAL: version } = await import('../src/legal.js'), v = async (c, f) => { await c.from('aceptaciones').insert(f) }
   for (const c of [cli, pro, due]) for (const documento of ['terminos', 'privacidad']) await v(c, { documento, version })
-  await v(pro, { documento: 'contrato-profesional', version, salon_id: val.id }); await v(due, { documento: 'contrato-salon', version, salon_id: casa.id }) }
+  await v(due, { documento: 'contrato-salon', version, salon_id: casa.id }) }
 
 const nav = await chromium.launch()
 const errores = []
@@ -62,7 +62,17 @@ await paso('Clienta entra', async () => {
   await C.getByRole('button', { name: 'Empezar' }).click(); await C.locator('.i2a, .i2b').first().waitFor(); check('La clienta entra a For Her', true)
 })
 await paso('Profesional entra', async () => {
-  await P.goto(`${SITIO}/pro/`); await entrar(P, PRO); await P.getByRole('switch').waitFor()
+  await P.goto(`${SITIO}/pro/`); await entrar(P, PRO)
+  // Una independiente declara que no es empleada de un salón: sin las dos casillas no entra. Si ya aceptó en un ciclo anterior, no se le pide.
+  const puerta = P.locator('.legal-puerta'); await puerta.or(P.getByRole('switch')).first().waitFor()
+  if (await puerta.count()) {
+    const casillas = puerta.locator('input[type=checkbox]'); await casillas.first().check(); await puerta.locator('.legal-si').click()
+    check('Sin declarar que no es empleada de un salón, no entra', await puerta.locator('.error').isVisible() && await casillas.count() === 2)
+    if (process.env.PRUEBA_CAPTURAS) await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/declaracion-pro.png`, fullPage: true })
+    await casillas.last().check(); await puerta.locator('.legal-si').click()
+  }
+  await P.getByRole('switch').waitFor()
+  check('Queda la fecha y la versión de la declaración', (await pro.from('aceptaciones').select('version, aceptado_en').eq('documento', 'contrato-profesional').eq('salon_id', val.id).order('id', { ascending: false }).limit(1)).data?.[0]?.aceptado_en != null)
   check('La profesional entra a For Her Pro', true)
   check('El botón refleja la base de datos: Disponible', await P.getByRole('switch').getAttribute('aria-checked') === 'true')
 })

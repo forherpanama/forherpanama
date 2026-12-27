@@ -1,6 +1,6 @@
 # Contrato de afiliación para profesionales independientes
 
-Versión 0.12 (borrador para revisión legal) · 27 de diciembre de 2026
+Versión 0.13 (borrador para revisión legal) · 27 de diciembre de 2026
 
 > **Borrador.** Una abogada o un abogado idóneo en Panamá debe revisarlo antes de que alguien lo firme o de publicarlo como definitivo. Lo que está entre [CORCHETES] falta por completar.
 
@@ -37,13 +37,15 @@ Es una relación comercial entre partes independientes. **No es un contrato de t
 - Acepta o rechaza cada solicitud sin dar explicaciones. Rechazar no reduce sus derechos en la plataforma.
 - Puede apagar su disponibilidad cuando quiera.
 - Trabaja con sus herramientas y productos, y asume sus gastos.
-- Atiende a sus propias clientas, trabaja en salones y usa otras plataformas, incluso competidoras.
+- Atiende a sus propias clientas, usa otras plataformas, incluso competidoras.
 - For Her no le da órdenes sobre cómo hacer su trabajo, no le exige uniforme ni un mínimo de horas o citas, y no le paga: le paga la clienta.
 - Los estándares de higiene, seguridad y trato son condiciones para aparecer en la plataforma y proteger a las clientas.
 
 La Profesional declara que For Her no es ni se espera que sea su única fuente de ingresos. Cada parte paga sus impuestos y su seguridad social.
 
 ## 3. Requisitos y verificación
+
+**La Profesional declara que no es empleada de ningún salón de belleza.** La regla vale para la persona, no para el correo: quien es empleada de un salón no abre un perfil de profesional independiente con otra cuenta ni con otro correo. La dueña de su propio salón sí puede tener los dos registros. Si su situación cambia, avisa a For Her antes de aceptar nuevas citas. Si la declaración es falsa, se aplica la cláusula «Pausa y suspensión». Esta regla es de las cuentas de For Her y no reemplaza lo que la Profesional haya acordado con un salón.
 
 Crear la cuenta es rápido y no requiere documentos. **El perfil se activa y aparece en la app cuando la Profesional entrega los documentos del Anexo C y For Her los revisa y aprueba.**
 
@@ -221,4 +223,4 @@ Primero, una conversación directa por hasta 15 días. Si no hay acuerdo, mediac
 
 **Texto para la aceptación en línea**
 
-> Acepto el Contrato de afiliación y la Política de conducta de For Her. Confirmo que mis datos y certificados son verdaderos y que trabajo por cuenta propia. Entiendo que con este perfil atiendo únicamente a domicilio y que, para atender en un local, debo registrarlo como salón.
+> Acepto el Contrato de afiliación y la Política de conducta de For Her. Confirmo que mis datos y certificados son verdaderos y que trabajo por cuenta propia. **Declaro que no soy empleada de ningún salón de belleza.** Entiendo que con este perfil atiendo únicamente a domicilio y que, para atender en un local, debo registrarlo como salón.
