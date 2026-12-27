@@ -30,12 +30,23 @@ function configuracion() {
   return { name: 'forher-pruebas', backend: { auth: { ...auth, trustedOrigins: [SITIO] } } }
 }
 
+// El registro público de Amazon limita las descargas por dirección (HTTP 429): se reintenta solo ese caso
+function arrancar() {
+  for (let intento = 1; ; intento++) {
+    try { amplify(['run'], 'No arrancó el backend local (¿Docker está encendido?)'); return } catch (e) {
+      if (intento === 8 || !/registry_unavailable|pull_failed/.test(e.message)) throw e
+      console.log(`Amazon limitó la descarga del backend local; reintento ${intento} de 7…`)
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, intento * 5000)
+    }
+  }
+}
+
 function levantarBackend() {
   if (existsSync(`${CARPETA}/amplify.local.json`)) amplify(['destroy', '--yes'], 'No se pudo borrar el backend de una corrida anterior')
   rmSync(CARPETA, { recursive: true, force: true }); mkdirSync(CARPETA, { recursive: true })
   writeFileSync(`${CARPETA}/amplify.jsonc`, JSON.stringify(configuracion(), null, 2))
   cpSync('migrations', `${CARPETA}/migrations`, { recursive: true })
-  amplify(['run'], 'No arrancó el backend local (¿Docker está encendido?)')
+  arrancar()
   for (const correo of CUENTAS) amplify(['backend', 'user', 'create', '--email', correo, '--name', 'Cuenta de prueba', '--email-verified'], `No se creó la cuenta ${correo}`, clave)
   return {
     AMPLIFY_BACKEND_URL: amplify(['status', '--output', 'text', '--query', 'data.endpoint']).trim(),
