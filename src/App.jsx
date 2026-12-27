@@ -34,7 +34,8 @@ import { ruta } from './legal.js'
 import { ConfirmaCorreo, TEXTO_CONFIRMA } from './alta/Alta.jsx'
 import Promociones, { MisCupones } from './Promos.jsx'
 import SeguridadCuenta, { PasoDos } from './SeguridadCuenta.jsx'
-import { EntrarPasskey } from './passkeys.jsx'
+import { EntrarPasskey, OfrecerPasskey } from './passkeys.jsx'
+import { OtrasEntradas, vuelveDeSocial } from './social.jsx'
 import { useRefrescar } from './barraSuperior.js'
 import { MisDatos, MisDirecciones, Favoritos, MisResenas, Avisos, Privacidad, Ayuda, BotonFavorito } from './PerfilSecciones.jsx'
 
@@ -108,7 +109,7 @@ export default function App() {
   const t = useMemo(() => makeT(lang || 'es'), [lang])
   const [splash, setSplash] = useState(true)
   const [sesion, setSesion] = useState(undefined) // undefined: comprobando
-  const [pantalla, setPantalla] = useState(DESDE_CORREO ? 'app' : 'bienvenida')
+  const [pantalla, setPantalla] = useState(() => (DESDE_CORREO ? 'app' : vuelveDeSocial() ? 'hola' : 'bienvenida'))
   const [tab, setTab] = useState(DESDE_CORREO ? 'citas' : 'inicio')
   const [modalidad, setModalidad] = useState(() => localStorage.getItem('fh_modalidad') || '')
   const [elegidos, setElegidos] = useState([]) // servicios elegidos en las hojas de zona
@@ -278,11 +279,11 @@ export default function App() {
     if (pantalla === 'registro' || pantalla === 'login')
       return <Auth t={t} api={api} modo={pantalla} setModo={(m) => mover('fundido', () => setPantalla(m))} onVolver={() => mover('atras', () => setPantalla('bienvenida'))}
         onListo={async () => { await cargarSesion(); mover('fundido', () => setPantalla('hola')) }} />
-    return <Bienvenida t={t} onCrear={() => irLogin('registro')} onEntrar={() => irLogin()} onExplorar={entrarApp} />
+    return <Bienvenida t={t} api={api} lang={lang} onListo={async () => { await cargarSesion(); mover('fundido', () => setPantalla('hola')) }} onCrear={() => irLogin('registro')} onEntrar={() => irLogin()} onExplorar={entrarApp} />
   }
   if (sesion && legalOk !== sesion.user.id) return <PuertaLegal key={sesion.user.id} api={api} sesion={sesion} quien="clienta" lang={lang} onListo={() => setLegalOk(sesion.user.id)}
     onSalir={async () => { await api.auth.signOut(); setSesion(null); setPantalla('bienvenida') }} />
-  if (pantalla === 'hola') return <Hola t={t} nombre={primerNombre} onEmpezar={entrarApp} />
+  if (pantalla === 'hola') return <Hola t={t} api={api} lang={lang} nombre={primerNombre} onEmpezar={entrarApp} />
 
   const elegirModalidad = (m) => { vibrar(); mover('adelante', () => { setModalidad(m); setModoElegido(true); setVerZonas(true); setNuevaCita(false) }, { clave: 'marca', scroll: 0 }); pedirUbicacion() }
   // Abrir un salón: el ícono y el nombre de la tarjeta viajan hasta la portada, y al volver regresan a su sitio
@@ -454,7 +455,10 @@ function Idioma({ t, onElegir }) {
   )
 }
 
-function Bienvenida({ t, onCrear, onEntrar, onExplorar }) {
+function Bienvenida({ t, api, lang, onListo, onCrear, onEntrar, onExplorar }) {
+  const [error, setError] = useState('')
+  const [paso2, setPaso2] = useState(false)
+  if (paso2) return <PasoDos api={api} lang={lang} onListo={onListo} onVolver={() => setPaso2(false)} />
   return (
     <section className="pantalla bienvenida">
       <div className="logo-grande"><Mariposa size={110} /><span className="wordmark rosa">for her</span></div>
@@ -463,6 +467,8 @@ function Bienvenida({ t, onCrear, onEntrar, onExplorar }) {
       <div className="acciones">
         <button className="btn primario" onClick={onCrear}>{t('crear_cuenta')}</button>
         <button className="btn secundario" onClick={onEntrar}>{t('ya_tengo')}</button>
+        <EntrarPasskey api={api} lang={lang} clase="btn" onListo={onListo} onDosPasos={() => setPaso2(true)} onError={setError} />
+        {error && <p className="error" role="alert">{error}</p>}
         <button className="btn link" onClick={onExplorar}>{t('explorar')}</button>
       </div>
       <p className="nota demo">{t('demo_aviso')}</p>
@@ -508,10 +514,7 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
     <section className="pantalla">
       <Cabecera titulo={registro ? t('crea_tu_cuenta') : t('inicia_sesion')} onVolver={onVolver} />
       <form className="form" onSubmit={enviar}>
-        {!registro && <EntrarPasskey api={api} lang={localStorage.getItem('fh_lang') ?? 'es'} clase="btn" onListo={onListo} onDosPasos={() => setPaso2(true)} onError={setError} />}
-        <button type="button" className="btn social" disabled title={t('pronto')}><span className="g">G</span>{t('google')}<small>{t('pronto')}</small></button>
-        <button type="button" className="btn social" disabled title={t('pronto')}><span className="g" aria-hidden="true">●</span>{t('apple')}<small>{t('pronto')}</small></button>
-        <div className="separador"><span>{t('o_con_correo')}</span></div>
+        <OtrasEntradas api={api} lang={localStorage.getItem('fh_lang') ?? 'es'} clase="btn" ruta="/" registro={registro} onListo={onListo} onDosPasos={() => setPaso2(true)} onError={setError} />
         <label>{t('correo')}<input type="email" autoComplete="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} placeholder="nombre@correo.com" /></label>
         {registro && <label>{t('nombre')}<input autoComplete="given-name" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></label>}
         <label>{t('contrasena')}<input type="password" autoComplete={registro ? 'new-password' : 'current-password'} required minLength={registro ? 10 : 1}
@@ -530,7 +533,7 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
   )
 }
 
-function Hola({ t, nombre, onEmpezar }) {
+function Hola({ t, api, lang, nombre, onEmpezar }) {
   return (
     <section className="pantalla centrada">
       <Mariposa size={130} aletea />
@@ -542,6 +545,7 @@ function Hola({ t, nombre, onEmpezar }) {
         <li><Icono n="citas" size={22} />{t('b2')}</li>
         <li><Icono n="estrella" size={22} />{t('b3')}</li>
       </ul>
+      <OfrecerPasskey api={api} lang={lang} boton="btn secundario" />
       <button className="btn primario" onClick={onEmpezar}>{t('empezar')}</button>
     </section>
   )
