@@ -158,7 +158,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
       <main className="principal">
         <Suspendido api={api} salon={salon} />
         {d && ['agenda', 'solicitudes'].includes(seccion) && <InvitarAvisos api={api} />}
-        {d && <Nps api={api} salon={salon} votos={d.nps} onListo={cargar} />}
+        {d && <Nps api={api} salon={salon} votos={d.nps} citas={d.citas} onListo={cargar} />}
         {!d ? <p className="nota">{tx('Cargando datos del salón…')}</p> : <Vista {...ctx} onSalonCambiado={onSalonCambiado} />}
       </main>
       <Franja avisos={avisos} onVer={verAviso} />

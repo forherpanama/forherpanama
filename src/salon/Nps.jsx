@@ -6,14 +6,17 @@ import { tx } from '../idiomaPro.js'
 const MOTIVOS = ['Más clientas', 'Agenda y control', 'Pagos', 'Comisiones y planes', 'Soporte', 'Otro']
 const periodo = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Panama' }).slice(0, 7)
 
-export default function Nps({ api, salon, votos, onListo }) {
+const MINIMO = 3   // citas de For Her ya atendidas antes de pedir opinión: un salón recién activado aún no puede opinar
+
+export default function Nps({ api, salon, votos, citas, onListo }) {
   const yaVoto = votos.some((v) => v.periodo === periodo())
   const [luego, setLuego] = useState(() => sessionStorage.getItem('fh-nps') === periodo())
   const [abierto, setAbierto] = useState(false)
   const [nota, setNota] = useState(null)
   const [motivo, setMotivo] = useState('')
   const [gracias, setGracias] = useState(false)
-  if ((yaVoto || luego) && !gracias) return null
+  const sinUso = citas.filter((c) => c.estado === 'completada' && c.origen !== 'manual').length < MINIMO
+  if ((sinUso || yaVoto || luego) && !gracias) return null
 
   async function enviar() {
     const { error } = await api.from('nps').insert({ salon_id: salon.id, nota, motivo })
