@@ -814,8 +814,8 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic
       {!buscando && <div className="dos-listas con-filtro">
         <Filtrar t={t} orden={orden} habla={habla} onOrden={(k) => { vibrar(5); reordenar(() => setOrden(k)) }} onHabla={(k) => { vibrar(5); reordenar(() => setHabla(k)) }} />
       </div>}
-      {/* Siempre a la vista; solo se quita si no hay a quién ubicar o mientras se busca por nombre */}
-      {!buscando && (!datos.cargado || items.length > 0) && <div className="i4-mapa" ref={cajaMapa}><Mapa lang={lang} centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={elegirEnMapa} /></div>}
+      {/* Siempre a la vista, también si nadie ofrece todo; solo se quita mientras se busca por nombre */}
+      {!buscando && <div className="i4-mapa" ref={cajaMapa}><Mapa lang={lang} centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={elegirEnMapa} /></div>}
       {!datos.cargado && <Esqueleto n={4} alto={62} />}
       {!buscando && luego.length > 0 && <div className="i4-luego" role="status"><span>{t('reparto_luego')} <b>{nombres(luego)}</b></span><button type="button" onClick={onSinLuego}>{t('quitar')}</button></div>}
       {!buscando && !completos.length && datos.cargado && (
