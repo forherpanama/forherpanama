@@ -18,7 +18,7 @@ Responde siempre en español, claro y breve.
 ## Comandos
 - Instalar: `npm ci`
 - Compilar mostrando solo el resumen (máximo 10 líneas): `npm run verificar`. Registro completo: `node_modules/.cache/verificar.log`
-- Pruebas: `CI=true aws amplifygen3 deploy -e preview` (requiere credenciales de AWS; si no hay, no las pidas por chat).
+- Pruebas: al subir una rama, Amplify la publica sola en pruebas. `main` no publica en producción.
 
 ## Producción
 - NUNCA despliegues a producción, ni fusiones en `main`, sin la confirmación final de Norelis para ese cambio concreto. Un «sí» a las pruebas no autoriza producción.

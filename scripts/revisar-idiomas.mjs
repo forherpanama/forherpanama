@@ -17,7 +17,14 @@ function recorrer(nodo, archivo) {
   }
   for (const x of Object.values(nodo)) if (x && typeof x === 'object') recorrer(x, archivo)
 }
-for (const f of readdirSync('src', { recursive: true }).filter((x) => /\.jsx?$/.test(x))) recorrer(parseAst(readFileSync(`src/${f}`, 'utf8'), { lang: 'jsx' }), f)
+for (const f of readdirSync('src', { recursive: true }).filter((x) => /\.jsx?$/.test(x))) {
+  const codigo = readFileSync(`src/${f}`, 'utf8')
+  let arbol
+  try { arbol = parseAst(codigo, { lang: 'jsx' }) } catch (e) {
+    console.error(`Error de sintaxis en src/${f}:\n${e.message}`); process.exit(1)
+  }
+  recorrer(arbol, f)
+}
 const sueltos = POR_VARIABLE.map((f) => readFileSync(f, 'utf8')).join('\n')
 // El plural del español puede llevar un dato de más ({1}); en inglés nunca puede aparecer uno que no existe
 for (const [es, ing] of Object.entries(en)) {
