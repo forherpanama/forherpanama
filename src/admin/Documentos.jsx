@@ -1,5 +1,6 @@
 // Documentos de un negocio: administración los abre, los aprueba o los devuelve con una explicación.
 import { useState } from 'react'
+import { entregarAvisos } from '../avisosCliente.js'
 import { DOCUMENTOS, documentosDe } from '../documentos.js'
 import { EstadoDocumento } from '../EstadoDocumento.jsx'
 import { fecha, verArchivo } from './comun.jsx'
@@ -32,7 +33,7 @@ function Documento({ api, setAviso, negocio, tipo, d, alCambiar }) {
     const { error } = await api.rpc('revisar_documento', { p_salon: negocio.id, p_tipo: tipo, p_subido: ver.subido, p_aprobar: aprobar, p_nota: nota })
     setOcupado(false)
     if (error) { setAviso(error.code === 'P0001' ? error.message : 'No se pudo guardar. Intenta otra vez.'); if (error.code === 'P0001') { setVer(null); alCambiar() } return }
-    setAviso(aprobar ? 'Documento aprobado' : 'Devuelto: verá tu explicación'); alCambiar()
+    setAviso(aprobar ? 'Documento aprobado' : 'Devuelto: verá tu explicación'); if (!aprobar) entregarAvisos(api); alCambiar()
   }
   return <li>
     <div className="adm-doc"><span><b>{DOCUMENTOS[tipo]}</b>{d && <small>{fecha(porRevisar ? d.subido_en : d.revisado_en)}{d.nota && ` · ${d.nota}`}</small>}</span>

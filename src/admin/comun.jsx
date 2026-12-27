@@ -1,5 +1,6 @@
 // Piezas comunes de la plataforma de administración
 import { useCallback, useEffect, useState } from 'react'
+import { entregarAvisos } from '../avisosCliente.js'
 import { Modal, dinero } from '../salon/comun.jsx'
 
 export { METODOS } from '../negocio.js'
@@ -74,5 +75,6 @@ export function verArchivo(archivo) {
 export async function accion(ctx, nombre, id, datos, ok) {
   const { error } = await ctx.api.rpc('admin_accion', { p_accion: nombre, p_id: String(id), p_datos: datos ?? {} })
   ctx.setAviso(error ? (error.code === 'P0001' ? error.message : 'No se pudo guardar. Intenta otra vez.') : ok)
+  if (!error) entregarAvisos(ctx.api)   // la dueña recibe su aviso al momento, sin tener que abrir su panel
   return !error
 }

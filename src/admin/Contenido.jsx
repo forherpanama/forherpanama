@@ -3,6 +3,7 @@ import { MisPasskeys } from '../passkeys.jsx'
 import { ChipsTema, TEMAS, contarTemas } from '../temas.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { Estrellas, Ico, dinero, nombreServ } from '../salon/comun.jsx'
+import { entregarAvisos } from '../avisosCliente.js'
 import { Buscar, Cabecera, Cargando, Interruptor, Motivo, accion, cuando, fecha, plano, useDatos, valorPromo, verArchivo } from './comun.jsx'
 
 const TIPOS_PROMO = { oferta_relampago: 'Oferta relámpago', promo_mes: 'Promoción del mes', cupon: 'Cupón', tarjeta_regalo: 'Tarjeta de regalo' }
@@ -156,7 +157,7 @@ function Ficha({ api, s, cargar, setAviso }) {
     const { error } = await api.rpc('revisar_servicio', { p_salon: s.salon_id, p_servicio: s.servicio_clave, p_aprobar: aprobar, p_nota: nota })
     setOcupado(false)
     if (error) { setAviso(error.message || 'No se pudo guardar'); return }
-    setAviso(aprobar ? 'Certificado aprobado' : 'Rechazado: la profesional verá tu explicación'); cargar()
+    setAviso(aprobar ? 'Certificado aprobado' : 'Rechazado: la profesional verá tu explicación'); entregarAvisos(api); cargar()
   }
   return (
     <article className="tarjeta admin-ficha">
