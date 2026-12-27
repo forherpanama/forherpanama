@@ -2,9 +2,9 @@
 // privacidad, avisos y ayuda y seguridad. Cada una lee y guarda solo los datos de la usuaria (RLS).
 import { FotoPerfil } from './Fotos.jsx'
 import { direccionClara } from './negocio.js'
-import { MapaPunto } from './Mapa.jsx'
+import { MapaPunto, direccionDelPunto } from './Mapa.jsx'
 import { PANAMA_CENTRO } from './util.js'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 const P = {
   atras: 'M15 6l-6 6 6 6', corazon: 'M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.4-7 10-7 10z',
@@ -105,8 +105,22 @@ export function MisDirecciones({ api, sesion, onVolver, setAviso, pedirLogin }) 
   }
   async function borrar(d) { await api.from('direcciones').delete().eq('id', d.id); cargar() }
   async function principal(d) { await api.from('direcciones').update({ principal: false }).eq('usuario_id', sesion.user.id); await api.from('direcciones').update({ principal: true }).eq('id', d.id); cargar() }
+  // Al marcar el punto se propone la dirección, sin tocar lo que la clienta escribió
+  const propuesta = useRef('')
+  const ultimoPunto = useRef(0)
+  async function ponerPunto(p) {
+    setForm((f) => ({ ...f, ...p }))
+    const turno = ++ultimoPunto.current
+    const d = await direccionDelPunto(p)
+    if (turno !== ultimoPunto.current) return
+    const antes = propuesta.current
+    const nueva = d ? [d.barrio, d.calle].filter(Boolean).join(', ') : ''
+    propuesta.current = nueva
+    setForm((f) => (f && (!f.direccion.trim() || f.direccion === antes) ? { ...f, direccion: nueva } : f))
+  }
+  function abrirForm(f) { propuesta.current = ''; ultimoPunto.current++; setForm(f) }
   function ubicar() {
-    navigator.geolocation?.getCurrentPosition((p) => { setForm((f) => ({ ...f, lat: p.coords.latitude, lng: p.coords.longitude })); setAviso('Ubicación agregada') }, () => setAviso('No se pudo obtener tu ubicación'))
+    navigator.geolocation?.getCurrentPosition((p) => { ponerPunto({ lat: p.coords.latitude, lng: p.coords.longitude }); setAviso('Ubicación agregada') }, () => setAviso('No se pudo obtener tu ubicación'))
   }
   if (form) return (
     <section className="pantalla-perfil">
@@ -116,7 +130,7 @@ export function MisDirecciones({ api, sesion, onVolver, setAviso, pedirLogin }) 
         <label>Dirección<input value={form.direccion} onChange={(e) => setForm({ ...form, direccion: e.target.value })} maxLength={160} placeholder="Barrio, calle, edificio" autoFocus /></label>
         <label>Apartamento, piso o casa<input value={form.detalle} onChange={(e) => setForm({ ...form, detalle: e.target.value })} maxLength={80} /></label>
         <label>Indicaciones para la profesional<textarea rows={2} value={form.indicaciones} onChange={(e) => setForm({ ...form, indicaciones: e.target.value })} maxLength={200} placeholder="Ej. portón negro, timbre 2" /></label>
-        <MapaPunto punto={form.lat == null ? null : { lat: form.lat, lng: form.lng }} centro={PANAMA_CENTRO} nombre="Punto de esta dirección en el mapa" onPunto={(p) => setForm((f) => ({ ...f, ...p }))} />
+        <MapaPunto punto={form.lat == null ? null : { lat: form.lat, lng: form.lng }} centro={PANAMA_CENTRO} nombre="Punto de esta dirección en el mapa" onPunto={ponerPunto} />
         <button type="button" className="btn secundario" onClick={ubicar}><Ic n="pin" />{form.lat ? 'Ubicación guardada ✓' : 'Usar mi ubicación actual'}</button>
         <label className="check"><input type="checkbox" checked={form.principal} onChange={(e) => setForm({ ...form, principal: e.target.checked })} />Usar como dirección principal</label>
         <p className="nota">La dirección y las indicaciones solo las ve la profesional cuando acepta tu cita a domicilio.</p>
@@ -131,14 +145,14 @@ export function MisDirecciones({ api, sesion, onVolver, setAviso, pedirLogin }) 
         <ul className="lista-perfil">
           {lista.map((d) => (
             <li key={d.id}>
-              <button className="fila-perfil" onClick={() => setForm({ ...d })}><Ic n="pin" /><span><b>{d.etiqueta}{d.principal && <em className="etq">Principal</em>}</b><small>{d.direccion}{d.detalle ? ` · ${d.detalle}` : ''}</small></span></button>
+              <button className="fila-perfil" onClick={() => abrirForm({ ...d })}><Ic n="pin" /><span><b>{d.etiqueta}{d.principal && <em className="etq">Principal</em>}</b><small>{d.direccion}{d.detalle ? ` · ${d.detalle}` : ''}</small></span></button>
               <div className="acciones-fila">{!d.principal && <button className="btn link" onClick={() => principal(d)}>Principal</button>}<button className="icon-btn" aria-label={`Borrar ${d.etiqueta}`} onClick={() => borrar(d)}><Ic n="basura" size={18} /></button></div>
             </li>
           ))}
           {!lista.length && <li className="vacio">Aún no guardas direcciones. Agrega tu casa u oficina para reservar a domicilio más rápido.</li>}
         </ul>
       )}
-      <button className="btn secundario" onClick={() => setForm({ etiqueta: 'Casa', direccion: '', detalle: '', indicaciones: '', lat: null, lng: null, principal: false })}>+ Agregar dirección</button>
+      <button className="btn secundario" onClick={() => abrirForm({ etiqueta: 'Casa', direccion: '', detalle: '', indicaciones: '', lat: null, lng: null, principal: false })}>+ Agregar dirección</button>
     </section>
   )
 }

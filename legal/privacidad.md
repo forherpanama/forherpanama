@@ -48,7 +48,7 @@ Una alergia, un embarazo o un tratamiento son datos sensibles. No los pedimos en
 - **Con el negocio de tu cita:** tu nombre, los servicios, la hora, tus notas y tu contacto. En una cita a domicilio, la profesional ve solo el barrio antes de aceptar. Al aceptar, ve la dirección exacta y el punto en el mapa. Si la cita se cancela o se rechaza, dejan de verse.
 - **Con la app de mapas que la profesional elija:** para llegar, puede abrir el punto en Waze, Google Maps o Apple Maps. Esa app recibe las coordenadas, sin tu nombre. Si la cita no tiene un punto, Google Maps recibe la dirección escrita. Cada app usa esos datos según su propia política.
 - **Con los negocios a los que pides cotización:** lo que describe la cláusula de eventos de los términos. La dirección exacta la ve solo el que elijas. Si no lo eliges o cancelas, borramos tu contacto de su vista.
-- **Con proveedores que nos prestan tecnología:** Amazon Web Services (servidores, base de datos, mapas y correo). Trabajan por encargo nuestro y no pueden usar tus datos para otra cosa.
+- **Con proveedores que nos prestan tecnología:** Amazon Web Services (servidores, base de datos, mapas y correo). Trabajan por encargo nuestro y no pueden usar tus datos para otra cosa. Cuando marcas un punto en el mapa, su servicio de mapas recibe las coordenadas, sin tu nombre ni tu cuenta, para proponerte el barrio y la calle. Puedes corregirlos o escribirlos a mano.
 - **Con autoridades**, cuando la ley lo exige.
 - **En público:** tu reseña, con tu nombre y una inicial.
 - **Con marcas y aliados:** solo estadísticas que no identifican a nadie.

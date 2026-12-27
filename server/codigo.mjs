@@ -7,7 +7,9 @@ const aBase32 = (b) => [...b].map((x) => x.toString(2).padStart(8, '0')).join(''
 const deBase32 = (s) => Buffer.from([...s].map((x) => ALFABETO.indexOf(x).toString(2).padStart(5, '0')).join('').match(/.{8}/g).map((x) => parseInt(x, 2)))
 
 export const nuevoSecreto = () => aBase32(randomBytes(20))
-export const enlace = (secreto) => `otpauth://totp/${encodeURIComponent('For Her Administración')}?secret=${secreto}&issuer=${encodeURIComponent('For Her Administración')}`
+// Producción y pruebas tienen claves distintas: el nombre las distingue en la app autenticadora
+const NOMBRE = `For Her Administración${process.env.AMPLIFY_ENVIRONMENT_NAME === 'production' ? '' : ' (pruebas)'}`
+export const enlace = (secreto) => `otpauth://totp/${encodeURIComponent(NOMBRE)}?secret=${secreto}&issuer=${encodeURIComponent(NOMBRE)}`
 
 export function codigoDe(secreto, paso) {
   const n = Buffer.alloc(8); n.writeBigUInt64BE(BigInt(paso))
@@ -47,7 +49,7 @@ export const crearCodigo = ({ conSesion, servicio, leer }) => async (req) => {
     const secreto = nuevoSecreto()
     const { error: e } = c ? await bd.from('admin_codigos').update({ secreto }).eq('usuario_id', usuario).is('confirmado_en', null)
       : await bd.from('admin_codigos').insert({ usuario_id: usuario, secreto })
-    return e ? [502, 'registro'] : [200, 'creado', { secreto, enlace: enlace(secreto) }]
+    return e ? [502, 'registro'] : [200, 'creado', { secreto, enlace: enlace(secreto), nombre: NOMBRE }]
   }
   if (b.accion === 'confirmar') {
     const { data: secreto, error: e } = await bd.rpc('admin_codigo_intento', { p_usuario: usuario })

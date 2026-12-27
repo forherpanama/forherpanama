@@ -1,6 +1,7 @@
 // Cuenta › Seguridad de la app de clientas: passkeys, verificación en 2 pasos y contraseña. Todo es opcional.
 // PasoDos es la segunda pantalla del inicio de sesión para quien activó la verificación en cualquiera de las apps.
 import { useState } from 'react'
+import { EMISOR } from './emisor.js'
 import { MisPasskeys, usePasskeys } from './passkeys.jsx'
 
 const T = {
@@ -79,7 +80,7 @@ export default function SeguridadCuenta({ api, lang, sesion, onVolver, setAviso,
   async function conClave(e) {
     e.preventDefault(); setError(''); setOcupado(true)
     const f = api.auth.twoFactor
-    const r = paso === 'activar' ? await f.enable({ password: pass, issuer: 'For Her Panamá' }) : paso === 'desactivar' ? await f.disable({ password: pass }) : await f.generateBackupCodes({ password: pass })
+    const r = paso === 'activar' ? await f.enable({ password: pass, issuer: EMISOR }) : paso === 'desactivar' ? await f.disable({ password: pass }) : await f.generateBackupCodes({ password: pass })
     setOcupado(false)
     if (r.error) { setError(r.error.status === 0 ? t.fallo : t.malClave); return }
     setPass('')

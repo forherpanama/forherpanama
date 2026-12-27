@@ -3,6 +3,7 @@
 import { ConfirmaCorreo, TEXTO_CONFIRMA } from '../alta/Alta.jsx'
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
+import { EMISOR } from '../emisor.js'
 import { errorSesion } from '../backend.js'
 import { registrar } from '../claveSegura.js'
 import { OtrasEntradas } from '../social.jsx'
@@ -133,7 +134,7 @@ export function CajasCodigo({ valor, onCambio, onCompleto }) {
 }
 
 // Paso 2: verificación en 2 pasos al iniciar sesión
-export function DosPasos({ api, metodos, onListo, onVolver }) {
+export function DosPasos({ api, metodos, nota, onListo, onVolver }) {
   const [modo, setModo] = useState(metodos.includes('totp') ? 'totp' : 'otp')
   const [codigo, setCodigo] = useState('')
   const [confiar, setConfiar] = useState(true)
@@ -167,6 +168,7 @@ export function DosPasos({ api, metodos, onListo, onVolver }) {
           <div className="icono-paso"><Ico n="candado" /></div>
           <h2>{tx('Confirma que eres tú')}</h2>
           {modo === 'totp' && <p className="nota">{tx('Abre tu app autenticadora (Google Authenticator, Microsoft Authenticator…) y escribe el código de 6 dígitos de ')}<b>For Her Panamá</b>.</p>}
+          {modo === 'totp' && nota && <p className="nota">{nota}</p>}
           {modo === 'otp' && <p className="nota">{enviando && !codigo ? tx('Enviando el código a tu correo…') : tx('Escribe el código de 6 dígitos que enviamos a tu correo. Si no lo ves, revisa el correo no deseado.')}</p>}
           {modo === 'respaldo' && <p className="nota">{tx('Escribe uno de los códigos de respaldo que guardaste al activar la verificación. Cada uno sirve una sola vez.')}</p>}
           {modo === 'respaldo'
@@ -200,7 +202,7 @@ export function ConfigurarDosPasos({ api, passInicial = '', onListo, onOmitir, e
 
   async function empezar(p = pass) {
     setError(''); setEnviando(true)
-    const r = await api.auth.twoFactor.enable({ password: p, issuer: 'For Her Panamá' })
+    const r = await api.auth.twoFactor.enable({ password: p, issuer: EMISOR })
     setEnviando(false)
     if (r.error || !r.data) { setPaso('clave'); setError(r.error?.code === 'INVALID_PASSWORD' || r.error?.status === 400 ? tx('La contraseña no es correcta.') : tx('No se pudo iniciar la activación. Intenta de nuevo.')); return }
     setDatos(r.data)

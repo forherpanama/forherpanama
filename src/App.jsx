@@ -21,7 +21,7 @@ import { CabeceraFicha, ResumenResenas, Certificacion, InfoFicha, tipoFicha, tex
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from './backend.js'
 import { registrar } from './claveSegura.js'
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio, hora12 } from './util.js'
-import Mapa, { MapaPunto, mapaDisponible } from './Mapa.jsx'
+import Mapa, { MapaPunto, direccionDelPunto, mapaDisponible } from './Mapa.jsx'
 import ElegirHora from './ElegirHora.jsx'
 import { useAtras, useCapa } from './atras.js'
 import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
@@ -1036,7 +1036,25 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   // El punto: el que marcó; si no, el de la dirección guardada o, en una nueva, donde está ahora
   const clavePunto = guardada?.id ?? 'nueva'
   const punto = puntos[clavePunto] ?? (guardada ? (guardada.lat != null && guardada.lng != null ? { lat: guardada.lat, lng: guardada.lng } : null) : ubic.aprox ? null : { lat: ubic.lat, lng: ubic.lng })
-  const ponerPunto = (p) => { vibrar(5); setError(''); setPuntos((x) => ({ ...x, [clavePunto]: p })) }
+  // Al marcar el punto se proponen barrio y calle. Lo que escribió la clienta no se toca: solo se llena lo vacío o lo propuesto antes
+  const propuesta = useRef({ barrio: '', calle: '', numero: '' })
+  const ultimoPunto = useRef(0)
+  const [propuso, setPropuso] = useState(false)
+  async function ponerPunto(p) {
+    vibrar(5); setError(''); setPuntos((x) => ({ ...x, [clavePunto]: p }))
+    const turno = ++ultimoPunto.current
+    if (guardada) return
+    const d = await direccionDelPunto(p, lang)
+    if (turno !== ultimoPunto.current) return // ya marcó otro punto
+    const antes = propuesta.current
+    const nueva = d ?? { barrio: '', calle: '', numero: '' }
+    propuesta.current = nueva
+    setBarrio((x) => (!x.trim() || x === antes.barrio ? nueva.barrio : x))
+    setCasa((x) => (!x.trim() || x === antes.calle ? nueva.calle : x))
+    setPropuso(Boolean(d))
+  }
+  // La calle sola no basta para llegar: falta la casa o el edificio
+  const soloCalle = !guardada && !propuesta.current.numero && casa.trim() !== '' && casa.trim() === propuesta.current.calle
   const puntoAqui = () => navigator.geolocation?.getCurrentPosition((p) => ponerPunto({ lat: p.coords.latitude, lng: p.coords.longitude }), () => setError(t('falta_punto')), { enableHighAccuracy: true, timeout: 8000 })
   const lugarServicio = guardada ? direccionCompleta(guardada) : direccion
   const nombres = (cs) => cs.map((c) => servicioNombre(c, lang)).join(' + ')
@@ -1075,9 +1093,9 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     if (codigoTxt.trim() && !promo) { setCodigo(codigoTxt.trim().toUpperCase()); return } // primero se revisa el código, para que vea el total correcto
     if (!sesion) { setAviso(t('inicia_para_reservar')); pedirLogin(); return }
     // Con solo «Panamá» la profesional no puede llegar. Si la guardada está incompleta, se abre para terminarla
-    if (modo === 'domicilio' && !(guardada ? direccionClara(lugarServicio) : barrioYCasa(barrio, casa))) {
+    if (modo === 'domicilio' && !(guardada ? direccionClara(lugarServicio) : barrioYCasa(barrio, casa) && !soloCalle)) {
       if (guardada) { ponerDireccion([guardada.direccion, guardada.detalle].filter(Boolean).join(', ')); setPuntos((x) => ({ ...x, nueva: punto })); setDirId('nueva') }
-      setError(t('falta_direccion')); return
+      setError(t(soloCalle ? 'falta_casa' : 'falta_direccion')); return
     }
     if (modo === 'domicilio' && hayMapa && !punto) { setError(t('falta_punto')); return }
     setPaso('pago')
@@ -1224,15 +1242,15 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           {guardada ? <p className="lugar-texto">{[guardada.direccion, guardada.detalle].filter(Boolean).join(' · ')}</p> : <>
             <input className="caja-input lugar-barrio" value={barrio} maxLength={60} onChange={(e) => { setError(''); setBarrio(e.target.value) }} placeholder={t('dir_barrio')} aria-label={t('dir_barrio')} autoComplete="address-level3" />
             <input className="caja-input lugar-casa" value={casa} maxLength={98} onChange={(e) => { setError(''); setCasa(e.target.value) }} placeholder={t('dir_casa')} aria-label={t('dir_casa')} autoComplete="street-address" />
-            {uid && barrioYCasa(barrio, casa) && <label className="lugar-guardar"><input type="checkbox" checked={guardarDir} onChange={(e) => setGuardarDir(e.target.checked)} />{t('dir_guardar')}</label>}
+            {uid && barrioYCasa(barrio, casa) && !soloCalle && <label className="lugar-guardar"><input type="checkbox" checked={guardarDir} onChange={(e) => setGuardarDir(e.target.checked)} />{t('dir_guardar')}</label>}
           </>}
           {hayMapa && <>
             <MapaPunto key={clavePunto} {...{ lang, punto }} centro={ubic} nombre={t('punto_mapa')} onPunto={ponerPunto} onSinMapa={() => setHayMapa(false)} />
-            <p className="lugar-punto"><span>{t(punto ? 'punto_ayuda' : 'falta_punto')}</span><button type="button" className="btn link mini" onClick={puntoAqui}>{t('usar_ubicacion')}</button></p>
+            <p className="lugar-punto"><span>{t(!punto ? 'falta_punto' : propuso && !guardada ? 'punto_revisa' : 'punto_ayuda')}</span><button type="button" className="btn link mini" onClick={puntoAqui}>{t('usar_ubicacion')}</button></p>
           </>}
         </div>
       )}
-      <div className="cierre">
+      <div className={`cierre ${modo === 'domicilio' ? 'suelto' : ''}`}>
         {avisoChoca}
         {error && <p className="error" role="alert">{error}</p>}
         <div className="cierre-par">
