@@ -46,7 +46,7 @@ const errores = []
 // Citas de ciclos anteriores: la hoja de calificar ya se mostró para ellas
 const yaPedidas = ((await cli.from('notificaciones').select('cita_id').eq('tipo', 'cita_completada')).data ?? []).map((x) => x.cita_id)
 async function pagina(quien, ancho = 390, alto = 844) {
-  const c = await nav.newContext({ viewport: { width: ancho, height: alto }, locale: 'es-PA', timezoneId: 'America/Panama', isMobile: ancho < 600, hasTouch: ancho < 600 })
+  const c = await nav.newContext({ viewport: { width: ancho, height: alto }, locale: 'es-PA', timezoneId: 'America/Panama', deviceScaleFactor: process.env.PRUEBA_CAPTURAS ? 2 : 1, isMobile: ancho < 600, hasTouch: ancho < 600 })
   await c.addInitScript(([k, xs]) => { localStorage.setItem('fh_lang', 'es'); localStorage.getItem(k) ?? localStorage.setItem(k, JSON.stringify(xs)) }, [`fh_calif_${cli.uid}`, yaPedidas])
   const p = await c.newPage(); p.setDefaultTimeout(15000); paginas[quien] = p
   p.on('pageerror', (e) => errores.push(`${quien}: ${e.message}`))
@@ -310,6 +310,37 @@ await paso('Reprogramar y cancelar', async () => {
   check('Y sale de Próximas', await espera(async () => await tarjeta(y.id).count() === 0) > 0)
 })
 
+console.log('\n6d · Subir el certificado de un servicio nuevo')
+await paso('Certificado', async () => {
+  const { data: cat } = await pro.from('servicios').select('clave'), { data: mios } = await pro.from('servicios_salon').select('servicio_clave').eq('salon_id', val.id)
+  const clave = cat.find((x) => !mios.some((y) => y.servicio_clave === x.clave)).clave
+  await pro.from('servicios_salon').insert({ salon_id: val.id, servicio_clave: clave, precio_centavos: 2000, duracion_min: 45, a_domicilio: true, en_salon: false })
+  await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').waitFor(); await menu(P, 'Servicios')
+  const falta = P.locator('.pro-filas li', { has: P.locator('.pro-revision.subir') }); await falta.first().waitFor()
+  check('Un servicio sin certificado dice «Sube tu certificado», no «En revisión»', await falta.count() === 1)
+  if (process.env.PRUEBA_CAPTURAS) { await falta.first().scrollIntoViewIfNeeded(); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/certificado-lista.png` }) }
+  await falta.first().locator('.pro-fila-cuerpo').click()
+  const hoja = P.locator('.pro-form-hoja'); await hoja.waitFor()
+  check('Al abrirlo, lo primero es subir el certificado', await hoja.evaluate((e) => e.firstElementChild.classList.contains('pro-cert')))
+  await hoja.locator('input[type=file]').setInputFiles({ name: 'certificado.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF') })
+  if (process.env.PRUEBA_CAPTURAS) { await P.waitForTimeout(400); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/certificado-hoja.png` }) }
+  await hoja.getByRole('button', { name: 'Enviar a revisión' }).click(); await hoja.waitFor({ state: 'detached' })
+  check('El certificado llega a For Her y la lista pasa a «En revisión»', await espera(async () => (await pro.from('certificados').select('servicio_clave').eq('salon_id', val.id).eq('servicio_clave', clave)).data.length === 1 && await falta.count() === 0) > 0)
+  // El mismo certificado desde Perfil › Verificación y certificados: una fila por servicio, con estado como los documentos
+  await pro.from('certificados').delete().eq('salon_id', val.id).eq('servicio_clave', clave)
+  await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').waitFor(); await menu(P, 'Cuenta'); await P.getByRole('button', { name: /Verificación y certificados/ }).click()
+  const fila = P.locator('.docs li', { hasText: 'Falta su certificado' }); await fila.waitFor()
+  check('Perfil dice qué servicio espera su certificado', await fila.count() === 1)
+  const foto = async (n) => { if (process.env.PRUEBA_CAPTURAS) { await P.locator('.docs').last().scrollIntoViewIfNeeded(); await P.waitForTimeout(400); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/${n}.png` }) } }
+  await foto('perfil-antes')
+  await fila.locator('input[type=file]').setInputFiles({ name: 'certificado.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF') })
+  await fila.waitFor({ state: 'detached' })
+  check('Al subirlo desde Perfil queda «En revisión»', await P.locator('.docs').last().getByText('En revisión').count() === 1 && (await pro.from('certificados').select('servicio_clave').eq('salon_id', val.id).eq('servicio_clave', clave)).data.length === 1)
+  await foto('perfil-despues')
+  await pro.from('certificados').delete().eq('salon_id', val.id).eq('servicio_clave', clave)
+  await pro.from('servicios_salon').delete().eq('salon_id', val.id).eq('servicio_clave', clave)
+})
+
 console.log('\n7 · Salón: la solicitud llega al panel web')
 await paso('Salón', async () => {
   const S = await pagina('salon', 1360, 850); const ini = new Date(Date.now() + 6 * 864e5); ini.setUTCHours(16, Math.floor(Math.random() * 12) * 5, 0, 0)
@@ -358,10 +389,33 @@ await paso('Administración', async () => {
   for (const [h, sel, txt] of [['citas', '.tabla tbody tr', 'Citas'], ['salones', '.tabla tbody tr', 'Salones'], ['profesionales', '.tabla tbody tr', 'Profesionales'], [`negocio/${val.id}`, '.kpis', 'Ficha del negocio'], ['cuentas', '.tabla tbody tr', 'Cuentas'], ['promociones', '.tabla tbody tr', 'Promociones'], ['resenas', '.adm-resenas li', 'Reseñas'], ['reportes', '.adm-reporte', 'Reportes'], ['actividad', '.principal h1', 'Actividad']]) {
     await A.evaluate((x) => { location.hash = x }, h); check(`Pantalla ${txt} con datos reales`, await A.locator(`.principal ${sel}`.replace('.principal .principal', '.principal')).first().waitFor({ timeout: 40000 }).then(() => true, () => false))
   }
+  // Negocio por aprobar: documentos y certificados juntos, con el mismo estado y el mismo botón
+  const antes = `update public.salones set alta = 'en_revision', es_demo = false where id = ${val.id}; update public.servicios_salon set revision = 'en_revision' where salon_id = ${val.id};
+    delete from public.certificados where salon_id = ${val.id}; insert into public.certificados(salon_id, servicio_clave, nombre, archivo) select salon_id, servicio_clave, 'c.pdf', 'data:application/pdf;base64,JVBERi0=' from public.servicios_salon where salon_id = ${val.id} order by servicio_clave limit 1;`
+  await A.route(/rpc\/admin_(altas|documentos)$/, (r) => r.request().method() === 'OPTIONS' ? r.continue() : r.fulfill({ json: llamar(/rpc\/(\w+)/.exec(r.request().url())[1], {}, antes), headers: cab }))
+  await A.evaluate(() => { location.hash = 'altas' }); await A.reload()
+  const ficha = A.locator('.adm article.tarjeta', { hasText: NOMBRE }).first(); await ficha.waitFor({ timeout: 40000 })
+  check('Por aprobar: documentos y certificados en la misma ficha', (await ficha.locator('h3').allTextContents()).join() === 'Documentos,Certificados')
+  check('El certificado subido se revisa ahí mismo', await ficha.locator('.adm-docs').last().getByRole('button', { name: 'Revisar' }).count() === 1)
+  if (process.env.PRUEBA_CAPTURAS) await ficha.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/admin-por-aprobar.png` })
 })
 
 console.log('\n9 · Capturas de la app en el sitio web')
 await paso('Capturas', async () => { const { revisarCapturas } = await import('./revisar-capturas.mjs'); const { n, mal: m } = await revisarCapturas(nav, SITIO); check(`Las ${n} capturas se ven completas y en su proporción`, n > 0 && !m.length, m.slice(0, 3).join(' · ')) })
+
+console.log('\n10 · La sesión se cierra en otra pestaña')
+await paso('Sesión en otra pestaña', async () => {
+  await C.goto(`${SITIO}/`); const empezar = C.getByRole('button', { name: 'Empezar' }); await empezar.or(C.locator('.dock')).first().waitFor(); if (await empezar.count()) await empezar.click()
+  await buscar(); await C.locator('.i4-lista .i4-tarjeta', { hasText: NOMBRE }).first().locator('.i4-ver').click(); await C.locator('.barra-total .btn').click(); await C.locator('.linea-pista').waitFor()
+  const antes = (await ultima())?.id
+  // La otra pestaña cierra la sesión de verdad (For Her Pro usa la misma del navegador)
+  const p = await C.context().newPage(); p.setDefaultTimeout(15000); await p.goto(`${SITIO}/pro/`); await p.getByRole('button', { name: /Cerrar sesión|Salir/ }).first().click()
+  check('La reserva abierta pide entrar de nuevo y explica por qué', await C.getByText('Tu sesión se cerró en este navegador').waitFor().then(() => true, () => false))
+  if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/sesion-cerrada.png` })
+  await entrar(C, CLI); await empezar.click(); check('Al entrar vuelve a la profesional que eligió', await C.locator('.barra-total .btn').waitFor().then(() => true, () => false))
+  check('No se creó ninguna cita', (await ultima())?.id === antes)
+  await p.close()
+})
 
 check('Ninguna pantalla tuvo errores', errores.length === 0, errores.slice(0, 3).join(' · '))
 await pro.from('salones').update({ hora_cierre: val.hora_cierre }).eq('id', val.id)

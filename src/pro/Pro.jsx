@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom'
 import { listaIdiomas } from '../Idiomas.jsx'
 import { Suspendido } from '../salon/Suspendido.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from '../backend.js'
+import { useCuentaAlDia } from '../cuentaAlDia.js'
 import { registrar } from '../claveSegura.js'
 import { makeT } from '../i18n.js'
 import { Mariposa, MariposaCabeza, MarcaPro } from '../Marca.jsx'
@@ -101,7 +102,8 @@ export default function Pro() {
   }, [api, sesion])
   useEffect(() => { cargarModos() }, [cargarModos])
 
-  const salir = async () => { await quitarPush(api); await api.auth.signOut(); setSesion(null); setModos(null) }
+  const cerrarSesion = useCuentaAlDia(api, sesion, (nueva) => { setModos(null); setSesion(nueva) })
+  const salir = async () => { await quitarPush(api); await cerrarSesion(); setSesion(null); setModos(null) }
 
   if (!backendDisponible()) return <Centro><p>{tx('El backend no está configurado en este despliegue.')}</p></Centro>
   if (sesion === undefined) return <Centro><Mariposa size={120} color="#F2B8D8" gira /><MarcaPro /></Centro>
@@ -279,7 +281,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       indep ? api.from('salones').select(PUBLICO).eq('id', salon.id).maybeSingle() : nada,
       indep ? api.from('eventos').select('*').eq('salon_id', salon.id).order('fecha') : nada,
       indep ? api.from('fotos_salon').select('archivo').eq('salon_id', salon.id).eq('uso', 'perfil') : nada,
-      indep && salon.alta === 'en_revision' ? api.from('certificados').select('servicio_clave').eq('salon_id', salon.id) : nada,
+      indep ? api.from('certificados').select('servicio_clave').eq('salon_id', salon.id) : nada,
       indep ? api.from('notas_clienta').select('clienta_id, nota').eq('salon_id', salon.id) : nada,
       indep && !salon.es_demo ? api.from('documentos_negocio').select('tipo, estado').eq('salon_id', salon.id) : nada,
     ])
@@ -576,7 +578,7 @@ function Pasos({ d, salon, irA }) {
     [true, tx('Cuenta y perfil creados')],
     [d.servicios.length > 0, tx('Agrega tus servicios y precios'), () => irA('servicios')],
     [!d.sinEntregar, tx('Entrega tus documentos'), () => irA('perfil', 'certificados')],
-    [con > 0, tx('Sube el certificado de al menos un servicio'), () => irA('servicios')],
+    [con > 0, tx('Sube el certificado de al menos un servicio'), () => irA('perfil', 'certificados')],
     [false, con > 0 && !d.sinEntregar ? tx('For Her está revisando tus documentos. Te avisamos.') : tx('For Her los revisa y activa tu perfil')],
   ]
   return <div className="pro-tip" role="status"><b>{salon.nombre}{tx(', te falta poco para recibir citas')}</b><ul className="alta-lista">{pasos.map(([ok, txt, ir]) => <li key={txt} className={ok ? 'si' : ''}><i aria-label={ok ? tx('Listo') : tx('Pendiente')}>{ok ? '✓' : ''}</i>{!ok && ir ? <button onClick={ir}>{txt}</button> : <span>{txt}</span>}</li>)}</ul></div>

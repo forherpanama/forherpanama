@@ -2,9 +2,9 @@
 import { MisPasskeys } from '../passkeys.jsx'
 import { ChipsTema, TEMAS, contarTemas } from '../temas.jsx'
 import { useCallback, useEffect, useState } from 'react'
-import { Estrellas, Ico, dinero, nombreServ } from '../salon/comun.jsx'
-import { entregarAvisos } from '../avisosCliente.js'
-import { Buscar, Cabecera, Cargando, Interruptor, Motivo, accion, cuando, fecha, plano, useDatos, valorPromo, verArchivo } from './comun.jsx'
+import { Estrellas, dinero, nombreServ } from '../salon/comun.jsx'
+import { CertificadosNegocio } from './Documentos.jsx'
+import { Buscar, Cabecera, Cargando, Interruptor, Motivo, accion, cuando, fecha, plano, useDatos, valorPromo } from './comun.jsx'
 
 const TIPOS_PROMO = { oferta_relampago: 'Oferta relámpago', promo_mes: 'Promoción del mes', cupon: 'Cupón', tarjeta_regalo: 'Tarjeta de regalo' }
 
@@ -120,55 +120,25 @@ export function Seguridad({ api, setAviso }) {
   </section>
 }
 
-// Certificados de profesionales independientes
+// Certificados de profesionales independientes, juntos por profesional. Primero, quienes tienen uno por revisar.
 export function Certificados({ api, setAviso, inicio }) {
   const [d, setD] = useState(null)
   const [error, setError] = useState(false)
   const cargar = useCallback(async () => {
-    const [sv, ce, sa] = await Promise.all([api.from('servicios_salon').select('*').in('revision', ['en_revision', 'rechazado']), api.from('certificados').select('salon_id, servicio_clave, nombre, created_at').order('created_at'), api.rpc('admin_negocios', { p_tipo: 'independiente', p_dias: 1 })])
+    const [sv, ce, sa] = await Promise.all([api.from('servicios_salon').select('salon_id, servicio_clave, revision, revision_nota').in('revision', ['en_revision', 'rechazado']), api.from('certificados').select('salon_id, servicio_clave, created_at').order('created_at'), api.rpc('admin_negocios', { p_tipo: 'independiente', p_dias: 1 })])
     if (sv.error || ce.error || sa.error) { setError(true); return }
     setError(false)
-    const lista = sv.data.map((s) => ({ ...s, salon: sa.data.find((x) => x.id === s.salon_id), cert: ce.data.find((c) => c.salon_id === s.salon_id && c.servicio_clave === s.servicio_clave) }))
-    setD({ listos: lista.filter((s) => s.revision === 'en_revision' && s.cert).sort((a, b) => a.cert.created_at.localeCompare(b.cert.created_at)), faltan: lista.filter((s) => s.revision === 'en_revision' && !s.cert), rechazados: lista.filter((s) => s.revision === 'rechazado') })
+    const grupos = [...new Set(sv.data.map((s) => s.salon_id))].map((id) => {
+      const servicios = sv.data.filter((s) => s.salon_id === id).map((s) => ({ clave: s.servicio_clave, revision: s.revision, nota: s.revision_nota, certificado: ce.data.some((c) => c.salon_id === id && c.servicio_clave === s.servicio_clave) }))
+      const espera = ce.data.find((c) => c.salon_id === id && servicios.some((s) => s.clave === c.servicio_clave && s.revision === 'en_revision'))?.created_at
+      return { id, nombre: sa.data.find((x) => x.id === id)?.nombre ?? '', servicios, espera }
+    })
+    setD(grupos.sort((a, b) => (a.espera ?? '9').localeCompare(b.espera ?? '9')))
   }, [api])
   useEffect(() => { cargar() }, [cargar])
-  const fila = (s) => <li key={`${s.salon_id}-${s.servicio_clave}`}><b>{nombreServ(s.servicio_clave)}</b> · <a className="enlace" href={`#negocio/${s.salon_id}`}>{s.salon?.nombre}</a>{s.revision === 'rechazado' && <small>{s.revision_nota}</small>}</li>
-  return <section className="vista"><Cabecera titulo="Certificados" nota="Al aprobar, el servicio aparece en la app si la cuenta ya está activa. Al rechazar, la profesional ve tu explicación y puede subir otro." />
+  return <section className="vista"><Cabecera titulo="Certificados" nota="Al aprobar, el servicio aparece en la app si la cuenta ya está activa. Al devolver, la profesional ve tu explicación y puede subir otro." />
     {!d ? <Cargando error={error} reintentar={cargar} /> : <>
-      {!d.listos.length && <div className="tarjeta vacio"><p>No hay certificados pendientes.</p></div>}
-      {d.listos.map((s) => <Ficha key={`${s.salon_id}-${s.servicio_clave}`} {...{ api, s, setAviso }} cargar={() => { cargar(); inicio[1]() }} />)}
-      {d.faltan.length > 0 && <div className="tarjeta"><h2>Esperando que suban el certificado</h2><ul className="admin-lista">{d.faltan.map(fila)}</ul></div>}
-      {d.rechazados.length > 0 && <div className="tarjeta"><h2>Rechazados</h2><ul className="admin-lista">{d.rechazados.map(fila)}</ul></div>}
+      {!d.some((g) => g.espera) && <div className="tarjeta vacio"><p>No hay certificados por revisar.</p></div>}
+      {d.map((g) => <article key={g.id} className="tarjeta"><h2><a className="enlace" href={`#negocio/${g.id}`}>{g.nombre}</a></h2><CertificadosNegocio {...{ api, setAviso }} negocio={g} servicios={g.servicios} alCambiar={() => { cargar(); inicio[1]() }} /></article>)}
     </>}</section>
-}
-
-function Ficha({ api, s, cargar, setAviso }) {
-  const [ver, setVer] = useState(null)
-  const [rechazar, setRechazar] = useState(false)
-  const [nota, setNota] = useState('')
-  const [ocupado, setOcupado] = useState(false)
-  async function abrir() {
-    const { data } = await api.from('certificados').select('archivo').eq('salon_id', s.salon_id).eq('servicio_clave', s.servicio_clave).maybeSingle()
-    if (!data) { setAviso('No se pudo abrir el certificado'); return }
-    setVer(verArchivo(data.archivo))
-  }
-  async function decidir(aprobar) {
-    setOcupado(true)
-    const { error } = await api.rpc('revisar_servicio', { p_salon: s.salon_id, p_servicio: s.servicio_clave, p_aprobar: aprobar, p_nota: nota })
-    setOcupado(false)
-    if (error) { setAviso(error.message || 'No se pudo guardar'); return }
-    setAviso(aprobar ? 'Certificado aprobado' : 'Rechazado: la profesional verá tu explicación'); entregarAvisos(api); cargar()
-  }
-  return (
-    <article className="tarjeta admin-ficha">
-      <div><h2>{nombreServ(s.servicio_clave)}</h2><p><b>{s.salon?.nombre}</b> · {s.salon?.zona_texto}</p><p className="nota">{dinero(s.precio_centavos)} · {s.duracion_min} min · recibido el {fecha(s.cert.created_at)}</p></div>
-      {!ver ? <button className="boton" onClick={abrir}><Ico n="buscar" />Ver certificado</button>
-        : ver.img ? <img src={ver.img} alt={`Certificado de ${s.salon?.nombre} para ${nombreServ(s.servicio_clave)}`} />
-          : <a className="boton" href={ver.pdf} target="_blank" rel="noreferrer">Abrir el PDF en otra pestaña</a>}
-      {rechazar ? <form onSubmit={(e) => { e.preventDefault(); decidir(false) }}>
-        <label>¿Qué falta o qué debe corregir?<textarea required maxLength={300} rows={3} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="La foto no se lee. Sube una más nítida." /></label>
-        <div className="acciones"><button className="boton primario" disabled={ocupado}>Rechazar y avisar</button><button type="button" className="boton texto" onClick={() => setRechazar(false)}>Cancelar</button></div></form>
-        : <div className="acciones"><button className="boton primario" disabled={ocupado || !ver} onClick={() => decidir(true)}>Aprobar</button><button className="boton" disabled={ocupado || !ver} onClick={() => setRechazar(true)}>Rechazar</button>{!ver && <span className="nota">Abre el certificado para decidir.</span>}</div>}
-    </article>
-  )
 }

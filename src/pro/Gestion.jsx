@@ -8,7 +8,6 @@ import { IconoZona } from '../IconosInicio.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
 import { avisarEquipo } from '../alta/Alta.jsx'
 import { leerArchivo } from '../documentos.js'
-import { Documentos } from '../Documentos.jsx'
 import { tx } from '../idiomaPro.js'
 
 const usarHoja = () => {
@@ -29,7 +28,7 @@ function Cuantos({ n, uno, varios }) {
   return <h2 className="pro-cuantos"><b>{n}</b> <span>{a} <br />{b}</span></h2>
 }
 
-export function Servicios({ api, d, salon, cargar, setAviso, certificados = false }) {
+export function Servicios({ api, d, salon, cargar, setAviso }) {
   const [hoja, setHoja] = usarHoja()
   const zonaDe = (k) => d.catalogo.find((c) => c.clave === k)?.zona
   const faltan = d.catalogo.filter((c) => !d.servicios.some((s) => s.servicio_clave === c.clave))
@@ -45,8 +44,7 @@ export function Servicios({ api, d, salon, cargar, setAviso, certificados = fals
 
   return (
     <section>
-      {certificados && !salon.es_demo && <><h2 className="pro-sub">{tx('Tus documentos')}</h2><Documentos {...{ api, salon, setAviso }} /><h2 className="pro-sub">{tx('Tus certificados')}</h2></>}
-      <div className="pro-fila">{certificados ? <p className="nota">{salon.verificado ? tx('✓ Tu perfil está verificado.') : salon.alta === 'en_revision' ? tx('Tu perfil se publica cuando For Her aprueba tus documentos y al menos un certificado.') : tx('Tu perfil está suspendido.')}{tx(' Toca un servicio para ver o subir su certificado.')}</p> : d.servicios.length > 0 ? <Cuantos n={d.servicios.filter((s) => s.activo && (s.revision ?? 'aprobado') === 'aprobado').length} uno={tx('servicio activo')} varios={tx('servicios activos')} /> : null}{faltan.length > 0 && d.servicios.length > 0 && <button className="boton primario" onClick={() => setHoja({ nuevo: true })}><Ico n="mas" />{tx('Agregar')}</button>}</div>
+      <div className="pro-fila">{d.servicios.length > 0 ? <Cuantos n={d.servicios.filter((s) => s.activo && (s.revision ?? 'aprobado') === 'aprobado').length} uno={tx('servicio activo')} varios={tx('servicios activos')} /> : null}{faltan.length > 0 && d.servicios.length > 0 && <button className="boton primario" onClick={() => setHoja({ nuevo: true })}><Ico n="mas" />{tx('Agregar')}</button>}</div>
       {!d.servicios.length ? (
         <div className="pro-inicio">
           <Ico n="servicios" size={34} />
@@ -54,7 +52,7 @@ export function Servicios({ api, d, salon, cargar, setAviso, certificados = fals
           <p>{tx('Elige lo que haces, pon tu precio y cuánto te toma. Sube tu certificado y, cuando For Her lo apruebe, las clientas cerca de ti lo podrán reservar.')}</p>
           <button className="boton primario grande" onClick={() => setHoja({ nuevo: true })}>{tx('Agregar servicio')}</button>
         </div>
-      ) : !certificados && <p className="nota pro-intro">{tx('Apaga un servicio cuando no quieras recibir citas de ese tipo. Los nuevos se publican cuando For Her revisa tu certificado.')}</p>}
+      ) : <p className="nota pro-intro">{tx('Apaga un servicio cuando no quieras recibir citas de ese tipo. Los nuevos se publican cuando For Her revisa tu certificado.')}</p>}
       {Object.entries(ZONAS).map(([z, nombre]) => {
         const lista = d.servicios.filter((s) => zonaDe(s.servicio_clave) === z)
         if (!lista.length) return null
@@ -64,7 +62,7 @@ export function Servicios({ api, d, salon, cargar, setAviso, certificados = fals
             <ul className="pro-filas">{lista.map((s) => (
               <li key={s.servicio_clave} className={s.activo || s.revision === 'rechazado' ? '' : 'apagado'}>
                 <button className="pro-fila-cuerpo" onClick={() => setHoja(s)}>
-                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)} · {tx('A domicilio')}{veces[s.servicio_clave] ? ` · ${veces[s.servicio_clave]} ${veces[s.servicio_clave] === 1 ? tx('cita') : tx('citas')}` : ''}</small>{s.revision === 'en_revision' && <em className="pro-revision">{tx('En revisión')}</em>}{s.revision === 'rechazado' && <em className="pro-revision mal">{tx('Falta corregir: ')}{s.revision_nota}</em>}</span>
+                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)} · {tx('A domicilio')}{veces[s.servicio_clave] ? ` · ${veces[s.servicio_clave]} ${veces[s.servicio_clave] === 1 ? tx('cita') : tx('citas')}` : ''}</small>{s.revision === 'en_revision' && (d.certificados.some((c) => c.servicio_clave === s.servicio_clave) ? <em className="pro-revision">{tx('En revisión')}</em> : <em className="pro-revision subir">{tx('Sube tu certificado')}</em>)}{s.revision === 'rechazado' && <em className="pro-revision mal">{tx('Falta corregir: ')}{s.revision_nota}</em>}</span>
                   <b className="pro-precio">{dinero(s.precio_centavos)}</b>
                 </button>
                 {(s.revision ?? 'aprobado') === 'aprobado' && <Interruptor on={s.activo} onCambio={() => alternar(s)} etiqueta={tx('{0} visible en la app', nombreServ(s.servicio_clave))} />}
@@ -111,6 +109,11 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
     await cargar(); onCerrar()
   }
 
+  const certificado = pendiente && <fieldset className="pro-cert"><legend>{tx('Tu certificado')}</legend>
+      {s.revision === 'rechazado' && <p className="error">{s.revision_nota}</p>}
+      <p className="nota">{subido ? (s.revision === 'rechazado' ? tx('Sube uno corregido para que lo revisemos de nuevo.') : tx('Ya lo recibimos y está en revisión. Puedes reemplazarlo.')) : tx('For Her lo revisa y publica el servicio. Solo lo ve el equipo de For Her.')}</p>
+      <label className="boton pro-subir">{archivo ? archivo.name : subido ? tx('Reemplazar foto o PDF') : tx('Subir foto o PDF')}<input type="file" accept="image/*,application/pdf" onChange={(e) => { setError(''); setArchivo(e.target.files[0] ?? null) }} /></label>
+    </fieldset>
   return (
     <Hoja titulo={clave ? nombreServ(clave) : tx('Agregar servicio')} onCerrar={onCerrar}>
       {!clave ? (
@@ -120,19 +123,16 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
         </div>
       ) : (
         <form className="pro-form-hoja" onSubmit={guardar}>
+          {!s.nuevo && certificado}
           <div className="dos">
             <label>{tx('Precio ($)')}<input inputMode="decimal" value={f.precio} onChange={(e) => setF({ ...f, precio: e.target.value })} /></label>
             <label>{tx('Duración')}<select value={f.duracion_min} onChange={(e) => setF({ ...f, duracion_min: e.target.value })}>{[...new Set([...DURACIONES, Number(f.duracion_min)])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{duracion(m)}</option>)}</select></label>
           </div>
           <label>{tx('Qué incluye (opcional)')}<input maxLength={140} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} placeholder={tx('Limado, cutícula y esmalte')} /></label>
           <label className="pro-check"><input type="checkbox" checked={f.pide_anticipo} onChange={(e) => setF({ ...f, pide_anticipo: e.target.checked })} />{tx('Pedir anticipo por Yappy para apartar')}</label>
-          {pendiente && <fieldset className="pro-cert"><legend>{tx('Tu certificado')}</legend>
-            {s.revision === 'rechazado' && <p className="error">{s.revision_nota}</p>}
-            <p className="nota">{subido ? (s.revision === 'rechazado' ? tx('Sube uno corregido para que lo revisemos de nuevo.') : tx('Ya lo recibimos y está en revisión. Puedes reemplazarlo.')) : tx('For Her lo revisa y publica el servicio. Solo lo ve el equipo de For Her.')}</p>
-            <label className="boton pro-subir">{archivo ? archivo.name : subido ? tx('Reemplazar foto o PDF') : tx('Subir foto o PDF')}<input type="file" accept="image/*,application/pdf" onChange={(e) => { setError(''); setArchivo(e.target.files[0] ?? null) }} /></label>
-          </fieldset>}
+          {s.nuevo && certificado}
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="boton primario grande" disabled={enviando}>{enviando ? tx('Guardando…') : s.nuevo ? (archivo ? tx('Enviar a revisión') : tx('Guardar servicio')) : tx('Guardar')}</button>
+          <button className="boton primario grande" disabled={enviando}>{enviando ? tx('Guardando…') : archivo ? tx('Enviar a revisión') : s.nuevo ? tx('Guardar servicio') : tx('Guardar')}</button>
         </form>
       )}
     </Hoja>
