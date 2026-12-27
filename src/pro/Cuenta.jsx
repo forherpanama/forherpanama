@@ -6,7 +6,7 @@ import { EditorFotos, FotoPerfil } from '../Fotos.jsx'
 import { Seguridad } from '../salon/Ajustes.jsx'
 import { usePerfil } from '../PerfilSecciones.jsx'
 import { mover, vibrar, vibracionActiva, ponerVibracion } from '../movimiento.jsx'
-import { Servicios } from './Gestion.jsx'
+import { CertificadosPro, Documentos } from '../Documentos.jsx'
 import { Bandeja } from '../Avisos.jsx'
 import { ElegirLugar } from '../alta/Alta.jsx'
 import { lugar } from '../zonas.js'
@@ -22,7 +22,7 @@ export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto
   const [sub, ponerSub] = useState(seccion ?? null)
   const abrir = (k) => { vibrar(5); mover(k ? 'adelante' : 'atras', () => ponerSub(k), { scroll: 0 }) }
   const nombre = sesion.user.name || sesion.user.email
-  const enRevision = d.servicios.filter((s) => s.revision === 'en_revision').length
+  const enRevision = d.servicios.filter((s) => s.revision === 'en_revision' && d.certificados.some((c) => c.servicio_clave === s.servicio_clave)).length
   const Fila = ({ k, ico, sub: nota, onClick, children }) => <li><button onClick={onClick ?? (() => abrir(k))}><Ico n={ico} size={22} /><span><b>{children ?? TITULOS[k]}</b><small>{nota}</small></span><Ico n="der" /></button></li>
   if (sub) {
     const comun = { api, sesion, salon, d, indep, foto, cargar, setAviso, avisos, verAviso, volver: () => abrir(null) }
@@ -83,7 +83,12 @@ function Publico(p) {
     <fieldset><legend>{tx('Idiomas en los que atiendes')}</legend><ElegirIdiomas className="pro-check" valor={f.idiomas} onCambio={(v) => set('idiomas', v)} /><small>{tx('Marca solo los que puedes conversar con una clienta.')}</small></fieldset>
     <Pie {...x} /></form>
 }
-const Certificados = (p) => <Servicios {...p} certificados />
+// Todo lo que For Her revisa, en una sola pantalla
+const Certificados = ({ api, salon, d, cargar, setAviso }) => <>
+  <p className="nota">{salon.verificado ? tx('✓ Tu perfil está verificado.') : salon.alta === 'en_revision' ? tx('Tu perfil se publica cuando For Her aprueba tus documentos y al menos un certificado.') : tx('Tu perfil está suspendido.')}</p>
+  {!salon.es_demo && <><h2 className="pro-sub">{tx('Tus documentos')}</h2><Documentos {...{ api, salon, setAviso }} /></>}
+  <h2 className="pro-sub">{tx('Tus certificados')}</h2><CertificadosPro {...{ api, salon, d, cargar, setAviso, nombreServ }} />
+</>
 const Avisos = ({ api, sesion, avisos, verAviso }) => <Bandeja api={api} sesion={sesion} avisos={avisos} onVer={verAviso} inicial="ajustes" />
 function Fotos({ api, salon, setAviso, cargar }) {
   useEffect(() => () => { cargar() }, [])

@@ -9,6 +9,7 @@ import { Suspendido } from './Suspendido.jsx'
 import { Alta } from '../alta/Alta.jsx'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { backend, backendDisponible } from '../backend.js'
+import { useCuentaAlDia } from '../cuentaAlDia.js'
 import { Mariposa } from '../Marca.jsx'
 import { Ico, ACTIVAS, inicioMes } from './comun.jsx'
 import Agenda from './Agenda.jsx'
@@ -67,6 +68,7 @@ export default function Salon() {
     setSalones(conContacto(data ?? [], ct))
   }, [api, sesion])
   useEffect(() => { cargarSalones() }, [cargarSalones])
+  const cerrarSesion = useCuentaAlDia(api, sesion, (nueva) => { setSalones(null); setSesion(nueva) })
 
   useEffect(() => { if (aviso) { const id = setTimeout(() => setAviso(''), 4000); return () => clearTimeout(id) } }, [aviso])
 
@@ -76,12 +78,12 @@ export default function Salon() {
   if (!sesion) return <Entrar api={api} onListo={leerSesion} onDosPasos={setDosPasos} />
   if (configurar) return <ConfigurarDosPasos api={api} passInicial={configurar.pass}
     onListo={() => { setConfigurar(null); leerSesion() }}
-    onOmitir={async () => { if (VERIFICACION_OBLIGATORIA) { await api.auth.signOut(); setSesion(null) } else sessionStorage.setItem('fh-2fa-luego', '1'); setConfigurar(null) }} />
+    onOmitir={async () => { if (VERIFICACION_OBLIGATORIA) { await cerrarSesion(); setSesion(null) } else sessionStorage.setItem('fh-2fa-luego', '1'); setConfigurar(null) }} />
   if (salones === null) return <Centro><p className="nota">{tx('Cargando tu salón…')}</p></Centro>
-  if (!salones.length) return <Reclamar api={api} sesion={sesion} onListo={cargarSalones} onSalir={async () => { await api.auth.signOut(); setSesion(null) }} />
+  if (!salones.length) return <Reclamar api={api} sesion={sesion} onListo={cargarSalones} onSalir={async () => { await cerrarSesion(); setSesion(null) }} />
 
   const salon = salones.find((s) => s.id === salonId) ?? salones[0]
-  const salir = async () => { await quitarPush(api); await api.auth.signOut(); setSesion(null); setSalones(null) }
+  const salir = async () => { await quitarPush(api); await cerrarSesion(); setSesion(null); setSalones(null) }
   return (
     <PuertaLegal lang={LANG} key={salon.id} api={api} sesion={sesion} quien="salon" salonId={salon.id} onSalir={salir}><Panel key={salon.id} api={api} sesion={sesion} salon={salon} salones={salones} seccion={seccion} ir={ir}
       elegirSalon={(id) => { localStorage.setItem('fh-salon', id); setSalonId(id) }}

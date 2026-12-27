@@ -19,6 +19,7 @@ import Frase from './Frase.jsx'
 import { ChipsTema, TEMAS, prefijo } from './temas.jsx'
 import { CabeceraFicha, ResumenResenas, Certificacion, InfoFicha, tipoFicha, textoFicha } from './FichaPerfil.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from './backend.js'
+import { useCuentaAlDia } from './cuentaAlDia.js'
 import { registrar } from './claveSegura.js'
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio, hora12 } from './util.js'
 import Mapa, { MapaPunto, direccionDelPunto, mapaDisponible } from './Mapa.jsx'
@@ -176,6 +177,12 @@ export default function App() {
     setSesion(data?.session ?? null)
   }, [api])
   useEffect(() => { cargarSesion() }, [cargarSesion])
+  const [cerrada, setCerrada] = useState(false) // la sesión terminó fuera de esta pestaña: se pide entrar y se explica
+  const sesionCerrada = () => { setSesion(null); setBandeja(false); setCerrada(true); setPantalla('login') }
+  const cerrarSesion = useCuentaAlDia(api, sesion, (nueva) => {
+    if (!nueva) { sesionCerrada(); return }
+    setBandeja(false); setSalonId(null); setRebook(null); setEventoId(null); setTab('inicio'); setSesion(nueva); setAviso(t('otra_cuenta').replace('{c}', nueva.user.email))
+  })
   // La bienvenida dura casi 2 s y espera a saber si hay sesión: la mariposa viaja hasta la primera pantalla
   const inicio = useRef(performance.now())
   const sesionLista = sesion !== undefined
@@ -281,12 +288,12 @@ export default function App() {
   if (sesion === undefined) return <div className="cargando">{t('cargando')}</div>
   if (!sesion && pantalla !== 'app') {
     if (pantalla === 'registro' || pantalla === 'login')
-      return <Auth t={t} api={api} modo={pantalla} setModo={(m) => mover('fundido', () => setPantalla(m))} onVolver={() => mover('atras', () => setPantalla('bienvenida'))}
-        onListo={async () => { await cargarSesion(); mover('fundido', () => setPantalla('hola')) }} />
+      return <Auth t={t} api={api} modo={pantalla} aviso={cerrada ? t('sesion_cerrada') : ''} setModo={(m) => mover('fundido', () => setPantalla(m))} onVolver={() => mover('atras', () => { setCerrada(false); setPantalla('bienvenida') })}
+        onListo={async () => { await cargarSesion(); setCerrada(false); mover('fundido', () => setPantalla('hola')) }} />
     return <Bienvenida t={t} api={api} lang={lang} onListo={async () => { await cargarSesion(); mover('fundido', () => setPantalla('hola')) }} onCrear={() => irLogin('registro')} onEntrar={() => irLogin()} onExplorar={entrarApp} />
   }
   if (sesion && legalOk !== sesion.user.id) return <PuertaLegal key={sesion.user.id} api={api} sesion={sesion} quien="clienta" lang={lang} onListo={() => setLegalOk(sesion.user.id)}
-    onSalir={async () => { await api.auth.signOut(); setSesion(null); setPantalla('bienvenida') }} />
+    onSalir={async () => { await cerrarSesion(); setSesion(null); setPantalla('bienvenida') }} />
   if (pantalla === 'hola') return <Hola t={t} api={api} lang={lang} nombre={primerNombre} onEmpezar={entrarApp} />
 
   const elegirModalidad = (m) => { vibrar(); mover('adelante', () => { setModalidad(m); setModoElegido(true); setVerZonas(true); setNuevaCita(false) }, { clave: 'marca', scroll: 0 }); pedirUbicacion() }
@@ -345,7 +352,7 @@ export default function App() {
   } else if (tab === 'citas' && eventoId && eventos?.some((x) => x.id === eventoId)) {
     contenido = <DetalleEvento key={eventoId} {...ctx} ev={eventos.find((x) => x.id === eventoId)} cargar={cargarEventos} onVolver={() => mover('atras', () => setEventoId(null), { scroll: 0 })} />
   } else if (salonId) {
-    contenido = <SalonPerfil key={`${salonId}-${rebook?.reprogramar?.id ?? ''}`} {...ctx} luego={rebook ? [] : luego} onBuscarTodos={() => mover('atras', () => { setSalonId(null); setRebook(null); setPedido(null); setFrase(false); setTab('inicio'); setNuevaCita(false); setVerZonas(true); setVerRes(true) }, { scroll: 0 })} salonId={salonId} atras={atrasSalon} onPaso={setPasoSalon} misCitas={misHoras} sinTerminar={sinTerminar} serviciosIniciales={elegidos} pedido={pedido} proInicial={rebook?.pro ?? ''} reprogramar={rebook?.reprogramar ?? null} codigoInicial={codigo}
+    contenido = <SalonPerfil key={`${salonId}-${rebook?.reprogramar?.id ?? ''}`} {...ctx} sesionCerrada={sesionCerrada} luego={rebook ? [] : luego} onBuscarTodos={() => mover('atras', () => { setSalonId(null); setRebook(null); setPedido(null); setFrase(false); setTab('inicio'); setNuevaCita(false); setVerZonas(true); setVerRes(true) }, { scroll: 0 })} salonId={salonId} atras={atrasSalon} onPaso={setPasoSalon} misCitas={misHoras} sinTerminar={sinTerminar} serviciosIniciales={elegidos} pedido={pedido} proInicial={rebook?.pro ?? ''} reprogramar={rebook?.reprogramar ?? null} codigoInicial={codigo}
       onVolver={() => mover('atras', () => { setSalonId(null); if (frase) { setPedido(null); setCodigo(''); setElegidos([]) } if (rebook) { setRebook(null); setTab('citas') } }, { clave: `salon-${salonId}`, scroll: altura.current })}
       onReservado={async (faltan = []) => { await cargarCitasActivas(); mover('fundido', () => { if (faltan.length) { const hay = (m) => buscarNegocios({ datos, modalidad: m, servicio: faltan, ubic }).completos.length; const m = modalidad || 'salon', o = m === 'salon' ? 'domicilio' : 'salon'; if (!hay(m) && hay(o)) setModalidad(o) } setReparto(null); setSalonId(null); setFrase(false); setPedido(null); setRebook(null); setCodigo(''); setElegidos(faltan); setModoElegido(faltan.length > 0); setDesdeFrase(false); setVerRes(faltan.length > 0); setVerZonas(faltan.length > 0); setTab(faltan.length ? 'inicio' : 'citas'); if (!faltan.length) setPestanaCitas('proximas') }, { scroll: 0 }) }} pedirLogin={() => irLogin()} />
   } else if (tab === 'inicio' && frase) {
@@ -382,7 +389,7 @@ export default function App() {
     }[seccionPerfil] ?? null
   } else if (tab === 'perfil') {
     contenido = <Perfil {...ctx} nombre={nombreUsuaria} setLang={setLang} onSeccion={abrirSeccion} onCupones={() => abrirSeccion('cupones')}
-      onSalir={async () => { await api?.auth.signOut(); mover('fundido', () => { setSesion(null); setPantalla('bienvenida'); setTab('inicio') }, { clave: 'marca', scroll: 0 }) }}
+      onSalir={async () => { await cerrarSesion(); mover('fundido', () => { setSesion(null); setPantalla('bienvenida'); setTab('inicio') }, { clave: 'marca', scroll: 0 }) }}
       onEntrar={() => irLogin()} />
   }
 
@@ -481,11 +488,11 @@ function Bienvenida({ t, api, lang, onListo, onCrear, onEntrar, onExplorar }) {
   )
 }
 
-function Auth({ t, api, modo, setModo, onVolver, onListo }) {
+function Auth({ t, api, modo, aviso = '', setModo, onVolver, onListo }) {
   const registro = modo === 'registro'
   const [f, setF] = useState({ nombre: '', correo: '', pass: '', acepto: false })
   const [error, setError] = useState('')
-  const [info, setInfo] = useState('')
+  const [info, setInfo] = useState(aviso)
   const [enviando, setEnviando] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
   const [paso2, setPaso2] = useState(null)   // cuenta con verificación en 2 pasos
@@ -897,7 +904,7 @@ function horasLibres(salon, minutos, dia, ocupados, reprograma) {
 }
 
 // I5 · Perfil del salón → I6 · Agenda y confirmación → I7 · Pago
-function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIniciales = [], pedido = null, proInicial = '', reprogramar = null, codigoInicial = '', salonId, misCitas = [], luego = [], sinTerminar, atras: atrasRef, onPaso, onVolver, onReservado, onBuscarTodos, setAviso, pedirLogin, cargarDatos }) {
+function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIniciales = [], pedido = null, proInicial = '', reprogramar = null, codigoInicial = '', salonId, misCitas = [], luego = [], sinTerminar, atras: atrasRef, onPaso, onVolver, onReservado, onBuscarTodos, setAviso, pedirLogin, sesionCerrada, cargarDatos }) {
   const salon = datos.salones.find((s) => s.id === salonId)
   const modo = reprogramar?.modalidad ?? modoDe(salon, modalidad)
   // Solo lo que ofrece en la modalidad de esta cita
@@ -1132,6 +1139,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     if (e && /no hace ese servicio/i.test(e.message ?? '')) { setEnviando(false); setPro(''); setError(t('ella_no_lo_hace')); setPaso('agenda'); return }
     if (e && /no ofrece/i.test(e.message ?? '')) { setEnviando(false); setError(t('ya_no_ofrece')); cargarDatos(); return }
     if (e && /medio de pago/i.test(e.message ?? '')) { setEnviando(false); setMetodo(''); setError(t('elige_pago')); cargarDatos(); return }
+    if (e && !(await api.auth.getSession().catch(() => null))?.data?.session) { setEnviando(false); sesionCerrada(); return }
     if (e) { setEnviando(false); const ocupado = e.code === 'WRITE_CONFLICT' || /ocupado/i.test(e.message ?? ''); setError(ocupado ? t('horario_ocupado') : /código/i.test(e.message ?? '') ? e.message.replace(/^.*Código no válido: /, '') : t('err_general')); if (ocupado) { setHora(''); setPaso('agenda') } return }
     if (reprogramar) {
       const { error: e2 } = await api.from('citas').update({ estado: 'cancelada' }).eq('id', reprogramar.id)

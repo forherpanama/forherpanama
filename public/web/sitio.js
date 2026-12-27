@@ -7,6 +7,19 @@
     en: { pausar: 'Pause', continuar: 'Play', estrellas: (n) => `${n} out of 5 stars`, domicilio: 'At home', salon: 'Salon', nota: (p, n) => `${p} out of 5 across ${n} reviews of completed bookings. You see the most recent ones, not picked by rating.` },
     pt: { pausar: 'Pausar', continuar: 'Continuar', estrellas: (n) => `${n} de 5 estrelas`, domicilio: 'Em domicílio', salon: 'Salão', nota: (p, n) => `${p} de 5 em ${n} avaliações de atendimentos feitos. Aqui você vê as mais recentes, sem escolher por estrelas.` },
   }[lang] || {}
+  // Botón de actualizar: la página vuelve al principio. Un enlace directo a una sección y la flecha «atrás» siguen igual.
+  if (performance.getEntriesByType?.('navigation')[0]?.type === 'reload') {
+    const arriba = () => scrollTo({ top: 0, behavior: 'instant' })
+    const gestos = ['wheel', 'touchstart', 'pointerdown', 'keydown']
+    const soltar = () => { removeEventListener('load', arriba); gestos.forEach((g) => removeEventListener(g, soltar)) }
+    history.scrollRestoration = 'manual'
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search)
+    arriba()
+    // Al terminar de cargar, el navegador puede bajar otra vez a la sección; si la persona ya se movió, no se toca
+    addEventListener('load', arriba)
+    gestos.forEach((g) => addEventListener(g, soltar, { passive: true }))
+    addEventListener('pagehide', () => { history.scrollRestoration = 'auto' })
+  }
   // Enlaces viejos a secciones de negocios: ahora viven en su propia página
   const vieja = /\/web\/((?:en|pt)\/)?(?:index\.html)?$/.exec(location.pathname)
   if (vieja && ['#precios', '#salones', '#profesionales'].includes(location.hash)) location.replace(`/web/${vieja[1] || ''}negocios/${location.hash}`)

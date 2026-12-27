@@ -20,6 +20,37 @@ export function useDocumentos(api, salon) {
 
 const ESTADO = { en_revision: tx('En revisión'), aprobado: tx('Aprobado'), rechazado: tx('Falta corregir') }
 
+// Un certificado por servicio, con el mismo estado y botón que los documentos.
+export function CertificadosPro({ api, salon, d, cargar, setAviso, nombreServ }) {
+  const [ocupado, setOcupado] = useState('')
+  const [mal, setMal] = useState({})
+  async function subir(clave, archivo) {
+    if (!archivo) return
+    setMal({}); setOcupado(clave)
+    try {
+      const datos = await leerArchivo(archivo), falla = tx('No se pudo subir. Revisa tu conexión e intenta otra vez.')
+      if (d.certificados.some((c) => c.servicio_clave === clave)) { const { error } = await api.from('certificados').delete().eq('salon_id', salon.id).eq('servicio_clave', clave); if (error) throw new Error(falla) }
+      const { error } = await api.from('certificados').insert({ salon_id: salon.id, servicio_clave: clave, nombre: archivo.name.slice(0, 120), archivo: datos })
+      if (error) { await cargar(); throw new Error(falla) }
+      avisarEquipo(api, salon.id, 'certificado')
+      setAviso(tx('{0}: certificado enviado a For Her', nombreServ(clave))); await cargar()
+    } catch (e) { setMal({ [clave]: e.message }) }
+    setOcupado('')
+  }
+  return <div className="docs">
+    <p className="nota">{salon.alta === 'en_revision' ? tx('Con uno aprobado ya podemos activar tu cuenta. Cada servicio aparece en la app cuando aprobamos el suyo.') : tx('Cada servicio aparece en la app cuando aprobamos su certificado.')}</p>
+    <ul>{d.servicios.map((s) => {
+      const clave = s.servicio_clave, nombre = nombreServ(clave), tiene = d.certificados.some((c) => c.servicio_clave === clave), estado = (s.revision ?? 'aprobado') === 'en_revision' && !tiene ? null : s.revision ?? 'aprobado'
+      return <li key={clave}>
+        <div><b>{nombre}</b><small>{estado ? <><EstadoDocumento estado={estado}>{ESTADO[estado]}</EstadoDocumento>{s.revision_nota && ` ${s.revision_nota}`}</> : tx('Falta su certificado')}</small>
+          {mal[clave] && <small className="error" role="alert">{mal[clave]}</small>}</div>
+        {estado !== 'aprobado' && <label className="boton doc-subir" aria-disabled={!!ocupado}>{ocupado === clave ? tx('Subiendo…') : estado ? tx('Cambiar') : tx('Subir')}
+          <input type="file" accept="image/*,application/pdf" disabled={!!ocupado} aria-label={tx('Subir foto o PDF: {0}', nombre)} onChange={(e) => { const a = e.target.files[0]; e.target.value = ''; subir(clave, a) }} /></label>}
+      </li> })}</ul>
+    {!d.servicios.length && <p className="nota">{tx('Agrega tus servicios y aquí subes el certificado de cada uno.')}</p>}
+  </div>
+}
+
 export function Documentos({ api, salon, setAviso }) {
   const { filas, error, cargar } = useDocumentos(api, salon)
   const [ocupado, setOcupado] = useState('')
