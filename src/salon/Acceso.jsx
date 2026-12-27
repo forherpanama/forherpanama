@@ -139,7 +139,7 @@ export function DosPasos({ api, metodos, onListo, onVolver }) {
   const [confiar, setConfiar] = useState(true)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
-  const [enviado, setEnviado] = useState(false)
+  const cambiar = (m) => { setModo(m); setCodigo(''); setError('') }
 
   async function verificar(c = codigo) {
     setError(''); setEnviando(true)
@@ -148,13 +148,14 @@ export function DosPasos({ api, metodos, onListo, onVolver }) {
       : modo === 'otp' ? await tf.verifyOtp({ code: c, trustDevice: confiar })
         : await tf.verifyTotp({ code: c, trustDevice: confiar })
     setEnviando(false)
-    if (r.error) { setError(tx('El código no es correcto o ya venció. Revisa tu app e intenta con el código nuevo.')); setCodigo(''); return }
+    if (r.error) { setError(r.error.status === 429 ? tx('Demasiados intentos. Espera unos minutos e intenta de nuevo.') : modo === 'otp' ? tx('El código no es correcto o ya venció. Revísalo o pide otro.') : tx('El código no es correcto o ya venció. Revisa tu app e intenta con el código nuevo.')); setCodigo(''); return }
     await onListo()
   }
   async function porCorreo() {
-    setModo('otp'); setCodigo(''); setError('')
+    cambiar('otp'); setEnviando(true)
     const r = await api.auth.twoFactor.sendOtp({ trustDevice: confiar })
-    if (r.error) setError(tx('No se pudo enviar el código por correo. Usa tu app autenticadora o un código de respaldo.')); else setEnviado(true)
+    setEnviando(false)
+    if (r.error) setError(r.error.status === 429 ? tx('Demasiados intentos. Espera unos minutos e intenta de nuevo.') : tx('No se pudo enviar el código por correo. Usa tu app autenticadora o un código de respaldo.'))
   }
 
   return (
@@ -166,18 +167,18 @@ export function DosPasos({ api, metodos, onListo, onVolver }) {
           <div className="icono-paso"><Ico n="candado" /></div>
           <h2>{tx('Confirma que eres tú')}</h2>
           {modo === 'totp' && <p className="nota">{tx('Abre tu app autenticadora (Google Authenticator, Microsoft Authenticator…) y escribe el código de 6 dígitos de ')}<b>For Her Panamá</b>.</p>}
-          {modo === 'otp' && <p className="nota">{enviado ? tx('Te enviamos un código de 6 dígitos a tu correo.') : tx('Enviando el código a tu correo…')}</p>}
+          {modo === 'otp' && <p className="nota">{enviando && !codigo ? tx('Enviando el código a tu correo…') : tx('Escribe el código de 6 dígitos que enviamos a tu correo. Si no lo ves, revisa el correo no deseado.')}</p>}
           {modo === 'respaldo' && <p className="nota">{tx('Escribe uno de los códigos de respaldo que guardaste al activar la verificación. Cada uno sirve una sola vez.')}</p>}
           {modo === 'respaldo'
             ? <label>{tx('Código de respaldo')}<input value={codigo} onChange={(e) => setCodigo(e.target.value)} autoFocus placeholder="xxxxx-xxxxx" /></label>
-            : <CajasCodigo valor={codigo} onCambio={setCodigo} onCompleto={(c) => verificar(c)} />}
+            : <CajasCodigo key={modo} valor={codigo} onCambio={setCodigo} onCompleto={(c) => verificar(c)} />}
           <label className="check"><input type="checkbox" checked={confiar} onChange={(e) => setConfiar(e.target.checked)} />{tx('Confiar en este equipo por 30 días')}</label>
           {error && <p className="error" role="alert">{error}</p>}
           <button className="boton primario grande" disabled={enviando || (modo !== 'respaldo' && codigo.length !== 6) || !codigo}>{enviando ? tx('Verificando…') : tx('Verificar y entrar')}</button>
           <div className="otras">
-            {modo !== 'totp' && metodos.includes('totp') && <button type="button" className="boton texto" onClick={() => { setModo('totp'); setCodigo('') }}>{tx('Usar mi app autenticadora')}</button>}
-            {modo !== 'otp' && metodos.includes('otp') && <button type="button" className="boton texto" onClick={porCorreo}>{tx('Enviarme el código por correo')}</button>}
-            {modo !== 'respaldo' && <button type="button" className="boton texto" onClick={() => { setModo('respaldo'); setCodigo('') }}>{tx('Usar un código de respaldo')}</button>}
+            {modo !== 'totp' && metodos.includes('totp') && <button type="button" className="boton texto" onClick={() => cambiar('totp')}>{tx('Usar mi app autenticadora')}</button>}
+            {modo !== 'respaldo' && metodos.includes('otp') && <button type="button" className="boton texto" disabled={enviando} onClick={porCorreo}>{modo === 'otp' ? tx('Enviar otro código') : tx('Recibir un código por correo')}</button>}
+            {(modo === 'totp' || (modo === 'otp' && !metodos.includes('totp'))) && <button type="button" className="boton texto" onClick={() => cambiar('respaldo')}>{tx('Usar un código de respaldo')}</button>}
             <button type="button" className="boton texto" onClick={onVolver}>{tx('Volver')}</button>
           </div>
         </form>
