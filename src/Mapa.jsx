@@ -7,7 +7,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 maplibregl.setWorkerUrl(workerUrl)
 
 // Mapa con Amazon Location Service (Maps API v2, estilo Standard) dibujado con MapLibre GL JS.
-// La API key solo permite pedir mosaicos de mapa, desde los dominios de la app (ver README).
+// La API key solo permite pedir el mapa y la dirección de un punto, desde los dominios de la app (ver README).
 const REGION = 'us-east-2'
 const API_KEY = import.meta.env.AMAZON_LOCATION_API_KEY
 const estilo = (lang) =>
@@ -27,6 +27,25 @@ function circulo(centro, radioKm, pasos = 64) {
 }
 
 export const mapaDisponible = () => Boolean(API_KEY)
+
+// Barrio y calle del punto marcado, para proponerlos. Si falla o no hay datos devuelve null y la dirección se escribe a mano.
+// IntendedUse «Storage»: la dirección se guarda con la cita, y las condiciones de Amazon Location piden declararlo.
+export async function direccionDelPunto({ lat, lng }, lang = 'es') {
+  if (!API_KEY) return null
+  try {
+    const r = await fetch(`https://places.geo.${REGION}.amazonaws.com/v2/reverse-geocode?key=${API_KEY}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(6000),
+      body: JSON.stringify({ QueryPosition: [lng, lat], Language: lang, IntendedUse: 'Storage' }),
+    })
+    if (!r.ok) return null
+    const a = (await r.json()).ResultItems?.[0]?.Address
+    const limpio = (x) => (x ?? '').replace(/\s*,\s*/g, ' ').trim()
+    const barrio = limpio(a?.District || a?.SubDistrict || a?.Locality).slice(0, 60)
+    const numero = limpio(a?.AddressNumber)
+    const calle = [limpio(a?.Street), numero].filter(Boolean).join(' ').slice(0, 98)
+    return barrio || calle ? { barrio, calle, numero } : null
+  } catch { return null }
+}
 
 // Un pin por resultado: cuadrado para salón, círculo para profesional a domicilio.
 export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, lang = 'es', sinYo = false }) {

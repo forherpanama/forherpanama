@@ -7,6 +7,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 // Política de contenido (CSP) en cada página: solo corre código nuestro y solo se habla con nuestro backend y los mapas.
 // Amplify no deja poner encabezados en archivos estáticos, por eso va como <meta>. frame-ancestors no existe ahí: lo cubre marco.js.
 const MAPAS = 'https://maps.geo.us-east-2.amazonaws.com'
+const LUGARES = 'https://places.geo.us-east-2.amazonaws.com' // dirección de un punto; el sitio web no la usa
 function politica() {
   const backend = process.env.AMPLIFY_BACKEND_URL ? new URL(process.env.AMPLIFY_BACKEND_URL).origin : ''
   return {
@@ -15,7 +16,7 @@ function politica() {
         const ruta = join('dist', f); let h = readFileSync(ruta, 'utf8')
         const propios = [...h.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*ld\+json)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`)
         const csp = [`default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval' ${propios.join(' ')}`.trim(), `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`, `font-src 'self' https://fonts.gstatic.com`,
-          `img-src 'self' data: blob: ${MAPAS}`, `connect-src 'self' ${backend} ${MAPAS}${f.startsWith('web') ? '' : ' https://api.pwnedpasswords.com'}`, `worker-src 'self' blob:`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, 'upgrade-insecure-requests'].join('; ')
+          `img-src 'self' data: blob: ${MAPAS}`, `connect-src 'self' ${backend} ${MAPAS}${f.startsWith('web') ? '' : ` ${LUGARES} https://api.pwnedpasswords.com`}`, `worker-src 'self' blob:`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, 'upgrade-insecure-requests'].join('; ')
         h = h.replace(/<meta charset=[^>]*>/i, (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${csp}">\n    <meta name="referrer" content="strict-origin-when-cross-origin">${f.startsWith('web') ? '' : '\n    <script src="/marco.js"></script>'}`)
         if (!h.includes('Content-Security-Policy')) throw new Error(`Sin política de contenido: ${f}`)
         writeFileSync(ruta, h)
