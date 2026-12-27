@@ -760,7 +760,6 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic
   const { completos } = useMemo(() => buscarNegocios({ datos, modalidad, servicio, ubic, orden: orden || 'disponibilidad', habla, lang }), [datos, modalidad, servicio, ubic, orden, habla, lang])
   // La lista lleva solo a quien ofrece todo. Si nadie, se avisa si en la otra modalidad sí hay, o cómo repartirlo en varias citas
   const [texto, setTexto] = useState('')
-  const [verMapa, setVerMapa] = useState(false)
   const [todos, setTodos] = useState(false) // la lista empieza corta: las mejores opciones y «Ver más»
   const [abreBusca, setAbreBusca] = useState(false) // búsqueda por nombre: ocupa el lugar de la lista mientras está abierta
   const buscando = abreBusca
@@ -798,11 +797,11 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic
         </form>
         {texto.trim().length > 1 && datos.cargado && <p className="i4-hallados" role="status">{porNombre.length ? t(porNombre.length === 1 ? 'hallado_1' : 'hallados_n').replace('{n}', porNombre.length) : t(modalidad === 'domicilio' ? 'sin_nombre_dom' : 'sin_nombre_salon').replace('{x}', texto.trim())}</p>}
       </>}
-      {!buscando && <div className="dos-listas y-mapa">
+      {!buscando && <div className="dos-listas con-filtro">
         <Filtrar t={t} orden={orden} habla={habla} onOrden={(k) => { vibrar(5); reordenar(() => setOrden(k)) }} onHabla={(k) => { vibrar(5); reordenar(() => setHabla(k)) }} />
-        <button type="button" className={`ver-mapa ${verMapa ? 'sel' : ''}`} aria-expanded={verMapa} onClick={() => { vibrar(5); setVerMapa(!verMapa) }}><Icono n="mapa" size={18} />{t('mapa')}</button>
       </div>}
-      {!buscando && verMapa && <div className="i4-mapa"><Mapa lang={lang} centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={elegirEnMapa} /></div>}
+      {/* Siempre a la vista; solo se quita si no hay a quién ubicar o mientras se busca por nombre */}
+      {!buscando && (!datos.cargado || items.length > 0) && <div className="i4-mapa"><Mapa lang={lang} centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={elegirEnMapa} /></div>}
       {!datos.cargado && <Esqueleto n={4} alto={62} />}
       {!buscando && luego.length > 0 && <div className="i4-luego" role="status"><span>{t('reparto_luego')} <b>{nombres(luego)}</b></span><button type="button" onClick={onSinLuego}>{t('quitar')}</button></div>}
       {!buscando && !completos.length && datos.cargado && (

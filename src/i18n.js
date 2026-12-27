@@ -81,7 +81,7 @@ const T = {
     volver: 'Volver', cerrar: 'Cerrar', cargando: 'Cargando…', demo_aviso: 'Demo del hackathon: salones de ejemplo con nombres inventados.',
     sin_backend: 'La app no tiene conexión con el servidor en este entorno.',
     yappy_luego: 'Verás su número de Yappy cuando confirme tu cita.', yappy: 'Yappy', efectivo: 'Efectivo', tarjeta_local: 'Tarjeta en el local', metodo: 'Método de pago',
-    mapa: 'Mapa', lista: 'Lista',
+    lista: 'Lista',
   },
   en: {
     fecha: 'Date', hora: 'Time', semana_ant: 'Previous week', semana_sig: 'Next week', sin_horarios: 'No times left this day. Pick another day.',
@@ -157,7 +157,7 @@ const T = {
     volver: 'Back', cerrar: 'Close', cargando: 'Loading…', demo_aviso: 'Hackathon demo: sample salons with made-up names.',
     sin_backend: 'The app has no server connection in this environment.',
     yappy_luego: 'You will see their Yappy number once they confirm your appointment.', yappy: 'Yappy', efectivo: 'Cash', tarjeta_local: 'Card at the salon', metodo: 'Payment method',
-    mapa: 'Map', lista: 'List',
+    lista: 'List',
   },
   pt: {
     fecha: 'Data', hora: 'Hora', semana_ant: 'Semana anterior', semana_sig: 'Próxima semana', sin_horarios: 'Não há horários neste dia. Escolha outro dia.',
@@ -233,7 +233,7 @@ const T = {
     volver: 'Voltar', cerrar: 'Fechar', cargando: 'Carregando…', demo_aviso: 'Demo do hackathon: salões de exemplo com nomes fictícios.',
     sin_backend: 'O app não tem conexão com o servidor neste ambiente.',
     yappy_luego: 'Você verá o número do Yappy quando confirmarem seu agendamento.', yappy: 'Yappy', efectivo: 'Dinheiro', tarjeta_local: 'Cartão no salão', metodo: 'Forma de pagamento',
-    mapa: 'Mapa', lista: 'Lista',
+    lista: 'Lista',
   },
 }
 
