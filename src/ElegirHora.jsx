@@ -9,10 +9,11 @@ const min = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5))
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 
 export default function ElegirHora(p) {
-  const { t, slots } = p
+  const { t, slots, falta } = p
   return (
-    <div className="elige-hora">
+    <div className={`elige-hora ${falta ? 'pide' : ''}`}>
       <div className="fila-titulo elegir-hora"><b>{t('hora')}</b>{slots.length > 0 && <small>{slots.length === 1 ? t('hora_libre') : t('horas_libres').replace('{n}', slots.length)}</small>}</div>
+      {falta && slots.length > 0 && <p className="error" role="alert">{t('falta_hora')}</p>}
       {slots.length ? <LineaDia {...p} /> : <p className="nota">{t('sin_horarios')}</p>}
     </div>
   )
