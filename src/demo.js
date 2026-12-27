@@ -129,6 +129,6 @@ export const apiDemo = {
     getMethods: async () => ({ data: null }),
     signOut: async () => { window.location.href = '/web/negocios/' },
     signIn: { email: noDisponible, social: noDisponible }, signUp: { email: noDisponible }, requestPasswordReset: noDisponible,
-    twoFactor: { disable: noDisponible, enable: noDisponible, generateBackupCodes: noDisponible, sendOtp: noDisponible, verifyTotp: noDisponible },
+    twoFactor: { disable: noDisponible, enable: noDisponible, generateBackupCodes: noDisponible, sendOtp: noDisponible, verifyOtp: noDisponible, verifyBackupCode: noDisponible, verifyTotp: noDisponible },
   },
 }

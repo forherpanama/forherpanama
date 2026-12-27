@@ -461,8 +461,8 @@ function Idioma({ t, onElegir }) {
 
 function Bienvenida({ t, api, lang, onListo, onCrear, onEntrar, onExplorar }) {
   const [error, setError] = useState('')
-  const [paso2, setPaso2] = useState(false)
-  if (paso2) return <PasoDos api={api} lang={lang} onListo={onListo} onVolver={() => setPaso2(false)} />
+  const [paso2, setPaso2] = useState(null)
+  if (paso2) return <PasoDos api={api} lang={lang} onListo={onListo} metodos={paso2} onVolver={() => setPaso2(null)} />
   return (
     <section className="pantalla bienvenida">
       <div className="logo-grande"><Mariposa size={110} /><span className="wordmark rosa">for her</span></div>
@@ -471,7 +471,7 @@ function Bienvenida({ t, api, lang, onListo, onCrear, onEntrar, onExplorar }) {
       <div className="acciones">
         <button className="btn primario" onClick={onCrear}>{t('crear_cuenta')}</button>
         <button className="btn secundario" onClick={onEntrar}>{t('ya_tengo')}</button>
-        <EntrarPasskey api={api} lang={lang} clase="btn" onListo={onListo} onDosPasos={() => setPaso2(true)} onError={setError} />
+        <EntrarPasskey api={api} lang={lang} clase="btn" onListo={onListo} onDosPasos={setPaso2} onError={setError} />
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn link" onClick={onExplorar}>{t('explorar')}</button>
       </div>
@@ -488,7 +488,7 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
   const [info, setInfo] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
-  const [paso2, setPaso2] = useState(false)   // cuenta con verificación en 2 pasos
+  const [paso2, setPaso2] = useState(null)   // cuenta con verificación en 2 pasos
 
   async function enviar(e) {
     e.preventDefault()
@@ -506,19 +506,19 @@ function Auth({ t, api, modo, setModo, onVolver, onListo }) {
         const r = await api.auth.signIn.email({ email: f.correo.trim(), password: f.pass })
         if (r.error?.code === 'EMAIL_NOT_VERIFIED') { setConfirmar(true); return }
         if (r.error) { setError(errorSesion(r.error, t)); return }
-        if (r.data?.twoFactorRedirect) { setPaso2(true); return }
+        if (r.data?.twoFactorRedirect) { setPaso2(r.data.twoFactorMethods ?? ['totp']); return }
       }
       await onListo()
     } finally { setEnviando(false) }
   }
 
-  if (paso2) return <PasoDos api={api} lang={localStorage.getItem('fh_lang') ?? 'es'} onListo={onListo} onVolver={() => setPaso2(false)} />
-  if (confirmar) return <section className="pantalla"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={`${window.location.origin}/`} x={TEXTO_CONFIRMA[localStorage.getItem('fh_lang')] ?? TEXTO_CONFIRMA.es} onEntrar={(r) => (r?.data?.twoFactorRedirect ? (setConfirmar(false), setPaso2(true)) : onListo())} onVolver={() => { setConfirmar(false); setModo('registro') }} /></section>
+  if (paso2) return <PasoDos api={api} lang={localStorage.getItem('fh_lang') ?? 'es'} onListo={onListo} metodos={paso2} onVolver={() => setPaso2(null)} />
+  if (confirmar) return <section className="pantalla"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={`${window.location.origin}/`} x={TEXTO_CONFIRMA[localStorage.getItem('fh_lang')] ?? TEXTO_CONFIRMA.es} onEntrar={(r) => (r?.data?.twoFactorRedirect ? (setConfirmar(false), setPaso2(r.data.twoFactorMethods ?? ['totp'])) : onListo())} onVolver={() => { setConfirmar(false); setModo('registro') }} /></section>
   return (
     <section className="pantalla">
       <Cabecera titulo={registro ? t('crea_tu_cuenta') : t('inicia_sesion')} onVolver={onVolver} />
       <form className="form" onSubmit={enviar}>
-        <OtrasEntradas api={api} lang={localStorage.getItem('fh_lang') ?? 'es'} clase="btn" ruta="/" registro={registro} onListo={onListo} onDosPasos={() => setPaso2(true)} onError={setError} />
+        <OtrasEntradas api={api} lang={localStorage.getItem('fh_lang') ?? 'es'} clase="btn" ruta="/" registro={registro} onListo={onListo} onDosPasos={setPaso2} onError={setError} />
         <label>{t('correo')}<input type="email" autoComplete="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} placeholder="nombre@correo.com" /></label>
         {registro && <label>{t('nombre')}<input autoComplete="given-name" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></label>}
         <label>{t('contrasena')}<input type="password" autoComplete={registro ? 'new-password' : 'current-password'} required minLength={registro ? 10 : 1}

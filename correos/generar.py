@@ -25,6 +25,11 @@ CLAVE = {
  'en': dict(asunto='Reset your For Her password', previa='You asked to change your password.', titulo='Create a new password', texto='We received a request to change the password for your account. Tap the button to choose a new one.', boton='Change my password', nota='Did not ask for this? Ignore this message: your password stays the same. For Her will never ask for your password by email, WhatsApp or phone.'),
  'pt': dict(asunto='Troque sua senha da For Her', previa='Você pediu para trocar sua senha.', titulo='Crie uma nova senha', texto='Recebemos um pedido para trocar a senha da sua conta. Toque no botão para escolher uma nova.', boton='Trocar minha senha', nota='Não fez este pedido? Ignore esta mensagem: sua senha continua a mesma. A For Her nunca vai pedir sua senha por e-mail, WhatsApp ou telefone.'),
 }
+CODIGO = {
+ 'es': dict(asunto='Tu código para entrar a For Her', previa='Úsalo para terminar de entrar a tu cuenta.', titulo='Tu código de verificación', texto='Escribe este código en la pantalla donde estás entrando:', vence='Vence en pocos minutos y sirve una sola vez.', nota='¿No estabas entrando a tu cuenta? Alguien podría tener tu contraseña: cámbiala. No compartas este código: For Her nunca te lo pide por WhatsApp ni por llamada.'),
+ 'en': dict(asunto='Your code to sign in to For Her', previa='Use it to finish signing in to your account.', titulo='Your verification code', texto='Enter this code on the screen where you are signing in:', vence='It expires in a few minutes and works only once.', nota='Were you not signing in? Someone may have your password: change it. Do not share this code: For Her will never ask for it by WhatsApp or phone.'),
+ 'pt': dict(asunto='Seu código para entrar na For Her', previa='Use-o para terminar de entrar na sua conta.', titulo='Seu código de verificação', texto='Digite este código na tela em que você está entrando:', vence='Ele vence em poucos minutos e vale uma única vez.', nota='Você não estava entrando na sua conta? Alguém pode ter sua senha: troque-a. Não compartilhe este código: a For Her nunca o pede por WhatsApp ou ligação.'),
+}
 CITA = {
  'es': dict(asunto='Cita confirmada: {{fecha}}, {{hora}}', previa='{{negocio}} te espera.', titulo='{{nombre}}, tu cita está confirmada', con='Con', serv='Servicios', donde='Dónde', total='Total', pago='Pagas directo a {{negocio}}. For Her no te cobra nada.', boton='Ver mi cita', mapa='Cómo llegar', nota='¿Cambiaron tus planes? Reprograma o cancela desde Citas. {{politica}}'),
  'en': dict(asunto='Appointment confirmed: {{fecha}}, {{hora}}', previa='{{negocio}} is expecting you.', titulo='{{nombre}}, your appointment is confirmed', con='With', serv='Services', donde='Where', total='Total', pago='You pay {{negocio}} directly. For Her does not charge you anything.', boton='View my appointment', mapa='Get directions', nota='Change of plans? Reschedule or cancel from Bookings. {{politica}}'),
@@ -104,6 +109,11 @@ def simple(lang, c, var):
         + f'<p style="margin:28px 0 24px;font:400 14px/1.6 {F};color:{GRIS}">{COMUN[lang]["enlace"]}<br><a href="{var}" style="color:#A8035F;word-break:break-all">{var}</a></p>'
         + f'<div style="border-top:1px solid {LINEA};padding-top:20px">{NOTA(c["nota"])}</div>')
 
+def codigo(lang, c):
+    return pagina(lang, c, P(c['texto'])
+        + f'<p style="margin:0 0 20px;padding:20px 12px;border-radius:16px;background:{BLUSH};text-align:center;font:700 36px/1.2 {F};letter-spacing:8px;color:{CIRUELA}">{{{{otp}}}}</p>'
+        + f'<p style="margin:0 0 24px;font:400 14px/1.6 {F};color:{GRIS}">{c["vence"]}</p><div style="border-top:1px solid {LINEA};padding-top:20px">{NOTA(c["nota"])}</div>')
+
 def cita(lang, c):
     fila = lambda a, b, fuerte=False: f'<tr><td valign="top" style="padding:12px 16px 12px 0;border-top:1px solid {LINEA};font:400 15px/1.5 {F};color:{GRIS};white-space:nowrap">{a}</td><td valign="top" style="padding:12px 0;border-top:1px solid {LINEA};font:{500 if fuerte else 400} {18 if fuerte else 16}px/1.5 {F};color:{CIRUELA}">{b}</td></tr>'
     return pagina(lang, c,
@@ -134,6 +144,8 @@ for lang in ('es', 'en', 'pt'):
     v, r = simple(lang, VERIFICACION[lang], '{{confirmationUrl}}'), simple(lang, CLAVE[lang], '{{resetUrl}}')
     escribir(f'email-templates/verification.{lang}.html', v); escribir(f'email-templates/resetPassword.{lang}.html', r)
     if lang == 'es': escribir('email-templates/verification.html', v); escribir('email-templates/resetPassword.html', r)   # idioma por defecto
+    escribir(f'email-templates/emailOtp.{lang}.html', codigo(lang, CODIGO[lang]))
+    if lang == 'es': escribir('email-templates/emailOtp.html', codigo(lang, CODIGO[lang]))
     CITAS[lang] = cita(lang, CITA[lang]); escribir(f'correos/cita-confirmada.{lang}.html', CITAS[lang])
     CANCELADAS[lang] = cancelada(lang, CANCELADA[lang]); escribir(f'correos/cita-cancelada.{lang}.html', CANCELADAS[lang])
     CAMBIOS['cancelada_clienta'][lang] = cambio(lang, CANCELADA_CLIENTA[lang], [('fecha', CUANDO)] + FILAS, '{{urlInicio}}')

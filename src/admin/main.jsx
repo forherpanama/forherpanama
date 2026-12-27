@@ -60,7 +60,8 @@ function Admin() {
   }, [api, sesion])
 
   if (sesion === undefined) return <main className="pag-clave"><Mariposa size={80} gira /></main>
-  if (pasos) return <DosPasos api={api} metodos={pasos} onListo={leer} onVolver={() => setPasos(null)} />
+  // Ve datos de todas las cuentas: aquí no se ofrece el código por correo, solo la app autenticadora o un código de respaldo.
+  if (pasos) return <DosPasos api={api} metodos={['totp']} onListo={leer} onVolver={() => setPasos(null)} />
   if (!sesion) return <Entrar api={api} onListo={leer} onPasos={setPasos} />
   if (!permiso) return <main className="pag-clave"><div className="caja-acceso"><div><h1>Esta cuenta no es de administración</h1><p className="nota">Entraste como {sesion.user.email}. Usa la cuenta autorizada de For Her.</p><button className="boton primario grande" onClick={salir}>Cambiar de cuenta</button></div></div></main>
   if (faltan) return <main className="pag-clave"><p className="nota">La administración ve datos de todas las clientas y negocios. Por eso pide verificación en 2 pasos.</p>{sesion.user.twoFactorEnabled ? <button className="boton primario" onClick={leer}>Volver a comprobar</button> : <ConfigurarDosPasos api={api} onListo={leer} onOmitir={salir} omitir="Cerrar sesión" listo="Entrar a administración" />}</main>
