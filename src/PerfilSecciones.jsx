@@ -1,6 +1,9 @@
 // Pestaña Perfil · pantallas U6 a U12: mis datos, direcciones, favoritos, reseñas,
 // privacidad, avisos y ayuda y seguridad. Cada una lee y guarda solo los datos de la usuaria (RLS).
 import { FotoPerfil } from './Fotos.jsx'
+import { direccionClara } from './negocio.js'
+import { MapaPunto } from './Mapa.jsx'
+import { PANAMA_CENTRO } from './util.js'
 import { useCallback, useEffect, useState } from 'react'
 
 const P = {
@@ -93,7 +96,7 @@ export function MisDirecciones({ api, sesion, onVolver, setAviso, pedirLogin }) 
   if (!sesion) return <SinSesion titulo="Mis direcciones" onVolver={onVolver} pedirLogin={pedirLogin} />
   async function guardar(e) {
     e.preventDefault()
-    if (form.direccion.trim().length < 3) { setAviso('Escribe la dirección'); return }
+    if (!direccionClara(`${form.direccion} ${form.detalle}`)) { setAviso('Escribe el barrio, la calle y la casa o edificio'); return }
     const fila = { etiqueta: form.etiqueta, direccion: form.direccion.trim(), detalle: form.detalle.trim(), indicaciones: form.indicaciones.trim(), lat: form.lat, lng: form.lng, principal: !lista.length || form.principal }
     if (fila.principal) await api.from('direcciones').update({ principal: false }).eq('usuario_id', sesion.user.id)
     const { error } = form.id ? await api.from('direcciones').update(fila).eq('id', form.id) : await api.from('direcciones').insert(fila)
@@ -110,9 +113,10 @@ export function MisDirecciones({ api, sesion, onVolver, setAviso, pedirLogin }) 
       <Cab titulo={form.id ? 'Editar dirección' : 'Nueva dirección'} onVolver={() => setForm(null)} />
       <form className="form-perfil" onSubmit={guardar}>
         <div className="chips">{['Casa', 'Oficina', 'Otra'].map((x) => <button type="button" key={x} className={`chip ${form.etiqueta === x ? 'sel' : ''}`} aria-pressed={form.etiqueta === x} onClick={() => setForm({ ...form, etiqueta: x })}>{x}</button>)}</div>
-        <label>Dirección<input value={form.direccion} onChange={(e) => setForm({ ...form, direccion: e.target.value })} maxLength={160} placeholder="Calle, edificio, barrio" autoFocus /></label>
+        <label>Dirección<input value={form.direccion} onChange={(e) => setForm({ ...form, direccion: e.target.value })} maxLength={160} placeholder="Barrio, calle, edificio" autoFocus /></label>
         <label>Apartamento, piso o casa<input value={form.detalle} onChange={(e) => setForm({ ...form, detalle: e.target.value })} maxLength={80} /></label>
         <label>Indicaciones para la profesional<textarea rows={2} value={form.indicaciones} onChange={(e) => setForm({ ...form, indicaciones: e.target.value })} maxLength={200} placeholder="Ej. portón negro, timbre 2" /></label>
+        <MapaPunto punto={form.lat == null ? null : { lat: form.lat, lng: form.lng }} centro={PANAMA_CENTRO} nombre="Punto de esta dirección en el mapa" onPunto={(p) => setForm((f) => ({ ...f, ...p }))} />
         <button type="button" className="btn secundario" onClick={ubicar}><Ic n="pin" />{form.lat ? 'Ubicación guardada ✓' : 'Usar mi ubicación actual'}</button>
         <label className="check"><input type="checkbox" checked={form.principal} onChange={(e) => setForm({ ...form, principal: e.target.checked })} />Usar como dirección principal</label>
         <p className="nota">La dirección y las indicaciones solo las ve la profesional cuando acepta tu cita a domicilio.</p>
