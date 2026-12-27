@@ -10,7 +10,7 @@
 - **Salon or at-home first:** the client chooses where she wants the service, then browses by **body zone** (Hair, Face, Nails, Body) or searches with synonyms ("uñas", "blower", "cera").
 - **Map and results** recommended by proximity (0.5) and rating (0.3); the 0.2 for availability is a fixed value for now. Square pins for salons, round pins for at-home professionals.
 - **Booking in a few taps:** service, day, time, professional and (at home) address. The **server** sets the price, end time and status: the browser never decides them.
-- **Salons serve at their own location; independent professionals go to the client.** The database rejects overlapping regular bookings, for the client and for the professional (event quotes are not covered yet).
+- **Salons serve at their own location; independent professionals go to the client.** The database rejects overlapping bookings and confirmed events, for the client and for the independent professional.
 - **Pay the business directly:** the client picks one of the methods it accepts (Yappy, cash, card, bank transfer or ACH Xpress). For Her does not charge clients.
 - **Salon panel ("control tower"):** accept or decline requests, assign a professional, mark as paid, start, complete or no-show, reply to reviews, and a **value report** (new clients brought by For Her, completed bookings, revenue, average rating).
 - **For Her Pro (`/pro/`)**, a second app for professionals: independents manage requests, services, promotions, photos and payments; salon stylists link with a code and see only their own day.
