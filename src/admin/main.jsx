@@ -12,6 +12,7 @@ import { backend, errorSesion } from '../backend.js'
 import { makeT } from '../i18n.js'
 import { Mariposa } from '../Marca.jsx'
 import { ConfigurarDosPasos, DosPasos } from '../salon/Acceso.jsx'
+import { cerrarCodigo, CodigoAdministracion, estadoCodigo } from './Codigo.jsx'
 import { Ico } from '../salon/comun.jsx'
 import { useDatos } from './comun.jsx'
 import { FranjaPrueba } from '../BarraDemo.jsx'
@@ -32,29 +33,30 @@ function Admin() {
   const [permiso, setPermiso] = useState(null)
   const [pasos, setPasos] = useState(null)
   const [faltan, setFaltan] = useState(false)
+  const [codigo, setCodigo] = useState('abierta')   // código propio de administración: nuevo · pide · abierta · error
   const leer = useCallback(async () => {
     const { data } = await api.auth.getSession().catch(() => ({ data: null }))
     const s = data?.session ?? null
     if (s) {
       const r = await api.from('administradoras').select('usuario_id, dos_pasos_en').eq('usuario_id', s.user.id).maybeSingle()
-      let falta = false
+      let falta = false, cod = 'abierta'
       if (r.data) {   // el servidor confirma la verificación en 2 pasos; en el ambiente de prueba no se exige
         const exige = (await api.rpc('admin_exige_dos_pasos')).data !== false
-        if (exige) { const x = await fetch('/api/admin/dos-pasos', { method: 'POST', headers: { authorization: `Bearer ${s.access_token}` } }).then((y) => y.json()).catch(() => null); falta = x?.resultado !== 'activa' }
+        if (exige) { const x = await fetch('/api/admin/dos-pasos', { method: 'POST', headers: { authorization: `Bearer ${s.access_token}` } }).then((y) => y.json()).catch(() => null); falta = x?.resultado !== 'activa'; if (!falta) cod = await estadoCodigo(api) }
       }
-      setFaltan(falta); setPermiso(!!r.data)
+      setFaltan(falta); setCodigo(cod); setPermiso(!!r.data)
     }
     setPasos(null); setSesion(s)
   }, [api])
   useEffect(() => { leer() }, [leer])
-  const salir = async () => { await api.auth.signOut(); setSesion(null); setPermiso(null) }
+  const salir = async () => { await cerrarCodigo(api); await api.auth.signOut(); setSesion(null); setPermiso(null) }
   // Sin uso durante 20 minutos, la administración se cierra sola
   useEffect(() => {
     if (!sesion) return
     const YA = 'fh-admin-inactiva', LIMITE = 20 * 60000
     let ultimo = Date.now()
     const vivo = () => { ultimo = Date.now() }, EV = ['pointerdown', 'keydown', 'scroll', 'touchstart']
-    const mirar = async () => { if (Date.now() - ultimo < LIMITE) return; sessionStorage.setItem(YA, '1'); await api.auth.signOut().catch(() => {}); setSesion(null); setPermiso(null) }
+    const mirar = async () => { if (Date.now() - ultimo < LIMITE) return; sessionStorage.setItem(YA, '1'); await cerrarCodigo(api); await api.auth.signOut().catch(() => {}); setSesion(null); setPermiso(null) }
     EV.forEach((x) => window.addEventListener(x, vivo, { passive: true })); document.addEventListener('visibilitychange', mirar); const id = setInterval(mirar, 15000)
     return () => { EV.forEach((x) => window.removeEventListener(x, vivo)); document.removeEventListener('visibilitychange', mirar); clearInterval(id) }
   }, [api, sesion])
@@ -65,6 +67,7 @@ function Admin() {
   if (!sesion) return <Entrar api={api} onListo={leer} onPasos={setPasos} />
   if (!permiso) return <main className="pag-clave"><div className="caja-acceso"><div><h1>Esta cuenta no es de administración</h1><p className="nota">Entraste como {sesion.user.email}. Usa la cuenta autorizada de For Her.</p><button className="boton primario grande" onClick={salir}>Cambiar de cuenta</button></div></div></main>
   if (faltan) return <main className="pag-clave"><p className="nota">La administración ve datos de todas las clientas y negocios. Por eso pide verificación en 2 pasos.</p>{sesion.user.twoFactorEnabled ? <button className="boton primario" onClick={leer}>Volver a comprobar</button> : <ConfigurarDosPasos api={api} onListo={leer} onOmitir={salir} omitir="Cerrar sesión" listo="Entrar a administración" />}</main>
+  if (codigo !== 'abierta') return <CodigoAdministracion api={api} estado={codigo} onListo={leer} onSalir={salir} />
   return <Plataforma api={api} sesion={sesion} onSalir={salir} />
 }
 

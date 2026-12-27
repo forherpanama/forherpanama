@@ -67,7 +67,7 @@ try {
   correr('npm', ['run', 'build'], { mensaje: 'No compila' })
   sitio = await levantarSitio({ puerto: PUERTO, backend: process.env.AMPLIFY_BACKEND_URL, clave: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY })
   // El ciclo usa las cuentas y los negocios que deja la primera: van en este orden. Aparte y sin bloquear, para que el sitio siga respondiendo.
-  for (const guion of ['prueba-e2e.mjs', ...(soloE2e ? [] : ['qa-ciclo.mjs'])]) {
+  for (const guion of ['prueba-e2e.mjs', 'prueba-admin-codigo.mjs', ...(soloE2e ? [] : ['qa-ciclo.mjs'])]) {
     console.log(`\n═══ ${guion}`)
     const estado = await new Promise((ok) => spawn(process.execPath, [`scripts/${guion}`], { stdio: 'inherit' }).on('close', ok))
     if (estado !== 0) fallo = true

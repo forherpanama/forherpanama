@@ -4,6 +4,7 @@
 begin;
 insert into auth."user"(id,email,name) values ('s1','s1@example.com','S'),('p1','p1@example.com','P'),('x1','x@example.com','X'),('ad','ad@example.com','A');
 insert into public.administradoras(usuario_id,dos_pasos_en) values('ad',now());
+update public.ajustes_plataforma set valor=false where clave='admin_dos_pasos';   -- aquí no hay sesión que escriba el código (ver prueba-admin-codigo.mjs)
 create function pg_temp.como(u text) returns void language sql as $$ select set_config('app.uid',u,true) $$;
 -- espera(sql, patrón): debe fallar con ese mensaje
 create function pg_temp.falla(q text, pat text) returns void language plpgsql as $$ begin

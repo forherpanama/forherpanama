@@ -108,7 +108,7 @@ export function Entrar({ api, onListo, onDosPasos }) {
   )
 }
 
-function CajasCodigo({ valor, onCambio, onCompleto }) {
+export function CajasCodigo({ valor, onCambio, onCompleto }) {
   const refs = useRef([])
   const d = valor.padEnd(6, ' ').split('')
   function poner(i, v) {

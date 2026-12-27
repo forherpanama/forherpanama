@@ -10,6 +10,7 @@ import { createServerAdmin } from '@aws-amplifygen3/auth-js/server'
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import { correoCita, SITIO } from './correo.mjs'
 import { crearAvisos } from './avisos.mjs'
+import { crearCodigo } from './codigo.mjs'
 import { PUBLICO, contactos, conContacto } from '../src/negocio.js'
 import { VERSION } from '../src/version.js'
 import { anotar, revisar } from './guardia.mjs'
@@ -36,9 +37,11 @@ async function correoDe(id) {
   if (error || !para) throw new Error('cuenta')
   return /@(example\.(com|org|net)|.*\.(test|invalid|example))$/i.test(para) ? null : para
 }
+const servicio = () => createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() })
+const conSesion = (jwt, headers) => createClient(URL_BD, CLAVE, { webTokenProvider: () => jwt, ...(headers && { global: { headers } }) })
+const codigoAdmin = crearCodigo({ servicio, conSesion, leer })
 const avisos = crearAvisos({
-  servicio: () => createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() }),
-  conSesion: (jwt) => createClient(URL_BD, CLAVE, { webTokenProvider: () => jwt }),
+  servicio, conSesion,
   enviarCorreo: (m) => correo().sendMail({ from: process.env.CITAS_DE, replyTo: process.env.CITAS_RESPONDER || undefined, ...m }),
   correoDe, SITIO,
   // La cita ya viene apartada y con su aviso en la app; aquí solo falta el correo. Si falla, se libera para el próximo intento.
@@ -59,7 +62,7 @@ const avisos = crearAvisos({
 async function estado(req) {
   const jwt = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
   if (!jwt) return [401, 'sin_sesion']
-  const { data, error } = await createClient(URL_BD, CLAVE, { webTokenProvider: () => jwt }).from('administradoras').select('usuario_id').limit(1)
+  const { data, error } = await conSesion(jwt).from('administradoras').select('usuario_id').limit(1)
   if (error || !data?.length) return [403, 'solo_administracion']
   const e = process.env
   return [200, { version: VERSION, entorno: e.AMPLIFY_ENVIRONMENT_NAME ?? '', despliegue: e.AMPLIFY_DEPLOYMENT_ID ?? '', node: process.version, desde: new Date(Date.now() - process.uptime() * 1000).toISOString(),
@@ -207,6 +210,7 @@ const servidor = createServer(async (req, res) => {
     if (ruta === '/api/cita-cancelada') r = req.method === 'POST' ? await correoDeCita(req, 'cancelada') : [405, 'metodo']
     if (ruta === '/api/revision') r = req.method === 'POST' ? await revision(req) : [405, 'metodo']
     if (ruta === '/api/admin/dos-pasos') r = req.method === 'POST' ? await dosPasos(req) : [405, 'metodo']
+    if (ruta === '/api/admin/codigo') r = req.method === 'POST' ? await codigoAdmin(req) : [405, 'metodo']
     if (ruta === '/api/estado' && req.method === 'GET') r = await estado(req)
     if (ruta.startsWith('/api/avisos/')) r = await avisos(ruta, req)
     if (ruta === '/api/resenas' && req.method === 'GET') {
@@ -217,7 +221,7 @@ const servidor = createServer(async (req, res) => {
   } catch (e) { console.error('api', e.message); r = [500, 'error'] }
   if (r[0] === 401 || r[0] === 403) anotar(req, r[0], r[1], guardarSeguridad)
   res.writeHead(r[0], { 'content-type': 'application/json', 'cache-control': 'no-store' })
-  res.end(JSON.stringify({ resultado: r[1] }))
+  res.end(JSON.stringify({ resultado: r[1], ...r[2] }))
 })
 // Quien abre conexiones y no termina de hablar se queda afuera
 servidor.headersTimeout = 10000; servidor.requestTimeout = 15000; servidor.keepAliveTimeout = 65000; servidor.maxHeadersCount = 60
