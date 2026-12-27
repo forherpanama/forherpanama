@@ -1209,31 +1209,32 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
         })}
       </Deslizante>
       {!buscaDia && <ElegirHora {...{ t, lang, salon, minutos, fecha, slots, hora }} varios={elegidos.length > 1} key={fecha} ocupados={[...(reprogramar ? ocupados.filter((o) => !o.propia) : ocupados), ...mias]} onHora={setHora} />}
+      {modo === 'domicilio' && (
+        <div className="lugar-servicio" role="group" aria-label={t('direccion_servicio')}>
+          {dirs.length > 0 && (
+            <div className="lugar-chips" role="radiogroup" aria-label={t('direccion_servicio')}>
+              {dirs.map((d) => <button key={d.id} role="radio" aria-checked={dirId === d.id} className={dirId === d.id ? 'sel' : ''} title={d.direccion} onClick={() => { vibrar(5); setError(''); setDirId(d.id) }}>{t(`etq_${d.etiqueta}`) === `etq_${d.etiqueta}` ? d.etiqueta : t(`etq_${d.etiqueta}`)}</button>)}
+              <button role="radio" aria-checked={!guardada} className={!guardada ? 'sel' : ''} onClick={() => { vibrar(5); setError(''); setDirId('nueva') }}>{t('dir_nueva')}</button>
+            </div>
+          )}
+          {guardada ? <p className="lugar-texto">{[guardada.direccion, guardada.detalle].filter(Boolean).join(' · ')}</p> : <>
+            <input className="caja-input lugar-barrio" value={barrio} maxLength={60} onChange={(e) => { setError(''); setBarrio(e.target.value) }} placeholder={t('dir_barrio')} aria-label={t('dir_barrio')} autoComplete="address-level3" />
+            <input className="caja-input lugar-casa" value={casa} maxLength={98} onChange={(e) => { setError(''); setCasa(e.target.value) }} placeholder={t('dir_casa')} aria-label={t('dir_casa')} autoComplete="street-address" />
+            {uid && barrioYCasa(barrio, casa) && <label className="lugar-guardar"><input type="checkbox" checked={guardarDir} onChange={(e) => setGuardarDir(e.target.checked)} />{t('dir_guardar')}</label>}
+          </>}
+          {hayMapa && <>
+            <MapaPunto key={clavePunto} {...{ lang, punto }} centro={ubic} nombre={t('punto_mapa')} onPunto={ponerPunto} onSinMapa={() => setHayMapa(false)} />
+            <p className="lugar-punto"><span>{t(punto ? 'punto_ayuda' : 'falta_punto')}</span><button type="button" className="btn link mini" onClick={puntoAqui}>{t('usar_ubicacion')}</button></p>
+          </>}
+        </div>
+      )}
       <div className="cierre">
         {avisoChoca}
         {error && <p className="error" role="alert">{error}</p>}
         <div className="cierre-par">
           <div className="caja resumen" aria-label={t('resumen')} role="group">
             {detalle}
-            {modo === 'domicilio' ? (
-              <div className="lugar-servicio">
-                {dirs.length > 0 && (
-                  <div className="lugar-chips" role="radiogroup" aria-label={t('direccion_servicio')}>
-                    {dirs.map((d) => <button key={d.id} role="radio" aria-checked={dirId === d.id} className={dirId === d.id ? 'sel' : ''} title={d.direccion} onClick={() => { vibrar(5); setError(''); setDirId(d.id) }}>{t(`etq_${d.etiqueta}`) === `etq_${d.etiqueta}` ? d.etiqueta : t(`etq_${d.etiqueta}`)}</button>)}
-                    <button role="radio" aria-checked={!guardada} className={!guardada ? 'sel' : ''} onClick={() => { vibrar(5); setError(''); setDirId('nueva') }}>{t('dir_nueva')}</button>
-                  </div>
-                )}
-                {guardada ? <p className="lugar-texto">{[guardada.direccion, guardada.detalle].filter(Boolean).join(' · ')}</p> : <>
-                  <input className="caja-input lugar-barrio" value={barrio} maxLength={60} onChange={(e) => { setError(''); setBarrio(e.target.value) }} placeholder={t('dir_barrio')} aria-label={t('dir_barrio')} autoComplete="address-level3" />
-                  <input className="caja-input lugar-casa" value={casa} maxLength={98} onChange={(e) => { setError(''); setCasa(e.target.value) }} placeholder={t('dir_casa')} aria-label={t('dir_casa')} autoComplete="street-address" />
-                  {uid && barrioYCasa(barrio, casa) && <label className="lugar-guardar"><input type="checkbox" checked={guardarDir} onChange={(e) => setGuardarDir(e.target.checked)} />{t('dir_guardar')}</label>}
-                </>}
-                {hayMapa && <>
-                  <MapaPunto key={clavePunto} {...{ lang, punto }} centro={ubic} nombre={t('punto_mapa')} onPunto={ponerPunto} onSinMapa={() => setHayMapa(false)} />
-                  <p className="lugar-punto"><span>{t(punto ? 'punto_ayuda' : 'falta_punto')}</span><button type="button" className="btn link mini" onClick={puntoAqui}>{t('usar_ubicacion')}</button></p>
-                </>}
-              </div>
-            ) : (
+            {modo !== 'domicilio' && (
               <div className="fila-donde"><span>{salon.direccion || salon.zona_texto}</span>
                 <ComoLlegar t={t} salon={salon} /></div>
             )}

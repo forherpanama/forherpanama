@@ -555,7 +555,7 @@ html { scroll-padding-top: 78px; }
 .cierre .fila-donde { display: flex; }
 .cierre .fila-donde span { color: var(--gris); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .cierre .fila-donde a { padding: 8px 0 8px 12px; color: var(--fucsia-osc); }
-.cierre .caja-input { width: 100%; box-sizing: border-box; background: #fff; padding: 10px; font-size: 16px; }
+.cierre .caja-input, .lugar-servicio .caja-input { width: 100%; box-sizing: border-box; background: #fff; padding: 10px; font-size: 16px; }
 .cierre-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; border-top: 1.5px solid #F3D3E4; padding-top: 6px; min-height: 44px; }
 .cierre-cifra { margin-left: auto; font-size: 22px; font-weight: 700; }
 .cierre-total .btn.link { padding: 0; margin: 0; border: 0; min-height: 40px; font-size: 13px; color: var(--fucsia-osc); }
@@ -577,7 +577,7 @@ html { scroll-padding-top: 78px; }
 .politica-linea u { color: var(--fucsia-osc); font-weight: 500; }
 .politica-linea p { margin: 0 0 6px; text-align: left; }
 .cierre-total .fila-codigo .btn { flex: none; min-height: 40px; padding: 6px 10px; width: auto; }
-.cierre .caja-input::placeholder { text-overflow: ellipsis; }
+:is(.cierre, .lugar-servicio) .caja-input::placeholder { text-overflow: ellipsis; }
 @media (max-height: 740px) { .cierre { position: static; } }
 .exito.solicitada { flex-direction: column; align-items: center; text-align: center; gap: 6px; border: 0; border-radius: 22px; background: #F0FAF4; color: var(--ciruela); padding: 20px 16px; margin-top: 8px; }
 .solicitada > b { font-size: 20px; line-height: 1.25; }
