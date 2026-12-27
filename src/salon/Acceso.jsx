@@ -149,7 +149,7 @@ export function DosPasos({ api, metodos, nota, onListo, onVolver }) {
       : modo === 'otp' ? await tf.verifyOtp({ code: c, trustDevice: confiar })
         : await tf.verifyTotp({ code: c, trustDevice: confiar })
     setEnviando(false)
-    if (r.error) { setError(r.error.status === 429 ? tx('Demasiados intentos. Espera unos minutos e intenta de nuevo.') : modo === 'otp' ? tx('El código no es correcto o ya venció. Revísalo o pide otro.') : tx('El código no es correcto o ya venció. Revisa tu app e intenta con el código nuevo.')); setCodigo(''); return }
+    if (r.error) { setError(r.error.status === 429 ? tx('Demasiados intentos. Espera unos minutos e intenta de nuevo.') : modo === 'otp' ? tx('El código no es correcto o ya venció. Revísalo o pide otro.') : modo === 'respaldo' ? tx('El código de respaldo no es correcto o ya se usó. Escríbelo igual, con guion, mayúsculas y minúsculas. Si generaste códigos nuevos, los anteriores ya no sirven.') : tx('El código no es correcto o ya venció. Revisa tu app e intenta con el código nuevo.')); setCodigo(''); return }
     await onListo()
   }
   async function porCorreo() {
@@ -172,7 +172,7 @@ export function DosPasos({ api, metodos, nota, onListo, onVolver }) {
           {modo === 'otp' && <p className="nota">{enviando && !codigo ? tx('Enviando el código a tu correo…') : tx('Escribe el código de 6 dígitos que enviamos a tu correo. Si no lo ves, revisa el correo no deseado.')}</p>}
           {modo === 'respaldo' && <p className="nota">{tx('Escribe uno de los códigos de respaldo que guardaste al activar la verificación. Cada uno sirve una sola vez.')}</p>}
           {modo === 'respaldo'
-            ? <label>{tx('Código de respaldo')}<input value={codigo} onChange={(e) => setCodigo(e.target.value)} autoFocus placeholder="xxxxx-xxxxx" /></label>
+            ? <label>{tx('Código de respaldo')}<input value={codigo} onChange={(e) => setCodigo(e.target.value)} autoFocus autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="xxxxx-xxxxx" /></label>
             : <CajasCodigo key={modo} valor={codigo} onCambio={setCodigo} onCompleto={(c) => verificar(c)} />}
           <label className="check"><input type="checkbox" checked={confiar} onChange={(e) => setConfiar(e.target.checked)} />{tx('Confiar en este equipo por 30 días')}</label>
           {error && <p className="error" role="alert">{error}</p>}

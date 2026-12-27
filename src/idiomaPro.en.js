@@ -422,6 +422,7 @@ export default {
   'Enviar reporte': 'Send report',
   'Recibir un código por correo': 'Get a code by email',
   'Demasiados intentos. Espera unos minutos e intenta de nuevo.': 'Too many attempts. Wait a few minutes and try again.',
+  'El código de respaldo no es correcto o ya se usó. Escríbelo igual, con guion, mayúsculas y minúsculas. Si generaste códigos nuevos, los anteriores ya no sirven.': 'The backup code is wrong or was already used. Type it exactly, with the hyphen, upper and lower case. If you created new codes, the old ones no longer work.',
   'Enviar otro código': 'Send another code',
   'El código no es correcto o ya venció. Revísalo o pide otro.': 'The code is wrong or has expired. Check it or ask for another.',
   'Enviarme una prueba': 'Send me a test',
