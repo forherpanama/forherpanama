@@ -6,6 +6,14 @@ import { tx } from '../idiomaPro.js'
 export const AVISO_MIN = 60 // con una cita a menos de una hora, la silla ya se muestra reservada
 const SIN_SILLA = 'sin'
 
+// Cuánto le falta a la clienta para desocupar la silla: 0 ya debía terminar, 1 poco, 2 algo, 3 mucho
+const POCO_MIN = 15, ALGO_MIN = 45
+export function nivelFalta(min) {
+  if (min <= 0) return 0
+  if (min <= POCO_MIN) return 1
+  return min <= ALGO_MIN ? 2 : 3
+}
+
 // Las que guardó el salón; mientras no guarde ninguna, una por persona que atiende
 export function sillasDe(d) {
   if (d.sillas.length) return d.sillas.map((s) => ({ id: s.id, nombre: s.nombre, equipo: d.sillasEquipo.filter((x) => x.silla_id === s.id).map((x) => x.equipo_id) }))

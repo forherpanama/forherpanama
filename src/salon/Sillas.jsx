@@ -3,11 +3,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Ico, Modal, aHHMM, hoyISO, minDelDia, nombreServ } from './comun.jsx'
 import CitaDetalle from './Cita.jsx'
 import DibujoSilla from './DibujoSilla.jsx'
-import { sillasDe, sillasEnVivo } from './sillas.js'
+import { nivelFalta, sillasDe, sillasEnVivo } from './sillas.js'
 import { tx } from '../idiomaPro.js'
 import './sillas.css'
 
 const ESTADO = { ocupada: tx('Ocupada'), reservada: tx('Reservada'), pend: tx('Por confirmar'), libre: tx('Libre'), bloqueada: tx('Bloqueada') }
+const FALTA = [tx('Tiempo cumplido'), tx('Falta poco'), tx('Falta algo'), tx('Falta mucho')]
 const RELOJ_MS = 10000
 const horaExacta = () => minDelDia(new Date().toISOString())
 const duracion = (min) => (min < 60 ? tx('{0} min', min) : min % 60 ? tx('{0} h {1} min', Math.floor(min / 60), min % 60) : tx('{0} h', min / 60))
@@ -25,6 +26,16 @@ function useAhora() {
 }
 
 const Etiqueta = ({ e }) => <span className={`estado silla-${e}`}>{ESTADO[e]}</span>
+
+function Medidor({ b, ahora }) {
+  const min = Math.ceil(b.fin - ahora), nivel = nivelFalta(min)
+  return (
+    <span className={`medidor falta-${nivel}`}>
+      <span className="barras" aria-hidden="true"><i /><i /><i /></span>
+      <small><span className="palabra">{FALTA[nivel]}</span>{nivel > 0 && <span>{duracion(min)}</span>}</small>
+    </span>
+  )
+}
 
 function Bloque({ b, ahora, pos, carriles, abrir }) {
   const alto = 100 / carriles
@@ -50,8 +61,8 @@ function Linea({ dia, ahora, sel, elegir, abrir }) {
       {sillas.map((s, i) => (
         <div key={s.id} className={`fila-silla ${sel === s.id ? 'sel' : ''}`} style={{ '--i': i }}>
           <button className="quien-silla" aria-pressed={sel === s.id} onClick={() => elegir(s.id)}>
-            <DibujoSilla estado={s.estado} avance={s.actual ? avance(s.actual, ahora) : 0} ancho={48} />
-            <span><b>{s.nombre}</b><small>{s.personas}</small><Etiqueta e={s.estado} /></span>
+            <DibujoSilla estado={s.estado} ancho={48} />
+            <span><b>{s.nombre}</b><small>{s.personas}</small><Etiqueta e={s.estado} />{s.actual && <Medidor b={s.actual} ahora={ahora} />}</span>
           </button>
           <div className="pista">
             {s.bloqueos.map((b) => <div key={b.id} className="turno-bloqueado" style={pos(b)} title={b.motivo}>{b.motivo || tx('Bloqueada')}</div>)}
@@ -68,7 +79,7 @@ function textoAhora(s, ahora) {
   const { actual: a, sigue } = s
   if (a) {
     const paso = a.pasos.find((p) => ahora < p.fin) ?? a.pasos.at(-1), pasada = ahora - a.fin
-    return [`${nombreServ(paso.clave)} · ${quien(a)}`, pasada > 0 ? tx('Debía terminar a las {0}', aHHMM(a.fin)) : tx('{0} % del servicio, termina a las {1}', Math.round(avance(a, ahora) * 100), aHHMM(a.fin))]
+    return [`${nombreServ(paso.clave)} · ${quien(a)}`, pasada > 0 ? tx('Debía terminar a las {0}', aHHMM(a.fin)) : tx('Termina a las {0}', aHHMM(a.fin))]
   }
   if (['reservada', 'pend'].includes(s.estado)) return [tx('Esperando a {0}', quien(sigue)), tarde(sigue, ahora) ? tx('Debía empezar a las {0}', aHHMM(sigue.ini)) : tx('Llega en {0}', duracion(Math.max(0, sigue.ini - ahora)))]
   if (s.estado === 'bloqueada') return [tx('Silla bloqueada'), s.bloqueos.find((b) => b.ini <= ahora && ahora < b.fin)?.motivo ?? '']
@@ -87,9 +98,9 @@ function Detalle({ s, ahora, abrir }) {
   return (
     <div className="detalle-silla" key={s.id}>
       <section className="tarjeta silla-grande" aria-live="polite">
-        <DibujoSilla estado={s.estado} avance={b ? avance(b, ahora) : 0} ancho={132} herramienta />
+        <DibujoSilla estado={s.estado} ancho={132} herramienta />
         <div><h2>{s.nombre}</h2><Etiqueta e={s.estado} /><b>{titulo}</b>
-          {s.actual && <div className="avance"><i style={{ width: `${avance(s.actual, ahora) * 100}%` }} /></div>}
+          {s.actual && <Medidor b={s.actual} ahora={ahora} />}
           <p className="nota">{nota}</p></div>
       </section>
       <section className="tarjeta">
