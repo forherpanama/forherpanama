@@ -90,7 +90,7 @@ async function revision(req) {
   if (!jwt) return [401, 'sin_sesion']
   let id, motivo
   try { ({ salon_id: id, motivo } = await leer(req)) } catch { return [400, 'datos'] }
-  if (!Number.isSafeInteger(id) || id < 1 || !['negocio', 'certificado'].includes(motivo)) return [400, 'datos']
+  if (!Number.isSafeInteger(id) || id < 1 || !['negocio', 'certificado', 'documentos'].includes(motivo)) return [400, 'datos']
   const { data: s, error } = await createClient(URL_BD, CLAVE, { webTokenProvider: () => jwt }).from('salones').select('nombre, tipo, zona_texto, owner_id, alta').eq('id', id).maybeSingle()
   if (error) return [error.status === 401 ? 401 : 502, 'lectura']
   if (!s || s.owner_id !== JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).sub) return [403, 'no_es_tuyo']
@@ -99,10 +99,10 @@ async function revision(req) {
   const servicio = createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() })
   const { error: ya } = await servicio.from('avisos_equipo').insert({ salon_id: id, motivo })
   if (ya) return [200, 'ya_enviado']
-  const asunto = `${motivo === 'negocio' ? (s.tipo === 'salon' ? 'Salón nuevo' : 'Profesional nueva') : 'Certificado por revisar'}: ${s.nombre}`.replace(/[\r\n]+/g, ' ')
+  const asunto = `${motivo === 'negocio' ? (s.tipo === 'salon' ? 'Salón nuevo' : 'Profesional nueva') : motivo === 'documentos' ? 'Documentos por revisar' : 'Certificado por revisar'}: ${s.nombre}`.replace(/[\r\n]+/g, ' ')
   try {
     await correo().sendMail({ from: process.env.CITAS_DE, to: process.env.CITAS_RESPONDER || 'info@forherpanama.com', subject: asunto,
-      text: [asunto, s.zona_texto, '', `Revísalo aquí: ${SITIO}/admin/#${motivo === 'negocio' ? 'altas' : 'certificados'}`].join('\n') })
+      text: [asunto, s.zona_texto, '', `Revísalo aquí: ${SITIO}/admin/#${motivo === 'certificado' ? 'certificados' : 'altas'}`].join('\n') })
     return [200, 'enviado']
   } catch (e) { console.error('revision', id, e.code); await servicio.from('avisos_equipo').delete().eq('salon_id', id).eq('motivo', motivo); return [502, 'envio'] }
 }

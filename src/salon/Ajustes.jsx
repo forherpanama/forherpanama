@@ -9,6 +9,7 @@ import { Modal } from './comun.jsx'
 import { ElegirLugar } from '../alta/Alta.jsx'
 import { lugar } from '../zonas.js'
 import { tx, LANG } from '../idiomaPro.js'
+import { Documentos } from '../Documentos.jsx'
 import { SelectorIdioma } from '../SelectorIdioma.jsx'
 
 export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion }) {
@@ -29,6 +30,7 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
   return (
     <section className="vista">
       <header className="vista-cab"><div><h1>{tx('Ajustes del salón')}</h1><p className="nota">{tx('Esto es lo que ven las clientas en tu perfil de la app.')}</p></div><SelectorIdioma etiqueta /></header>
+      {!salon.es_demo && <div className="tarjeta"><h2>{tx('Documentos')}</h2><Documentos {...{ api, salon, setAviso }} /></div>}
       <form className="tarjeta formulario" onSubmit={guardar}>
         <div className="dos"><label>{tx('Nombre')}<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required /></label>
           <label>{tx('Color de portada')}<input type="color" value={f.color} onChange={(e) => setF({ ...f, color: e.target.value })} /></label></div>

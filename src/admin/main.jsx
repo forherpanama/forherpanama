@@ -103,9 +103,10 @@ function Plataforma({ api, sesion, onSalir }) {
   useEffect(() => { const f = () => { setRuta(leerHash()); setMenu(false); window.scrollTo(0, 0) }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f) }, [])
   useEffect(() => { if (aviso) { const id = setTimeout(() => setAviso(''), 4500); return () => clearTimeout(id) } }, [aviso])
   const altas = useDatos(api, 'admin_altas', {}, 30000)
+  const documentos = useDatos(api, 'admin_documentos', {}, 30000)
   const a = inicio[0]?.atender
-  const insignias = { altas: altas[0]?.length, reportes: a?.reportes, certificados: a?.certificados }
-  const ctx = { api, setAviso, altas, detalle: ruta.detalle, inicio, dias, setDias }
+  const insignias = { altas: (altas[0]?.length ?? 0) + (documentos[0] ?? []).filter((x) => x.alta !== 'en_revision' && x.documentos.some((y) => y.estado === 'en_revision')).length, reportes: a?.reportes, certificados: a?.certificados }
+  const ctx = { api, setAviso, altas, documentos, detalle: ruta.detalle, inicio, dias, setDias }
   const activa = (k) => ruta.k === k
   return (
     <div className="shell adm">

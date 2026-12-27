@@ -3,7 +3,7 @@ import { MisPasskeys } from '../passkeys.jsx'
 import { ChipsTema, TEMAS, contarTemas } from '../temas.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { Estrellas, Ico, dinero, nombreServ } from '../salon/comun.jsx'
-import { Buscar, Cabecera, Cargando, Interruptor, Motivo, accion, cuando, fecha, plano, useDatos, valorPromo } from './comun.jsx'
+import { Buscar, Cabecera, Cargando, Interruptor, Motivo, accion, cuando, fecha, plano, useDatos, valorPromo, verArchivo } from './comun.jsx'
 
 const TIPOS_PROMO = { oferta_relampago: 'Oferta relámpago', promo_mes: 'Promoción del mes', cupon: 'Cupón', tarjeta_regalo: 'Tarjeta de regalo' }
 
@@ -96,7 +96,7 @@ export function Reportes({ api, setAviso, inicio }) {
 
 const CAMPOS = { zona_texto: 'zona', hora_apertura: 'hora de apertura', hora_cierre: 'hora de cierre', ofrece_salon: 'atención en el salón', ofrece_domicilio: 'atención a domicilio', radio_km: 'radio', descripcion: 'descripción', direccion: 'dirección', telefono: 'teléfono', en_revision: 'en revisión' }
 const legible = (x) => (x ? x.replace(/^([a-z_]+):/, (m, k) => (k === 'cambió' ? m : `${nombreServ(k) || k}:`)).replace(/\b[a-z]+_[a-z]+\b|\b(descripcion|direccion|telefono)\b/g, (k) => CAMPOS[k] ?? k) : '—')
-const ACCIONES = { suspender_negocio: 'Suspendió', reactivar_negocio: 'Reactivó', suspender_cuenta: 'Suspendió la cuenta', reactivar_cuenta: 'Reactivó la cuenta', servicio_visible: 'Cambió un servicio de', promocion_activa: 'Cambió la promoción', resena_visible: 'Moderó', editar_negocio: 'Editó', certificado: 'Revisó un certificado de', reporte: 'Atendió' }
+const ACCIONES = { suspender_negocio: 'Suspendió', reactivar_negocio: 'Reactivó', suspender_cuenta: 'Suspendió la cuenta', reactivar_cuenta: 'Reactivó la cuenta', servicio_visible: 'Cambió un servicio de', promocion_activa: 'Cambió la promoción', resena_visible: 'Moderó', editar_negocio: 'Editó', certificado: 'Revisó un certificado de', documento: 'Revisó un documento de', ver_documento: 'Abrió un documento de', reporte: 'Atendió' }
 export function Actividad({ api }) {
   const [d, cargar, error] = useDatos(api, 'admin_ver_actividad')
   return <section className="vista"><Cabecera titulo="Actividad" nota="Cada cambio hecho desde esta plataforma, con quién y cuándo. No se puede editar." />
@@ -132,7 +132,7 @@ export function Certificados({ api, setAviso, inicio }) {
   }, [api])
   useEffect(() => { cargar() }, [cargar])
   const fila = (s) => <li key={`${s.salon_id}-${s.servicio_clave}`}><b>{nombreServ(s.servicio_clave)}</b> · <a className="enlace" href={`#negocio/${s.salon_id}`}>{s.salon?.nombre}</a>{s.revision === 'rechazado' && <small>{s.revision_nota}</small>}</li>
-  return <section className="vista"><Cabecera titulo="Certificados" nota="Al aprobar, el servicio aparece en la app al momento. Al rechazar, la profesional ve tu explicación y puede subir otro." />
+  return <section className="vista"><Cabecera titulo="Certificados" nota="Al aprobar, el servicio aparece en la app si la cuenta ya está activa. Al rechazar, la profesional ve tu explicación y puede subir otro." />
     {!d ? <Cargando error={error} reintentar={cargar} /> : <>
       {!d.listos.length && <div className="tarjeta vacio"><p>No hay certificados pendientes.</p></div>}
       {d.listos.map((s) => <Ficha key={`${s.salon_id}-${s.servicio_clave}`} {...{ api, s, setAviso }} cargar={() => { cargar(); inicio[1]() }} />)}
@@ -149,16 +149,14 @@ function Ficha({ api, s, cargar, setAviso }) {
   async function abrir() {
     const { data } = await api.from('certificados').select('archivo').eq('salon_id', s.salon_id).eq('servicio_clave', s.servicio_clave).maybeSingle()
     if (!data) { setAviso('No se pudo abrir el certificado'); return }
-    if (data.archivo.startsWith('data:image/jpeg;')) { setVer({ img: data.archivo }); return }
-    const bytes = Uint8Array.from(atob(data.archivo.split(',')[1]), (c) => c.charCodeAt(0))
-    setVer({ pdf: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })) })
+    setVer(verArchivo(data.archivo))
   }
   async function decidir(aprobar) {
     setOcupado(true)
     const { error } = await api.rpc('revisar_servicio', { p_salon: s.salon_id, p_servicio: s.servicio_clave, p_aprobar: aprobar, p_nota: nota })
     setOcupado(false)
     if (error) { setAviso(error.message || 'No se pudo guardar'); return }
-    setAviso(aprobar ? 'Aprobado: ya aparece en la app' : 'Rechazado: la profesional verá tu explicación'); cargar()
+    setAviso(aprobar ? 'Certificado aprobado' : 'Rechazado: la profesional verá tu explicación'); cargar()
   }
   return (
     <article className="tarjeta admin-ficha">

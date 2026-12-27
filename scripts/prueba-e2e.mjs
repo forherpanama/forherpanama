@@ -567,7 +567,7 @@ console.log('\nInventario de administración')
 
 console.log('\nDatos personales y seguridad')
 for (const [t, c] of [['salones', 'telefono'], ['salones', 'yappy'], ['salones', 'direccion'], ['salones', 'lat'], ['resenas', 'autora_id']]) check(`Sin sesión no se lee ${t}.${c}`, !!(await anon.from(t).select(c).limit(1)).error)
-for (const t of ['perfiles', 'direcciones', 'equipo_privado', 'citas_direccion', 'citas', 'certificados', 'notificaciones', 'administradoras']) { const r = await anon.from(t).select('*').limit(1); check(`Sin sesión, ${t} no entrega nada`, !!r.error || r.data.length === 0) }
+for (const t of ['perfiles', 'direcciones', 'equipo_privado', 'citas_direccion', 'citas', 'certificados', 'documentos_negocio', 'notificaciones', 'administradoras']) { const r = await anon.from(t).select('*').limit(1); check(`Sin sesión, ${t} no entrega nada`, !!r.error || r.data.length === 0) }
 for (const t of ['perfiles', 'direcciones', 'citas_direccion']) { const { data } = await duena.from(t).select('*'); check(`Una dueña no lee ${t} de sus clientas`, !(data ?? []).some((x) => (x.usuario_id ?? '') !== '' && x.usuario_id === u.mariana.id) && (t !== 'citas_direccion' || !(data ?? []).length)) }
 check('El teléfono del equipo solo lo lee la dueña', !((await u.laura.c.from('equipo_privado').select('*')).data ?? []).length)
 if (process.env.SITIO_URL) {

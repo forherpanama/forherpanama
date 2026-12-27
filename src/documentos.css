@@ -1,0 +1,8 @@
+/* Documentos para activar la cuenta */
+.docs ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.docs li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
+.docs li + li { border-top: 1px solid #EADCE6; }
+.docs li > div { min-width: 0; } .docs li b, .docs li small { display: block; } .docs li small { margin-top: 2px; overflow-wrap: anywhere; }
+.docs em { font-style: normal; font-weight: 600; } .doc-en_revision { color: #7A4B00; } .doc-aprobado { color: #1F6B43; } .doc-rechazado { color: #A81B1A; }
+.doc-subir { position: relative; flex: none; justify-content: center; overflow: hidden; cursor: pointer; } .doc-subir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; }
+.doc-subir:focus-within { outline: 3px solid currentColor; outline-offset: 2px; }
