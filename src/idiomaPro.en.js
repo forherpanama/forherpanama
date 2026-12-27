@@ -1381,4 +1381,5 @@ export default {
   'For Her está revisando tus documentos. Te avisamos.': 'For Her is reviewing your documents. We will let you know.',
   'For Her los revisa y activa tu perfil': 'For Her reviews them and activates your profile',
   'Faltan documentos por entregar': 'Documents still to submit',
+  'Ya entregaste los documentos obligatorios.': 'You have submitted the required documents.',
 }
