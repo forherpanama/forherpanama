@@ -8,15 +8,17 @@
 
 - **First launch in 3 languages** (Spanish, English, Brazilian Portuguese): many nationalities live in Panama.
 - **Salon or at-home first:** the client chooses where she wants the service, then browses by **body zone** (Hair, Face, Nails, Body) or searches with synonyms ("uñas", "blower", "cera").
-- **Map and results** sorted by 0.5 proximity + 0.3 rating + 0.2 availability. Square pins for salons, round pins for at-home professionals.
+- **Map and results** recommended by proximity (0.5) and rating (0.3); the 0.2 for availability is a fixed value for now. Square pins for salons, round pins for at-home professionals.
 - **Booking in a few taps:** service, day, time, professional and (at home) address. The **server** sets the price, end time and status: the browser never decides them.
-- **Pay the salon directly** (Yappy or in person). For Her does not charge clients.
+- **Salons serve at their own location; independent professionals go to the client.** The database rejects overlapping regular bookings, for the client and for the professional (event quotes are not covered yet).
+- **Pay the business directly:** the client picks one of the methods it accepts (Yappy, cash, card, bank transfer or ACH Xpress). For Her does not charge clients.
 - **Salon panel ("control tower"):** accept or decline requests, assign a professional, mark as paid, start, complete or no-show, reply to reviews, and a **value report** (new clients brought by For Her, completed bookings, revenue, average rating).
 - **For Her Pro (`/pro/`)**, a second app for professionals: independents manage requests, services, promotions, photos and payments; salon stylists link with a code and see only their own day.
 - **Photos:** salons upload a logo and a gallery (swipeable carousel); professionals upload a portrait and their work.
 - **Promotions, coupons and gift cards** with codes validated on the server.
 - **Certificates:** a new at-home service stays under review until For Her approves the professional's certificate in `/admin/`.
-- **Emails in 3 languages** (verification, password reset, confirmed appointment).
+- **Emails in 3 languages** (verification, password reset, and confirmed, rescheduled, cancelled and reminder messages for appointments).
+- **Account security:** two-step verification and passkeys.
 - **5-star reviews** only for completed appointments, once per appointment.
 
 ## Architecture (AWS)
@@ -25,13 +27,24 @@
 |---|---|
 | Web hosting | AWS Amplify Gen 3, Basic (free) plan |
 | Database | Amplify managed PostgreSQL, with row level security on every table |
-| Sign-in | Amplify Auth (email and password; Google and Apple are next) |
+| Sign-in | Amplify Auth (email and password, two-step verification, passkeys; Google and Apple are shown as "coming soon") |
 | API | Amplify Data API (PostgREST-compatible) from the browser |
 | Business rules | PostgreSQL triggers: price, end time, state machine, one booking per slot |
 | Email | Amazon SES, sent from a small Node server (`server/`) with an IAM user limited to one sender |
 | Map | Amazon Location Service (Maps API v2, Standard style) drawn with MapLibre GL JS |
 
 Security model: the browser only has the publishable key. Every table has grants, RLS and policies in `migrations/`. A client sees only her own appointments; a salon owner sees only her salon's appointments; reviews require a completed appointment.
+
+## Try it without an account
+
+```bash
+npm ci
+npm run dev
+```
+
+Open `/salon/?demo` (salon panel) or `/pro/?demo` (For Her Pro) on the address it prints. Both use sample data kept in the browser's memory: nothing is saved. The client app and `/admin/` need a backend.
+
+Before pushing, run `npm run verificar`: it runs every pre-build check, builds the project and prints a short summary.
 
 ## Run it yourself
 
@@ -50,7 +63,7 @@ The deploy prints the `Visit:` URL. Local development with Docker: `aws amplifyg
 
 `migrations/20261220170100_datos_demo.sql` and later migrations add 23 **fictitious** businesses: 12 salons and 11 independent professionals (made-up names, real Panama City neighborhoods). Their photos are licensed stock models, not real clients or professionals: see `docs/CREDITOS-FOTOS.md`. No reviews are pre-loaded. Pilot salons will appear with their real names only with written permission.
 
-To try the salon panel: create an account, open **Profile → I'm a salon**, and pick a sample salon to manage.
+To try the salon panel with a real account on a preview deployment: open `/salon/`, create an account, and pick one under **Use a sample salon (test version only)**.
 
 ## Tests
 
@@ -60,6 +73,12 @@ To try the salon panel: create an account, open **Profile → I'm a salon**, and
 AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=... PRUEBA_PASSWORD=... node scripts/prueba-e2e.mjs
 ```
 
+It creates test accounts, so run it only against preview, never production.
+
+## Branches and releases
+
+One branch per task. Amplify deploys each pushed branch to a test environment. Merging into `main` does not publish to production: that is a separate step that the owner approves for each change. Project rules are in [CLAUDE.md](CLAUDE.md).
+
 ## Repository layout
 
 ```
@@ -68,13 +87,24 @@ migrations/          PostgreSQL schema, RLS policies and demo data
 src/                 For Her, the client app (/)
 src/salon/           Salon web panel (/salon)
 src/pro/             For Her Pro (/pro/)
-src/admin/           Internal review of certificates, directory and photos (/admin/)
+src/admin/           Internal administration (/admin/)
+src/clave/           Forgotten password (/clave/)
+src/alta/            Business sign-up
 public/web/          Public website (/web)
-server/              Node server for the confirmed-appointment email (/api)
+website/             Files for the website's own Amplify project
+server/              Node server for /api (appointment emails, notifications, public reviews)
+correos/             Appointment emails in ES, EN and PT
 email-templates/     Sign-in emails in ES, EN and PT
-scripts/             End-to-end test, test accounts, photo download, image format check
+legal/               Legal texts (draft), published as website pages
+scripts/             Pre-build checks, end-to-end tests, setup scripts
 docs/                Photo credits, evidence of the AWS skill used
 ```
+
+## Notifications (businesses)
+
+Transactional outbox: a trigger writes a row in `notificaciones` in the same transaction that creates the booking, event request, cancellation or review. `POST /api/avisos/despachar` (called by the app right after, and by any open panel as a safety net) claims pending rows with `avisos_tomar()` and delivers them by Web Push (VAPID) and Amazon SES.
+
+Set once per environment: `bash scripts/avisos-claves.sh preview`. Optional, for reminders when nobody has the app open: `bash scripts/avisos-programados.sh production` (Amazon EventBridge calls `/api/avisos/barrer`; it creates an IAM role, so read it first).
 
 ## License
 
@@ -88,14 +118,10 @@ The license covers the code only. The "For Her" and "For Her Panamá" names, the
 
 ## Español
 
-For Her conecta a mujeres en Panamá con salones verificados y profesionales certificadas a domicilio. La clienta elige salón o domicilio, busca por zona del cuerpo, compara en el mapa, reserva en pocos toques y paga directo al salón (Yappy o en persona). El salón gestiona solicitudes, equipo, pagos y reseñas desde su panel web y ve cuántas clientas le trajo For Her.
+For Her conecta a mujeres en Panamá con salones verificados y profesionales certificadas a domicilio. La clienta elige salón o domicilio, busca por zona del cuerpo, compara en el mapa, reserva en pocos toques y paga directo al negocio. El salón gestiona solicitudes, equipo, pagos y reseñas desde su panel web y ve cuántas clientas le trajo For Her.
 
-For Her es una plataforma: no es dueña de los salones, no emplea profesionales y no fija precios.
+Un salón atiende en su local; una profesional independiente va a donde la clienta. For Her es una plataforma: no es dueña de los salones, no emplea profesionales y no fija precios.
 
 El código se publica con licencia AGPL 3.0. El nombre, el logo y las fotos quedan fuera de esa licencia.
 
-## Notifications (businesses)
-
-Transactional outbox: a trigger writes a row in `notificaciones` in the same transaction that creates the booking, event request, cancellation or review. `POST /api/avisos/despachar` (called by the app right after, and by any open panel as a safety net) claims pending rows with `avisos_tomar()` and delivers them by Web Push (VAPID) and Amazon SES.
-
-Set once per environment: `bash scripts/avisos-claves.sh preview`. Optional, for reminders when nobody has the app open: `bash scripts/avisos-programados.sh production` (Amazon EventBridge calls `/api/avisos/barrer`; it creates an IAM role, so read it first).
+**Para verla sin cuenta:** `npm ci`, luego `npm run dev`, y abre `/salon/?demo` o `/pro/?demo`. **Antes de subir cambios:** `npm run verificar`. Las reglas del proyecto están en [CLAUDE.md](CLAUDE.md).
