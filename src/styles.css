@@ -62,9 +62,7 @@ small { color: var(--gris); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn.mini { min-height: 36px; padding: 6px 12px; font-size: 13px; border-color: var(--borde); }
 .btn.mini.primario { border-color: var(--fucsia); }
-.btn.social { border-color: var(--borde); justify-content: flex-start; }
-.btn.social small { margin-left: auto; font-weight: 500; font-size: 11px; }
-.btn.social .g { width: 22px; height: 22px; border: 2px solid currentColor; border-radius: 50%; display: inline-grid; place-content: center; font-size: 11px; }
+.btn.social { border-color: var(--borde); }
 .icon-btn { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--borde); background: #fff; display: grid; place-content: center; }
 
 /* formularios */

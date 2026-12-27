@@ -4,13 +4,13 @@
 import { useCallback, useEffect, useState } from 'react'
 
 const T = {
-  es: { entrar: 'Entrar con passkey', sub: 'Con tu huella, tu rostro o tu PIN', ocupado: 'Un momento…', cancelado: 'No se completó. Intenta de nuevo o entra con tu correo.', sin: 'No encontramos una passkey de For Her en este dispositivo. Entra con tu correo.',
+  es: { entrar: 'Entrar con passkey', sub: 'Con tu huella, tu rostro o tu PIN', oferta: 'La próxima vez entra con tu huella, tu rostro o tu PIN', ocupado: 'Un momento…', cancelado: 'No se completó. Intenta de nuevo o entra con tu correo.', sin: 'No encontramos una passkey de For Her en este dispositivo. Entra con tu correo.',
     titulo: 'Passkeys', nota: 'Entra con tu huella, tu rostro o el PIN de tu dispositivo, sin escribir la contraseña. Es la forma más segura: una página falsa no puede usarla.', crear: 'Crear una passkey', otra: 'Agregar otra', vacio: 'Aún no tienes passkeys.', creada: 'Passkey creada', quitar: 'Quitar', quitada: 'Passkey quitada',
     seguro: '¿Quitar esta passkey? Ya no podrás entrar con ella.', si: 'Sí, quitar', no: 'Cancelar', repetida: 'Este dispositivo ya tiene una passkey de For Her.', fallo: 'No se pudo completar. Intenta de nuevo.', desde: 'Creada el', consejo: 'También bórrala en tu gestor de contraseñas (Google, Apple o Microsoft).', nombre: 'Passkey' },
-  en: { entrar: 'Sign in with a passkey', sub: 'With your fingerprint, face or PIN', ocupado: 'One moment…', cancelado: 'It was not completed. Try again or sign in with your email.', sin: 'We could not find a For Her passkey on this device. Sign in with your email.',
+  en: { entrar: 'Sign in with a passkey', sub: 'With your fingerprint, face or PIN', oferta: 'Next time, sign in with your fingerprint, face or PIN', ocupado: 'One moment…', cancelado: 'It was not completed. Try again or sign in with your email.', sin: 'We could not find a For Her passkey on this device. Sign in with your email.',
     titulo: 'Passkeys', nota: 'Sign in with your fingerprint, face or device PIN, without typing your password. It is the safest way: a fake page cannot use it.', crear: 'Create a passkey', otra: 'Add another', vacio: 'You have no passkeys yet.', creada: 'Passkey created', quitar: 'Remove', quitada: 'Passkey removed',
     seguro: 'Remove this passkey? You will no longer be able to sign in with it.', si: 'Yes, remove', no: 'Cancel', repetida: 'This device already has a For Her passkey.', fallo: 'It could not be completed. Try again.', desde: 'Created on', consejo: 'Also delete it from your password manager (Google, Apple or Microsoft).', nombre: 'Passkey' },
-  pt: { entrar: 'Entrar com passkey', sub: 'Com sua digital, seu rosto ou seu PIN', ocupado: 'Um momento…', cancelado: 'Não foi concluído. Tente de novo ou entre com seu e-mail.', sin: 'Não encontramos uma passkey do For Her neste dispositivo. Entre com seu e-mail.',
+  pt: { entrar: 'Entrar com passkey', sub: 'Com sua digital, seu rosto ou seu PIN', oferta: 'Na próxima vez, entre com sua digital, seu rosto ou seu PIN', ocupado: 'Um momento…', cancelado: 'Não foi concluído. Tente de novo ou entre com seu e-mail.', sin: 'Não encontramos uma passkey do For Her neste dispositivo. Entre com seu e-mail.',
     titulo: 'Passkeys', nota: 'Entre com sua digital, seu rosto ou o PIN do dispositivo, sem digitar a senha. É a forma mais segura: uma página falsa não consegue usá-la.', crear: 'Criar uma passkey', otra: 'Adicionar outra', vacio: 'Você ainda não tem passkeys.', creada: 'Passkey criada', quitar: 'Remover', quitada: 'Passkey removida',
     seguro: 'Remover esta passkey? Você não poderá mais entrar com ela.', si: 'Sim, remover', no: 'Cancelar', repetida: 'Este dispositivo já tem uma passkey do For Her.', fallo: 'Não foi possível concluir. Tente de novo.', desde: 'Criada em', consejo: 'Apague-a também no seu gerenciador de senhas (Google, Apple ou Microsoft).', nombre: 'Passkey' },
 }
@@ -45,6 +45,32 @@ export function EntrarPasskey({ api, lang = 'es', clase = 'boton grande', onList
     } catch (e) { onError(cancelo(e) ? t.cancelado : t.fallo) } finally { setOcupado(false) }
   }
   return <button type="button" className={`${clase} entra-passkey`} disabled={ocupado} onClick={entrar}><Llave size={22} /><span><b>{ocupado ? t.ocupado : t.entrar}</b><small>{t.sub}</small></span></button>
+}
+
+// Recién dentro y sin passkey: se crea con un toque para entrar así la próxima vez. Quien no quiera, sigue de largo.
+export function OfrecerPasskey({ api, lang = 'es', boton }) {
+  const t = T[lang] ?? T.es
+  const hay = usePasskeys(api)
+  const [estado, setEstado] = useState(null) // sin · ocupado · creada
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (!hay) return
+    let vivo = true
+    api.auth.passkey.listUserPasskeys().then(({ data, error: e }) => { if (vivo && !e && !(Array.isArray(data) ? data : data?.passkeys ?? []).length) setEstado('sin') }).catch(() => {})
+    return () => { vivo = false }
+  }, [api, hay])
+  if (!estado) return null
+  if (estado === 'creada') return <p className="info" role="status">{t.creada}</p>
+  async function crear() {
+    setError(''); setEstado('ocupado')
+    const { error: e } = await api.auth.passkey.addPasskey({ name: equipo() }).catch((x) => ({ error: x }))
+    setEstado(e ? 'sin' : 'creada')
+    if (e && !cancelo(e)) setError(t.fallo)
+  }
+  return <>
+    <button type="button" className={`${boton} entra-passkey`} disabled={estado === 'ocupado'} onClick={crear}><Llave size={22} /><span><b>{estado === 'ocupado' ? t.ocupado : t.crear}</b><small>{t.oferta}</small></span></button>
+    {error && <p className="error" role="alert">{error}</p>}
+  </>
 }
 
 // Lista de passkeys de la cuenta: crear, ver y quitar
