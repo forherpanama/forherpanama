@@ -1,7 +1,7 @@
-// Dibujo de una silla: vacía, con la silueta de quien viene o con la clienta. La capa se llena según avanza el servicio.
+// Dibujo de una silla: vacía, con la silueta de quien viene o con la clienta y su capa. Cuánto falta lo dice el medidor, no el dibujo.
 const CAPA = 'M186 160Q210 178 234 160C288 178 316 246 330 352Q210 390 90 352C104 246 132 178 186 160Z'
 
-export default function DibujoSilla({ estado, avance = 0, ancho, herramienta = false }) {
+export default function DibujoSilla({ estado, ancho, herramienta = false }) {
   const ocupada = estado === 'ocupada', pend = estado === 'pend', espera = pend || estado === 'reservada'
   return (
     <svg className="dibujo-silla" viewBox="60 0 300 452" width={ancho} aria-hidden="true">
@@ -25,9 +25,10 @@ export default function DibujoSilla({ estado, avance = 0, ancho, herramienta = f
       <path d="M179 104c0-28 12-42 31-42s31 14 31 42c0 27-14 46-31 46s-31-19-31-46Z" fill="#E3AE86" />
       <path d="M176 108c2-34 16-52 38-52 20 0 32 18 31 50-18-6-32-17-40-32-5 16-15 27-29 34Z" fill="#4A2C2A" />
       <path d="M190 111q6 5 12 0M218 111q6 5 12 0M202 131q8 7 16 0" fill="none" stroke="#3A2230" strokeWidth="2.4" strokeLinecap="round" /></g>
-      <path d={CAPA} fill="#FFF5FA" stroke="#D9047F" strokeWidth="3" />
-      <path d={CAPA} fill="#D9047F" className="capa" style={{ clipPath: `inset(${(1 - avance) * 100}% 0 0 0)` }} />
-      <path d="M172 206C158 256 148 306 144 364M248 206C262 256 272 306 276 364M210 200V372" fill="none" stroke="#7A0245" strokeWidth="2.5" strokeLinecap="round" opacity=".28" />
+      <path d={CAPA} fill="#FFF5FA" stroke="#D9047F" strokeWidth="4" strokeLinejoin="round" />
+      <path d="M172 206C158 256 148 306 144 364L176 370C174 310 176 256 184 204ZM248 206C262 256 272 306 276 364L244 370C246 310 244 256 236 204Z" fill="#F9D3E6" />
+      <path d="M210 204V373" fill="none" stroke="#EFA9CB" strokeWidth="3" strokeLinecap="round" />
+      <path d="M184 160Q210 180 236 160L240 174Q210 196 180 174Z" fill="#D9047F" stroke="#D9047F" strokeWidth="3" strokeLinejoin="round" />
       </g>}
     {espera && <g className="espera" fill={pend ? '#FFF3CD' : '#FCE6F1'} stroke={pend ? '#B87A00' : '#D9047F'} strokeWidth="5" strokeDasharray="11 9" strokeLinecap="round"><path d={CAPA} /><circle cx="210" cy="106" r="42" /></g>}
     {herramienta && ocupada && <g className="tijera"><circle cx="322" cy="118" r="30" fill="#fff" stroke="#ECE3E9" strokeWidth="2" /><path d="M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.1 7.9L20 18M8.1 16.1L20 6" transform="translate(304 100) scale(1.5)" fill="none" stroke="#D9047F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></g>}

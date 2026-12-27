@@ -116,7 +116,7 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
           <div className="horario-edit">{ORDEN_DIAS.map((w) => { const h = rango(f.horario[w]); return (
             <div key={w} className="dia-edit">
               <label className="check"><input type="checkbox" checked={!!h} onChange={() => alternarDia(w)} />{DIAS[w]}</label>
-              {h ? <><input type="time" value={h[0]} onChange={(x) => setDia(w, 0, x.target.value)} aria-label={tx('{0} desde', DIAS[w])} /><input type="time" value={h[1]} onChange={(x) => setDia(w, 1, x.target.value)} aria-label={tx('{0} hasta', DIAS[w])} /></> : <small>{tx('Libre')}</small>}
+              {h ? <><input type="time" value={h[0]} onChange={(x) => setDia(w, 0, x.target.value)} aria-label={tx('{0} desde', DIAS[w])} /><input type="time" value={h[1]} onChange={(x) => setDia(w, 1, x.target.value)} aria-label={tx('{0} hasta', DIAS[w])} /></> : <small>{tx('Día libre')}</small>}
             </div>) })}</div>
         </fieldset>
         <div className="tres">
