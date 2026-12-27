@@ -1232,7 +1232,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           </>}
         </div>
       )}
-      <div className="cierre">
+      <div className={`cierre ${modo === 'domicilio' ? 'suelto' : ''}`}>
         {avisoChoca}
         {error && <p className="error" role="alert">{error}</p>}
         <div className="cierre-par">
