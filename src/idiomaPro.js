@@ -1,13 +1,13 @@
-// Idioma de For Her Pro y del panel del salón: español, inglés o portugués de Brasil.
+// Idioma de For Her Pro, del panel del salón y de administración: español, inglés o portugués de Brasil.
 // El texto en español del código es la clave; idiomaPro.en.js e idiomaPro.pt.js traen su traducción. Si falta una, se ve el español.
 // El idioma se fija antes de abrir la app (arranque) y al cambiarlo se recarga la página.
-// La app de clientas usa i18n.js. Allí, en administración y en el servidor, tx devuelve el español tal cual.
+// La app de clientas usa i18n.js. Allí y en el servidor, tx devuelve el español tal cual.
 const CLAVE = 'fh_lang_negocio'
 export const IDIOMAS_PRO = [['es', 'Español'], ['en', 'English'], ['pt', 'Português']]
 const valido = (x) => IDIOMAS_PRO.some(([k]) => k === x)
 
 function elegido() {
-  if (typeof window === 'undefined' || !/^\/(pro|salon)(\/|$)/.test(window.location.pathname)) return 'es'
+  if (typeof window === 'undefined' || !/^\/(pro|salon|admin)(\/|$)/.test(window.location.pathname)) return 'es'
   const pedido = new URLSearchParams(window.location.search).get('lang')
   try {
     if (valido(pedido)) localStorage.setItem(CLAVE, pedido)
