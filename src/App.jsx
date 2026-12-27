@@ -150,6 +150,8 @@ export default function App() {
   }, [pista, enApp])
   const [salirA, setSalirA] = useState(null) // pestaña a la que quería ir con una cita sin confirmar
   const altura = useRef(0) // scroll de la lista antes de abrir un salón
+  // La app decide dónde queda la pantalla al volver; si no, el navegador la sube al corregir el historial (atras.js)
+  useEffect(() => { history.scrollRestoration = 'manual' }, [])
   const marcado = useRef(null) // último negocio que tocó en los resultados: sigue marcado al volver de su perfil
   useEffect(() => { if (!verRes) marcado.current = null }, [verRes])
   // «Atrás» del teléfono: cuántas pantallas la separan de la principal
