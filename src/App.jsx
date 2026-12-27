@@ -780,7 +780,7 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic
   const elegirEnMapa = (id) => { if (id === sel) return; vibrar(); reordenar(() => setSel(id)) }
   // Tocar la tarjeta la marca y vuelve al mapa; el detalle se abre solo con «Ver perfil». Al buscar por nombre no hay mapa: la tarjeta abre
   const cajaMapa = useRef(null)
-  const alMapa = () => (cajaMapa.current ? Math.max(0, cajaMapa.current.getBoundingClientRect().top + window.scrollY - 8) : 0) // deja a la vista el mapa y la tarjeta marcada
+  const alMapa = () => (cajaMapa.current ? Math.max(0, cajaMapa.current.getBoundingClientRect().top + window.scrollY - (document.querySelector('.i4 .i3-cab')?.offsetHeight ?? 0)) : 0) // bajo la barra de arriba, deja a la vista el mapa y la tarjeta marcada
   const elegirEnLista = (id) => { vibrar(); mover('orden', () => { setReordenada(true); setSel(id) }, { clave: 'orden', scroll: alMapa() }) }
   const abrir = (e, it) => enfocar(e, () => { marcado.current = it.salon.id; if (it.aparte === 'modalidad') setModalidad(otra); onAbrir(it.salon.id, alMapa()) })
 
