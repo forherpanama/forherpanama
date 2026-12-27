@@ -1,6 +1,6 @@
 // Agenda del día y de la semana: la "torre de control" del salón
 import { useEffect, useMemo, useState } from 'react'
-import { fechaCorta, itemsServ, ZONAS, Ico, Kpi, Modal, Estado, dinero, nombresCita, nombreServ, diaDe, horaDe, minDelDia, motivoError, hoyISO, sumarDias, diaSemana, fechaLarga, instante, aMin, aHHMM, DIAS, ACTIVAS } from './comun.jsx'
+import { fechaCorta, itemsServ, TODOS, ZONAS, Ico, Kpi, Modal, Estado, dinero, nombresCita, nombreServ, diaDe, horaDe, minDelDia, motivoError, hoyISO, sumarDias, diaSemana, fechaLarga, instante, aMin, aHHMM, DIAS, ACTIVAS } from './comun.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
 import CitaDetalle, { hace, tareasDe } from './Cita.jsx'
 import { calcularValor, sugerencias } from './Valor.jsx'
@@ -22,6 +22,7 @@ export default function Agenda(ctx) {
   for (let m = apertura; m < cierre; m += 30) filas.push(m)
   const equipo = d.equipo.filter((e) => e.activo)
   const visibles = (dia) => d.citas.filter((c) => diaDe(c.inicio) === dia && !['cancelada', 'rechazada'].includes(c.estado))
+  const activas = visibles(fecha).filter((c) => ACTIVAS.includes(c.estado)).length
   const lunes = sumarDias(fecha, -((diaSemana(fecha) + 6) % 7))
   const semana = [0, 1, 2, 3, 4, 5, 6].map((i) => sumarDias(lunes, i))
 
@@ -38,7 +39,7 @@ export default function Agenda(ctx) {
     return xs.length ? [{ c, servicios: xs.map((t) => t.servicio_clave), inicio: xs[0].inicio, fin: xs.at(-1).fin }] : []
   })
   const Bloque = ({ c, top, alto, servicios, inicio = c.inicio }) => (
-    <button className={`bloque-cita es-${c.estado} ${c.origen === 'manual' ? 'manual' : ''}`} style={{ top, height: Math.max(alto, 22) }} onClick={() => setAbierta(c)}>
+    <button className={`bloque-cita es-${c.estado} ${c.origen === 'manual' ? 'manual' : ''} ${alto < 34 ? 'corta' : ''}`} style={{ top, height: Math.max(alto, 22) }} onClick={() => setAbierta(c)}>
       <b>{horaDe(inicio)} · {servicios ? servicios.map(nombreServ).join(' + ') : nombresCita(c)}</b>
       <span>{c.clienta_nombre || tx('Clienta')} · {c.modalidad === 'domicilio' ? 'domicilio' : tx('salón')}</span>
       <Estado e={c.estado} />
@@ -60,7 +61,7 @@ export default function Agenda(ctx) {
       <header className="vista-cab">
         <div>
           <h1>{vista === 'dia' ? tx('Agenda · {0}', fechaLarga(fecha)) : tx('Semana del {0}', fechaLarga(lunes))}</h1>
-          <p className="nota">{fecha === hoyISO() ? tx('Hoy') : ''} {visibles(fecha).filter((c) => ACTIVAS.includes(c.estado)).length}{tx(' citas activas este día')}</p>
+          <p className="nota">{fecha === hoyISO() ? tx('Hoy') : ''} {activas === 1 ? tx('1 cita activa este día') : <>{activas}{tx(' citas activas este día')}</>}</p>
         </div>
         <div className="herramientas">
           <div className="segmento">
@@ -192,7 +193,7 @@ function CitaManual({ api, d, salon, fecha: f0, onCerrar, recargar, setAviso }) 
         <p className="nota">{tx('Para clientas que reservan por teléfono, WhatsApp o llegan sin cita. Queda confirmada y no cuenta como cita traída por For Her.')}</p>
         <div className="dos"><label>{tx('Nombre de la clienta')}<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required /></label>
           <label>{tx('Teléfono (opcional)')}<input value={f.telefono} onChange={(e) => setF({ ...f, telefono: e.target.value })} /></label></div>
-        <fieldset><legend>{tx('Servicios')}{f.servicios.length ? tx(' · {0} elegidos', f.servicios.length) : ''}</legend><ListaServicios items={itemsServ(d, activos, true)} zonas={Object.entries(ZONAS)} valor={f.servicios}
+        <fieldset><legend>{tx('Servicios')}{f.servicios.length ? tx(' · {0} elegidos', f.servicios.length) : ''}</legend><ListaServicios textos={TODOS} items={itemsServ(d, activos, true)} zonas={Object.entries(ZONAS)} valor={f.servicios}
           onElegir={(k) => setF({ ...f, servicios: f.servicios.includes(k) ? f.servicios.filter((x) => x !== k) : [...f.servicios, k] })} /></fieldset>
         <div className="tres">
           <label>{tx('Fecha')}<input type="date" min={hoyISO()} value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></label>

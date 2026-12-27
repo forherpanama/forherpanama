@@ -92,6 +92,7 @@ export function Estrellas({ v }) {
   return <span className="estrellas" aria-label={tx('{0} de 5', v)}>{'★★★★★'.slice(0, Math.round(v))}<span>{'★★★★★'.slice(Math.round(v))}</span></span>
 }
 
+export const TODOS = [tx('Abrir todos'), tx('Cerrar todos')]   // botón de <ListaServicios>
 // Servicios del negocio listos para <ListaServicios>: nombre, zona del catálogo y, si se pide, el precio
 export const itemsServ = (d, lista, precio) => lista.map((s) => ({ clave: s.servicio_clave, nombre: nombreServ(s.servicio_clave),
   zona: d.catalogo?.find((c) => c.clave === s.servicio_clave)?.zona, detalle: precio ? dinero(s.precio_centavos) : null }))

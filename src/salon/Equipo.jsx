@@ -1,6 +1,6 @@
 // Equipo: colaboradoras, especialidades, horarios, reglas de agenda y acceso
 import { useState } from 'react'
-import { Ico, itemsServ, ZONAS, Kpi, nombreServ, diaDe, hoyISO, sumarDias, diaSemana, minDelDia, aMin, DIAS, ROLES, ACTIVAS, inicioMes } from './comun.jsx'
+import { Ico, itemsServ, TODOS, ZONAS, Kpi, nombreServ, diaDe, hoyISO, sumarDias, diaSemana, minDelDia, aMin, DIAS, ROLES, ACTIVAS, inicioMes } from './comun.jsx'
 import { hace, tareasDe } from './Cita.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
 import { tx, LOCALE } from '../idiomaPro.js'
@@ -108,7 +108,7 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
           <label>{tx('Título')}<input value={f.especialidad} onChange={(x) => setF({ ...f, especialidad: x.target.value })} placeholder={tx('Estilista · corte y peinado')} /></label>
         </div>
         <fieldset><legend>{tx('Especialidades (servicios que puede hacer)')}</legend>
-          <ListaServicios items={itemsServ(d, d.servicios)} zonas={Object.entries(ZONAS)} valor={f.especialidades}
+          <ListaServicios textos={TODOS} items={itemsServ(d, d.servicios)} zonas={Object.entries(ZONAS)} valor={f.especialidades}
             onElegir={(k) => setF({ ...f, especialidades: f.especialidades.includes(k) ? f.especialidades.filter((x) => x !== k) : [...f.especialidades, k] })} />
           <p className="nota">{tx('Solo recibe las citas de los servicios que tiene marcados. Sin ninguno marcado, puede recibir cualquiera.')}</p>
         </fieldset>
