@@ -120,7 +120,7 @@ export function MapaPunto({ centro, punto, onPunto, onSinMapa, nombre, lang = 'e
     let m
     const donde = punto ?? centro
     try {
-      m = new maplibregl.Map({ container: div.current, style: estilo(lang), center: [donde.lng, donde.lat], zoom: punto ? 16 : 12, attributionControl: { compact: true } })
+      m = new maplibregl.Map({ container: div.current, style: estilo(lang), center: [donde.lng, donde.lat], zoom: punto ? 16 : 12, attributionControl: { compact: true }, scrollZoom: false })
     } catch { setSinMapa(true); onSinMapa?.(); return }
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
     m.on('click', (e) => elegir.current({ lat: e.lngLat.lat, lng: e.lngLat.lng }))
@@ -138,7 +138,8 @@ export function MapaPunto({ centro, punto, onPunto, onSinMapa, nombre, lang = 'e
       pin.current = new maplibregl.Marker({ element: el, anchor: 'bottom', draggable: true }).setLngLat(aqui).addTo(m)
       pin.current.on('dragend', () => { const p = pin.current.getLngLat(); elegir.current({ lat: p.lat, lng: p.lng }) })
     } else pin.current.setLngLat(aqui)
-    m.easeTo({ center: aqui, zoom: Math.max(m.getZoom(), 15) })
+    // Si lo tocó en el mapa, el punto cae donde tocó y el mapa no se mueve; solo se acerca si estaba lejos o fuera de la vista
+    if (m.getZoom() < 14 || !m.getBounds().contains(aqui)) m.easeTo({ center: aqui, zoom: Math.max(m.getZoom(), 16) })
   }, [punto?.lat, punto?.lng]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!API_KEY || sinMapa) return null
