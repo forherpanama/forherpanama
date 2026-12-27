@@ -18,6 +18,7 @@ Responde siempre en español, claro y breve.
 ## Comandos
 - Instalar: `npm ci`
 - Compilar mostrando solo el resumen (máximo 10 líneas): `npm run verificar`. Registro completo: `node_modules/.cache/verificar.log`
+- Pruebas automáticas en local, sin tocar preview ni producción: `npm run pruebas` (necesita Docker, AWS CLI v2, `psql` y Playwright)
 - Pruebas: al subir una rama, Amplify la publica sola en pruebas. `main` no publica en producción.
 
 ## Producción
