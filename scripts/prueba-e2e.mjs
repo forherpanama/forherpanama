@@ -573,6 +573,27 @@ if (process.env.SITIO_URL) {
   check('El sitio web solo recibe reseñas de negocios reales', r.ok && Array.isArray(d?.resenas) && !d.resenas.some((x) => demo.some((s) => s.nombre === x.negocio)), `(${r.status})`)
 }
 
+console.log('\nSillas del salón')
+{
+  const duenaC = u['duena-salon'].c, otraC = u['duena-domicilio'].c, salon = casaDespues.id
+  const guardar = (c, p_sillas, p_salon = salon) => c.rpc('guardar_sillas', { p_salon, p_sillas })
+  const leer = async (c = duenaC) => (await c.from('sillas').select('*').eq('salon_id', salon).order('orden')).data ?? []
+  const { data: gente } = await duenaC.from('equipo').select('id').eq('salon_id', salon).order('id')
+  const alta = await guardar(duenaC, [{ nombre: ' Silla 1 ', equipo: [gente[0].id] }, { nombre: 'Uñas', equipo: gente.slice(0, 2).map((e) => e.id) }])
+  const antes = await leer(), puestos = (await duenaC.from('sillas_equipo').select('*').eq('salon_id', salon)).data
+  check('La dueña guarda sus sillas en orden y sin espacios de más', !alta.error && antes.map((s) => s.nombre).join() === 'Silla 1,Uñas', alta.error?.message)
+  check('Cada persona queda en una sola silla', puestos?.length === Math.min(2, gente.length) && puestos.find((x) => x.equipo_id === gente[0].id)?.silla_id === antes[0]?.id)
+  await guardar(duenaC, [{ id: antes[0].id, nombre: 'Uñas', equipo: [] }, { id: antes[1].id, nombre: 'Silla 1', equipo: [] }])
+  const despues = await leer()
+  check('Dos sillas pueden intercambiar su nombre y siguen siendo las mismas', despues.map((s) => `${s.id}${s.nombre}`).join() === `${antes[0].id}Uñas,${antes[1].id}Silla 1`)
+  check('Dos sillas NO pueden llamarse igual', !!(await guardar(duenaC, [{ nombre: 'A' }, { nombre: 'a ' }])).error)
+  check('Una silla NO puede quedar sin nombre', !!(await guardar(duenaC, [{ nombre: '  ' }])).error && (await leer()).length === 2)
+  check('Otra dueña NO puede cambiar ni ver estas sillas', !!(await guardar(otraC, [])).error && !(await leer(otraC)).length && (await leer()).length === 2)
+  check('Las sillas NO se escriben directo en la tabla', !!(await duenaC.from('sillas').insert({ salon_id: salon, nombre: 'X' })).error)
+  check('Sin sesión NO se leen las sillas', !!(await anon.from('sillas').select('id').limit(1)).error)
+  check('Quitar todas las sillas funciona', !(await guardar(duenaC, [])).error && !(await leer()).length)
+}
+
 console.log('\nInventario de administración')
 {
   check('Una clienta NO puede leer el inventario', !!(await u.laura.c.rpc('admin_inventario', {})).error)

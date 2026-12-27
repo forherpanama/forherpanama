@@ -27,7 +27,7 @@ begin
       else null end;
     if regla is null then
       select string_agg(format('%I = %L', attname, uid), ' or ') into regla from pg_attribute where attrelid = ('public.' || t.tabla)::regclass and attname in ('usuario_id', 'clienta_id') and attnum > 0 and t.tabla in ('perfiles','direcciones','favoritos','notificaciones','ajustes_avisos','dispositivos_push','reportes','nps','aceptaciones','administradoras','cuentas_suspendidas','cupones_clienta','solicitudes_evento','fotos_clienta');
-      if regla is null and t.tabla in ('certificados','documentos_negocio','notas_clienta','eventos','invitaciones_pro','negocios_suspendidos','visitas_perfil') then regla := format('exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %L)', uid); end if;
+      if regla is null and t.tabla in ('certificados','documentos_negocio','notas_clienta','eventos','invitaciones_pro','negocios_suspendidos','visitas_perfil','sillas','sillas_equipo') then regla := format('exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %L)', uid); end if;
       regla := coalesce(regla, 'false');
     end if;
     execute format('select count(*) from public.%I x where %s', t.tabla, regla) into esperado;

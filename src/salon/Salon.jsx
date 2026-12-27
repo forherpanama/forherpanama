@@ -12,6 +12,7 @@ import { backend, backendDisponible } from '../backend.js'
 import { Mariposa } from '../Marca.jsx'
 import { Ico, ACTIVAS, inicioMes } from './comun.jsx'
 import Agenda from './Agenda.jsx'
+import Sillas from './Sillas.jsx'
 import Solicitudes from './Solicitudes.jsx'
 import Equipo from './Equipo.jsx'
 import Servicios from './Servicios.jsx'
@@ -27,7 +28,7 @@ import { Splash, Entrar, DosPasos, ConfigurarDosPasos, VERIFICACION_OBLIGATORIA 
 import { tx, LANG } from '../idiomaPro.js'
 
 const SECCIONES = [
-  ['agenda', tx('Agenda')], ['solicitudes', tx('Solicitudes')], ['avisos', tx('Notificaciones')], ['equipo', tx('Equipo')], ['servicios', tx('Servicios')],
+  ['agenda', tx('Agenda')], ['sillas', tx('Sillas')], ['solicitudes', tx('Solicitudes')], ['avisos', tx('Notificaciones')], ['equipo', tx('Equipo')], ['servicios', tx('Servicios')],
   ['eventos', tx('Eventos')], ['promociones', tx('Promociones')], ['clientas', tx('Clientas')], ['resenas', tx('Reseñas')], ['valor', tx('Reporte de valor')], ['ajustes', tx('Ajustes')],
 ]
 
@@ -94,7 +95,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
 
   const cargar = useCallback(async () => {
     const desde = new Date(`${inicioMes(-6)}-01T00:00:00-05:00`).toISOString()
-    const [cat, ss, eq, ci, re, ca, ev, bl, vi, np, pr, cj, vp, ip, ta] = await Promise.all([
+    const [cat, ss, eq, ci, re, ca, ev, bl, vi, np, pr, cj, vp, ip, ta, si, se] = await Promise.all([
       api.from('servicios').select('*').order('orden'),
       api.from('servicios_salon').select('*').eq('salon_id', salon.id),
       api.from('equipo').select('*').eq('salon_id', salon.id).order('id').then(async (r) => { if (r.error || !r.data) return r; const { data: pv } = await api.from('equipo_privado').select('*').in('equipo_id', r.data.map((e) => e.id)); const m = new Map((pv ?? []).map((x) => [x.equipo_id, x])); return { ...r, data: r.data.map((e) => ({ ...e, telefono: m.get(e.id)?.telefono ?? '', ausencias: m.get(e.id)?.ausencias ?? '' })) } }),
@@ -110,10 +111,12 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
       api.from('vinculos_pro').select('*').eq('salon_id', salon.id),
       api.from('invitaciones_pro').select('*').eq('salon_id', salon.id).is('usada_en', null).gt('vence', new Date().toISOString()),
       api.from('cita_tareas').select('*').gte('inicio', desde).order('orden'),
+      api.from('sillas').select('*').eq('salon_id', salon.id).order('orden'),
+      api.from('sillas_equipo').select('*').eq('salon_id', salon.id),
     ])
     setD({
       catalogo: cat.data ?? [], servicios: ss.data ?? [], equipo: eq.data ?? [], citas: ci.data ?? [], resenas: re.data ?? [],
-      notas: ca.data ?? [], eventos: ev.data ?? [], bloqueos: bl.data ?? [], visitas: vi.data ?? [], nps: np.data ?? [], promociones: pr.data ?? [], canjes: cj.data ?? [], vinculos: vp.data ?? [], invitaciones: ip.data ?? [], tareas: ta.data ?? [],
+      notas: ca.data ?? [], eventos: ev.data ?? [], bloqueos: bl.data ?? [], visitas: vi.data ?? [], nps: np.data ?? [], promociones: pr.data ?? [], canjes: cj.data ?? [], vinculos: vp.data ?? [], invitaciones: ip.data ?? [], tareas: ta.data ?? [], sillas: si.data ?? [], sillasEquipo: se.data ?? [],
     })
   }, [api, salon.id])
   useEffect(() => { cargar(); const id = setInterval(cargar, 30000); return () => clearInterval(id) }, [cargar])
@@ -126,7 +129,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
   const insignias = { solicitudes: pendientes, avisos: avisos.sinLeer, resenas: sinResponder, eventos: d ? d.eventos.filter((e) => e.estado === 'nueva').length : 0 }
 
   const ctx = { avisos, verAviso, api, sesion, salon, d, recargar: cargar, setAviso, ir, sesion }
-  const Vista = { agenda: Agenda, solicitudes: Solicitudes, avisos: Notificaciones, equipo: Equipo, servicios: Servicios, eventos: Eventos, promociones: Promociones, clientas: Clientas, resenas: Resenas, valor: Valor, ajustes: Ajustes }[seccion] ?? Agenda
+  const Vista = { agenda: Agenda, sillas: Sillas, solicitudes: Solicitudes, avisos: Notificaciones, equipo: Equipo, servicios: Servicios, eventos: Eventos, promociones: Promociones, clientas: Clientas, resenas: Resenas, valor: Valor, ajustes: Ajustes }[seccion] ?? Agenda
 
   return (
     <div className="shell">
