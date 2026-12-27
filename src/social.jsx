@@ -1,12 +1,12 @@
 // Entrar o crear cuenta sin escribir la contraseña: passkey, Google y Apple. Igual en For Her, For Her Pro y el panel del salón.
-// Cada botón aparece solo donde el ambiente lo tiene configurado. La passkey se crea ya con la cuenta abierta, por eso no sale en el registro.
+// Google y Apple salen apagados, con «Próximamente», hasta que el servidor los tenga configurados. La passkey se crea ya con la cuenta abierta, por eso no sale en el registro.
 import { useEffect, useState } from 'react'
 import { EntrarPasskey, usePasskeys } from './passkeys.jsx'
 
 const T = {
-  es: { google: 'Continuar con Google', apple: 'Continuar con Apple', correo: 'o con tu correo', fallo: 'No se pudo abrir. Intenta de nuevo o entra con tu correo.' },
-  en: { google: 'Continue with Google', apple: 'Continue with Apple', correo: 'or with your email', fallo: 'It could not be opened. Try again or sign in with your email.' },
-  pt: { google: 'Continuar com Google', apple: 'Continuar com Apple', correo: 'ou com seu e-mail', fallo: 'Não foi possível abrir. Tente de novo ou entre com seu e-mail.' },
+  es: { google: 'Continuar con Google', apple: 'Continuar con Apple', pronto: 'Próximamente', correo: 'o con tu correo', fallo: 'No se pudo abrir. Intenta de nuevo o entra con tu correo.' },
+  en: { google: 'Continue with Google', apple: 'Continue with Apple', pronto: 'Coming soon', correo: 'or with your email', fallo: 'It could not be opened. Try again or sign in with your email.' },
+  pt: { google: 'Continuar com Google', apple: 'Continuar com Apple', pronto: 'Em breve', correo: 'ou com seu e-mail', fallo: 'Não foi possível abrir. Tente de novo ou entre com seu e-mail.' },
 }
 const VUELVE = 'fh-vuelve' // salió hacia Google o Apple: al volver con sesión ve la misma bienvenida que con su correo
 export const vuelveDeSocial = () => { try { const si = sessionStorage.getItem(VUELVE) === '1'; sessionStorage.removeItem(VUELVE); return si } catch { return false } }
@@ -24,12 +24,12 @@ const LOGOS = {
   </svg>,
 }
 
-// Google y Apple que el servidor tiene configurados, siempre en este orden
+// Cuáles tiene configurados el servidor
 function useSociales(api) {
   const [hay, setHay] = useState([])
   useEffect(() => {
     let vivo = true
-    api?.auth.getMethods?.().then(({ data }) => { if (vivo) setHay(Object.keys(LOGOS).filter((id) => data?.social?.some((p) => p.id === id))) }).catch(() => {})
+    api?.auth.getMethods?.().then(({ data }) => { if (vivo) setHay((data?.social ?? []).map((p) => p.id)) }).catch(() => {})
     return () => { vivo = false }
   }, [api])
   return hay
@@ -39,7 +39,6 @@ export function OtrasEntradas({ api, lang = 'es', clase = 'boton grande', ruta, 
   const t = T[lang] ?? T.es
   const sociales = useSociales(api), passkey = usePasskeys(api) && !registro
   const [ocupado, setOcupado] = useState(false)
-  if (!sociales.length && !passkey) return null
   async function abrir(provider) {
     onError(''); setOcupado(true)
     const { data, error } = await api.auth.signIn.social({ provider, callbackURL: `${window.location.origin}${ruta}` }).catch((e) => ({ error: e }))
@@ -49,7 +48,7 @@ export function OtrasEntradas({ api, lang = 'es', clase = 'boton grande', ruta, 
   }
   return <>
     {passkey && <EntrarPasskey api={api} lang={lang} clase={clase} onListo={onListo} onDosPasos={onDosPasos} onError={onError} />}
-    {sociales.map((id) => <button key={id} type="button" className={`${clase} social`} disabled={ocupado} onClick={() => abrir(id)}>{LOGOS[id]}{t[id]}</button>)}
+    {Object.keys(LOGOS).map((id) => { const listo = sociales.includes(id); return <button key={id} type="button" className={`${clase} social`} disabled={ocupado || !listo} onClick={() => abrir(id)}>{LOGOS[id]}{t[id]}{!listo && <small>{t.pronto}</small>}</button> })}
     <div className="separador"><span>{t.correo}</span></div>
   </>
 }
