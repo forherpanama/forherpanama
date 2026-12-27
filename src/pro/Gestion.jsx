@@ -2,7 +2,7 @@
 // Usa las mismas tablas y reglas que el panel web del salón.
 import { useEffect, useState } from 'react'
 import { mover, vibrar } from '../movimiento.jsx'
-import { Ico, itemsServ, ZONAS, DIAS, ACTIVAS, dinero, nombreServ, serviciosDe, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
+import { Ico, itemsServ, TODOS, ZONAS, DIAS, ACTIVAS, dinero, nombreServ, serviciosDe, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
 import { Hoja } from './Hoja.jsx'
 import { IconoZona } from '../IconosInicio.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
@@ -225,7 +225,7 @@ function EditarPromo({ api, d, salon, cargar, setAviso, p, onCerrar }) {
         <label>{tx('Título')}<input value={f.titulo} maxLength={60} onChange={(e) => set('titulo', e.target.value)} placeholder={regalo ? tx('Tarjeta de regalo {0}', salon.nombre) : tx('15 % en manicure')} /></label>
         {regalo ? <div className="dos"><label>{tx('Saldo ($)')}<input inputMode="decimal" value={f.saldo} disabled={!nueva} onChange={(e) => set('saldo', e.target.value)} /></label><label>{tx('Para (nombre)')}<input value={f.para_nombre ?? ''} onChange={(e) => set('para_nombre', e.target.value)} /></label></div>
           : <div className="dos"><label>{tx('Descuento')}<select value={f.descuento_tipo} onChange={(e) => set('descuento_tipo', e.target.value)}><option value="porcentaje">{tx('Porcentaje (%)')}</option><option value="monto">{tx('Menos $')}</option><option value="precio_fijo">{tx('Precio especial $')}</option></select></label><label>{tx('Valor')}<input inputMode="decimal" value={f.valor} onChange={(e) => set('valor', e.target.value)} /></label></div>}
-        {!regalo && d.servicios.length > 0 && <fieldset><legend>{tx('Servicios · ')}{f.servicios.length ? tx('{0} elegidos', f.servicios.length) : tx('todos')}</legend><ListaServicios items={itemsServ(d, d.servicios)} zonas={Object.entries(ZONAS)} valor={f.servicios} onElegir={(k) => alternar('servicios', k)} /></fieldset>}
+        {!regalo && d.servicios.length > 0 && <fieldset><legend>{tx('Servicios · ')}{f.servicios.length ? tx('{0} elegidos', f.servicios.length) : tx('todos')}</legend><ListaServicios textos={TODOS} items={itemsServ(d, d.servicios)} zonas={Object.entries(ZONAS)} valor={f.servicios} onElegir={(k) => alternar('servicios', k)} /></fieldset>}
         {!regalo && <fieldset><legend>{tx('Días · ')}{f.dias_semana.length ? tx('solo los marcados') : tx('todos')}</legend><div className="pro-dias">{[1, 2, 3, 4, 5, 6, 0].map((w) => <button type="button" key={w} className={`chip ${f.dias_semana.includes(w) ? 'sel' : ''}`} onClick={() => alternar('dias_semana', w)}>{DIAS[w]}</button>)}</div></fieldset>}
         <div className="dos"><label>{tx('Vence')}<input type="date" min={hoyISO()} value={f.valida_hasta} onChange={(e) => set('valida_hasta', e.target.value)} /></label><label>{tx('Código promocional')}<input value={f.codigo} autoCapitalize="characters" onChange={(e) => set('codigo', e.target.value.toUpperCase())} /></label></div>
         {error && <p className="error" role="alert">{error}</p>}

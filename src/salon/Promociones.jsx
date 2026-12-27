@@ -1,6 +1,6 @@
 // Promociones, cupones y tarjetas de regalo del salón (con código)
 import { useState } from 'react'
-import { Ico, itemsServ, ZONAS, Kpi, Modal, dinero, nombreServ, hoyISO, sumarDias, DIAS, fechaCorta } from './comun.jsx'
+import { Ico, itemsServ, TODOS, ZONAS, Kpi, Modal, dinero, nombreServ, hoyISO, sumarDias, DIAS, fechaCorta } from './comun.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
 import { tx } from '../idiomaPro.js'
 
@@ -141,7 +141,7 @@ function Editor({ api, d, salon, p, prefijo, onCerrar, recargar, setAviso }) {
             <label>{tx('Compra mínima ($)')}<input inputMode="decimal" value={f.minimo} onChange={(e) => set('minimo', e.target.value)} /></label>
             <label>{tx('Usos en total')}<input inputMode="numeric" value={f.usos_max} onChange={(e) => set('usos_max', e.target.value)} placeholder={tx('sin límite')} /></label>
           </div>
-          <fieldset><legend>{tx('Servicios (vacío = todos)')}</legend><ListaServicios items={itemsServ(d, d.servicios)} zonas={Object.entries(ZONAS)} valor={f.servicios} onElegir={(k) => set('servicios', f.servicios.includes(k) ? f.servicios.filter((x) => x !== k) : [...f.servicios, k])} /></fieldset>
+          <fieldset><legend>{tx('Servicios (vacío = todos)')}</legend><ListaServicios textos={TODOS} items={itemsServ(d, d.servicios)} zonas={Object.entries(ZONAS)} valor={f.servicios} onElegir={(k) => set('servicios', f.servicios.includes(k) ? f.servicios.filter((x) => x !== k) : [...f.servicios, k])} /></fieldset>
           <fieldset><legend>{tx('Cuándo aplica')}</legend>
             <div className="chips">{[1, 2, 3, 4, 5, 6, 0].map((w) => { const on = f.dias_semana.includes(w); return <button type="button" key={w} className={`chip ${on ? 'sel' : ''}`} onClick={() => set('dias_semana', on ? f.dias_semana.filter((x) => x !== w) : [...f.dias_semana, w])}>{DIAS[w]}</button> })}<small className="nota">{tx('Sin días marcados: todos.')}</small></div>
             <div className="cuatro"><label>{tx('Desde (hora)')}<input type="time" value={f.hora_desde} onChange={(e) => set('hora_desde', e.target.value)} /></label><label>{tx('Hasta (hora)')}<input type="time" value={f.hora_hasta} onChange={(e) => set('hora_hasta', e.target.value)} /></label>

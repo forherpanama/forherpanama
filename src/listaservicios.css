@@ -1,6 +1,7 @@
 .ls { border: 2px solid var(--borde); border-radius: 16px; background: #fff; overflow: hidden; width: 100%; }
 .ls-zona + .ls-zona { border-top: 1.5px solid var(--borde); }
 .ls button { font: inherit; color: var(--ciruela); background: none; border: 0; width: 100%; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+.ls .ls-todas { width: auto; margin-left: auto; min-height: 44px; padding: 0 14px; color: var(--fucsia-osc, var(--fucsia)); font-size: 14px; font-weight: 700; } .ls-todas + .ls-zona { border-top: 1.5px solid var(--borde); }
 .ls-cab { min-height: 50px; padding: 0 14px; }
 .ls-cab b { flex: 1; font-size: 15px; font-weight: 500; }
 .ls-cab small { color: var(--gris); font-size: 13px; }
