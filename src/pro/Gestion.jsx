@@ -212,9 +212,9 @@ function EditarPromo({ api, d, salon, cargar, setAviso, p, onCerrar }) {
       descuento_tipo: regalo ? 'saldo' : f.descuento_tipo, valor: regalo ? 0 : Math.round(num(f.valor) * (cent(f.descuento_tipo) ? 100 : 1)),
       saldo_centavos: regalo ? Math.round(num(f.saldo) * 100) : null, publica: ['promo_mes', 'oferta_relampago'].includes(f.tipo), para_nombre: regalo ? f.para_nombre?.trim() || null : null,
     }
-    const { error: er } = nueva ? await api.from('promociones').insert(fila) : await api.from('promociones').update(fila).eq('id', p.id)
+    const { data: hecha, error: er } = nueva ? await api.from('promociones').insert(fila).select('codigo').maybeSingle() : await api.from('promociones').update(fila).eq('id', p.id)
     if (er) { setError(/duplicate|unique/i.test(er.message ?? '') ? tx('Ese código ya existe. Usa otro.') : tx('No se pudo guardar. Intenta de nuevo.')); return }
-    vibrar([10, 40, 16]); setAviso(nueva ? tx('Lista: código {0}', fila.codigo) : tx('Promoción guardada')); await cargar(); onCerrar()
+    vibrar([10, 40, 16]); setAviso(nueva ? tx('Lista: código {0}', hecha?.codigo ?? fila.codigo) : tx('Promoción guardada')); await cargar(); onCerrar()
   }
 
   return (
@@ -227,7 +227,7 @@ function EditarPromo({ api, d, salon, cargar, setAviso, p, onCerrar }) {
           : <div className="dos"><label>{tx('Descuento')}<select value={f.descuento_tipo} onChange={(e) => set('descuento_tipo', e.target.value)}><option value="porcentaje">{tx('Porcentaje (%)')}</option><option value="monto">{tx('Menos $')}</option><option value="precio_fijo">{tx('Precio especial $')}</option></select></label><label>{tx('Valor')}<input inputMode="decimal" value={f.valor} onChange={(e) => set('valor', e.target.value)} /></label></div>}
         {!regalo && d.servicios.length > 0 && <fieldset><legend>{tx('Servicios · ')}{f.servicios.length ? tx('{0} elegidos', f.servicios.length) : tx('todos')}</legend><ListaServicios textos={TODOS} items={itemsServ(d, d.servicios)} zonas={Object.entries(ZONAS)} valor={f.servicios} onElegir={(k) => alternar('servicios', k)} /></fieldset>}
         {!regalo && <fieldset><legend>{tx('Días · ')}{f.dias_semana.length ? tx('solo los marcados') : tx('todos')}</legend><div className="pro-dias">{[1, 2, 3, 4, 5, 6, 0].map((w) => <button type="button" key={w} className={`chip ${f.dias_semana.includes(w) ? 'sel' : ''}`} onClick={() => alternar('dias_semana', w)}>{DIAS[w]}</button>)}</div></fieldset>}
-        <div className="dos"><label>{tx('Vence')}<input type="date" min={hoyISO()} value={f.valida_hasta} onChange={(e) => set('valida_hasta', e.target.value)} /></label><label>{tx('Código promocional')}<input value={f.codigo} autoCapitalize="characters" onChange={(e) => set('codigo', e.target.value.toUpperCase())} /></label></div>
+        <div className="dos"><label>{tx('Vence')}<input type="date" min={hoyISO()} value={f.valida_hasta} onChange={(e) => set('valida_hasta', e.target.value)} /></label>{!(regalo && nueva) && <label>{tx('Código promocional')}<input readOnly={regalo} value={f.codigo} autoCapitalize="characters" onChange={(e) => set('codigo', e.target.value.toUpperCase())} /></label>}</div>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="boton primario grande">{!nueva ? tx('Guardar') : f.tipo === 'cupon' ? tx('Crear cupón') : regalo ? tx('Crear tarjeta') : tx('Publicar')}</button>
       </form>
