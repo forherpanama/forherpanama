@@ -353,7 +353,7 @@ export function Privacidad({ api, lang, sesion, onVolver, onMisDatos, setAviso, 
 /* U12 · Ayuda y seguridad */
 const TIPOS_REPORTE = { cita: 'Una cita', salon: 'Un salón o profesional', pago: 'Un pago o cupón', seguridad: 'Mi seguridad', app: 'La app no funciona bien', otro: 'Otra cosa', borrar_cuenta: 'Borrado de cuenta' }
 const FAQ = [
-  ['Citas', '¿Cómo cambio o cancelo una cita?', 'En Citas, abre la cita y toca Reprogramar o Cancelar. Si el salón ya la confirmó, cancela con tiempo: algunos salones cobran cuando no llegas.'],
+  ['Citas', '¿Cómo cambio o cancelo una cita?', 'En Citas, abre la cita y toca Reprogramar o Cancelar. No tiene cargo. Si no puedes ir, avisa con al menos 12 horas.'],
   ['Citas', '¿Por qué mi cita dice “Solicitada”?', 'El salón o la profesional aún no la acepta. Te avisamos cuando la confirmen; si la rechazan, el horario vuelve a quedar libre.'],
   ['Pagos', '¿Cómo pago?', 'Pagas en el salón o a la profesional: Yappy, efectivo o tarjeta, según lo que acepte. En la cita ves el total con descuentos.'],
   ['Pagos', '¿Cómo uso un cupón o una tarjeta de regalo?', 'Al reservar, toca + Código promocional y escribe el código. También puedes guardarlo en Cuenta › Cupones y tarjetas de regalo. El descuento se calcula solo.'],
