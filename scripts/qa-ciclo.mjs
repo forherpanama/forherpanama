@@ -395,7 +395,7 @@ await paso('Administración', async () => {
   // Los tres idiomas con la sesión abierta: el selector del menú recarga la pantalla y la cuenta sigue dentro
   for (const [l, dice] of [['en', en['Por atender']], ['pt', pt['Por atender']], ['es', 'Por atender']]) {
     await A.evaluate(() => { location.hash = '' }); await A.locator('.pie-lateral select').selectOption(l)
-    check(`Administración en ${l}`, await A.locator('.principal').getByText(dice, { exact: true }).first().waitFor({ timeout: 40000 }).then(() => true, () => false))
+    check(`Administración abre en idioma ${l}`, await A.locator('.principal').getByText(dice, { exact: true }).first().waitFor({ timeout: 40000 }).then(() => true, () => false))
   }
   // Negocio por aprobar: documentos y certificados juntos, con el mismo estado y el mismo botón
   const antes = `update public.salones set alta = 'en_revision', es_demo = false where id = ${val.id}; update public.servicios_salon set revision = 'en_revision' where salon_id = ${val.id};
@@ -427,7 +427,7 @@ await paso('Sesión en otra pestaña', async () => {
 
 console.log('\n11 · Cuenta de la clienta en portugués e inglés')
 await paso('Cuenta en otros idiomas', async () => {
-  await C.goto(`${SITIO}/`); await C.getByRole('button', { name: 'Mi cuenta' }).first().click(); await C.locator('.u1-lista').waitFor()
+  await C.goto(`${SITIO}/`); await C.getByRole('button', { name: 'Cuenta', exact: true }).first().click(); await C.locator('.u1-lista').waitFor()
   for (const [idioma, n, volver] of [['Português', 1, 'Voltar'], ['English', 0, 'Back']]) {
     if (!await C.locator('.lista-idiomas').count()) await C.locator('.u1-lista > li').nth(7).locator('button').first().click()
     await C.locator('.lista-idiomas button', { hasText: idioma }).click(); await C.waitForTimeout(500)
