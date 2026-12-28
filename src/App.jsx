@@ -40,6 +40,7 @@ import { EntrarPasskey, OfrecerPasskey } from './passkeys.jsx'
 import { OtrasEntradas, vuelveDeSocial } from './social.jsx'
 import { useRefrescar } from './barraSuperior.js'
 import { MisDatos, MisDirecciones, Favoritos, MisResenas, Avisos, Privacidad, Ayuda, BotonFavorito } from './PerfilSecciones.jsx'
+import { cadaTanto } from './cadaTanto.js'
 
 const ZONAS = ['cabello', 'rostro', 'manos_pies', 'cuerpo']
 // Citas por las que ya se preguntó «Califica tu experiencia» en este teléfono: no se insiste
@@ -1006,7 +1007,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     setOcupados(lista)
   }, [api, salonId, fecha, buscaDia, datos, elegidos, reprogramar, pro, mias]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (paso === 'agenda') cargarOcupados() }, [paso, cargarOcupados])
-  useEffect(() => { if (paso !== 'agenda') return; const id = setInterval(cargarOcupados, 30000); return () => clearInterval(id) }, [paso, cargarOcupados])
+  useEffect(() => { if (paso === 'agenda') return cadaTanto(cargarOcupados, 30000) }, [paso, cargarOcupados])
   // El código se valida en el servidor cada vez que cambian los servicios, la fecha o la hora
   useEffect(() => {
     if (!api || !codigo || !salonId || paso === 'listo') { if (!codigo) setPromo(null); return }
@@ -1403,7 +1404,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
     const { data } = await api.from('citas').select('*').eq('clienta_id', sesion.user.id).eq('origen', 'app').order('inicio', { ascending: false })
     setCitas(await conDireccion(api, data ?? [])); setCompleto(true)
   }, [api, sesion])
-  useEffect(() => { cargar(); const id = setInterval(cargar, 25000); return () => clearInterval(id) }, [cargar])
+  useEffect(() => { cargar(); return cadaTanto(cargar, 25000) }, [cargar])
   useRefrescar(cargar)
   const activas = ['solicitada', 'aceptada', 'en_curso']
   // Recién reservada: la lista baja hasta ella y la resalta un momento

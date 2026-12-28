@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { entregarAvisos } from '../avisosCliente.js'
 import { Modal, dinero } from '../salon/comun.jsx'
 import { LOCALE, tx } from '../idiomaPro.js'
+import { cadaTanto } from '../cadaTanto.js'
 
 export { METODOS } from '../negocio.js'
 export const TIPOS_CUENTA = { clienta: tx('Clienta'), salon: tx('Dueña de salón'), independiente: tx('Independiente'), estilista: tx('Estilista de salón'), administracion: tx('Administración') }
@@ -19,7 +20,7 @@ export function useDatos(api, fn, args = {}, cada = 0) {
     const { data, error: e } = await api.rpc(fn, JSON.parse(clave))
     setError(!!e); if (!e) setD(data)
   }, [api, fn, clave])
-  useEffect(() => { cargar(); if (!cada) return; const id = setInterval(cargar, cada); return () => clearInterval(id) }, [cargar, cada])
+  useEffect(() => { cargar(); if (cada) return cadaTanto(cargar, cada) }, [cargar, cada])
   return [d, cargar, error]
 }
 

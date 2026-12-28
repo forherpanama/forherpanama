@@ -27,6 +27,7 @@ import Promociones from './Promociones.jsx'
 import { PUBLICO, contactos, conContacto } from '../negocio.js'
 import { Splash, Entrar, DosPasos, ConfigurarDosPasos, VERIFICACION_OBLIGATORIA } from './Acceso.jsx'
 import { tx, LANG } from '../idiomaPro.js'
+import { cadaTanto } from '../cadaTanto.js'
 
 const SECCIONES = [
   ['agenda', tx('Agenda')], ['sillas', tx('Puestos')], ['solicitudes', tx('Solicitudes')], ['avisos', tx('Notificaciones')], ['equipo', tx('Equipo')], ['servicios', tx('Servicios')],
@@ -121,7 +122,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
       notas: ca.data ?? [], eventos: ev.data ?? [], bloqueos: bl.data ?? [], visitas: vi.data ?? [], nps: np.data ?? [], promociones: pr.data ?? [], canjes: cj.data ?? [], vinculos: vp.data ?? [], invitaciones: ip.data ?? [], tareas: ta.data ?? [], sillas: si.data ?? [], sillasEquipo: se.data ?? [],
     })
   }, [api, salon.id])
-  useEffect(() => { cargar(); const id = setInterval(cargar, 30000); return () => clearInterval(id) }, [cargar])
+  useEffect(() => { cargar(); return cadaTanto(cargar, 30000) }, [cargar])
 
   const avisos = useAvisos({ api, sesion, salonId: salon.id, onNuevo: cargar, onAbrir: (url) => { cargar(); if (url.hash) ir(url.hash.slice(1)) } })
   const verAviso = (n) => { avisos.leer(n.leida_en ? [] : [n.id]); ir(enlaceAviso(n, 'salon').split('#')[1]) }

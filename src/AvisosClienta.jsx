@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { vibrar } from './movimiento.jsx'
 import { useRefrescar } from './barraSuperior.js'
 import { fechaHora } from './util.js'
+import { cadaTanto } from './cadaTanto.js'
 import './avisos.css'
 
 const TXT = {
@@ -37,9 +38,7 @@ export function useAvisosClienta({ api, sesion, lang, onAviso }) {
   useEffect(() => { ultimo.current = null; setLista([]) }, [uid])
   useEffect(() => {
     cargar()
-    const id = setInterval(() => { if (!document.hidden) cargar() }, 30000), ver = () => { if (!document.hidden) cargar() }
-    document.addEventListener('visibilitychange', ver)
-    return () => { clearInterval(id); document.removeEventListener('visibilitychange', ver) }
+    return cadaTanto(cargar, 30000)
   }, [cargar])
   useRefrescar(cargar)
   const sinLeer = lista.filter((n) => !n.leida_en)

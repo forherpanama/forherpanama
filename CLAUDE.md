@@ -12,6 +12,7 @@ Responde siempre en español, claro y breve.
 - `src/clave/`, `src/alta/`: contraseña olvidada y registro.
 - `public/web/`: sitio web. `website/`: archivos del proyecto de Amplify separado para el sitio.
 - `server/`: servidor de `/api`. `migrations/`: base de datos. `correos/`, `email-templates/`: correos.
+- `infra/`: copia diaria de la base y avisos de uso en AWS (se publica aparte, con `infra/publicar-copias.sh`).
 - `scripts/`: comprobaciones que corren antes de compilar. `legal/`: textos legales.
 - `amplify.jsonc`: compilación y rutas.
 

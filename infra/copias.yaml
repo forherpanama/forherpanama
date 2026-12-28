@@ -1,0 +1,277 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: For Her - copia diaria de la base de produccion, probada, y avisos de uso por correo
+
+# Se publica una vez con infra/publicar-copias.sh. El correo se pide al publicar: no se escribe aqui.
+Parameters:
+  Correo:
+    Type: String
+    NoEcho: true
+  App:
+    Type: String
+    Default: forherpanama
+  Dias:
+    Type: Number
+    Default: 35
+    Description: Dias que se guarda cada copia
+
+Resources:
+  Copias:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      OwnershipControls: { Rules: [{ ObjectOwnership: BucketOwnerEnforced }] }
+      VersioningConfiguration: { Status: Enabled }
+      LifecycleConfiguration:
+        Rules:
+          - { Id: vencer, Status: Enabled, ExpirationInDays: !Ref Dias, NoncurrentVersionExpiration: { NoncurrentDays: 7 }, AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 } }
+  CopiasSoloCifrado:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Copias
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt Copias.Arn, !Sub '${Copias.Arn}/*']
+            Condition: { Bool: { aws:SecureTransport: false } }
+
+  Avisos:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: For Her avisos
+      Subscription: [{ Protocol: email, Endpoint: !Ref Correo }]
+  AvisosPermiso:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref Avisos]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: [cloudwatch.amazonaws.com, events.amazonaws.com] }
+            Action: sns:Publish
+            Resource: !Ref Avisos
+            Condition: { StringEquals: { aws:SourceAccount: !Ref AWS::AccountId } }
+
+  Registro:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: /forher/copias, RetentionInDays: 30 }
+
+  # Solo lee la app, entra a la rama de produccion, agrega copias y publica cuatro medidas. No puede leer ni borrar copias.
+  RolCopia:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: codebuild.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition: { StringEquals: { aws:SourceAccount: !Ref AWS::AccountId } }
+      Policies:
+        - PolicyName: copia
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - { Effect: Allow, Action: [logs:CreateLogStream, logs:PutLogEvents], Resource: !Sub '${Registro.Arn}' }
+              # Solo datos generales de la app: estado, ramas y uso
+              - Effect: Allow
+                Action: [amplifygen3:GetApp, amplifygen3:ListEnvironments, amplifygen3:ListAliases]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${App}'
+                  - !Sub 'arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${App}/environment/*'
+              - Effect: Allow
+                Action: [amplifygen3:ListBranches, amplifygen3:GetBranch]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${App}/environment/production'
+                  - !Sub 'arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${App}/environment/production/branch/production'
+              # Pase temporal para entrar a la base, valido solo para Amplify
+              - { Effect: Allow, Action: signin:CreateOAuth2Token, Resource: !Sub 'arn:${AWS::Partition}:signin:${AWS::Region}:${AWS::AccountId}:service-principal/amplifygen3.amazonaws.com' }
+              - { Effect: Allow, Action: amplifygen3:Connect, Resource: !Sub 'arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${App}/environment/production/branch/production' }
+              - { Effect: Allow, Action: s3:PutObject, Resource: !Sub '${Copias.Arn}/*' }
+              - { Effect: Allow, Action: [cloudwatch:GetMetricData, cloudwatch:ListMetrics], Resource: '*' }
+              - Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: '*'
+                Condition: { StringEquals: { cloudwatch:namespace: ForHer } }
+
+  Copia:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: forher-copia-diaria
+      ServiceRole: !GetAtt RolCopia.Arn
+      TimeoutInMinutes: 15
+      Artifacts: { Type: NO_ARTIFACTS }
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/amazonlinux-x86_64-standard:5.0
+        EnvironmentVariables:
+          - { Name: APP, Value: !Ref App }
+          - { Name: DESTINO, Value: !Ref Copias }
+          - { Name: AWS_AMPLIFY_TELEMETRY, Value: '0' }
+          - { Name: AWS_PAGER, Value: '' }
+      LogsConfig: { CloudWatchLogs: { Status: ENABLED, GroupName: !Ref Registro } }
+      Source:
+        Type: NO_SOURCE
+        BuildSpec: |
+          version: 0.2
+          env: { shell: bash }
+          phases:
+            install:
+              commands:
+                - |
+                  set -euo pipefail
+                  dnf remove -y -q --noautoremove 'postgresql1[56]*' 2>/dev/null || true
+                  dnf install -y -q postgresql17 postgresql17-server
+                  curl -sSf https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/cli.zip
+                  cd /tmp && unzip -q cli.zip && ./aws/install --update >/dev/null
+                  aws --version; pg_dump --version
+            build:
+              commands:
+                - |
+                  set -euo pipefail; umask 077
+                  T=$(mktemp -d); H=$(date -u +%Y/%m/%d-%H%M)
+                  aws amplifygen3 db dump --app "$APP" --env production --pg-dump "$(command -v pg_dump)" --output-file "$T/base.sql" >/dev/null
+                  aws amplifygen3 backend user list --app "$APP" --env production --output json > "$T/cuentas.json"
+                  test -s "$T/cuentas.json"
+                  #PRUEBA
+                  tail -n 8 "$T/base.sql" | grep -q 'PostgreSQL database dump complete' || { echo "La copia salio cortada"; exit 1; }
+                  # Recupera la copia en una base vacia y compara las filas de cada tabla
+                  chmod 711 "$T"; install -d -o postgres "$T/pg"; P="$T/pg"; B=$(pg_config --bindir 2>/dev/null || dirname "$(readlink -f "$(command -v initdb)")")
+                  como() { runuser -u postgres -- "$@"; }
+                  como "$B/initdb" -D "$P/d" -A trust -E UTF8 --locale=C >/dev/null
+                  como "$B/pg_ctl" -D "$P/d" -o "-k $P -c listen_addresses=" -l "$P/l" -w start >/dev/null
+                  q() { como psql -h "$P" -X -q -At "$@"; }
+                  q -c 'create role amplify_admin; create role anon; create role authenticated; create role authenticator; create role service_role; create schema auth; create table auth."user"(id text primary key)' \
+                    -c "create function auth.uid() returns text language sql stable as 'select null::text'" -c "create function auth.jwt() returns jsonb language sql stable as 'select null::jsonb'"
+                  q < "$T/base.sql" >/dev/null 2>"$T/avisos" || true
+                  awk '/^COPY /{t=$2;n=0;d=1;next} d&&/^\\\.$/{print t"|"n;d=0;next} d{n++}' "$T/base.sql" | LC_ALL=C sort > "$T/antes"
+                  cut -d'|' -f1 "$T/antes" | while read -r t; do echo "$t|$(q -c "select count(*) from $t" </dev/null || echo falta)"; done > "$T/despues"
+                  como "$B/pg_ctl" -D "$P/d" -m immediate stop >/dev/null
+                  test -s "$T/antes"
+                  diff "$T/antes" "$T/despues" || { echo "La copia no se pudo recuperar completa"; exit 1; }
+                  echo "COPIA PROBADA: $(wc -l < "$T/antes") tablas, $(awk -F'|' '{s+=$2} END{print s}' "$T/antes") filas"
+                  #FIN
+                  gzip "$T/base.sql" "$T/cuentas.json"
+                  aws s3 cp --only-show-errors "$T/base.sql.gz" "s3://$DESTINO/$H-base.sql.gz"
+                  aws s3 cp --only-show-errors "$T/cuentas.json.gz" "s3://$DESTINO/$H-cuentas.json.gz"
+                  aws cloudwatch put-metric-data --namespace ForHer --metric-name CopiaLista --value 1
+                  echo "COPIA GUARDADA"
+                - |
+                  set -euo pipefail
+                  # Uso del mes frente a los cupos del plan Basic: 100 horas de base, 1 millon de solicitudes y 100 GB
+                  BCU=$(aws amplifygen3 app get --app "$APP" --output json | jq '[.. | objects | to_entries[] | select(.key | ascii_downcase == "monthlybackendcapacityunithours") | .value] | max // empty')
+                  mes() { aws cloudwatch get-metric-data --start-time "$(date -u +%Y-%m-01T00:00:00Z)" --end-time "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --metric-data-queries "[{\"Id\":\"m\",\"Expression\":\"SUM(SEARCH('{AWS/AmplifyGen3,AppName,EnvironmentName} MetricName=\\\"$1\\\"', 'Sum', 86400))\"}]" --query 'sum(MetricDataResults[0].Values)' --output text; }
+                  S=$(mes WebRequests); G=$(mes WebDataTransferOut)
+                  test -n "$BCU" || { echo "Amplify no entrego las horas de base"; exit 1; }
+                  pct() { awk -v v="$1" -v c="$2" 'BEGIN{printf "%.1f", 100*v/c}'; }
+                  pone() { aws cloudwatch put-metric-data --namespace ForHer --metric-name "$1" --unit Percent --value "$2"; }
+                  PB=$(pct "$BCU" 100); PS=$(pct "$S" 1000000); PG=$(pct "$G" 100000000000)
+                  pone UsoBase "$PB"; pone UsoSolicitudes "$PS"; pone UsoTransferencia "$PG"
+                  echo "USO DEL MES: base $PB%, solicitudes $PS%, transferencia $PG%"
+
+  RolHorario:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{ Effect: Allow, Principal: { Service: events.amazonaws.com }, Action: sts:AssumeRole }]
+      Policies:
+        - PolicyName: iniciar
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement: [{ Effect: Allow, Action: codebuild:StartBuild, Resource: !GetAtt Copia.Arn }]
+  CadaNoche:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: Todos los dias a las 3:00 a. m. de Panama
+      ScheduleExpression: cron(0 8 * * ? *)
+      Targets: [{ Id: copia, Arn: !GetAtt Copia.Arn, RoleArn: !GetAtt RolHorario.Arn }]
+  SiFalla:
+    Type: AWS::Events::Rule
+    Properties:
+      EventPattern:
+        source: [aws.codebuild]
+        detail-type: [CodeBuild Build State Change]
+        detail: { project-name: [!Ref Copia], build-status: [FAILED, FAULT, TIMED_OUT, STOPPED] }
+      Targets:
+        - Id: correo
+          Arn: !Ref Avisos
+          InputTransformer: { InputTemplate: '"For Her: la copia diaria de la base no termino bien. Avisa a Claude. No borres nada."' }
+
+  SinCopia:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: ForHer - 2 dias sin copia de la base
+      AlarmActions: [!Ref Avisos]
+      Namespace: ForHer
+      MetricName: CopiaLista
+      Statistic: Sum
+      Period: 86400
+      EvaluationPeriods: 2
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+  UsoBase:
+    Type: AWS::CloudWatch::Alarm
+    Properties: { AlarmName: ForHer - base al 70 por ciento del mes, AlarmActions: [!Ref Avisos], Namespace: ForHer, MetricName: UsoBase, Statistic: Maximum, Period: 86400, EvaluationPeriods: 1, Threshold: 70, ComparisonOperator: GreaterThanOrEqualToThreshold, TreatMissingData: ignore }
+  UsoSolicitudes:
+    Type: AWS::CloudWatch::Alarm
+    Properties: { AlarmName: ForHer - solicitudes al 70 por ciento del mes, AlarmActions: [!Ref Avisos], Namespace: ForHer, MetricName: UsoSolicitudes, Statistic: Maximum, Period: 86400, EvaluationPeriods: 1, Threshold: 70, ComparisonOperator: GreaterThanOrEqualToThreshold, TreatMissingData: ignore }
+  UsoTransferencia:
+    Type: AWS::CloudWatch::Alarm
+    Properties: { AlarmName: ForHer - transferencia al 70 por ciento del mes, AlarmActions: [!Ref Avisos], Namespace: ForHer, MetricName: UsoTransferencia, Statistic: Maximum, Period: 86400, EvaluationPeriods: 1, Threshold: 70, ComparisonOperator: GreaterThanOrEqualToThreshold, TreatMissingData: ignore }
+  VisitasDeGolpe:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: ForHer - muchas solicitudes en una hora
+      AlarmActions: [!Ref Avisos]
+      Namespace: AWS/AmplifyGen3
+      MetricName: WebRequests
+      Dimensions: [{ Name: AppName, Value: !Ref App }, { Name: EnvironmentName, Value: production }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 20000
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+  EntradasFallidas:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: ForHer - muchas entradas fallidas en una hora
+      AlarmActions: [!Ref Avisos]
+      Namespace: AWS/AmplifyGen3
+      MetricName: AuthFailureCount
+      Dimensions: [{ Name: AppName, Value: !Ref App }, { Name: EnvironmentName, Value: production }, { Name: Branch, Value: production }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 100
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+  TamanoBase:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: ForHer - base de datos por llenarse
+      AlarmActions: [!Ref Avisos]
+      Namespace: AWS/AmplifyGen3
+      MetricName: DatabaseStorageBytes
+      Dimensions: [{ Name: AppName, Value: !Ref App }, { Name: EnvironmentName, Value: production }, { Name: Branch, Value: production }]
+      Statistic: Maximum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 700000000
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: ignore
+
+Outputs:
+  Carpeta: { Value: !Ref Copias }
+  Proyecto: { Value: !Ref Copia }

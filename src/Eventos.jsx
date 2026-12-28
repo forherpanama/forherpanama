@@ -10,6 +10,7 @@ import { mover, vibrar, Asa, Esqueleto } from './movimiento.jsx'
 import { FotoPerfil } from './Fotos.jsx'
 import { MariposaCabeza } from './Marca.jsx'
 import { ListaServicios } from './ListaServicios.jsx'
+import { cadaTanto } from './cadaTanto.js'
 
 const BORRADOR = 'fh_evento'
 const ZONAS = ['cabello', 'rostro', 'manos_pies', 'cuerpo']
@@ -33,7 +34,7 @@ export function useEventos(api, sesion) {
     const { data, error } = await api.rpc('mis_eventos', {})
     if (!error) setEventos(data ?? [])
   }, [api, sesion])
-  useEffect(() => { cargar(); const id = setInterval(cargar, 30000); return () => clearInterval(id) }, [cargar])
+  useEffect(() => { cargar(); return cadaTanto(cargar, 30000) }, [cargar])
   return [eventos, cargar]
 }
 export const eventoVivo = (ev) => ev.estado !== 'cancelada' && ev.fecha >= hoyPanamaISO() && !ev.cotizaciones.some((c) => c.estado === 'realizada')

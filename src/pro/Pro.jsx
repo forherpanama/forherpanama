@@ -40,6 +40,7 @@ import { motivosRechazo, Ico, Estado, Estrellas, dinero, nombresCita, horaDe, di
 import { tx, LANG, LOCALE } from '../idiomaPro.js'
 import { SelectorIdioma } from '../SelectorIdioma.jsx'
 import { PRUEBA } from '../BarraDemo.jsx'
+import { cadaTanto } from '../cadaTanto.js'
 
 const t = makeT(LANG)
 // Menú inferior: lo que más se usa en cada forma de trabajar.
@@ -297,7 +298,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     else setD(nuevo)
     primera.current = false
   }, [api, salon.id, indep, modo.equipo_id])
-  useEffect(() => { cargar(); const id = setInterval(() => cargar(), 25000); return () => clearInterval(id) }, [cargar])
+  useEffect(() => { cargar(); return cadaTanto(() => cargar(), 25000) }, [cargar])
   useRefrescar(cargar)
   // La franja del reloj del teléfono acompaña: clara dentro de la app, morada en la entrada
   useEffect(() => { const m = document.querySelector('meta[name="theme-color"]'); const c = m?.content; if (m) m.content = '#FFF8FB'; return () => { if (m) m.content = c } }, [])
