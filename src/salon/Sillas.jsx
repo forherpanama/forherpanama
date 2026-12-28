@@ -60,7 +60,8 @@ function Linea({ dia, ahora, sel, elegir, abrir }) {
   useEffect(() => { const c = caja.current; c.scrollLeft = (c.scrollWidth - c.clientWidth) * Math.min(1, Math.max(0, (abierta.current - inicio) / (fin - inicio))) }, [inicio, fin])
   return (
     <div ref={caja} className="tarjeta linea-dia"><div className="linea-cuerpo" style={{ '--horas': horas.length - 1 }}>
-      <div className="linea-horas" aria-hidden="true">{horas.map((h) => <span key={h} style={{ left: pct(h) }}>{aHHMM(h)}</span>)}</div>
+      <div className="linea-horas" aria-hidden="true">{horas.map((h) => <span key={h} style={{ left: pct(h) }}>{aHHMM(h)}</span>)}
+        {ahora >= inicio && ahora <= fin && <b style={{ left: pct(ahora) }}>{aHHMM(ahora)}</b>}</div>
       {sillas.map((s, i) => (
         <div key={s.id} className={`fila-silla ${sel === s.id ? 'sel' : ''}`} style={{ '--i': i }}>
           <button className="quien-silla" aria-pressed={sel === s.id} onClick={() => elegir(s.id)}>
@@ -73,7 +74,7 @@ function Linea({ dia, ahora, sel, elegir, abrir }) {
           </div>
         </div>
       ))}
-      {ahora >= inicio && ahora <= fin && <div className="linea-ahora" aria-hidden="true"><div style={{ left: pct(ahora) }}><span>{aHHMM(ahora)}</span></div></div>}
+      {ahora >= inicio && ahora <= fin && <div className="linea-ahora" aria-hidden="true"><div style={{ left: pct(ahora) }} /></div>}
     </div></div>
   )
 }
@@ -98,10 +99,13 @@ function Paso({ p, n, b, ahora }) {
 function Detalle({ s, ahora, abrir }) {
   const [titulo, nota] = textoAhora(s, ahora), b = s.actual ?? (['reservada', 'pend'].includes(s.estado) ? s.sigue : null)
   const despues = b === s.sigue ? s.bloques.find((x) => x !== b && x.ini >= b?.fin && ['conf', 'pend'].includes(x.estado)) : s.sigue
+  // Al elegir otro puesto en una pantalla angosta, acerca el detalle; si ya se ve, no mueve nada
+  const grande = useRef(null), visto = useRef(s.id)
+  useEffect(() => { if (visto.current !== s.id) { visto.current = s.id; grande.current.scrollIntoView({ block: 'nearest' }) } }, [s.id])
   return (
     <div className="detalle-silla" key={s.id}>
-      <section className="tarjeta silla-grande" aria-live="polite">
-        <DibujoSilla tipo={s.tipo} estado={s.estado} ancho={176} />
+      <section ref={grande} className="tarjeta silla-grande" aria-live="polite">
+        <DibujoSilla tipo={s.tipo} estado={s.estado} />
         <div><h2>{s.nombre}</h2>{!s.actual && <Etiqueta e={s.estado} />}<b>{titulo}</b>
           {s.actual && <Medidor b={s.actual} ahora={ahora} />}
           <p className="nota">{nota}</p></div>
@@ -133,8 +137,10 @@ export default function Sillas(ctx) {
         <div className="herramientas"><b className="reloj-sillas">{aHHMM(ahora)}</b><button className="boton" onClick={() => setOrganizar(true)}>{tx('Organizar puestos')}</button></div>
       </header>
       {!activa ? <div className="tarjeta vacio"><p className="nota">{tx('Agrega a tu equipo o crea tus puestos para verlos aquí.')}</p></div> : <>
-        <Linea {...{ dia, ahora }} sel={activa.id} elegir={setElegida} abrir={setCita} />
-        <Detalle s={activa} ahora={ahora} abrir={setCita} />
+        <div className="puestos">
+          <Linea {...{ dia, ahora }} sel={activa.id} elegir={setElegida} abrir={setCita} />
+          <Detalle s={activa} ahora={ahora} abrir={setCita} />
+        </div>
         {!d.sillas.length && <p className="nota">{tx('Mostramos un puesto por cada persona de tu equipo. Cámbialo en «Organizar puestos».')}</p>}
       </>}
       {cita && <CitaDetalle {...ctx} cita={d.citas.find((c) => c.id === cita.id) ?? cita} onCerrar={() => setCita(null)} />}
