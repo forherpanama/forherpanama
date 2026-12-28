@@ -4,6 +4,8 @@
 import { PUBLICO } from '../src/negocio.js'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { consultar, exigirAmbienteDePrueba } from './pruebas/entorno.mjs'
+import en from '../src/idiomaPro.en.js'
+import pt from '../src/idiomaPro.pt.js'
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright')
 const { SITIO_URL: SITIO, AMPLIFY_BACKEND_URL: URL_, AMPLIFY_BACKEND_PUBLISHABLE_KEY: KEY, PRUEBA_PASSWORD: PASS } = process.env
 if (!SITIO || !URL_ || !KEY || !PASS) throw new Error('Faltan variables')
@@ -388,6 +390,11 @@ await paso('Administración', async () => {
   await A.goto(`${SITIO}/admin/`); await entrar(A, CLI); await A.locator('.adm .kpis').waitFor({ timeout: 40000 }); check('Inicio muestra los números y lo que hay por atender', await A.getByText('Por atender').count() === 1)
   for (const [h, sel, txt] of [['citas', '.tabla tbody tr', 'Citas'], ['salones', '.tabla tbody tr', 'Salones'], ['profesionales', '.tabla tbody tr', 'Profesionales'], [`negocio/${val.id}`, '.kpis', 'Ficha del negocio'], ['cuentas', '.tabla tbody tr', 'Cuentas'], ['promociones', '.tabla tbody tr', 'Promociones'], ['resenas', '.adm-resenas li', 'Reseñas'], ['reportes', '.adm-reporte', 'Reportes'], ['actividad', '.principal h1', 'Actividad']]) {
     await A.evaluate((x) => { location.hash = x }, h); check(`Pantalla ${txt} con datos reales`, await A.locator(`.principal ${sel}`.replace('.principal .principal', '.principal')).first().waitFor({ timeout: 40000 }).then(() => true, () => false))
+  }
+  // Los tres idiomas con la sesión abierta: el selector del menú recarga la pantalla y la cuenta sigue dentro
+  for (const [l, dice] of [['en', en['Por atender']], ['pt', pt['Por atender']], ['es', 'Por atender']]) {
+    await A.evaluate(() => { location.hash = '' }); await A.locator('.pie-lateral select').selectOption(l)
+    check(`Administración en ${l}`, await A.locator('.principal').getByText(dice, { exact: true }).first().waitFor({ timeout: 40000 }).then(() => true, () => false))
   }
   // Negocio por aprobar: documentos y certificados juntos, con el mismo estado y el mismo botón
   const antes = `update public.salones set alta = 'en_revision', es_demo = false where id = ${val.id}; update public.servicios_salon set revision = 'en_revision' where salon_id = ${val.id};
