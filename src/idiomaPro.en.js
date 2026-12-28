@@ -1444,6 +1444,7 @@ export default {
   'Ocupados: {0} · Reservados: {1} · Por confirmar: {2} · Libres: {3}': 'In use: {0} · Booked: {1} · To confirm: {2} · Free: {3}',
   'Organizar puestos': 'Set up stations',
   'Horas anteriores': 'Earlier hours',
+  'Ver {0} citas más de este día': 'See {0} more bookings this day',
   'Horas siguientes': 'Later hours',
   'Más puestos: {0}': 'More stations: {0}',
   'Agrega a tu equipo o crea tus puestos para verlos aquí.': 'Add your team or create your stations to see them here.',

@@ -3,10 +3,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { fechaCorta, itemsServ, TODOS, ZONAS, Ico, Kpi, Modal, Estado, dinero, nombresCita, nombreServ, diaDe, horaDe, minDelDia, motivoError, hoyISO, sumarDias, diaSemana, fechaLarga, instante, aMin, aHHMM, DIAS, ACTIVAS } from './comun.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
 import CitaDetalle, { hace, tareasDe } from './Cita.jsx'
+import { acomodar } from './acomodar.js'
 import { calcularValor, sugerencias } from './Valor.jsx'
 import { tx } from '../idiomaPro.js'
 
 const ALTO = 26 // px por media hora
+const CARRILES_SEMANA = 2 // citas a la misma hora que caben en la columna de un día
 
 export default function Agenda(ctx) {
   const { d, salon, ir } = ctx
@@ -16,15 +18,18 @@ export default function Agenda(ctx) {
   const [nueva, setNueva] = useState(false)
   const [bloquear, setBloquear] = useState(false)
 
-  const apertura = aMin(salon.hora_apertura) ?? 540
-  const cierre = aMin(salon.hora_cierre) ?? 1080
-  const filas = []
-  for (let m = apertura; m < cierre; m += 30) filas.push(m)
   const equipo = d.equipo.filter((e) => e.activo)
   const visibles = (dia) => d.citas.filter((c) => diaDe(c.inicio) === dia && !['cancelada', 'rechazada'].includes(c.estado))
   const activas = visibles(fecha).filter((c) => ACTIVAS.includes(c.estado)).length
   const lunes = sumarDias(fecha, -((diaSemana(fecha) + 6) % 7))
   const semana = [0, 1, 2, 3, 4, 5, 6].map((i) => sumarDias(lunes, i))
+  const tramo = (c) => { const ini = minDelDia(c.inicio); return { ini, fin: Math.min(1440, c.fin ? ini + Math.round((new Date(c.fin) - new Date(c.inicio)) / 60000) : ini + 30) } }
+  // El horario del salón, y más si hay citas antes de abrir o después de cerrar
+  const aLaVista = (vista === 'dia' ? [fecha] : semana).flatMap(visibles).map(tramo)
+  const apertura = Math.floor(Math.min(aMin(salon.hora_apertura) ?? 540, ...aLaVista.map((x) => x.ini)) / 60) * 60
+  const cierre = Math.ceil(Math.max(aMin(salon.hora_cierre) ?? 1080, ...aLaVista.map((x) => x.fin)) / 30) * 30
+  const filas = []
+  for (let m = apertura; m < cierre; m += 30) filas.push(m)
 
   const ahora = Date.now()
   const noLlegaron = d.citas.filter((c) => c.estado === 'aceptada' && new Date(c.inicio).getTime() < ahora - 15 * 60000 && diaDe(c.inicio) === hoyISO())
@@ -38,17 +43,23 @@ export default function Agenda(ctx) {
     const xs = tareasDe(d, c).filter((t) => (t.equipo_id ?? null) === proId)
     return xs.length ? [{ c, servicios: xs.map((t) => t.servicio_clave), inicio: xs[0].inicio, fin: xs.at(-1).fin }] : []
   })
-  const Bloque = ({ c, top, alto, servicios, inicio = c.inicio }) => (
-    <button className={`bloque-cita es-${c.estado} ${c.origen === 'manual' ? 'manual' : ''} ${alto < 34 ? 'corta' : ''}`} style={{ top, height: Math.max(alto, 22) }} onClick={() => setAbierta(c)}>
-      <b>{horaDe(inicio)} · {servicios ? servicios.map(nombreServ).join(' + ') : nombresCita(c)}</b>
-      <span>{c.clienta_nombre || tx('Clienta')} · {c.modalidad === 'domicilio' ? 'domicilio' : tx('salón')}</span>
-      <Estado e={c.estado} />
-    </button>
-  )
-  const posicion = (c) => {
-    const ini = minDelDia(c.inicio), fin = c.fin ? minDelDia(c.fin) : ini + 30
-    return { top: ((ini - apertura) / 30) * ALTO, alto: ((fin - ini) / 30) * ALTO - 3 }
+  const lugar = ({ ini, fin }) => ({ top: ((ini - apertura) / 30) * ALTO, height: Math.max(((fin - ini) / 30) * ALTO - 3, 22) })
+  const Bloque = ({ x: { c, ini, fin, carril, carriles, apretada, servicios, inicio = c.inicio } }) => {
+    const { top, height } = lugar({ ini, fin }), juntas = carriles > 1, que = servicios ? servicios.map(nombreServ).join(' + ') : nombresCita(c), ancho = `(100% - ${apretada ? 36 : 4}px) / ${carriles}`
+    return (
+      <button className={`bloque-cita es-${c.estado} ${c.origen === 'manual' ? 'manual' : ''} ${juntas ? 'junta' : height < 34 ? 'corta' : ''}`} onClick={() => setAbierta(c)}
+        style={{ top, height, ...(juntas && { left: `calc(2px + ${ancho} * ${carril})`, right: 'auto', width: `calc(${ancho} - 2px)` }) }}>
+        {juntas ? <><b>{horaDe(inicio)}</b><b>{que}</b></> : <b>{horaDe(inicio)} · {que}</b>}
+        <span className={juntas && height < 46 ? 'solo-lector' : undefined}>{c.clienta_nombre || tx('Clienta')} · {c.modalidad === 'domicilio' ? 'domicilio' : tx('salón')}</span>
+        <Estado e={c.estado} />
+      </button>
+    )
   }
+  // Las que no caben en la columna de la semana: abren ese día, donde se ven todas
+  const Resto = ({ x, dia }) => (
+    <button className={`mas-citas ${x.items.some((y) => y.c.estado === 'solicitada') ? 'es-solicitada' : ''}`} style={lugar(x)} aria-label={tx('Ver {0} citas más de este día', x.items.length)}
+      onClick={() => { setFecha(dia); setVista('dia') }}>+{x.items.length}</button>
+  )
   const bloqueosDe = (dia, proId) => d.bloqueos.filter((b) => diaDe(b.inicio) <= dia && diaDe(b.fin) >= dia && (b.profesional_id == null || b.profesional_id === proId))
   const Bloqueo = ({ b, dia }) => {
     const ini = diaDe(b.inicio) < dia ? apertura : minDelDia(b.inicio)
@@ -90,7 +101,7 @@ export default function Agenda(ctx) {
                   <div key={e.id ?? 'x'} className="col">
                     {filas.map((m) => <div key={m} className={`celda ${m % 60 === 0 ? 'hora' : ''}`} style={{ height: ALTO }} />)}
                     {bloqueosDe(fecha, e.id).filter((b) => e.id != null || b.profesional_id == null).map((b) => <Bloqueo key={b.id} b={b} dia={fecha} />)}
-                    {partes(fecha, e.id).map((x) => { const p = posicion(x); return <Bloque key={x.c.id} c={x.c} servicios={x.servicios} inicio={x.inicio} top={p.top} alto={p.alto} /> })}
+                    {acomodar(partes(fecha, e.id).map((x) => ({ ...x, ...tramo(x) }))).citas.map((x) => <Bloque key={x.c.id} x={x} />)}
                   </div>
                 ))}
               </div>
@@ -102,13 +113,14 @@ export default function Agenda(ctx) {
               ))}</div>
               <div className="grilla-cuerpo" style={{ height: filas.length * ALTO }}>
                 <div className="horas-col">{filas.map((m) => <span key={m} style={{ height: ALTO }}>{m % 60 === 0 ? aHHMM(m) : ''}</span>)}</div>
-                {semana.map((dia) => (
+                {semana.map((dia) => { const { citas, resto } = acomodar(visibles(dia).map((c) => ({ c, ...tramo(c) })), CARRILES_SEMANA); return (
                   <div key={dia} className="col">
                     {filas.map((m) => <div key={m} className={`celda ${m % 60 === 0 ? 'hora' : ''}`} style={{ height: ALTO }} />)}
                     {bloqueosDe(dia, null).filter((b) => b.profesional_id == null).map((b) => <Bloqueo key={b.id} b={b} dia={dia} />)}
-                    {visibles(dia).map((c) => { const p = posicion(c); return <Bloque key={c.id} c={c} top={p.top} alto={p.alto} /> })}
+                    {citas.map((x) => <Bloque key={x.c.id} x={x} />)}
+                    {resto.map((x) => <Resto key={x.ini} x={x} dia={dia} />)}
                   </div>
-                ))}
+                ) })}
               </div>
             </div>
           )}
