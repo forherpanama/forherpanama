@@ -45,7 +45,6 @@ export function historialClienta(d, cita) {
 }
 
 export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, setAviso, inline = false }) {
-  const [cargo, setCargo] = useState('')
   const [tarde, setTarde] = useState('')
   const tareas = tareasDe(d, cita)
   const [cambio, setCambio] = useState({}) // servicio → colaboradora elegida aquí y sin guardar
@@ -167,10 +166,9 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
       {cita.estado === 'aceptada' && new Date(cita.inicio).getTime() < Date.now() + 30 * 60000 && (
         <div className="bloque punteado">
           <b><Ico n="alerta" size={16} />{tx(' ¿La clienta no llega?')}</b>
-          <p className="nota">{tx('Tolerancia de 15 minutos. El no show queda en el historial de la clienta.')}</p>
+          <p className="nota">{tx('Tolerancia de 15 minutos. El no show queda en el historial de la clienta y no tiene cargo.')}</p>
           <div className="fila">
-            <label>{tx('Cargo acordado $')}<input className="corto" inputMode="decimal" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="0" /></label>
-            <button className="boton" disabled={ocupado} onClick={() => cambiar({ estado: 'no_show', cargo_no_show_centavos: cargo ? Math.round(Number(cargo) * 100) : null }, tx('No show registrado'))}>{tx('Marcar no show')}</button>
+            <button className="boton" disabled={ocupado} onClick={() => cambiar({ estado: 'no_show' }, tx('No show registrado'))}>{tx('Marcar no show')}</button>
           </div>
           <div className="fila">
             <label>{tx('Llegó tarde (min)')}<input className="corto" inputMode="numeric" value={tarde} onChange={(e) => setTarde(e.target.value)} placeholder="20" /></label>
