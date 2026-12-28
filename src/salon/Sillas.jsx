@@ -37,7 +37,7 @@ function Medidor({ b, ahora }) {
   return (
     <span className={`medidor falta-${nivel}`}>
       <Etiqueta e="ocupada" />
-      <span className="barras" aria-hidden="true"><i /><i /><i /></span>
+      <span className="barras-falta" aria-hidden="true"><i /><i /><i /></span>
       <small><span className="palabra">{FALTA[nivel]}</span>{nivel > 0 && <span>{duracion(min)}</span>}</small>
     </span>
   )
@@ -46,7 +46,7 @@ function Medidor({ b, ahora }) {
 function Bloque({ b, v, ahora, pos, carriles, abrir }) {
   const alto = 100 / carriles
   return (
-    <button className={`turno t-${b.estado}`} style={{ ...pos(b), top: `${b.carril * alto}%`, height: `${alto}%` }} onClick={() => abrir(b.cita)}
+    <button className={`cita-puesto t-${b.estado}`} style={{ ...pos(b), top: `${b.carril * alto}%`, height: `${alto}%` }} onClick={() => abrir(b.cita)}
       aria-label={tx('{0}, {1}, de {2} a {3}. Ver cita', quien(b), servicios(b), aHHMM(b.ini), aHHMM(b.fin))}>
       <b>{corto(b)}</b><span>{servicios(b)}</span>
       {b.estado === 'curso' && <i style={{ width: `${avance(recorte(b, v), ahora) * 100}%` }} />}
@@ -94,7 +94,7 @@ function Linea({ dia, ahora, sel, elegir, abrir }) {
           <button className="icono" aria-label={tx('Horas anteriores')} disabled={!v.antes} onClick={() => v.mover(-1)}><Ico n="izq" /></button>
           <button className="icono" aria-label={tx('Horas siguientes')} disabled={!v.despues} onClick={() => v.mover(1)}><Ico n="der" /></button>
         </div>
-        <div ref={v.escala} className="escala" aria-hidden="true">{horas.map((h) => <span key={h} style={{ left: pct(h) }}>{aHHMM(h)}</span>)}
+        <div ref={v.escala} className="escala-horas" aria-hidden="true">{horas.map((h) => <span key={h} style={{ left: pct(h) }}>{aHHMM(h)}</span>)}
           {enCurso && <b style={{ left: pct(ahora) }}>{aHHMM(ahora)}</b>}</div>
       </div>
       {sillas.map((s, i) => (
@@ -103,8 +103,8 @@ function Linea({ dia, ahora, sel, elegir, abrir }) {
             <DibujoSilla tipo={s.tipo} estado={s.estado} ancho={62} />
             <span><b>{s.nombre}</b><small>{s.personas}</small>{s.actual ? <Medidor b={s.actual} ahora={ahora} /> : <Etiqueta e={s.estado} />}</span>
           </button>
-          <div className="pista">
-            {s.bloqueos.filter(seVe).map((b) => <div key={b.id} className="turno-bloqueado" style={pos(b)} title={b.motivo}>{b.motivo || tx('Bloqueada')}</div>)}
+          <div className="pista-puesto">
+            {s.bloqueos.filter(seVe).map((b) => <div key={b.id} className="bloqueo-puesto" style={pos(b)} title={b.motivo}>{b.motivo || tx('Bloqueada')}</div>)}
             {s.bloques.filter(seVe).map((b) => <Bloque key={`${b.cita.id}-${b.ini}`} {...{ b, v, ahora, pos, abrir }} carriles={s.carriles} />)}
           </div>
         </div>
