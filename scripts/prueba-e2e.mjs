@@ -595,6 +595,16 @@ console.log('\nSillas del salón')
   check('Quitar todas las sillas funciona', !(await guardar(duenaC, [])).error && !(await leer()).length)
 }
 
+console.log('\nVisitas por día')
+{
+  const total = async () => (await u['duena-salon'].c.from('visitas_perfil').select('tipo, total').eq('salon_id', casa.id)).data ?? []
+  const suma = (xs) => xs.reduce((n, x) => n + x.total, 0), antes = await total()
+  await Promise.all(Array.from({ length: 10 }, () => anon.rpc('registrar_visita', { p_salon: casa.id, p_tipo: 'perfil' })))
+  const despues = await total()
+  check('Diez visitas suman diez en el total del día', suma(despues) - suma(antes) === 10 && despues.length - antes.length <= 1, JSON.stringify(despues))
+  check('Una clienta no lee las visitas de un negocio', !((await u.laura.c.from('visitas_perfil').select('tipo')).data ?? []).length)
+}
+
 console.log('\nInventario de administración')
 {
   check('Una clienta NO puede leer el inventario', !!(await u.laura.c.rpc('admin_inventario', {})).error)

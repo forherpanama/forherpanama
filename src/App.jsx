@@ -985,8 +985,8 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     return () => { clearTimeout(id); document.removeEventListener('click', afuera) }
   }, [pidiendoCodigo, codigoTxt, promo]) // eslint-disable-line react-hooks/exhaustive-deps
   // Embudo del reporte de valor: vista del perfil e inicio de reserva (sin datos personales)
-  useEffect(() => { if (api && salonId) api.from('visitas_perfil').insert({ salon_id: salonId, tipo: 'perfil' }).then(() => {}) }, [api, salonId])
-  useEffect(() => { if (api && salonId && paso === 'agenda') api.from('visitas_perfil').insert({ salon_id: salonId, tipo: 'reserva' }).then(() => {}) }, [api, salonId, paso])
+  useEffect(() => { if (api && salonId) api.rpc('registrar_visita', { p_salon: salonId, p_tipo: 'perfil' }).then(() => {}) }, [api, salonId])
+  useEffect(() => { if (api && salonId && paso === 'agenda') api.rpc('registrar_visita', { p_salon: salonId, p_tipo: 'reserva' }).then(() => {}) }, [api, salonId, paso])
   const dias28 = Array.from({ length: 28 }, (_, i) => hoyPanamaISO(i))
   const cargarOcupados = useCallback(async () => {
     if (!api || !salonId) return
