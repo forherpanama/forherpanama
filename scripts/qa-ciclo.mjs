@@ -4,6 +4,7 @@
 import { PUBLICO } from '../src/negocio.js'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { consultar, exigirAmbienteDePrueba } from './pruebas/entorno.mjs'
+import { codigoDe } from '../server/codigo.mjs'
 import en from '../src/idiomaPro.en.js'
 import pt from '../src/idiomaPro.pt.js'
 import { X as CUENTA } from '../src/perfilTexto.js'
@@ -184,7 +185,7 @@ await paso('Apagar', async () => {
   check('La placa dice «Ocupada»', await espera(async () => (await P.locator('.pro-placa').innerText()).includes('Ocupada'), 6000) > 0)
   const { data: v } = await anon.from('salones').select('id').eq('id', val.id)
   check('Una clienta nueva ya no la encuentra', v.length === 0)
-  const r = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: val.id, servicio_clave: 'manicura', inicio: new Date(Date.now() + 5 * 864e5).toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba' }).select()
+  const r = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: val.id, servicio_clave: 'manicura', inicio: `${new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10)}T12:00:00-05:00`, modalidad: 'domicilio', direccion_servicio: 'Prueba' }).select()
   check('La base de datos rechaza una reserva mientras está apagada', !!r.error, 'la aceptó')
   if (r.data?.[0]) await cli.from('citas').update({ estado: 'cancelada' }).eq('id', r.data[0].id)
   await C.reload(); await C.locator('.i2a, .i2b').first().waitFor({ timeout: 20000 }); await menu(C, 'Citas')
@@ -352,8 +353,15 @@ await paso('Salón', async () => {
   const S = await pagina('salon', 1360, 850); const ini = new Date(Date.now() + 6 * 864e5); ini.setUTCHours(16, Math.floor(Math.random() * 12) * 5, 0, 0)
   const { data: x, error } = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: casa.id, servicio_clave: 'manicura', inicio: ini.toISOString(), clienta_nombre: 'Mariana (ciclo)' }).select().single(); if (error) throw error
   await S.goto(`${SITIO}/salon/`); await S.locator('input[type=email]').waitFor({ timeout: 20000 }); await entrar(S, DUE)
-  const luego = S.getByRole('button', { name: /Ahora no/ }); await Promise.race([luego.waitFor(), S.locator('.lateral').waitFor()]); if (await luego.count()) await luego.click()
-  await S.locator('.lateral').waitFor(); await S.goto(`${SITIO}/salon/#solicitudes`); await S.locator('.lateral').getByText('Solicitudes').first().click()
+  // El panel del salón pide activar los 2 pasos y no deja saltarlos
+  const clave = S.locator('code.clave'); await clave.waitFor()
+  check('El salón no puede saltar los 2 pasos', await S.getByRole('button', { name: /Ahora no/ }).count() === 0 && await S.locator('.lateral').count() === 0)
+  await S.reload(); await S.locator('.pasos-2fa').waitFor({ timeout: 20000 }); check('Al recargar los sigue pidiendo', await S.locator('.lateral').count() === 0)
+  await S.locator('input[type=password]').fill(PASS); await S.locator('form button.primario').click(); await clave.waitFor()
+  await S.locator('.qr-paso input').first().focus(); await S.keyboard.type(codigoDe((await clave.innerText()).replace(/\s/g, ''), Math.floor(Date.now() / 30000)))
+  const [baja] = await Promise.all([S.waitForEvent('download'), S.getByRole('button', { name: /Descargar/ }).click()]); await baja.delete()
+  await S.getByRole('button', { name: 'Entrar a mi panel' }).click(); await S.locator('.lateral').waitFor(); check('Con los 2 pasos activos entra a su panel', true)
+  await S.goto(`${SITIO}/salon/#solicitudes`); await S.locator('.lateral').getByText('Solicitudes').first().click()
   const fs = S.locator('.lista-bandeja button', { hasText: hhmm(x.inicio) }); await fs.first().waitFor(); check('El salón ve la solicitud', true)
   // Puede haber otra cita de prueba a la misma hora, ya cancelada: se abre la que todavía se puede aceptar
   for (let i = 0; i < await fs.count(); i++) { await fs.nth(i).click(); await S.waitForTimeout(400); if (await S.locator('.detalle-bandeja').getByRole('button', { name: /Aceptar|Confirmar/ }).count()) break }
@@ -361,6 +369,7 @@ await paso('Salón', async () => {
   check('Aceptar en el panel guarda «aceptada»', await espera(async () => (await due.from('citas').select('estado').eq('id', x.id).single()).data.estado === 'aceptada', 9000) > 0)
   const { data: aj } = await pro.from('citas').select('id').eq('id', x.id); check('La profesional independiente no ve citas del salón', aj.length === 0)
   await cli.from('citas').update({ estado: 'cancelada' }).eq('id', x.id)
+  await due.auth.twoFactor.disable({ password: PASS })   // deja la cuenta de prueba como estaba
   check('Si la clienta cancela, el salón lo recibe', (await due.from('citas').select('estado').eq('id', x.id).single()).data.estado === 'cancelada')
 })
 

@@ -529,7 +529,7 @@ function Auth({ t, api, modo, aviso = '', setModo, onVolver, onListo }) {
         <OtrasEntradas api={api} lang={localStorage.getItem('fh_lang') ?? 'es'} clase="btn" ruta="/" registro={registro} onListo={onListo} onDosPasos={setPaso2} onError={setError} />
         <label>{t('correo')}<input type="email" autoComplete="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} placeholder="nombre@correo.com" /></label>
         {registro && <label>{t('nombre')}<input autoComplete="given-name" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></label>}
-        <label>{t('contrasena')}<input type="password" autoComplete={registro ? 'new-password' : 'current-password'} required minLength={registro ? 10 : 1}
+        <label>{t('contrasena')}<input type="password" autoComplete={registro ? 'new-password' : 'current-password'} required minLength={registro ? 12 : 1}
           value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} /><small>{t('contrasena_ayuda')}</small></label>
         {registro && <label className="check"><input type="checkbox" checked={f.acepto} onChange={(e) => setF({ ...f, acepto: e.target.checked })} /><span>{t('acepto_1')} <a href={ruta('terminos', localStorage.getItem('fh_lang'))} target="_blank" rel="noreferrer">{t('acepto_t')}</a> {t('acepto_2')} <a href={ruta('privacidad', localStorage.getItem('fh_lang'))} target="_blank" rel="noreferrer">{t('acepto_p')}</a>.</span></label>}
         {!registro && <a className="btn link olvide" href="/clave/">{t('olvide_clave')}</a>}

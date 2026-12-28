@@ -114,9 +114,9 @@ function Editor({ api, d, salon, p, prefijo, onCerrar, recargar, setAviso }) {
     if (!fila.titulo) { setError(tx('Ponle un título.')); return }
     if (!/^[A-Z0-9-]{4,24}$/.test(fila.codigo)) { setError(tx('El código debe tener de 4 a 24 letras, números o guiones.')); return }
     if (f.hora_desde && !f.hora_hasta) { setError(tx('Indica también la hora de fin.')); return }
-    const { error: er } = nueva ? await api.from('promociones').insert(fila) : await api.from('promociones').update(fila).eq('id', p.id)
+    const { data: hecha, error: er } = nueva ? await api.from('promociones').insert(fila).select('codigo').maybeSingle() : await api.from('promociones').update(fila).eq('id', p.id)
     if (er) { setError(/duplicate|unique/i.test(er.message ?? '') ? tx('Ese código ya existe; usa otro.') : tx('No se pudo guardar: ') + (er.message ?? '')); return }
-    setAviso(nueva ? (regalo ? tx('Tarjeta emitida: {0}', fila.codigo) : tx('Promoción creada')) : tx('Promoción guardada')); await recargar(); onCerrar()
+    setAviso(nueva ? (regalo ? tx('Tarjeta emitida: {0}', hecha?.codigo ?? fila.codigo) : tx('Promoción creada')) : tx('Promoción guardada')); await recargar(); onCerrar()
   }
 
   return (
@@ -125,7 +125,7 @@ function Editor({ api, d, salon, p, prefijo, onCerrar, recargar, setAviso }) {
         {regalo && <p className="nota">{tx('La tarjeta se vende en tu salón (efectivo, Yappy o tarjeta). Entrega el código a quien la compra: se usa en una o varias citas hasta agotar el saldo.')}</p>}
         <div className="tres">
           {!regalo && <label>{tx('Tipo')}<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value, publica: e.target.value !== 'cupon' })}>{Object.entries(TIPOS).filter(([k]) => k !== 'tarjeta_regalo').map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>}
-          <label>{tx('Código promocional')}<input value={f.codigo} onChange={(e) => set('codigo', e.target.value.toUpperCase())} /></label>
+          {!(regalo && nueva) && <label>{tx('Código promocional')}<input readOnly={regalo} value={f.codigo} onChange={(e) => set('codigo', e.target.value.toUpperCase())} /></label>}
           <label>{tx('Título')}<input value={f.titulo} maxLength={80} onChange={(e) => set('titulo', e.target.value)} placeholder={regalo ? '' : tx('−20 % en manicure')} /></label>
         </div>
         {!regalo && <p className="nota">{AYUDA[f.tipo]}</p>}

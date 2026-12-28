@@ -57,7 +57,7 @@ export default function Salon() {
     const { data } = await api.auth.getSession()
     const s = data?.session ?? null
     // Primera entrada sin verificación en 2 pasos: proponer activarla (una vez por sesión del navegador)
-    if (s && !s.user?.twoFactorEnabled && !sessionStorage.getItem('fh-2fa-luego')) setConfigurar({ pass: info?.pass ?? '' })
+    if (s && !s.user?.twoFactorEnabled && (VERIFICACION_OBLIGATORIA || !sessionStorage.getItem('fh-2fa-luego'))) setConfigurar({ pass: info?.pass ?? '' })
     setDosPasos(null); setSesion(s)
   }, [api])
   useEffect(() => { leerSesion() }, [leerSesion])
