@@ -1,4 +1,5 @@
 // Alta de un negocio real: profesional independiente (For Her Pro) o salón (panel web).
+import { correoConfirmado } from '../CorreoConfirmado.jsx'
 import { useEffect, useState } from 'react'
 import { LUGARES, lugar, enPanama } from '../zonas.js'
 import { nombreServ, ZONAS } from '../salon/comun.jsx'
@@ -109,7 +110,7 @@ export function ConfirmaCorreo({ api, correo, pass, alDestino, onEntrar, onVolve
     setOcupado(true)
     const r = await api.auth.signIn.email({ email: correo, password: pass }).catch(() => ({ error: { status: 0 } }))
     setOcupado(false)
-    if (!r.error) { onEntrar(r); return }
+    if (!r.error) { correoConfirmado(); onEntrar(r); return }
     if (!callada) setMsj(r.error.code === 'EMAIL_NOT_VERIFIED' ? x.falta : x.error)
   }
   useEffect(() => { // al regresar del correo, prueba una vez sin que la persona toque nada
@@ -117,7 +118,7 @@ export function ConfirmaCorreo({ api, correo, pass, alDestino, onEntrar, onVolve
     document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f)
   })
   async function reenviar() {
-    const r = await api.auth.sendVerificationEmail({ email: correo, callbackURL: alDestino }).catch(() => ({ error: true }))
+    const r = await api.auth.resendVerificationEmail({ email: correo, callbackURL: alDestino }).catch(() => ({ error: true }))
     setMsj(r?.error ? x.error : x.reenviado)
   }
   return <div className="alta-confirma"><h1>{x.titulo}</h1><p>{x.texto} <b>{correo}</b>.</p><ol><li>{x.p1}</li><li>{x.p2}</li></ol>
