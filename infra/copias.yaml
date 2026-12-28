@@ -81,13 +81,20 @@ Resources:
             Version: '2012-10-17'
             Statement:
               - { Effect: Allow, Action: [logs:CreateLogStream, logs:PutLogEvents], Resource: !Sub '${Registro.Arn}' }
+              # Solo datos generales de la app: estado, ramas y uso
               - Effect: Allow
-                Action: [amplifygen3:GetApp, amplifygen3:ListEnvironments, amplifygen3:GetEnvironment, amplifygen3:ListBranches, amplifygen3:GetBranch]
+                Action: [amplifygen3:GetApp, amplifygen3:ListEnvironments, amplifygen3:ListAliases]
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${App}'
+                  - !Sub 'arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${App}/environment/*'
+              - Effect: Allow
+                Action: [amplifygen3:ListBranches, amplifygen3:GetBranch]
+                Resource:
                   - !Sub 'arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${App}/environment/production'
-                  - !Sub 'arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${App}/environment/production/*'
-              - { Effect: Allow, Action: amplifygen3:Connect, Resource: !Sub 'arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${App}/environment/production/branch/*' }
+                  - !Sub 'arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${App}/environment/production/branch/production'
+              # Pase temporal para entrar a la base, valido solo para Amplify
+              - { Effect: Allow, Action: signin:CreateOAuth2Token, Resource: !Sub 'arn:${AWS::Partition}:signin:${AWS::Region}:${AWS::AccountId}:service-principal/amplifygen3.amazonaws.com' }
+              - { Effect: Allow, Action: amplifygen3:Connect, Resource: !Sub 'arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${App}/environment/production/branch/production' }
               - { Effect: Allow, Action: s3:PutObject, Resource: !Sub '${Copias.Arn}/*' }
               - { Effect: Allow, Action: [cloudwatch:GetMetricData, cloudwatch:ListMetrics], Resource: '*' }
               - Effect: Allow
@@ -140,7 +147,7 @@ Resources:
                   # Recupera la copia en una base vacia y compara las filas de cada tabla
                   chmod 711 "$T"; install -d -o postgres "$T/pg"; P="$T/pg"; B=$(pg_config --bindir 2>/dev/null || dirname "$(readlink -f "$(command -v initdb)")")
                   como() { runuser -u postgres -- "$@"; }
-                  como "$B/initdb" -D "$P/d" -A trust >/dev/null
+                  como "$B/initdb" -D "$P/d" -A trust -E UTF8 --locale=C >/dev/null
                   como "$B/pg_ctl" -D "$P/d" -o "-k $P -c listen_addresses=" -l "$P/l" -w start >/dev/null
                   q() { como psql -h "$P" -X -q -At "$@"; }
                   q -c 'create role amplify_admin; create role anon; create role authenticated; create role authenticator; create role service_role; create schema auth; create table auth."user"(id text primary key)' \

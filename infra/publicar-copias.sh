@@ -32,12 +32,15 @@ cf execute-change-set --stack-name $P --change-set-name "$C"
 echo 'Aplicando, unos 2 minutos...'
 cf wait $FIN --stack-name $P || { echo 'ALTO: no se pudo aplicar y se deshizo'; cf describe-stack-events --stack-name $P --query "StackEvents[?contains(ResourceStatus,'FAILED')].[LogicalResourceId,ResourceStatusReason]" --output text | tail -5; exit 1; }
 
-echo 'Haciendo la primera copia, unos 3 minutos...'
+sleep 15 # los permisos tardan unos segundos en tomar efecto
+echo "Haciendo una copia ahora, unos 3 minutos..."
 ID=$(aws codebuild start-build --project-name forher-copia-diaria --query build.id --output text)
 for _ in $(seq 60); do
   R=$(aws codebuild batch-get-builds --ids "$ID" --query 'builds[0].buildStatus' --output text)
   [ "$R" = IN_PROGRESS ] || break; sleep 10
 done
-aws logs get-log-events --log-group-name /forher/copias --log-stream-name "${ID#*:}" --limit 60 --query 'events[].message' --output text | tr '\t' '\n' | grep -E '^(COPIA|USO|La copia|Amplify no)|rror' | tail -8 || true
+sleep 5
+# Solo la salida de los comandos, sin su texto, y con los correos y la cuenta tapados
+aws logs get-log-events --log-group-name /forher/copias --log-stream-name "${ID#*:}" --start-from-head --output json | jq -r '.events[].message' | sed -E 's/[^ ]+@[^ ]+/CORREO/g; s/[0-9]{12}/CUENTA/g' |
+  awk '/Running command/{r=1;v=0;next} /^\[Container\]/{r=0;v=0;next} r&&/^echo "(COPIA GUARDADA|USO DEL MES)/{v=1;next} v&&NF' | cut -c1-300 | head -20 || true
 echo "RESULTADO=$R"
-echo 'MEDIDAS DE AMPLIFY:'; aws cloudwatch list-metrics --namespace AWS/AmplifyGen3 --query "Metrics[?MetricName=='WebRequests'||MetricName=='AuthFailureCount'||MetricName=='DatabaseStorageBytes'].[MetricName,join(',',Dimensions[].Value)]" --output text | sort -u | head -12
