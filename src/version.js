@@ -1,2 +1,2 @@
 // Versión publicada. Se cambia en cada entrega.
-export const VERSION = 'v254'
+export const VERSION = 'v255'
