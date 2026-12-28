@@ -32,7 +32,7 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
       <header className="vista-cab"><div><h1>{tx('Ajustes del salón')}</h1><p className="nota">{tx('Esto es lo que ven las clientas en tu perfil de la app.')}</p></div><SelectorIdioma etiqueta /></header>
       {!salon.es_demo && <div className="tarjeta"><h2>{tx('Documentos')}</h2><Documentos {...{ api, salon, setAviso }} /></div>}
       <form className="tarjeta formulario" onSubmit={guardar}>
-        <div className="dos"><label>{tx('Nombre')}<input value={f.nombre} maxLength={60} onChange={(e) => setF({ ...f, nombre: e.target.value })} required /></label>
+        <div className="dos"><label>{tx('Nombre')}<input readOnly={salon.verificado} value={f.nombre} maxLength={60} onChange={(e) => setF({ ...f, nombre: e.target.value })} required />{salon.verificado && <small className="nota">{tx('Para cambiar el nombre, escríbenos a info@forherpanama.com.')}</small>}</label>
           <label>{tx('Color de portada')}<input type="color" value={f.color} onChange={(e) => setF({ ...f, color: e.target.value })} /></label></div>
         <label>{tx('Descripción')}<textarea rows={3} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} maxLength={400} /></label>
         <div className="dos"><label>{tx('Dirección')}<input value={f.direccion} maxLength={160} onChange={(e) => setF({ ...f, direccion: e.target.value })} /></label>

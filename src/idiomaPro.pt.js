@@ -1725,6 +1725,7 @@ export default {
   'servidor': 'servidor',
   'sin configurar': 'sem configurar',
   'Correos {0} · Push {1}': 'E-mails {0} · Push {1}',
+  'Para cambiar el nombre, escríbenos a info@forherpanama.com.': 'Para mudar o nome, escreva para info@forherpanama.com.',
   'Versión publicada': 'Versão publicada',
   'Componentes': 'Componentes',
   'Dispositivos y avisos': 'Dispositivos e avisos',
