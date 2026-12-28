@@ -1,6 +1,6 @@
 # Contrato de afiliación para salones de belleza
 
-Versión 0.13 (borrador para revisión legal) · 27 de diciembre de 2026
+Versión 0.14 (borrador para revisión legal) · 27 de diciembre de 2026
 
 > **Borrador.** Una abogada o un abogado idóneo en Panamá debe revisarlo antes de que alguien lo firme o de publicarlo como definitivo. Lo que está entre [CORCHETES] falta por completar.
 
@@ -75,8 +75,7 @@ For Her no garantiza una cantidad de clientas, citas ni ingresos.
 ## 6. Citas, cancelaciones y ausencias
 
 - Una solicitud se vuelve cita cuando el Salón la acepta. Desde ahí debe atenderla.
-- La clienta puede cancelar sin costo hasta 12 horas antes.
-- El Salón solo puede cobrar un cargo por cancelación tardía o ausencia **si la app mostró su monto antes de que la clienta confirmara**. Debe ser proporcional, igual para todas y nunca mayor que el precio del servicio.
+- **El Salón no cobra cargos porque la clienta cancele una cita, llegue tarde o no asista.** La app le pide avisar con al menos 12 horas. Los eventos siguen las condiciones de su cotización.
 - Si el Salón no puede atender, lo avisa en la app con la mayor anticipación, elige el motivo y no cobra nada. Si recibió un anticipo, lo devuelve completo en un máximo de [5] días hábiles.
 - Cancelaciones repetidas sin causa pueden llevar a una pausa del perfil.
 

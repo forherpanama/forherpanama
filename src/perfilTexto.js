@@ -112,7 +112,7 @@ export const X = {
   'Domicilio': ['At home', 'Em domicílio'],
   'Cuenta': ['Account', 'Conta'],
   '¿Cómo cambio o cancelo una cita?': ['How do I change or cancel an appointment?', 'Como mudo ou cancelo um horário?'],
-  'En Citas, abre la cita y toca Reprogramar o Cancelar. Si el salón ya la confirmó, cancela con tiempo: algunos salones cobran cuando no llegas.': ['In Bookings, open the appointment and tap Reschedule or Cancel. If the salon already confirmed it, cancel ahead of time: some salons charge if you do not show up.', 'Em Horários, abra o horário e toque em Remarcar ou Cancelar. Se o salão já confirmou, cancele com antecedência: alguns salões cobram quando você não aparece.'],
+  'En Citas, abre la cita y toca Reprogramar o Cancelar. No tiene cargo. Si no puedes ir, avisa con al menos 12 horas.': ['In Bookings, open the appointment and tap Reschedule or Cancel. There is no fee. If you can’t go, let them know at least 12 hours before.', 'Em Horários, abra o horário e toque em Remarcar ou Cancelar. Não há taxa. Se não puder ir, avise com pelo menos 12 horas.'],
   '¿Por qué mi cita dice “Solicitada”?': ['Why does my appointment say “Requested”?', 'Por que meu horário diz “Solicitado”?'],
   'El salón o la profesional aún no la acepta. Te avisamos cuando la confirmen; si la rechazan, el horario vuelve a quedar libre.': ['The salon or beauty pro has not accepted it yet. We let you know when they confirm; if they decline, the time becomes free again.', 'O salão ou a profissional ainda não aceitou. Avisamos quando confirmarem; se recusarem, o horário volta a ficar livre.'],
   '¿Cómo pago?': ['How do I pay?', 'Como pago?'],

@@ -1,6 +1,6 @@
 # Política de conducta para profesionales independientes
 
-Versión 0.13 (borrador para revisión legal) · 27 de diciembre de 2026
+Versión 0.14 (borrador para revisión legal) · 27 de diciembre de 2026
 
 > **Borrador.** Una abogada o un abogado idóneo en Panamá debe revisarlo antes de que alguien lo firme o de publicarlo como definitivo. Lo que está entre [CORCHETES] falta por completar.
 
@@ -60,7 +60,7 @@ Atiende a una persona menor de edad solo si su madre, padre o tutor autorizó el
 
 - Cobra el precio que la clienta aceptó. Un servicio adicional se acuerda antes de hacerlo.
 - No pidas propina ni condiciones el servicio o el trato a recibirla.
-- No cobres un cargo por cancelación tardía o ausencia si la app no mostró su monto antes de que la clienta confirmara.
+- No cobres cargos porque la clienta cancele una cita, llegue tarde o no asista. Los eventos siguen las condiciones de su cotización.
 - Entrega la factura que exige la ley y registra el resultado de la cita con la verdad.
 
 ## 8. Fotos, datos y mensajes

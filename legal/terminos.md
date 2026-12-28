@@ -1,6 +1,6 @@
 # Términos de servicio para la clienta
 
-Versión 0.13 (borrador para revisión legal) · 27 de diciembre de 2026
+Versión 0.14 (borrador para revisión legal) · 27 de diciembre de 2026
 
 > **Borrador.** Una abogada o un abogado idóneo en Panamá debe revisarlo antes de que alguien lo firme o de publicarlo como definitivo. Lo que está entre [CORCHETES] falta por completar.
 
@@ -12,8 +12,7 @@ Estos términos son el acuerdo entre tú y For Her cuando usas la app o el sitio
 - Tú eliges cómo: **vas a un salón, o una profesional llega a donde estás**.
 - Usar For Her es **gratis** para ti.
 - Una cita queda en firme cuando el negocio la **confirma**.
-- Puedes cancelar sin costo **hasta 12 horas antes** de una cita. Los eventos tienen las condiciones de su cotización.
-- Un negocio **no puede cobrarte un cargo que no viste** antes de confirmar.
+- **No hay cargos por cancelar una cita, llegar tarde o no asistir.** Si no puedes ir, avisa con al menos 12 horas. Los eventos tienen las condiciones de su cotización.
 - Nada de lo que dice aquí te quita los derechos que te da la ley de Panamá.
 
 ## 1. Quiénes somos
@@ -62,11 +61,13 @@ For Her **no** es dueña ni socia de los negocios. No emplea a sus estilistas, n
 
 ## 6. Cancelar, llegar tarde o no asistir
 
-- Puedes cancelar o reprogramar **sin costo hasta 12 horas antes** de la hora de la cita.
-- Si cancelas después, no llegas o llegas tan tarde que ya no se te puede atender, el negocio puede cobrarte un cargo **solo si la app te mostró su monto en dólares antes de confirmar**. Si no lo viste, no lo debes.
-- El cargo debe ser proporcional y nunca mayor que el precio del servicio.
-- No se cobra si hubo una emergencia médica, fuerza mayor o una falla de la app.
-- Si crees que un cargo es injusto, puedes objetarlo desde Ayuda y seguridad.
+Esta cláusula aplica a las citas. Los eventos siguen las condiciones de su cotización.
+
+- **Cancelar, reprogramar, llegar tarde o no asistir no tiene cargo.** El negocio no puede cobrarte por eso.
+- Si no puedes ir, cancela o reprograma en la app con al menos 12 horas de anticipación, para que el negocio pueda ofrecer esa hora a otra clienta.
+- Si llegas tarde, es posible que el negocio no pueda atenderte o deba acortar el servicio. Pagas solo lo que recibas.
+- El negocio y For Her pueden ver tus ausencias y cancelaciones.
+- Si un negocio intenta cobrarte un cargo de este tipo, repórtalo desde Ayuda y seguridad.
 - Si el negocio cancela, no pagas nada. Si habías pagado un anticipo por esa cita, el negocio debe devolvértelo completo y en dinero.
 
 ## 7. Eventos y grupos
