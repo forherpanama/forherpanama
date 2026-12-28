@@ -155,6 +155,9 @@ input.corto { width: 90px; }
 .bloque-cita .estado { position: absolute; right: 4px; bottom: 3px; font-size: 10px; padding: 1px 6px; }
 /* Citas de media hora o menos: todo en una línea; el estado lo dice el color y lo lee el lector de pantalla */
 .bloque-cita.corta { flex-direction: row; align-items: center; gap: 6px; padding-block: 0; } .bloque-cita.corta b { flex: 0 1 auto; } .bloque-cita.corta span { flex: 1 1 0; min-width: 0; } .bloque-cita.corta .estado { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+/* Dos citas a la misma hora: hora, servicio y clienta en líneas aparte; el estado lo dice el color */
+.bloque-cita.junta { padding: 3px 5px; } .bloque-cita.junta { gap: 0; } .bloque-cita.junta :is(b, span) { line-height: 1.2; flex: none; } .bloque-cita.junta b { font-size: 11px; } .bloque-cita.junta :is(.estado, .solo-lector) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.mas-citas { position: absolute; right: 2px; width: 30px; border: 1.5px solid var(--borde); border-radius: 8px; background: var(--fondo); color: var(--fucsia-osc); font-size: 12px; font-weight: 700; padding: 0; cursor: pointer; z-index: 2; } .mas-citas.es-solicitada { background: var(--rayas-pend); border-color: #F2C46D; color: #6B4600; }
 .bloque-cita.es-solicitada { background: var(--rayas-pend); border-color: #F2C46D; }
 .bloque-cita.es-aceptada { background: var(--fucsia-claro); border-color: #F3B5D3; }
 .bloque-cita.es-en_curso { background: #E5EEFF; border-color: #A9C0F5; }
@@ -240,7 +243,7 @@ input.corto { width: 90px; }
 /* Pantallas medianas */
 @media (max-width: 1200px) { .agenda-layout { grid-template-columns: 1fr; } .bandeja { grid-template-columns: 1fr; } .tablero { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 860px) {
-  .shell { grid-template-columns: 1fr; }
+  .shell { grid-template-columns: 1fr; height: auto; }
   .lateral { position: static; height: auto; }
   .lateral nav { flex-direction: row; flex-wrap: wrap; }
   .rejilla-2, .dos, .tres, .cuatro { grid-template-columns: 1fr; }

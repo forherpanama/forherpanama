@@ -2,6 +2,7 @@
 // La frase se entiende dentro del teléfono (entender.js): no se envía ni se guarda.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { entender, vacio, horasDe, mejorHora } from './entender.js'
+import { medirVoz, puedeMedir } from './finDeVoz.js'
 import { buscarNegocios } from './buscar.js'
 import { servicioNombre } from './i18n.js'
 import { dinero, fechaHora, hora12, hoyPanamaISO, instantePanama, partesDia } from './util.js'
@@ -54,7 +55,16 @@ const I = ({ n, s = 20 }) => <svg viewBox="0 0 24 24" width={s} height={s} fill=
 
 const SORPRESAS = ['manicura', 'pedicura', 'masaje', 'limpieza_facial', 'secado', 'peinado', 'exfoliacion']
 const Voz = typeof window !== 'undefined' ? window.SpeechRecognition ?? window.webkitSpeechRecognition : null
+// Mientras la frase sigue abierta, el navegador puede tardar más de 1 segundo en entregar la palabra siguiente: no bajar de 2 segundos
 const SILENCIO = 2000
+// El navegador ya notó la pausa y dio la frase por terminada: hace falta esperar menos
+const TRAS_FRASE = 1500
+// Ya terminó de hablar: lo más que se espera por las últimas palabras
+const ULTIMAS = 1000
+// Silencio que cuenta como final: corto si ya dijo qué quiere y cuándo; si falta algo, puede estar pensando
+const pausaFinal = (frase) => { const r = entender(frase, { hoy: hoyPanamaISO() }); return r.servicios.length && (r.dias.length || r.hora || r.franja || r.pronto) ? 1000 : 1600 }
+// En Android todo llega marcado como terminado, con confianza 0: eso no cuenta como frase terminada
+const terminada = (x) => !!x?.isFinal && x[0].confidence > 0
 // Junta los trozos que entrega el navegador. En Android cada trozo repite lo anterior: ahí el nuevo reemplaza al viejo
 export const unirDicho = (trozos) => trozos.map((x) => x.trim()).filter(Boolean).reduce((a, x) => (x.toLowerCase().startsWith(a.toLowerCase()) ? x : `${a} ${x}`), '').trim()
 const descuentoAprox = (p, total) => (p.descuento_tipo === 'porcentaje' ? total * p.valor / 100 : p.descuento_tipo === 'monto' ? Math.min(p.valor, total) : p.descuento_tipo === 'precio_fijo' ? Math.max(0, total - p.valor) : 0)
@@ -141,24 +151,27 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
   const lanzar = (frase, extra = {}) => { voz.current?.abort(); vibrar(); setFalla(''); caja.current?.blur(); if (!frase.trim() && !Object.keys(extra).length) return; setTexto(frase); setBuscado(frase); buscar({ ...entender(frase, { hoy: hoyPanamaISO() }), ...extra }) }
   const cambiar = (c) => { vibrar(5); buscar({ ...r, ...c }) }
 
-  // El navegador corta en la primera pausa. Aquí se sigue escuchando hasta 2 segundos de silencio (8 para empezar a hablar)
+  // El navegador corta en la primera pausa. Aquí se sigue escuchando hasta 2 segundos sin recibir nada, o 1,5 si ya dio la frase por terminada (8 para empezar a hablar).
+  // En computadora el volumen del micrófono avisa antes que la persona calló: se cierra el micrófono y se busca con las últimas palabras
   // `solo`: se abrió al entrar, sin tocar el botón grande. Si el navegador no lo permite, queda «Toca y dilo» sin mostrar un error
   function hablar(solo = false) {
-    if (oyendo) { voz.current?.terminar(); return }
-    let previo = '', dicho = '', fin = false, reloj, arranques = 0
-    const cerrar = () => { if (fin) return; fin = true; clearTimeout(reloj); voz.current = null; setOyendo(false) }
+    if (oyendo) { voz.current?.callar(); return }
+    let previo = '', dicho = '', fin = false, callo = false, reloj, soltar, arranques = 0
+    const cerrar = () => { if (fin) return; fin = true; clearTimeout(reloj); soltar?.(); voz.current = null; setOyendo(false) }
     const terminar = () => { if (fin) return; cerrar(); try { v.abort() } catch { /* ya cerró */ } if (dicho) lanzar(dicho) }
     const espera = (ms) => { clearTimeout(reloj); reloj = setTimeout(terminar, ms) }
+    const callar = () => { if (fin) return; if (callo || !dicho) { terminar(); return } callo = true; espera(ULTIMAS); try { v.stop() } catch { terminar() } }
     let v
     const escuchar = () => {
       v = new Voz()
       v.lang = { es: 'es-PA', en: 'en-US', pt: 'pt-BR' }[lang] ?? 'es-PA'; v.interimResults = true; v.continuous = true; v.maxAlternatives = 1
-      v.onresult = (ev) => { if (fin) return; dicho = [previo, unirDicho([...ev.results].map((x) => x[0].transcript))].filter(Boolean).join(' ').slice(0, 200); setTexto(dicho); espera(SILENCIO) }
+      v.onresult = (ev) => { if (fin) return; dicho = [previo, unirDicho([...ev.results].map((x) => x[0].transcript))].filter(Boolean).join(' ').slice(0, 200); setTexto(dicho); if (!callo) espera(terminada(ev.results[ev.results.length - 1]) ? TRAS_FRASE : SILENCIO) }
       v.onerror = (ev) => { if (fin || ev.error === 'aborted' || ev.error === 'no-speech') return; cerrar(); if (dicho) lanzar(dicho); else if (!solo) setFalla(f('sin_voz')) }
-      v.onend = () => { if (fin) return; previo = dicho; if (++arranques > 8) terminar(); else try { escuchar() } catch { terminar() } } // cerró solo: sigue oyendo sin perder lo dicho
+      v.onend = () => { if (fin) return; previo = dicho; if (callo || ++arranques > 8) terminar(); else try { escuchar() } catch { terminar() } } // cerró solo: sigue oyendo sin perder lo dicho
+      v.onaudiostart = () => { if (!fin && !soltar && puedeMedir()) soltar = medirVoz(() => pausaFinal(dicho), () => { if (dicho && !callo) callar() }) }
       v.start()
     }
-    voz.current = { terminar, abort: () => { cerrar(); try { v.abort() } catch { /* ya cerró */ } } }
+    voz.current = { callar, abort: () => { cerrar(); try { v.abort() } catch { /* ya cerró */ } } }
     setFalla(''); setTexto(''); setOyendo(true); vibrar(); espera(8000)
     try { escuchar() } catch { cerrar(); if (!solo) setFalla(f('sin_voz')) }
   }

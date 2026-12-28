@@ -7,44 +7,49 @@
 .reloj-sillas { font-size: 26px; font-variant-numeric: tabular-nums; }
 .vista-sillas .estado { align-self: flex-start; transition: background .5s, color .5s; }
 
-.tarjeta.linea-dia { overflow-x: auto; padding: 12px 28px 8px 0; }
-.linea-cuerpo { position: relative; min-width: calc(260px + var(--horas) * 74px); --quien: 260px; }
-/* Tapa las horas que pasan por detrás de los nombres al desplazar */
-.linea-cuerpo::before { content: ""; position: sticky; left: 0; z-index: 2; display: block; width: var(--quien); height: 26px; margin-bottom: -26px; background: #fff; }
-.linea-horas { position: relative; height: 26px; margin-left: var(--quien); }
-.linea-horas span { position: absolute; transform: translateX(-50%); font-size: 12px; color: var(--gris); }
-.fila-silla { display: flex; align-items: center; height: 104px; border-top: 1.5px solid var(--borde); transition: background .3s; animation: silla-entra .5s calc(var(--i) * 70ms) backwards; }
+/* La lista se desplaza sola y el detalle queda siempre a la vista, a la derecha; en pantallas angostas, debajo */
+.puestos { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 26vw, 400px); gap: 16px; align-items: start; }
+.tarjeta.linea-dia { position: relative; padding: 0; overflow: hidden; }
+/* Sin barras a la vista: las horas caben a lo ancho y la lista baja con la rueda, el dedo o el botón «Más puestos» */
+.linea-lista { overflow: hidden auto; max-height: max(380px, calc(100svh - 182px)); scrollbar-width: none; } .linea-lista::-webkit-scrollbar { display: none; }
+.linea-cuerpo { position: relative; --quien: 260px; --margen: 24px; }
+.linea-horas { position: sticky; top: 0; z-index: 3; height: 38px; display: flex; background: #fff; }
+.mover-horas { flex: none; width: var(--quien); display: flex; justify-content: flex-end; align-items: center; gap: 4px; padding-right: 26px; } .mover-horas .icono:disabled { opacity: .25; cursor: default; }
+.escala-horas { position: relative; flex: 1; margin-right: var(--margen); }
+.mas-puestos { position: absolute; z-index: 4; bottom: 12px; left: 50%; transform: translateX(-50%); box-shadow: 0 4px 14px #2B1B2E33; } .mas-puestos svg { transform: rotate(90deg); }
+.linea-horas span { position: absolute; top: 12px; transform: translateX(-50%); font-size: 12px; color: var(--gris); }
+.fila-silla { display: flex; align-items: center; height: 88px; padding-right: var(--margen); border-top: 1.5px solid var(--borde); transition: background .3s; animation: silla-entra .5s calc(var(--i) * 70ms) backwards; }
 .fila-silla.sel, .fila-silla.sel .quien-silla { background: #FDF1F7; }
-.quien-silla { position: sticky; left: 0; z-index: 2; flex: none; width: var(--quien); height: 100%; display: flex; align-items: center; gap: 12px; border: 0; background: #fff; transition: background .3s; padding: 0 8px 0 16px; text-align: left; cursor: pointer; }
-.quien-silla > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.quien-silla { flex: none; width: var(--quien); height: 100%; display: flex; align-items: center; gap: 12px; border: 0; background: #fff; transition: background .3s; padding: 0 8px 0 16px; text-align: left; cursor: pointer; }
+.quien-silla > span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .quien-silla :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quien-silla small { font-size: 12px; }
-.pista { position: relative; flex: 1; height: 58px; background: repeating-linear-gradient(90deg, var(--borde) 0 1px, transparent 1px calc(100% / var(--horas))); }
-.turno { position: absolute; border: 1.5px solid; border-radius: 10px; padding: 0 6px; overflow: hidden; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: center; font-size: 12px; line-height: 17px; transition: background .6s, color .6s, border-color .6s, left .6s, width .6s; }
-.turno :is(b, span) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.turno i { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--ciruela); transition: width 1s linear; }
-.t-hecha { background: #EAF7F0; border-color: #A7DDBF; color: #1E6B44; }
-.t-curso { background: var(--fucsia); border-color: var(--fucsia); color: #fff; }
-.t-conf { background: var(--fucsia-claro); border-color: #F3B5D3; color: var(--fucsia-osc); }
-.t-pend { background: var(--rayas-pend); border-color: #F2C46D; color: #6B4600; }
-.t-no_show { background: #fff; border: 1.5px dashed #A11; color: #A11; }
-@media (hover: hover) { .turno:hover { border-color: var(--ciruela); } }
-.turno-bloqueado { position: absolute; inset-block: 0; border: 1px solid var(--borde); border-radius: 10px; background: repeating-linear-gradient(45deg, #F4EFF2, #F4EFF2 6px, #fff 6px, #fff 12px); color: var(--gris); font-size: 12px; padding: 6px 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.linea-ahora { position: absolute; left: var(--quien); right: 0; top: 24px; bottom: 0; pointer-events: none; }
+.pista-puesto { position: relative; flex: 1; height: 58px; background: repeating-linear-gradient(90deg, var(--borde) 0 1px, transparent 1px calc(100% / var(--horas))); }
+.cita-puesto { position: absolute; border: 1.5px solid; border-radius: 10px; padding: 0 6px; overflow: hidden; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: center; font-size: 12px; line-height: 17px; transition: background .6s, color .6s, border-color .6s, left .6s, width .6s; }
+.cita-puesto :is(b, span) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cita-puesto i { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--ciruela); transition: width 1s linear; }
+.cita-puesto.t-hecha { background: #EAF7F0; border-color: #A7DDBF; color: #1E6B44; }
+.cita-puesto.t-curso { background: var(--fucsia); border-color: var(--fucsia); color: #fff; }
+.cita-puesto.t-conf { background: var(--fucsia-claro); border-color: #F3B5D3; color: var(--fucsia-osc); }
+.cita-puesto.t-pend { background: var(--rayas-pend); border-color: #F2C46D; color: #6B4600; }
+.cita-puesto.t-no_show { background: #fff; border: 1.5px dashed #A11; color: #A11; }
+@media (hover: hover) { .cita-puesto:hover { border-color: var(--ciruela); } }
+.bloqueo-puesto { position: absolute; inset-block: 0; border: 1px solid var(--borde); border-radius: 10px; background: repeating-linear-gradient(45deg, #F4EFF2, #F4EFF2 6px, #fff 6px, #fff 12px); color: var(--gris); font-size: 12px; padding: 6px 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.linea-ahora { position: absolute; left: var(--quien); right: var(--margen); top: 36px; bottom: 0; pointer-events: none; }
 .linea-ahora div { position: absolute; top: 0; bottom: 0; border-left: 2.5px solid var(--ciruela); transition: left 1s linear; }
-.linea-ahora span { position: absolute; top: -26px; left: 0; transform: translateX(-50%); background: var(--ciruela); color: #fff; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 9px; }
+.linea-horas b { position: absolute; top: 9px; transform: translateX(-50%); background: var(--ciruela); color: #fff; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 9px; }
 
-.detalle-silla { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; }
-.silla-grande { display: flex; align-items: center; gap: 28px; }
+.detalle-silla { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.silla-grande { display: flex; align-items: center; gap: 16px; } .silla-grande .dibujo-silla { width: 136px; }
 .silla-grande .dibujo-silla { animation: silla-llega .5s cubic-bezier(.2, .8, .2, 1); }
 .silla-grande > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
 .silla-grande h2 { font-size: 24px; margin: 0; } .silla-grande b { font-size: 17px; }
-.medidor { display: flex; flex-direction: column; gap: 4px; width: 144px; max-width: 100%; }
+.medidor { display: flex; flex-direction: column; gap: 3px; width: 144px; max-width: 100%; }
 .vista-sillas .medidor .estado { align-self: stretch; text-align: center; }
 .medidor small { display: flex; gap: 5px; font-weight: 700; } .medidor small span + span::before { content: '· '; }
-.barras { display: flex; gap: 3px; } .barras i { flex: 1; height: 6px; border-radius: 6px; background: var(--borde); transition: background .5s; }
+.barras-falta { display: flex; gap: 3px; } .barras-falta i { flex: 1; height: 6px; border-radius: 6px; background: var(--borde); transition: background .5s; }
 .falta-1 i:first-child, .falta-2 i:not(:last-child), .falta-3 i { background: var(--verde); }
-.silla-grande .medidor { gap: 7px; width: 200px; } .silla-grande .barras i { height: 11px; } .silla-grande .medidor small { font-size: 15px; }
+.silla-grande .medidor { gap: 7px; width: 200px; } .silla-grande .barras-falta i { height: 11px; } .silla-grande .medidor small { font-size: 15px; }
 .pasos-silla { list-style: none; margin: 12px 0 0; padding: 0; }
 .pasos-silla li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1.5px solid var(--borde); }
 .pasos-silla li > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -57,6 +62,6 @@
 @keyframes silla-entra { from { opacity: 0; transform: translateX(-40px); } }
 @keyframes silla-llega { from { opacity: 0; transform: translateX(60px); } }
 @keyframes silla-latido { 50% { opacity: .6; } }
-@media (max-width: 1200px) { .detalle-silla { grid-template-columns: 1fr; } }
-@media (max-width: 860px) { .linea-cuerpo { --quien: 158px; } .quien-silla { padding-left: 10px; gap: 8px; } .quien-silla .dibujo-silla { max-width: 54px; } .silla-grande { gap: 16px; } .quien-silla .palabra { display: none; } .quien-silla .medidor small span + span::before { content: none; } }
+@media (max-width: 1200px) { .puestos { grid-template-columns: minmax(0, 1fr); } .linea-lista { max-height: 56svh; } }
+@media (max-width: 860px) { .linea-cuerpo { --quien: 158px; --margen: 18px; } .quien-silla { padding-left: 10px; gap: 8px; } .quien-silla .dibujo-silla { max-width: 54px; } .silla-grande { gap: 16px; } .quien-silla .palabra { display: none; } .quien-silla .medidor small span + span::before { content: none; } }
 @media (prefers-reduced-motion: reduce) { .vista-sillas *, .vista-sillas { animation: none !important; transition: none !important; } }

@@ -22,6 +22,9 @@ export function CorreoConfirmado() {
   const [visto, setVisto] = useState(llegada)
   useEffect(() => { const f = () => setVisto(true); window.addEventListener(EVENTO, f); return () => window.removeEventListener(EVENTO, f) }, [])
   useEffect(() => { if (!visto) return; const id = setTimeout(() => setVisto(false), 10000); return () => clearTimeout(id) }, [visto])
-  const x = TEXTO[document.documentElement.lang.slice(0, 2)] ?? TEXTO.es
+  // La app pone su idioma en la página después de cargar: el aviso lo sigue
+  const [lang, setLang] = useState(document.documentElement.lang)
+  useEffect(() => { const pagina = document.documentElement, leer = () => setLang(pagina.lang), o = new MutationObserver(leer); leer(); o.observe(pagina, { attributeFilter: ['lang'] }); return () => o.disconnect() }, [])
+  const x = TEXTO[lang.slice(0, 2)] ?? TEXTO.es
   return <div role="status" className="correo-ok-zona">{visto && <p className="correo-ok"><span aria-hidden="true">✓</span>{x.ok}<button type="button" aria-label={x.cerrar} onClick={() => setVisto(false)}>×</button></p>}</div>
 }
