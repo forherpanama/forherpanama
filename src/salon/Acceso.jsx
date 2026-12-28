@@ -1,6 +1,7 @@
 // Entrada al panel del salón (escritorio): bienvenida → inicio de sesión (Google o correo)
 // → verificación en 2 pasos (app autenticadora o código de respaldo) → panel.
 import { ConfirmaCorreo, TEXTO_CONFIRMA } from '../alta/Alta.jsx'
+import { destinoCorreo } from '../CorreoConfirmado.jsx'
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { EMISOR } from '../emisor.js'
@@ -64,7 +65,7 @@ export function Entrar({ api, onListo, onDosPasos }) {
     try {
       const correo = f.correo.trim()
       if (modo === 'registro') {
-        const r = await registrar(api, { email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0], callbackURL: `${window.location.origin}/salon/` })
+        const r = await registrar(api, { email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0], callbackURL: destinoCorreo('/salon/') })
         if (r.error) { setError(errorSesion(r.error, t)); return }
         if (!r.data?.session) { setConfirmar(true); return }
         await onListo({ nueva: true, pass: f.pass })
@@ -78,7 +79,7 @@ export function Entrar({ api, onListo, onDosPasos }) {
     } finally { setEnviando(false) }
   }
 
-  if (confirmar) return <div className="acceso"><Marca /><main className="acceso-form"><div className="caja-acceso"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={`${window.location.origin}/salon/`} x={TEXTO_CONFIRMA[LANG]}
+  if (confirmar) return <div className="acceso"><Marca /><main className="acceso-form"><div className="caja-acceso"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={destinoCorreo('/salon/')} x={TEXTO_CONFIRMA[LANG]}
     onEntrar={(r) => (r.data?.twoFactorRedirect ? onDosPasos(r.data.twoFactorMethods ?? ['totp']) : onListo({ pass: f.pass }))} onVolver={() => { setConfirmar(false); setModo('registro') }} /></div></main></div>
   return (
     <div className="acceso">

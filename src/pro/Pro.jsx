@@ -28,6 +28,7 @@ import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
 import { Servicios, Promociones } from './Gestion.jsx'
 import { PuertaLegal } from '../PuertaLegal.jsx'
 import { Alta, ConfirmaCorreo, TEXTO_CONFIRMA } from '../alta/Alta.jsx'
+import { destinoCorreo } from '../CorreoConfirmado.jsx'
 import { Cuenta, ABRE_EN } from './Cuenta.jsx'
 import { porEntregar } from '../documentos.js'
 import { useAvisos, Franja, InvitarAvisos, Bandeja, Campanita } from '../Avisos.jsx'
@@ -134,7 +135,7 @@ function Entrar({ api, onListo, onDosPasos }) {
     try {
       const correo = f.correo.trim()
       if (registro) {
-        const r = await registrar(api, { email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0], callbackURL: `${window.location.origin}/pro/` })
+        const r = await registrar(api, { email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0], callbackURL: destinoCorreo('/pro/') })
         if (r.error) { setError(errorSesion(r.error, t)); return }
         if (!r.data?.session) { setConfirmar(true); return }
         await onListo(); return
@@ -146,7 +147,7 @@ function Entrar({ api, onListo, onDosPasos }) {
       await onListo()
     } finally { setEnviando(false) }
   }
-  if (confirmar) return <div className="pro-acceso"><div className="pro-marca"><Mariposa size={64} color="#F2B8D8" /><MarcaPro ancho={108} /></div><div className="pro-form"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={`${window.location.origin}/pro/`} x={TEXTO_CONFIRMA[LANG]}
+  if (confirmar) return <div className="pro-acceso"><div className="pro-marca"><Mariposa size={64} color="#F2B8D8" /><MarcaPro ancho={108} /></div><div className="pro-form"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={destinoCorreo('/pro/')} x={TEXTO_CONFIRMA[LANG]}
     onEntrar={(r) => (r.data?.twoFactorRedirect ? onDosPasos(r.data.twoFactorMethods ?? ['totp']) : onListo())} onVolver={() => { setConfirmar(false); setRegistro(true) }} /></div></div>
   return (
     <div className="pro-acceso">
@@ -887,8 +888,9 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
         )}
         {/* En curso ya llegó: la ruta solo sirve antes de empezar */}
         {verDireccion && c.estado === 'aceptada' && <Ruta {...{ c, salon }} className="boton pro-ruta" />}
-        {c.estado === 'aceptada' && <button className="boton primario grande" disabled={d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id)} onClick={async () => { if (await cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))) onCerrar() }}>{tx('Iniciar servicio')}</button>}
-        {c.estado === 'aceptada' && d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id) && <p className="nota">{tx('Primero termina la cita en curso.')}</p>}
+        {c.estado === 'aceptada' && diaDe(c.inicio) > hoyISO() && <p className="nota">{tx('Podrás iniciarla ese día')}</p>}
+        {c.estado === 'aceptada' && diaDe(c.inicio) <= hoyISO() && <button className="boton primario grande" disabled={d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id)} onClick={async () => { if (await cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))) onCerrar() }}>{tx('Iniciar servicio')}</button>}
+        {c.estado === 'aceptada' && diaDe(c.inicio) <= hoyISO() && d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id) && <p className="nota">{tx('Primero termina la cita en curso.')}</p>}
         {indep && c.estado === 'aceptada' && <button className="boton texto" onClick={() => noPuedo(c.id)}>{tx('No puedo atender')}</button>}
         {cobrando && (
           <div className="pro-cobro">

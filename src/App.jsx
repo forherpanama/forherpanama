@@ -33,6 +33,7 @@ import './eventos.css'
 import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
 import { ruta } from './legal.js'
 import { ConfirmaCorreo, TEXTO_CONFIRMA } from './alta/Alta.jsx'
+import { destinoCorreo } from './CorreoConfirmado.jsx'
 import Promociones, { MisCupones } from './Promos.jsx'
 import SeguridadCuenta, { PasoDos } from './SeguridadCuenta.jsx'
 import { EntrarPasskey, OfrecerPasskey } from './passkeys.jsx'
@@ -505,7 +506,7 @@ function Auth({ t, api, modo, aviso = '', setModo, onVolver, onListo }) {
     setEnviando(true)
     try {
       if (registro) {
-        const r = await registrar(api, { email: f.correo.trim(), password: f.pass, name: f.nombre.trim() || f.correo.split('@')[0], callbackURL: `${window.location.origin}/` })
+        const r = await registrar(api, { email: f.correo.trim(), password: f.pass, name: f.nombre.trim() || f.correo.split('@')[0], callbackURL: destinoCorreo('/') })
         if (r.error) { setError(errorSesion(r.error, t)); return }
         recordarAceptacion()
         if (!r.data?.session) { setConfirmar(true); return }
@@ -520,7 +521,7 @@ function Auth({ t, api, modo, aviso = '', setModo, onVolver, onListo }) {
   }
 
   if (paso2) return <PasoDos api={api} lang={localStorage.getItem('fh_lang') ?? 'es'} onListo={onListo} metodos={paso2} onVolver={() => setPaso2(null)} />
-  if (confirmar) return <section className="pantalla"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={`${window.location.origin}/`} x={TEXTO_CONFIRMA[localStorage.getItem('fh_lang')] ?? TEXTO_CONFIRMA.es} onEntrar={(r) => (r?.data?.twoFactorRedirect ? (setConfirmar(false), setPaso2(r.data.twoFactorMethods ?? ['totp'])) : onListo())} onVolver={() => { setConfirmar(false); setModo('registro') }} /></section>
+  if (confirmar) return <section className="pantalla"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={destinoCorreo('/')} x={TEXTO_CONFIRMA[localStorage.getItem('fh_lang')] ?? TEXTO_CONFIRMA.es} onEntrar={(r) => (r?.data?.twoFactorRedirect ? (setConfirmar(false), setPaso2(r.data.twoFactorMethods ?? ['totp'])) : onListo())} onVolver={() => { setConfirmar(false); setModo('registro') }} /></section>
   return (
     <section className="pantalla">
       <Cabecera titulo={registro ? t('crea_tu_cuenta') : t('inicia_sesion')} onVolver={onVolver} />
@@ -1213,7 +1214,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
         <span className="solicitada-ico"><Icono n="check" size={28} /></span>
         <b>{reprogramar ? t('reprogramada') : t('cita_solicitada')}</b>
         <small>{lineas.map((p) => servicioNombre(p.servicio_clave, lang)).join(' + ')}<br />{partesDia(fecha, lang).join(' ')} · {rango} · {salon.nombre}</small>
-        <small>{t('salon_confirmara')}</small>
+        <small>{t(modo === 'domicilio' ? 'pro_confirmara' : 'salon_confirmara')}</small>
       </div>
       <div className="pago-elegido"><span className="medio-ico"><IconoPago n={medio} /></span><p><b>{t('pagaras_con').replace('{m}', t(`mp_${medio}`))}</b><small>{t(`mn_${medio}`)}</small></p></div>
       <div className="fila-total"><span>{t('total')}</span><span>{dinero(total - descuento)}</span></div>
