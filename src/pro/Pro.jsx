@@ -732,7 +732,7 @@ function Bloquear({ api, salon, bloqueos, citas, dia, onCerrar, onListo }) {
       <form className="pro-form-hoja" onSubmit={guardar}>
         <label>{tx('Día')}<input type="date" value={f.dia} min={hoyISO()} onChange={(e) => setF({ ...f, dia: e.target.value })} /></label>
         <div className="dos"><label>{tx('Desde')}<input type="time" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} /></label><label>{tx('Hasta')}<input type="time" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} /></label></div>
-        <label>{tx('Motivo (solo lo ves tú)')}<input value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} placeholder={tx('Almuerzo, trámite…')} /></label>
+        <label>{tx('Motivo (solo lo ves tú)')}<input value={f.motivo} maxLength={200} onChange={(e) => setF({ ...f, motivo: e.target.value })} placeholder={tx('Almuerzo, trámite…')} /></label>
         {error && <p className="error">{error}</p>}
         <button className="boton primario grande">{tx('Bloquear')}</button>
       </form>
@@ -802,7 +802,7 @@ function Resena({ r, indep, api, cargar, setAviso }) {
       <ChipsTema etiquetas={r.etiquetas} />
       {r.comentario && <p>{r.comentario}</p>}
       {r.respuesta_salon ? <p className="pro-respuesta">{tx('Respuesta: ')}{r.respuesta_salon}</p>
-        : indep ? <div className="pro-responder"><input value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={tx('Agradece o responde…')} /><button className="boton" disabled={!txt.trim()} onClick={responder}>{tx('Responder')}</button></div>
+        : indep ? <div className="pro-responder"><input value={txt} maxLength={800} onChange={(e) => setTxt(e.target.value)} placeholder={tx('Agradece o responde…')} /><button className="boton" disabled={!txt.trim()} onClick={responder}>{tx('Responder')}</button></div>
           : <small className="nota">{tx('Responde el salón.')}</small>}
       {indep && !reportada && <button type="button" className="cal-comentar" onClick={reportar}>{tx('Reportar esta reseña')}</button>}
     </div>

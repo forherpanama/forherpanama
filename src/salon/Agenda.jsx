@@ -203,7 +203,7 @@ function CitaManual({ api, d, salon, fecha: f0, onCerrar, recargar, setAviso }) 
     <Modal titulo={tx('Cita manual')} onCerrar={onCerrar}>
       <form className="formulario" onSubmit={guardar}>
         <p className="nota">{tx('Para clientas que reservan por teléfono, WhatsApp o llegan sin cita. Queda confirmada y no cuenta como cita traída por For Her.')}</p>
-        <div className="dos"><label>{tx('Nombre de la clienta')}<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required /></label>
+        <div className="dos"><label>{tx('Nombre de la clienta')}<input value={f.nombre} maxLength={80} onChange={(e) => setF({ ...f, nombre: e.target.value })} required /></label>
           <label>{tx('Teléfono (opcional)')}<input value={f.telefono} onChange={(e) => setF({ ...f, telefono: e.target.value })} /></label></div>
         <fieldset><legend>{tx('Servicios')}{f.servicios.length ? tx(' · {0} elegidos', f.servicios.length) : ''}</legend><ListaServicios textos={TODOS} items={itemsServ(d, activos, true)} zonas={Object.entries(ZONAS)} valor={f.servicios}
           onElegir={(k) => setF({ ...f, servicios: f.servicios.includes(k) ? f.servicios.filter((x) => x !== k) : [...f.servicios, k] })} /></fieldset>
@@ -238,7 +238,7 @@ export function Bloquear({ api, d, salon, fecha: f0, onCerrar, recargar, setAvis
           <label>{tx('Desde')}<input type="time" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} /></label>
           <label>{tx('Hasta')}<input type="time" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} /></label></div>
         <div className="dos"><label>{tx('¿Quién?')}<select value={f.pro} onChange={(e) => setF({ ...f, pro: e.target.value })}><option value="">{tx('Todo el salón')}</option>{d.equipo.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label>
-          <label>{tx('Motivo')}<input value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} placeholder={tx('Vacaciones, evento, capacitación…')} /></label></div>
+          <label>{tx('Motivo')}<input value={f.motivo} maxLength={200} onChange={(e) => setF({ ...f, motivo: e.target.value })} placeholder={tx('Vacaciones, evento, capacitación…')} /></label></div>
         <div className="acciones"><button className="boton primario">{tx('Bloquear')}</button><button type="button" className="boton" onClick={onCerrar}>{tx('Cancelar')}</button></div>
       </form>
     </Modal>

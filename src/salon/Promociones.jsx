@@ -126,13 +126,13 @@ function Editor({ api, d, salon, p, prefijo, onCerrar, recargar, setAviso }) {
         <div className="tres">
           {!regalo && <label>{tx('Tipo')}<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value, publica: e.target.value !== 'cupon' })}>{Object.entries(TIPOS).filter(([k]) => k !== 'tarjeta_regalo').map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>}
           <label>{tx('Código promocional')}<input value={f.codigo} onChange={(e) => set('codigo', e.target.value.toUpperCase())} /></label>
-          <label>{tx('Título')}<input value={f.titulo} onChange={(e) => set('titulo', e.target.value)} placeholder={regalo ? '' : tx('−20 % en manicure')} /></label>
+          <label>{tx('Título')}<input value={f.titulo} maxLength={80} onChange={(e) => set('titulo', e.target.value)} placeholder={regalo ? '' : tx('−20 % en manicure')} /></label>
         </div>
         {!regalo && <p className="nota">{AYUDA[f.tipo]}</p>}
-        <label>{tx('Descripción y condiciones (la ve la clienta)')}<input value={f.descripcion} onChange={(e) => set('descripcion', e.target.value)} /></label>
+        <label>{tx('Descripción y condiciones (la ve la clienta)')}<input value={f.descripcion} maxLength={400} onChange={(e) => set('descripcion', e.target.value)} /></label>
         {regalo ? (
           <div className="tres"><label>{tx('Saldo ($)')}<input inputMode="decimal" value={f.saldo} onChange={(e) => set('saldo', e.target.value)} /></label>
-            <label>{tx('Para (nombre)')}<input value={f.para_nombre ?? ''} onChange={(e) => set('para_nombre', e.target.value)} /></label>
+            <label>{tx('Para (nombre)')}<input value={f.para_nombre ?? ''} maxLength={80} onChange={(e) => set('para_nombre', e.target.value)} /></label>
             <label>{tx('Vence')}<input type="date" value={f.valida_hasta} onChange={(e) => set('valida_hasta', e.target.value)} /></label></div>
         ) : (<>
           <div className="cuatro">
