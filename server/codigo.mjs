@@ -61,10 +61,13 @@ export const crearCodigo = ({ conSesion, servicio, leer }) => async (req) => {
     const { data: ok, error: e3 } = await bd.rpc('admin_codigo_correcto', { p_usuario: usuario, p_paso: paso, p_huella: huella(pase) })
     if (e3) return [502, 'registro']
     if (!ok) return [400, 'codigo']
-    // Si el pase no llega hasta la base, nadie podría entrar: entonces se abre por cuenta y queda anotado
+    // Si el pase no llega hasta la base, administración queda cerrada y se anota: ver la nota de recuperación
     const { data: llega, error: e4 } = await conSesion(jwt, { 'x-admin-pase': pase }).rpc('admin_sesion_abierta')
-    if (e4) return [502, 'registro']
-    if (!llega) { console.error('codigo: el pase no llega a la base'); const { error: e5 } = await bd.from('admin_sesiones').update({ sin_pase: true }).eq('huella', huella(pase)); if (e5) return [502, 'registro'] }
+    if (e4 || !llega) {
+      if (!e4) console.error('codigo: el pase no llega a la base')
+      await bd.from('admin_sesiones').delete().eq('huella', huella(pase))
+      return [502, 'registro']
+    }
     return [200, 'abierta', { pase }]
   }
   return [400, 'datos']
