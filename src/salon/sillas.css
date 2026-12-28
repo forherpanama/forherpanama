@@ -1,7 +1,7 @@
 /* Sillas en vivo: línea del día por silla */
 .silla-ocupada { background: var(--fucsia); color: #fff; }
 .silla-reservada { background: var(--fucsia-claro); color: var(--fucsia-osc); }
-.silla-pend { background: #FFF3CD; color: #6B4600; }
+.silla-pend { background: var(--rayas-pend); box-shadow: inset 0 0 0 1px #F2C46D; color: #6B4600; }
 .silla-libre { background: #E8F6EE; color: #1E6B44; }
 .silla-bloqueada { background: #F1EDF0; color: var(--gris); }
 .reloj-sillas { font-size: 26px; font-variant-numeric: tabular-nums; }
@@ -26,7 +26,7 @@
 .t-hecha { background: #EAF7F0; border-color: #A7DDBF; color: #1E6B44; }
 .t-curso { background: var(--fucsia); border-color: var(--fucsia); color: #fff; }
 .t-conf { background: var(--fucsia-claro); border-color: #F3B5D3; color: var(--fucsia-osc); }
-.t-pend { background: #FFF8E1; border-color: #F2C46D; color: #6B4600; }
+.t-pend { background: var(--rayas-pend); border-color: #F2C46D; color: #6B4600; }
 .t-no_show { background: #fff; border: 1.5px dashed #A11; color: #A11; }
 @media (hover: hover) { .turno:hover { border-color: var(--ciruela); } }
 .turno-bloqueado { position: absolute; inset-block: 0; border: 1px solid var(--borde); border-radius: 10px; background: repeating-linear-gradient(45deg, #F4EFF2, #F4EFF2 6px, #fff 6px, #fff 12px); color: var(--gris); font-size: 12px; padding: 6px 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
