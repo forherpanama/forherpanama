@@ -5,8 +5,9 @@ import { nombreServ } from '../salon/comun.jsx'
 import { DOCUMENTOS, documentosDe } from '../documentos.js'
 import { EstadoDocumento } from '../EstadoDocumento.jsx'
 import { fecha, verArchivo } from './comun.jsx'
+import { tx } from '../idiomaPro.js'
 
-const ESTADO = { en_revision: 'En revisión', aprobado: 'Aprobado', rechazado: 'Rechazado', sin_entregar: 'Sin entregar' }
+const ESTADO = { en_revision: tx('En revisión'), aprobado: tx('Aprobado'), rechazado: tx('Rechazado'), sin_entregar: tx('Sin entregar') }
 
 export function DocumentosNegocio({ api, setAviso, negocio, alCambiar }) {
   return <ul className="adm-docs">{documentosDe(negocio.tipo).map(([tipo, obligatorio]) => {
@@ -27,7 +28,7 @@ export function CertificadosNegocio({ api, setAviso, negocio, servicios, alCambi
     {con.length > 0 && <ul className="adm-docs">{con.map((s) => <Fila key={`${s.clave}-${s.revision}-${s.certificado}`} {...{ api, setAviso, alCambiar }} titulo={nombreServ(s.clave)} de={negocio.nombre} estado={s.revision} conCopia={s.certificado} detalle={s.nota}
       abrir={async () => { const { data, error } = await api.from('certificados').select('archivo').eq('salon_id', negocio.id).eq('servicio_clave', s.clave).maybeSingle(); return { archivo: data?.archivo, error } }}
       decidir={(aprobar, nota) => api.rpc('revisar_servicio', { p_salon: negocio.id, p_servicio: s.clave, p_aprobar: aprobar, p_nota: nota })} />)}</ul>}
-    {sin.length > 0 && <p className="nota"><b>Sin certificado todavía: </b>{sin.map((s) => nombreServ(s.clave)).join(', ')}. La profesional lo sube en For Her Pro, en Verificación y certificados.</p>}
+    {sin.length > 0 && <p className="nota"><b>{tx('Sin certificado todavía: ')}</b>{sin.map((s) => nombreServ(s.clave)).join(', ')}{tx('. La profesional lo sube en For Her Pro, en Verificación y certificados.')}</p>}
   </>
 }
 
@@ -41,27 +42,27 @@ function Fila({ api, setAviso, titulo, de, estado, detalle, conCopia, abrir, dec
     setOcupado(true)
     const { archivo, marca, error } = await abrir()
     setOcupado(false)
-    if (!archivo) { setAviso(error?.code === 'P0001' ? error.message : 'No se pudo abrir el documento'); return }
+    if (!archivo) { setAviso(error?.code === 'P0001' ? error.message : tx('No se pudo abrir el documento')); return }
     setVer({ ...verArchivo(archivo), marca })
   }
   async function resolver(aprobar) {
     setOcupado(true)
     const { error } = await decidir(aprobar, nota, ver.marca)
     setOcupado(false)
-    if (error) { setAviso(error.code === 'P0001' ? error.message : 'No se pudo guardar. Intenta otra vez.'); if (error.code === 'P0001') { setVer(null); alCambiar() } return }
-    setAviso(aprobar ? `${titulo}: aprobado` : 'Devuelto: verá tu explicación'); entregarAvisos(api); alCambiar()
+    if (error) { setAviso(error.code === 'P0001' ? error.message : tx('No se pudo guardar. Intenta otra vez.')); if (error.code === 'P0001') { setVer(null); alCambiar() } return }
+    setAviso(aprobar ? tx('{0}: aprobado', titulo) : tx('Devuelto: verá tu explicación')); entregarAvisos(api); alCambiar()
   }
   return <li>
     <div className="adm-doc"><span><b>{titulo}</b>{detalle && <small>{detalle}</small>}</span>
       <EstadoDocumento estado={estado}>{ESTADO[estado]}</EstadoDocumento>
-      {conCopia && !ver && <button className="boton" disabled={ocupado} onClick={mostrar}>{porRevisar ? 'Revisar' : 'Ver'}</button>}</div>
+      {conCopia && !ver && <button className="boton" disabled={ocupado} onClick={mostrar}>{porRevisar ? tx('Revisar') : tx('Ver')}</button>}</div>
     {ver && <div className="admin-ficha">
-      {ver.img ? <img src={ver.img} alt={`${titulo} de ${de}`} /> : <a className="boton" href={ver.pdf} target="_blank" rel="noreferrer">Abrir el PDF en otra pestaña</a>}
-      {!porRevisar ? <button className="boton texto" onClick={() => setVer(null)}>Cerrar</button>
+      {ver.img ? <img src={ver.img} alt={tx('{0} de {1}', titulo, de)} /> : <a className="boton" href={ver.pdf} target="_blank" rel="noreferrer">{tx('Abrir el PDF en otra pestaña')}</a>}
+      {!porRevisar ? <button className="boton texto" onClick={() => setVer(null)}>{tx('Cerrar')}</button>
         : devolver ? <form onSubmit={(e) => { e.preventDefault(); resolver(false) }}>
-          <label>¿Qué falta o qué debe corregir?<textarea required maxLength={300} rows={3} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="La foto no se lee. Sube una más nítida." /></label>
-          <div className="acciones"><button className="boton primario" disabled={ocupado}>Devolver y avisar</button><button type="button" className="boton texto" onClick={() => setDevolver(false)}>Cancelar</button></div></form>
-          : <div className="acciones"><button className="boton primario" disabled={ocupado} onClick={() => resolver(true)}>Aprobar</button><button className="boton" disabled={ocupado} onClick={() => setDevolver(true)}>Devolver</button></div>}
+          <label>{tx('¿Qué falta o qué debe corregir?')}<textarea required maxLength={300} rows={3} value={nota} onChange={(e) => setNota(e.target.value)} placeholder={tx('La foto no se lee. Sube una más nítida.')} /></label>
+          <div className="acciones"><button className="boton primario" disabled={ocupado}>{tx('Devolver y avisar')}</button><button type="button" className="boton texto" onClick={() => setDevolver(false)}>{tx('Cancelar')}</button></div></form>
+          : <div className="acciones"><button className="boton primario" disabled={ocupado} onClick={() => resolver(true)}>{tx('Aprobar')}</button><button className="boton" disabled={ocupado} onClick={() => setDevolver(true)}>{tx('Devolver')}</button></div>}
     </div>}
   </li>
 }

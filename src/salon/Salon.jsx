@@ -29,7 +29,7 @@ import { Splash, Entrar, DosPasos, ConfigurarDosPasos, VERIFICACION_OBLIGATORIA 
 import { tx, LANG } from '../idiomaPro.js'
 
 const SECCIONES = [
-  ['agenda', tx('Agenda')], ['sillas', tx('Sillas')], ['solicitudes', tx('Solicitudes')], ['avisos', tx('Notificaciones')], ['equipo', tx('Equipo')], ['servicios', tx('Servicios')],
+  ['agenda', tx('Agenda')], ['sillas', tx('Puestos')], ['solicitudes', tx('Solicitudes')], ['avisos', tx('Notificaciones')], ['equipo', tx('Equipo')], ['servicios', tx('Servicios')],
   ['eventos', tx('Eventos')], ['promociones', tx('Promociones')], ['clientas', tx('Clientas')], ['resenas', tx('Reseñas')], ['valor', tx('Reporte de valor')], ['ajustes', tx('Ajustes')],
 ]
 

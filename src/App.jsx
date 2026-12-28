@@ -1304,7 +1304,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     <section className="perfil-salon">
       <div className="portada" data-vt={`salon-${salon.id}|foto`} style={{ background: `linear-gradient(135deg, ${salon.color}, #2B1B2E)` }}>
         <button className="icon-btn volver-portada" onClick={onVolver} aria-label={t('volver')}><Icono n="atras" /></button>
-        <BotonFavorito api={api} sesion={sesion} salonId={salon.id} pedirLogin={pedirLogin} setAviso={setAviso} />
+        <BotonFavorito api={api} lang={lang} sesion={sesion} salonId={salon.id} pedirLogin={pedirLogin} setAviso={setAviso} />
         {galeria?.length ? <Carrusel fotos={galeria} nombre={salon.nombre} /> : <Mariposa size={70} color="#fff" />}
       </div>
       <div className="salon-cab">
