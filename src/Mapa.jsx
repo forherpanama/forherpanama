@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
+import { separarPines } from './separarPines.js'
 import 'maplibre-gl/dist/maplibre-gl.css'
 // Vite empaqueta el worker de MapLibre como archivo propio y le damos su URL
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
@@ -47,7 +48,7 @@ export async function direccionDelPunto({ lat, lng }, lang = 'es') {
   } catch { return null }
 }
 
-// Un pin por resultado: cuadrado para salón, círculo para profesional a domicilio.
+// Un pin por resultado: cuadrado para salón, ovalado para profesional a domicilio. Todos blancos; solo el elegido va en fucsia.
 export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, lang = 'es', sinYo = false }) {
   const div = useRef(null)
   const mapa = useRef(null)
@@ -55,6 +56,13 @@ export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, l
   const listo = useRef(false)
   const encuadre = useRef('') // resultados ya encuadrados: al elegir un pin no se pierde el zoom de la clienta
   const [sinMapa, setSinMapa] = useState(false)
+  const separar = () => {
+    const m = mapa.current, mk = marcadores.current
+    if (!m || mk.length < 2) return
+    const { clientWidth: ancho, clientHeight: alto } = m.getContainer()
+    const cajas = mk.map((k) => { const { x, y } = m.project(k.getLngLat()), el = k.getElement(); return { x, y, w: el.offsetWidth, h: el.offsetHeight, fija: !el.classList.contains('pin') || el.classList.contains('pin-activo') } })
+    separarPines(cajas, ancho, alto).forEach((d, i) => mk[i].setOffset(d))
+  }
 
   useEffect(() => {
     if (mapa.current || !API_KEY) return
@@ -78,6 +86,7 @@ export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, l
       listo.current = true
       m.fire('fh:dibujar')
     })
+    m.on('zoom', separar); m.on('moveend', separar)
     mapa.current = m
     return () => { m.remove(); mapa.current = null; listo.current = false }
   }, [])
@@ -103,6 +112,7 @@ export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, l
         el.className = `pin ${esPro ? 'pin-pro' : 'pin-salon'} ${seleccionado === it.salon.id ? 'pin-activo' : ''}`
         el.textContent = it.precioDesde ? `$${Math.round(it.precioDesde / 100)}` : ''
         el.setAttribute('aria-label', `${it.salon.nombre}, desde $${Math.round(it.precioDesde / 100)}`)
+        el.setAttribute('aria-pressed', String(seleccionado === it.salon.id))
         el.addEventListener('click', (e) => { e.stopPropagation(); onSelect?.(it.salon.id) })
         marcadores.current.push(new maplibregl.Marker({ element: el }).setLngLat([it.salon.lng, it.salon.lat]).addTo(m))
         limites.extend([it.salon.lng, it.salon.lat])
@@ -112,11 +122,13 @@ export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, l
         // Elegido desde la lista con el mapa movido: se trae a la vista sin cambiar el zoom
         const s = items.find((it) => it.salon.id === seleccionado)?.salon
         if (s && !m.getBounds().contains([s.lng, s.lat])) m.easeTo({ center: [s.lng, s.lat] })
+        separar()
         return
       }
       encuadre.current = clave
       if (items.length) m.fitBounds(limites, { padding: 48, maxZoom: 14, duration: 0 })
       else m.jumpTo({ center: [centro.lng, centro.lat], zoom: 12 })
+      separar()
     }
     if (listo.current) dibujar()
     else m.once('fh:dibujar', dibujar)
