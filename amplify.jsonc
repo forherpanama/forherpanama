@@ -5,7 +5,7 @@
   "deploy": {
     "install": "npm ci",
     // El adaptador corre "npm run build" y agrega el servidor de /api (correo de cita confirmada)
-    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint server/index.mjs --route /api --static-dir dist",
+    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint server/index.mjs --route /api --static-dir dist && node scripts/cabeceras.mjs",
     "output_directory": ".amplify"
   },
   // La plataforma del salón vive en /salon (Vite la genera en dist/salon/index.html)

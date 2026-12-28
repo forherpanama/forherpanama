@@ -15,8 +15,8 @@ import { tx, LANG } from '../idiomaPro.js'
 import { SelectorIdioma } from '../SelectorIdioma.jsx'
 
 const t = makeT(LANG)
-// Cuando se lance a producción se puede volver obligatoria para todas las dueñas.
-export const VERIFICACION_OBLIGATORIA = false
+// El panel del salón no abre sin los 2 pasos (Norelis, 28 dic 2026). For Her Pro conserva el recordatorio.
+export const VERIFICACION_OBLIGATORIA = true
 
 export function Splash() {
   return (
