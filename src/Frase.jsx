@@ -54,9 +54,12 @@ const I = ({ n, s = 20 }) => <svg viewBox="0 0 24 24" width={s} height={s} fill=
 
 const SORPRESAS = ['manicura', 'pedicura', 'masaje', 'limpieza_facial', 'secado', 'peinado', 'exfoliacion']
 const Voz = typeof window !== 'undefined' ? window.SpeechRecognition ?? window.webkitSpeechRecognition : null
-const SILENCIO = 1200
-// Mismas palabras aunque cambien mayúsculas o puntuación
-const soloPalabras = (x) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+// Mientras la frase sigue abierta, el navegador puede tardar más de 1 segundo en entregar la palabra siguiente: no bajar de 2 segundos
+const SILENCIO = 2000
+// El navegador ya notó la pausa y dio la frase por terminada: hace falta esperar menos
+const TRAS_FRASE = 1500
+// En Android todo llega marcado como terminado, con confianza 0: eso no cuenta como frase terminada
+const terminada = (x) => !!x?.isFinal && x[0].confidence > 0
 // Junta los trozos que entrega el navegador. En Android cada trozo repite lo anterior: ahí el nuevo reemplaza al viejo
 export const unirDicho = (trozos) => trozos.map((x) => x.trim()).filter(Boolean).reduce((a, x) => (x.toLowerCase().startsWith(a.toLowerCase()) ? x : `${a} ${x}`), '').trim()
 const descuentoAprox = (p, total) => (p.descuento_tipo === 'porcentaje' ? total * p.valor / 100 : p.descuento_tipo === 'monto' ? Math.min(p.valor, total) : p.descuento_tipo === 'precio_fijo' ? Math.max(0, total - p.valor) : 0)
@@ -143,8 +146,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
   const lanzar = (frase, extra = {}) => { voz.current?.abort(); vibrar(); setFalla(''); caja.current?.blur(); if (!frase.trim() && !Object.keys(extra).length) return; setTexto(frase); setBuscado(frase); buscar({ ...entender(frase, { hoy: hoyPanamaISO() }), ...extra }) }
   const cambiar = (c) => { vibrar(5); buscar({ ...r, ...c }) }
 
-  // El navegador corta en la primera pausa. Aquí se sigue escuchando hasta 1,2 segundos sin palabras nuevas (8 para empezar a hablar).
-  // Al callar, el navegador repite lo ya dicho para confirmarlo: esa repetición no alarga la espera
+  // El navegador corta en la primera pausa. Aquí se sigue escuchando hasta 2 segundos sin recibir nada, o 1,5 si ya dio la frase por terminada (8 para empezar a hablar)
   // `solo`: se abrió al entrar, sin tocar el botón grande. Si el navegador no lo permite, queda «Toca y dilo» sin mostrar un error
   function hablar(solo = false) {
     if (oyendo) { voz.current?.terminar(); return }
@@ -156,7 +158,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
     const escuchar = () => {
       v = new Voz()
       v.lang = { es: 'es-PA', en: 'en-US', pt: 'pt-BR' }[lang] ?? 'es-PA'; v.interimResults = true; v.continuous = true; v.maxAlternatives = 1
-      v.onresult = (ev) => { if (fin) return; const antes = soloPalabras(dicho); dicho = [previo, unirDicho([...ev.results].map((x) => x[0].transcript))].filter(Boolean).join(' ').slice(0, 200); setTexto(dicho); if (soloPalabras(dicho) !== antes) espera(SILENCIO) }
+      v.onresult = (ev) => { if (fin) return; dicho = [previo, unirDicho([...ev.results].map((x) => x[0].transcript))].filter(Boolean).join(' ').slice(0, 200); setTexto(dicho); espera(terminada(ev.results[ev.results.length - 1]) ? TRAS_FRASE : SILENCIO) }
       v.onerror = (ev) => { if (fin || ev.error === 'aborted' || ev.error === 'no-speech') return; cerrar(); if (dicho) lanzar(dicho); else if (!solo) setFalla(f('sin_voz')) }
       v.onend = () => { if (fin) return; previo = dicho; if (++arranques > 8) terminar(); else try { escuchar() } catch { terminar() } } // cerró solo: sigue oyendo sin perder lo dicho
       v.start()
