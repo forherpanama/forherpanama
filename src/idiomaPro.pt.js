@@ -1180,7 +1180,7 @@ export default {
   'Una menos': 'Uma a menos',
   'Una más': 'Uma a mais',
   'una sola estilista': 'uma só profissional',
-  'Unirme': 'Entrar na equipe',
+  'Unirme': 'Participar',
   'Usa fotos tuyas o con permiso de quien aparece. For Her puede retirar las que no correspondan.': 'Use fotos suas ou com permissão de quem aparece. O For Her pode retirar as que não forem adequadas.',
   'Usar de portada': 'Usar como capa',
   'Usar mi app autenticadora': 'Usar meu app autenticador',
