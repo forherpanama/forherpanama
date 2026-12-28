@@ -44,7 +44,7 @@ export default function Resenas({ api, d, recargar, setAviso }) {
               {r.comentario && <p>«{r.comentario}»</p>}
               {!reportadas.includes(r.id) && <button type="button" className="cal-comentar" onClick={() => reportar(r)}>{tx('Reportar esta reseña')}</button>}
               {r.respuesta_salon ? <p className="respuesta"><b>{tx('Tu respuesta:')}</b> {r.respuesta_salon}</p> : (
-                <div className="fila"><input value={resp[r.id] ?? ''} onChange={(e) => setResp({ ...resp, [r.id]: e.target.value })} placeholder={tx('Gracias por tu visita…')} /><button className="boton chico primario" disabled={!resp[r.id]} onClick={() => responder(r)}>{tx('Responder')}</button></div>
+                <div className="fila"><input value={resp[r.id] ?? ''} maxLength={800} onChange={(e) => setResp({ ...resp, [r.id]: e.target.value })} placeholder={tx('Gracias por tu visita…')} /><button className="boton chico primario" disabled={!resp[r.id]} onClick={() => responder(r)}>{tx('Responder')}</button></div>
               )}
             </li>) })}
           {!d.resenas.length && <li className="nota">{tx('Todavía no tienes reseñas.')}</li>}

@@ -32,13 +32,13 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
       <header className="vista-cab"><div><h1>{tx('Ajustes del salón')}</h1><p className="nota">{tx('Esto es lo que ven las clientas en tu perfil de la app.')}</p></div><SelectorIdioma etiqueta /></header>
       {!salon.es_demo && <div className="tarjeta"><h2>{tx('Documentos')}</h2><Documentos {...{ api, salon, setAviso }} /></div>}
       <form className="tarjeta formulario" onSubmit={guardar}>
-        <div className="dos"><label>{tx('Nombre')}<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} required /></label>
+        <div className="dos"><label>{tx('Nombre')}<input value={f.nombre} maxLength={60} onChange={(e) => setF({ ...f, nombre: e.target.value })} required /></label>
           <label>{tx('Color de portada')}<input type="color" value={f.color} onChange={(e) => setF({ ...f, color: e.target.value })} /></label></div>
         <label>{tx('Descripción')}<textarea rows={3} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} maxLength={400} /></label>
-        <div className="dos"><label>{tx('Dirección')}<input value={f.direccion} onChange={(e) => setF({ ...f, direccion: e.target.value })} /></label>
+        <div className="dos"><label>{tx('Dirección')}<input value={f.direccion} maxLength={160} onChange={(e) => setF({ ...f, direccion: e.target.value })} /></label>
           <div><ElegirLugar valor={f.zona_texto} onCambio={(v) => setF({ ...f, zona_texto: v })} punto={punto} onPunto={setPunto} conPunto /></div></div>
-        <div className="cuatro"><label>{tx('Teléfono')}<input value={f.telefono} onChange={(e) => setF({ ...f, telefono: e.target.value })} /></label>
-          <label>{tx('Yappy')}<input value={f.yappy} onChange={(e) => setF({ ...f, yappy: e.target.value })} /></label>
+        <div className="cuatro"><label>{tx('Teléfono')}<input value={f.telefono} maxLength={20} onChange={(e) => setF({ ...f, telefono: e.target.value })} /></label>
+          <label>{tx('Yappy')}<input value={f.yappy} maxLength={40} onChange={(e) => setF({ ...f, yappy: e.target.value })} /></label>
           <label>{tx('Abre')}<input type="time" value={f.hora_apertura} onChange={(e) => setF({ ...f, hora_apertura: e.target.value })} /></label>
           <label>{tx('Cierra')}<input type="time" value={f.hora_cierre} onChange={(e) => setF({ ...f, hora_cierre: e.target.value })} /></label></div>
         <fieldset><legend>{tx('Medios de pago que aceptas')}</legend><div className="chips">{[['efectivo', tx('Efectivo')], ['tarjeta_local', tx('Tarjeta en persona')], ['transferencia', tx('Transferencia bancaria')], ['ach_xpress', tx('ACH Xpress')]].map(([k, txt]) => <label key={k} className="check"><input type="checkbox" checked={f.medios_pago.includes(k)} onChange={(e) => setF({ ...f, medios_pago: e.target.checked ? [...f.medios_pago, k] : f.medios_pago.filter((x) => x !== k) })} />{txt}</label>)}</div><label>{tx('Link de pago de Yappy (opcional)')}<input inputMode="url" value={f.yappy_link} maxLength={320} onChange={(e) => setF({ ...f, yappy_link: e.target.value })} placeholder="https://link.yappy.com.pa/…" /></label><p className="nota">{tx('En Yappy Comercial, abre Link de pago y copia tu enlace. Con él, la clienta paga con un toque. Yappy te cobra 1 % + ITBMS por cada pago recibido.')}</p><p className="nota">{tx('Yappy aparece solo cuando escribes tu número o tu link. La clienta elige uno al reservar y te paga directo a ti.')}</p></fieldset>
