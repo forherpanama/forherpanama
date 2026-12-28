@@ -8,6 +8,7 @@
     "build": "vite build",
     "verificar": "node scripts/verificar.mjs",
     "pruebas": "node scripts/pruebas-local.mjs",
+    "revisar-sitio": "node scripts/revisar-sitio.mjs",
     "preview": "vite preview"
   },
   "engines": {

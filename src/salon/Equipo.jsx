@@ -103,9 +103,9 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
       <div className="ficha-cab"><span className="avatar grande">{e.nombre[0]}</span><div><h2>{tx('Ficha de ')}{e.nombre}</h2><small>{ROLES[e.rol]}{tx(' · activa desde ')}{e.desde}</small></div></div>
       <div className="formulario">
         <div className="tres">
-          <label>{tx('Nombre para la app')}<input value={f.nombre} onChange={(x) => setF({ ...f, nombre: x.target.value })} /></label>
+          <label>{tx('Nombre para la app')}<input value={f.nombre} maxLength={60} onChange={(x) => setF({ ...f, nombre: x.target.value })} /></label>
           <label>{tx('Contacto (WhatsApp)')}<input value={f.telefono} maxLength={20} onChange={(x) => setF({ ...f, telefono: x.target.value })} placeholder="6000-0000" /></label>
-          <label>{tx('Título')}<input value={f.especialidad} onChange={(x) => setF({ ...f, especialidad: x.target.value })} placeholder={tx('Estilista · corte y peinado')} /></label>
+          <label>{tx('Título')}<input value={f.especialidad} maxLength={120} onChange={(x) => setF({ ...f, especialidad: x.target.value })} placeholder={tx('Estilista · corte y peinado')} /></label>
         </div>
         <fieldset><legend>{tx('Especialidades (servicios que puede hacer)')}</legend>
           <ListaServicios textos={TODOS} items={itemsServ(d, d.servicios)} zonas={Object.entries(ZONAS)} valor={f.especialidades}
@@ -120,7 +120,7 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
             </div>) })}</div>
         </fieldset>
         <div className="tres">
-          <label>{tx('Descanso')}<input value={f.descanso} onChange={(x) => setF({ ...f, descanso: x.target.value })} placeholder="13:00-14:00" /></label>
+          <label>{tx('Descanso')}<input value={f.descanso} maxLength={60} onChange={(x) => setF({ ...f, descanso: x.target.value })} placeholder="13:00-14:00" /></label>
           <label>{tx('Ausencias')}<input value={f.ausencias} maxLength={300} onChange={(x) => setF({ ...f, ausencias: x.target.value })} placeholder={tx('Vacaciones: 2-9 enero')} /></label>
           <label>{tx('Acceso al panel')}<select value={f.rol} onChange={(x) => setF({ ...f, rol: x.target.value })}>{Object.entries(ROLES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
         </div>

@@ -66,13 +66,13 @@ function NuevoEvento({ onCerrar, onCrear }) {
     <Modal titulo={tx('Evento manual')} onCerrar={onCerrar}>
       <form className="formulario" onSubmit={(e) => { e.preventDefault(); onCrear({ ...f, hora: f.hora || null, personas: Number(f.personas) || 1 }) }}>
         <div className="dos"><label>{tx('Tipo')}<select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })}>{Object.entries(TIPOS_EVENTO).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-          <label>{tx('Nombre del evento')}<input value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} placeholder={tx('Boda de Ana')} /></label></div>
+          <label>{tx('Nombre del evento')}<input value={f.titulo} maxLength={80} onChange={(e) => setF({ ...f, titulo: e.target.value })} placeholder={tx('Boda de Ana')} /></label></div>
         <div className="tres"><label>{tx('Fecha')}<input type="date" required value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></label>
           <label>{tx('Hora')}<input type="time" value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })} /></label>
           <label>{tx('Personas')}<input inputMode="numeric" value={f.personas} onChange={(e) => setF({ ...f, personas: e.target.value })} /></label></div>
         <div className="tres">{f.lugar === 'domicilio' && <label>{tx('Lugar')}<select value={f.lugar} onChange={(e) => setF({ ...f, lugar: e.target.value })}><option value="salon">{tx('En salón')}</option><option value="domicilio">{tx('A domicilio')}</option></select></label>}
-          <label>{tx('Contacto')}<input value={f.contacto_nombre} onChange={(e) => setF({ ...f, contacto_nombre: e.target.value })} placeholder={tx('Nombre')} /></label>
-          <label>WhatsApp<input value={f.contacto} onChange={(e) => setF({ ...f, contacto: e.target.value })} /></label></div>
+          <label>{tx('Contacto')}<input value={f.contacto_nombre} maxLength={80} onChange={(e) => setF({ ...f, contacto_nombre: e.target.value })} placeholder={tx('Nombre')} /></label>
+          <label>WhatsApp<input value={f.contacto} maxLength={40} onChange={(e) => setF({ ...f, contacto: e.target.value })} /></label></div>
         <div className="acciones"><button className="boton primario">{tx('Crear evento')}</button><button type="button" className="boton" onClick={onCerrar}>{tx('Cancelar')}</button></div>
       </form>
     </Modal>
@@ -113,17 +113,17 @@ function Detalle({ api, d, salon, ev, onCerrar, recargar, setAviso }) {
         </div>
         <div className="tres">
           {f.lugar === 'domicilio' && <label>{tx('Lugar')}<select value={f.lugar} onChange={(e) => setF({ ...f, lugar: e.target.value })}><option value="salon">{tx('En salón')}</option><option value="domicilio">{tx('A domicilio')}</option></select></label>}
-          {f.lugar === 'domicilio' && <label>{tx('Dirección')}<input value={f.direccion ?? ''} onChange={(e) => setF({ ...f, direccion: e.target.value })} /></label>}
-          <label>{tx('Contacto')}<input value={f.contacto_nombre ?? ''} onChange={(e) => setF({ ...f, contacto_nombre: e.target.value })} /></label>
-          <label>WhatsApp<input value={f.contacto ?? ''} onChange={(e) => setF({ ...f, contacto: e.target.value })} /></label>
+          {f.lugar === 'domicilio' && <label>{tx('Dirección')}<input value={f.direccion ?? ''} maxLength={200} onChange={(e) => setF({ ...f, direccion: e.target.value })} /></label>}
+          <label>{tx('Contacto')}<input value={f.contacto_nombre ?? ''} maxLength={80} onChange={(e) => setF({ ...f, contacto_nombre: e.target.value })} /></label>
+          <label>WhatsApp<input value={f.contacto ?? ''} maxLength={40} onChange={(e) => setF({ ...f, contacto: e.target.value })} /></label>
         </div>
         <fieldset><legend>{tx('Servicios por persona')}</legend>
           <table className="tabla editable">
             <thead><tr><th>{tx('Persona')}</th><th>{tx('Servicio')}</th><th>{tx('Quién')}</th><th>{tx('Precio ($)')}</th><th /></tr></thead>
             <tbody>{f.detalle.map((l, i) => (
               <tr key={i}>
-                <td><input value={l.persona} onChange={(e) => setLinea(i, 'persona', e.target.value)} placeholder={tx('Novia')} /></td>
-                <td><input value={l.servicio} onChange={(e) => setLinea(i, 'servicio', e.target.value)} placeholder={tx('Peinado + maquillaje')} /></td>
+                <td><input value={l.persona} maxLength={40} onChange={(e) => setLinea(i, 'persona', e.target.value)} placeholder={tx('Novia')} /></td>
+                <td><input value={l.servicio} maxLength={80} onChange={(e) => setLinea(i, 'servicio', e.target.value)} placeholder={tx('Peinado + maquillaje')} /></td>
                 <td><div className="chips">{d.equipo.filter((e) => e.activo).map((e) => { const on = (l.quien ?? []).includes(e.id); return <button type="button" key={e.id} className={`chip mini ${on ? 'sel' : ''}`} onClick={() => setLinea(i, 'quien', on ? l.quien.filter((x) => x !== e.id) : [...(l.quien ?? []), e.id])}>{e.nombre}</button> })}</div></td>
                 <td><input className="corto" inputMode="decimal" value={l.precio} onChange={(e) => setLinea(i, 'precio', e.target.value)} /></td>
                 <td><button type="button" className="icono" aria-label={tx('Quitar')} onClick={() => setF({ ...f, detalle: f.detalle.filter((_, j) => j !== i) })}><Ico n="cerrar" size={14} /></button></td>
@@ -145,7 +145,7 @@ function Detalle({ api, d, salon, ev, onCerrar, recargar, setAviso }) {
           <span className="nota">{tx('Sugerido: ')}{dinero(anticipoSug)} (30 %)</span>
           <label className="check"><input type="checkbox" checked={!!f.anticipo_recibido} onChange={(e) => setF({ ...f, anticipo_recibido: e.target.checked })} />{tx('Anticipo recibido')}</label>
         </div>
-        <label>{tx('Notas internas')}<input value={f.notas ?? ''} onChange={(e) => setF({ ...f, notas: e.target.value })} /></label>
+        <label>{tx('Notas internas')}<input value={f.notas ?? ''} maxLength={800} onChange={(e) => setF({ ...f, notas: e.target.value })} /></label>
         <p className="nota">{tx('El pago se acuerda entre la clienta y el salón; For Her no cobra.')}</p>
         <div className="acciones">
           <button type="button" className="boton" onClick={() => guardar()}>{tx('Guardar')}</button>
