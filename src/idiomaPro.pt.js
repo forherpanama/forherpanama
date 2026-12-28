@@ -701,7 +701,7 @@ export default {
   'Más clientas': 'Mais clientes',
   'Más reservado': 'Mais reservado',
   'Más tarde': 'Mais tarde',
-  'Mínimo 10 caracteres. Después te pediremos activar la verificación en 2 pasos.': 'Mínimo de 10 caracteres. Depois pediremos que ative a verificação em 2 etapas.',
+  'Mínimo 12 caracteres. Después te pediremos activar la verificación en 2 pasos.': 'Mínimo de 12 caracteres. Depois pediremos que ative a verificação em 2 etapas.',
   'Nada por ahora.': 'Nada por enquanto.',
   'Nadie de tu equipo lo tiene marcado. Agrégalo en Equipo.': 'Ninguém da sua equipe tem este serviço marcado. Adicione em Equipe.',
   'Negocio': 'Negócio',

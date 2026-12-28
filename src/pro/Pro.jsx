@@ -158,7 +158,7 @@ function Entrar({ api, onListo, onDosPasos }) {
         <OtrasEntradas api={api} lang={LANG} ruta="/pro/" registro={registro} onListo={onListo} onDosPasos={onDosPasos} onError={setError} />
         {registro && <label>{tx('Nombre')}<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} autoComplete="name" /></label>}
         <label>{tx('Correo')}<input type="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} autoComplete="email" /></label>
-        <label>{tx('Contraseña')}<input type="password" required minLength={registro ? 10 : 1} value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} autoComplete={registro ? 'new-password' : 'current-password'} /></label>
+        <label>{tx('Contraseña')}<input type="password" required minLength={registro ? 12 : 1} value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} autoComplete={registro ? 'new-password' : 'current-password'} /></label>
         {error && <p className="error" role="alert">{error}</p>}
         {info && <p className="info" role="status">{info}</p>}
         <button className="boton primario grande" disabled={enviando}>{enviando ? tx('Un momento…') : registro ? tx('Crear cuenta') : tx('Entrar')}</button>

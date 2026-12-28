@@ -702,7 +702,7 @@ export default {
   'Más clientas': 'More clients',
   'Más reservado': 'Most booked',
   'Más tarde': 'Later',
-  'Mínimo 10 caracteres. Después te pediremos activar la verificación en 2 pasos.': 'At least 10 characters. Then we will ask you to turn on 2-step verification.',
+  'Mínimo 12 caracteres. Después te pediremos activar la verificación en 2 pasos.': 'At least 12 characters. Then we will ask you to turn on 2-step verification.',
   'Nada por ahora.': 'Nothing for now.',
   'Nadie de tu equipo lo tiene marcado. Agrégalo en Equipo.': 'No one on your team has it selected. Add it in Team.',
   'Negocio': 'Business',
