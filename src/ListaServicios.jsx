@@ -1,24 +1,26 @@
-// Lista de servicios agrupada por zona. Reemplaza las nubes de botones: una zona abierta a la vez y una fila por servicio.
+// Lista de servicios agrupada por zona. Reemplaza las nubes de botones: las zonas que abres se quedan abiertas y hay una fila por servicio.
 import { useState } from 'react'
 import { vibrar } from './movimiento.jsx'
 import { IconoZona } from './IconosInicio.jsx'
 import './listaservicios.css'
 
-// items: [{ clave, nombre, zona, detalle }] · zonas: [[clave, nombre]] · valor: claves elegidas (sin valor: solo elegir uno)
-export function ListaServicios({ items, zonas, valor, onElegir, tope }) {
+// items: [{ clave, nombre, zona, detalle }] · zonas: [[clave, nombre]] · valor: claves elegidas (sin valor: solo elegir uno) · textos: ['Abrir todos', 'Cerrar todos'], si lleva ese botón
+export function ListaServicios({ items, zonas, valor, onElegir, tope, textos }) {
   const grupos = zonas.map(([z, nombre]) => [z, nombre, items.filter((s) => s.zona === z)]).filter((g) => g[2].length)
   const sueltos = items.filter((s) => !zonas.some(([z]) => z === s.zona))
   if (sueltos.length) grupos.push(['otros', '+', sueltos])
-  const [abierta, setAbierta] = useState(() => (grupos.find((g) => g[2].some((s) => valor?.includes(s.clave))) ?? grupos[0])?.[0])
+  const [abiertas, setAbiertas] = useState(() => [(grupos.find((g) => g[2].some((s) => valor?.includes(s.clave))) ?? grupos[0])?.[0]])
+  const todas = grupos.every(([z]) => abiertas.includes(z))
   const lleno = tope && valor?.length >= tope
   return (
     <div className="ls">
+      {textos && grupos.length > 1 && <button type="button" className="ls-todas" onClick={() => { vibrar(5); setAbiertas(todas ? [] : grupos.map((g) => g[0])) }}>{textos[todas ? 1 : 0]}</button>}
       {grupos.map(([z, nombre, xs]) => {
         const n = valor ? xs.filter((s) => valor.includes(s.clave)).length : 0
-        const on = abierta === z
+        const on = abiertas.includes(z)
         return (
           <div key={z} className={`ls-zona ${on ? 'abierta' : ''}`}>
-            <button type="button" className="ls-cab" aria-expanded={on} onClick={() => { vibrar(5); setAbierta(on ? null : z) }}>
+            <button type="button" className="ls-cab" aria-expanded={on} onClick={() => { vibrar(5); setAbiertas(on ? abiertas.filter((x) => x !== z) : [...abiertas, z]) }}>
               {z !== 'otros' && <span className="ls-icono"><IconoZona zona={z} size={26} /></span>}<b>{nombre}</b>{n > 0 ? <i>{n}</i> : <small>{xs.length}</small>}<Punta />
             </button>
             {on && <ul>{xs.map((s) => { const sel = valor?.includes(s.clave); return (

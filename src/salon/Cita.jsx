@@ -1,11 +1,13 @@
 // Detalle de una cita y acciones del salón (usado en Agenda, Solicitudes y Clientas)
 import { METODOS } from '../negocio.js'
 import { useState } from 'react'
-import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
+import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, motivoError, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
 import { avisarConfirmacion, avisarCancelacion } from '../backend.js'
 import { DEMO } from '../demo.js'
 import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
 import { tx } from '../idiomaPro.js'
+
+const NO_PUEDE = tx('Esa persona no está libre a esa hora o no hace ese servicio.')
 
 // Quién hace un servicio: las marcadas en el servicio; si no hay, las que lo tienen en su ficha; una ficha vacía hace de todo
 export function hace(d, e, clave) {
@@ -43,7 +45,6 @@ export function historialClienta(d, cita) {
 }
 
 export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, setAviso, inline = false }) {
-  const [cargo, setCargo] = useState('')
   const [tarde, setTarde] = useState('')
   const tareas = tareasDe(d, cita)
   const [cambio, setCambio] = useState({}) // servicio → colaboradora elegida aquí y sin guardar
@@ -53,6 +54,9 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
   const [motivo, setMotivo] = useState('')
   const [reportando, setReportando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
+  const [medio, setMedio] = useState(() => [cita.metodo_pago, cita.metodo_preferido].find((k) => METODOS[k]) ?? '')
+  const [corrige, setCorrige] = useState(false)   // pago ya registrado: cambiar el medio o quitarlo
+  const cobrable = ['aceptada', 'en_curso', 'completada'].includes(cita.estado)
   const hist = historialClienta(d, cita)
   const lineas = serviciosDe(cita).map((k) => ({ k, p: d.servicios.find((s) => s.servicio_clave === k) }))
   const conCuenta = !!cita.clienta_id && cita.origen !== 'manual'
@@ -66,16 +70,16 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
   }
   async function guardarReparto() {
     setOcupado(true); const error = await repartir(); setOcupado(false)
-    if (error) { setAviso(error.message || tx('No se pudo asignar')); return }
+    if (error) { setAviso(motivoError(error, NO_PUEDE) || tx('No se pudo asignar')); return }
     setCambio({}); setAviso(tx('Asignación guardada')); await recargar(); if (!inline) onCerrar()
   }
   async function cambiar(cambios, ok) {
     setOcupado(true)
     const e1 = await repartir()
-    if (e1) { setOcupado(false); setAviso(e1.message || tx('No se pudo asignar')); return }
+    if (e1) { setOcupado(false); setAviso(motivoError(e1, NO_PUEDE) || tx('No se pudo asignar')); return }
     const { error } = await api.from('citas').update(cambios).eq('id', cita.id)
     setOcupado(false)
-    if (error) { setAviso(tx('No se pudo guardar: ') + (error.message || 'error')); return }
+    if (error) { setAviso(tx('No se pudo guardar: ') + motivoError(error, tx('revisa la cita e intenta otra vez.'))); return }
     if (cambios.estado === 'aceptada') avisarConfirmacion(api, cita.id)
     if ((cambios.estado === 'cancelada' && cita.estado === 'aceptada') || (cambios.estado === 'rechazada' && cita.cambio_de_agendada)) avisarCancelacion(api, cita.id)
     setAviso(ok); await recargar(); if (!inline) onCerrar()
@@ -102,7 +106,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
           {cita.estado === 'rechazada' && cita.motivo_cancelacion && <tr><th>{tx('Motivo del rechazo')}</th><td>{MOTIVOS_RECHAZO[cita.motivo_cancelacion]}</td></tr>}
           {cita.descuento_centavos > 0 && <tr><th>{tx('Promoción · ')}{cita.codigo_promocion}</th><td>−{dinero(cita.descuento_centavos)}</td></tr>}
           <tr className="total"><th>{tx('Total')}</th><td>{dinero(cita.precio_centavos)}</td></tr>
-          <tr><th>{tx('Pago')}</th><td>{cita.pagada ? tx('Pagada · {0}', METODOS[cita.metodo_pago] ?? cita.metodo_pago) : cita.metodo_preferido ? tx('Pendiente · prefiere {0}', METODOS[cita.metodo_preferido]) : tx('Pendiente')}</td></tr>
+          <tr><th>{tx('Pago')}</th><td>{cita.pagada ? tx('Pagada · {0}', METODOS[cita.metodo_pago] ?? cita.metodo_pago) : cita.metodo_preferido ? tx('Pendiente · prefiere {0}', METODOS[cita.metodo_preferido]) : tx('Pendiente')}{cita.pagada && cobrable && !corrige && <button className="boton texto editar-pago" onClick={() => setCorrige(true)}>{tx('Editar pago')}</button>}</td></tr>
           {cita.cargo_no_show_centavos != null && <tr><th>{tx('Cargo por no show')}</th><td>{dinero(cita.cargo_no_show_centavos)}</td></tr>}
           {cita.llego_tarde_min != null && <tr><th>{tx('Llegó tarde')}</th><td>{cita.llego_tarde_min}{tx(' min')}</td></tr>}
         </tbody>
@@ -151,22 +155,20 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
         </div>
       )}
 
-      {['aceptada', 'en_curso', 'completada'].includes(cita.estado) && !cita.pagada && (
-        <div className="bloque fila">
-          <b>{tx('Marcar pagada')}</b>
-          {Object.entries(METODOS).map(([k, txt]) => (
-            <button key={k} className="boton chico" disabled={ocupado} onClick={() => cambiar({ pagada: true, metodo_pago: k }, tx('Pago registrado'))}>{txt}</button>
-          ))}
+      {cobrable && (!cita.pagada || corrige) && (
+        <div className="fila">
+          <b>{corrige ? tx('Editar pago') : tx('Marcar pagada')}</b><select aria-label={tx('¿Cómo pagó?')} value={medio} onChange={(e) => setMedio(e.target.value)}><option value="">{tx('¿Cómo pagó?')}</option>{Object.entries(METODOS).map(([k, txt]) => <option key={k} value={k}>{txt}</option>)}</select>
+          <button className="boton" disabled={ocupado || !medio || (cita.pagada && medio === cita.metodo_pago)} onClick={() => cambiar({ pagada: true, metodo_pago: medio }, corrige ? tx('Pago actualizado') : tx('Pago registrado'))}>{corrige ? tx('Guardar') : tx('Registrar pago')}</button>
+          {corrige && <button className="boton texto" disabled={ocupado} onClick={() => cambiar({ pagada: false, metodo_pago: null }, tx('Pago quitado: la cita queda pendiente de pago'))}>{tx('Quitar pago')}</button>}
         </div>
       )}
 
       {cita.estado === 'aceptada' && new Date(cita.inicio).getTime() < Date.now() + 30 * 60000 && (
         <div className="bloque punteado">
           <b><Ico n="alerta" size={16} />{tx(' ¿La clienta no llega?')}</b>
-          <p className="nota">{tx('Tolerancia de 15 minutos. El no show queda en el historial de la clienta.')}</p>
+          <p className="nota">{tx('Tolerancia de 15 minutos. El no show queda en el historial de la clienta y no tiene cargo.')}</p>
           <div className="fila">
-            <label>{tx('Cargo acordado $')}<input className="corto" inputMode="decimal" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="0" /></label>
-            <button className="boton" disabled={ocupado} onClick={() => cambiar({ estado: 'no_show', cargo_no_show_centavos: cargo ? Math.round(Number(cargo) * 100) : null }, tx('No show registrado'))}>{tx('Marcar no show')}</button>
+            <button className="boton" disabled={ocupado} onClick={() => cambiar({ estado: 'no_show' }, tx('No show registrado'))}>{tx('Marcar no show')}</button>
           </div>
           <div className="fila">
             <label>{tx('Llegó tarde (min)')}<input className="corto" inputMode="numeric" value={tarde} onChange={(e) => setTarde(e.target.value)} placeholder="20" /></label>

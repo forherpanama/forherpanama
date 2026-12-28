@@ -32,7 +32,6 @@ export function calcularValor(d, desde, hasta) {
     ingresosApp: suma(completadas.filter((c) => c.origen !== 'manual')),
     ingresosTotal: suma(completadas),
     tasaNoShow: atendibles ? Math.round((noShows.length / atendibles) * 100) : 0,
-    cargosNoShow: noShows.reduce((n, c) => n + (c.cargo_no_show_centavos || 0), 0),
     promedio: resenas.length ? resenas.reduce((n, r) => n + r.estrellas, 0) / resenas.length : null,
     nResenas: resenas.length,
     embudo: {
@@ -135,7 +134,6 @@ export default function Valor({ d, salon, setAviso, ir }) {
         <Kpi valor={v.nuevas} txt={tx('Clientas nuevas')} />
         <Kpi valor={dinero(v.ingresosApp)} txt={tx('Ingresos generados')} nota={tx('citas de For Her atendidas')} />
         <Kpi valor={`${v.tasaNoShow}%`} txt={tx('Tasa de no show')} />
-        <Kpi valor={dinero(v.cargosNoShow)} txt={tx('Cargos por no show')} />
         <Kpi valor={v.promedio ? v.promedio.toFixed(1) : '—'} txt={tx('Promedio de reseñas')} nota={tx('{0} reseñas', v.nResenas)} />
       </div>
 

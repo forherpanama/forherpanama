@@ -204,11 +204,13 @@ export function Asa({ onCerrar }) {
 
 // Momento de éxito: el fondo se desenfoca y solo queda nítida la confirmación
 export function Celebracion({ titulo, sub, children }) {
-  const [ver, setVer] = useState(true)
-  useEffect(() => { vibrar([12, 60, 24]); const id = setTimeout(() => mover('fundido', () => setVer(false)), 2300); return () => clearTimeout(id) }, [])
-  if (!ver) return null
+  const [fase, setFase] = useState('ver') // ver · sale · fin
+  useEffect(() => { vibrar([12, 60, 24]); const id = setTimeout(() => setFase('sale'), 2300); return () => clearTimeout(id) }, [])
+  // Primero se va el mensaje y después el fondo: así nunca se enciman dos textos
+  useEffect(() => { if (fase !== 'sale') return; const id = setTimeout(() => setFase('fin'), 420); return () => clearTimeout(id) }, [fase])
+  if (fase === 'fin') return null
   return (
-    <div className="celebracion" onClick={() => mover('fundido', () => setVer(false))}>
+    <div className={`celebracion${fase === 'sale' ? ' sale' : ''}`} onClick={() => setFase('sale')}>
       <div className="celebracion-caja">
         <span className="celebracion-marca">{children}
           <svg viewBox="0 0 24 24" className="check-dibujo" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>

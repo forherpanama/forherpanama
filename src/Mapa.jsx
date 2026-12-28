@@ -7,7 +7,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 maplibregl.setWorkerUrl(workerUrl)
 
 // Mapa con Amazon Location Service (Maps API v2, estilo Standard) dibujado con MapLibre GL JS.
-// La API key solo permite pedir mosaicos de mapa, desde los dominios de la app (ver README).
+// La API key solo permite pedir el mapa y la dirección de un punto, desde los dominios de la app (ver README).
 const REGION = 'us-east-2'
 const API_KEY = import.meta.env.AMAZON_LOCATION_API_KEY
 const estilo = (lang) =>
@@ -27,6 +27,25 @@ function circulo(centro, radioKm, pasos = 64) {
 }
 
 export const mapaDisponible = () => Boolean(API_KEY)
+
+// Barrio y calle del punto marcado, para proponerlos. Si falla o no hay datos devuelve null y la dirección se escribe a mano.
+// IntendedUse «Storage»: la dirección se guarda con la cita, y las condiciones de Amazon Location piden declararlo.
+export async function direccionDelPunto({ lat, lng }, lang = 'es') {
+  if (!API_KEY) return null
+  try {
+    const r = await fetch(`https://places.geo.${REGION}.amazonaws.com/v2/reverse-geocode?key=${API_KEY}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(6000),
+      body: JSON.stringify({ QueryPosition: [lng, lat], Language: lang, IntendedUse: 'Storage' }),
+    })
+    if (!r.ok) return null
+    const a = (await r.json()).ResultItems?.[0]?.Address
+    const limpio = (x) => (x ?? '').replace(/\s*,\s*/g, ' ').trim()
+    const barrio = limpio(a?.District || a?.SubDistrict || a?.Locality).slice(0, 60)
+    const numero = limpio(a?.AddressNumber)
+    const calle = [limpio(a?.Street), numero].filter(Boolean).join(' ').slice(0, 98)
+    return barrio || calle ? { barrio, calle, numero } : null
+  } catch { return null }
+}
 
 // Un pin por resultado: cuadrado para salón, círculo para profesional a domicilio.
 export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, lang = 'es', sinYo = false }) {
@@ -89,7 +108,12 @@ export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, l
         limites.extend([it.salon.lng, it.salon.lat])
       }
       const clave = [centro.lat, centro.lng, ...items.map((it) => it.salon.id).sort()].join()
-      if (clave === encuadre.current) return
+      if (clave === encuadre.current) {
+        // Elegido desde la lista con el mapa movido: se trae a la vista sin cambiar el zoom
+        const s = items.find((it) => it.salon.id === seleccionado)?.salon
+        if (s && !m.getBounds().contains([s.lng, s.lat])) m.easeTo({ center: [s.lng, s.lat] })
+        return
+      }
       encuadre.current = clave
       if (items.length) m.fitBounds(limites, { padding: 48, maxZoom: 14, duration: 0 })
       else m.jumpTo({ center: [centro.lng, centro.lat], zoom: 12 })
@@ -100,4 +124,43 @@ export default function Mapa({ centro, radioKm, items, onSelect, seleccionado, l
 
   if (!API_KEY || sinMapa) return null
   return <div ref={div} className="mapa" role="region" aria-label="Mapa de resultados (Amazon Location Service)" />
+}
+
+// Punto donde atienden a la clienta: toca el mapa o mueve el punto. Sin mapa en el equipo avisa con onSinMapa y queda el texto.
+export function MapaPunto({ centro, punto, onPunto, onSinMapa, nombre, lang = 'es' }) {
+  const div = useRef(null)
+  const mapa = useRef(null)
+  const pin = useRef(null)
+  const elegir = useRef(onPunto)
+  const [sinMapa, setSinMapa] = useState(false)
+  useEffect(() => { elegir.current = onPunto })
+  useEffect(() => {
+    if (mapa.current || !API_KEY) return
+    let m
+    const donde = punto ?? centro
+    try {
+      m = new maplibregl.Map({ container: div.current, style: estilo(lang), center: [donde.lng, donde.lat], zoom: punto ? 16 : 12, attributionControl: { compact: true }, scrollZoom: false })
+    } catch { setSinMapa(true); onSinMapa?.(); return }
+    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
+    m.on('click', (e) => elegir.current({ lat: e.lngLat.lat, lng: e.lngLat.lng }))
+    mapa.current = m
+    return () => { m.remove(); mapa.current = null; pin.current = null }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const m = mapa.current
+    if (!m) return
+    if (!punto) { pin.current?.remove(); pin.current = null; return }
+    const aqui = [punto.lng, punto.lat]
+    if (!pin.current) {
+      const el = document.createElement('div')
+      el.className = 'pin-punto'
+      pin.current = new maplibregl.Marker({ element: el, anchor: 'bottom', draggable: true }).setLngLat(aqui).addTo(m)
+      pin.current.on('dragend', () => { const p = pin.current.getLngLat(); elegir.current({ lat: p.lat, lng: p.lng }) })
+    } else pin.current.setLngLat(aqui)
+    // Si lo tocó en el mapa, el punto cae donde tocó y el mapa no se mueve; solo se acerca si estaba lejos o fuera de la vista
+    if (m.getZoom() < 14 || !m.getBounds().contains(aqui)) m.easeTo({ center: aqui, zoom: Math.max(m.getZoom(), 16) })
+  }, [punto?.lat, punto?.lng]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!API_KEY || sinMapa) return null
+  return <div ref={div} className="mapa mapa-punto" role="region" aria-label={nombre} />
 }

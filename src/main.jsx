@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import { FranjaPrueba } from './BarraDemo.jsx'
+import { CorreoConfirmado } from './CorreoConfirmado.jsx'
 import './styles.css'
 import './passkeys.css'
 import './movimiento.css'
@@ -11,6 +12,6 @@ import './inicio.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <FranjaPrueba /><App />
+    <FranjaPrueba /><CorreoConfirmado /><App />
   </StrictMode>,
 )

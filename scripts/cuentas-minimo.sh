@@ -24,12 +24,6 @@ select s.id, x.n, x.e, coalesce((select horario from public.equipo where salon_i
   from (values ('Orquídea Beauty Bar','Isabella','Uñas acrílicas'),('Glam Bella Vista','Ana','Maquillaje de eventos'),('Mariposa Studio','Andrea','Peinados')) as x(s, n, e)
   join public.salones s on s.nombre = x.s and s.es_demo
  where not exists (select 1 from public.equipo e where e.salon_id = s.id and e.nombre = x.n);
-insert into public.vinculos_pro (equipo_id, salon_id, usuario_id)
-select e.id, s.id, p.owner_id
-  from (values ('Orquídea Beauty Bar','Isabella','Isabella%'),('Glam Bella Vista','Ana','Ana Ríos%'),('Mariposa Studio','Andrea','Andrea Peinados%')) as x(s, n, p)
-  join public.salones s on s.nombre = x.s and s.es_demo join public.equipo e on e.salon_id = s.id and e.nombre = x.n
-  join public.salones p on p.nombre like x.p and p.es_demo and p.tipo = 'independiente' and p.owner_id is not null
- where not exists (select 1 from public.vinculos_pro v where v.equipo_id = e.id or (v.salon_id = s.id and v.usuario_id = p.owner_id));
 insert into public.perfiles (usuario_id, nombre, apellido, telefono, zona)
 select u.id, split_part(u.name, ' ', 1), 'Prueba', '6000-01' || lpad((row_number() over (order by u.email))::text, 2, '0'), 'Ciudad de Panamá'
   from auth.\"user\" u where u.email like 'clienta-%@example.com' on conflict (usuario_id) do nothing;"

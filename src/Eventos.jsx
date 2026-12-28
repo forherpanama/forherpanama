@@ -169,7 +169,7 @@ function ElegirServicios({ t, e, lang, datos, g, onCambio, onCerrar }) {
     <div className="hoja-fondo" onClick={onCerrar}><div className="hoja" data-vt="hoja|hoja" role="dialog" aria-label={e('elegir_serv')} onClick={(x) => x.stopPropagation()}>
       <Asa onCerrar={onCerrar} />
       <div className="hoja-cab"><h3>{nombresRol(e, g)}</h3><button className="cerrar-x" aria-label={t('cerrar')} onClick={onCerrar}>×</button></div>
-      <ListaServicios items={datos.servicios.map((s) => ({ clave: s.clave, zona: s.zona, nombre: servicioNombre(s.clave, lang) }))} zonas={ZONAS.map((z) => [z, t(z)])} valor={g.servicios} onElegir={alternar} tope={6} />
+      <ListaServicios textos={[t('abrir_todos'), t('cerrar_todos')]} items={datos.servicios.map((s) => ({ clave: s.clave, zona: s.zona, nombre: servicioNombre(s.clave, lang) }))} zonas={ZONAS.map((z) => [z, t(z)])} valor={g.servicios} onElegir={alternar} tope={6} />
       <div className="hoja-pie"><button className="btn primario" disabled={!g.servicios.length} onClick={onCerrar}>{g.servicios.length ? e('listo') : e('falta_serv')}</button></div>
     </div></div>
   )

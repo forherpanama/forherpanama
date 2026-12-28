@@ -31,8 +31,10 @@
 @media (prefers-reduced-motion: reduce) { .fr-gran { animation: none !important; } }
 
 /* Resultados: la tarjeta dice que se abre */
-.i4-ver { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 2px; border: 1.5px solid var(--fucsia); border-radius: 999px; padding: 6px 7px 6px 11px; font-size: 12px; font-weight: 700; color: var(--fucsia-osc); white-space: nowrap; }
-.i4-lista button:hover .i4-ver, .i4-lista button:focus-visible .i4-ver, .i4-lista button.sel .i4-ver { background: var(--fucsia); color: #fff; }
+/* El botón ocupa todo el alto de la tarjeta para que sea fácil acertar; lo que se ve es la píldora */
+.i4-ver { flex: none; display: grid; place-items: center; min-height: 44px; border: 0; border-radius: 12px; padding: 0 8px 0 6px; background: none; }
+.i4-ver > span { display: inline-flex; align-items: center; gap: 2px; border: 1.5px solid var(--fucsia); border-radius: 999px; padding: 6px 7px 6px 11px; font-size: 12px; font-weight: 700; color: var(--fucsia-osc); white-space: nowrap; }
+.i4-ver:hover > span, .i4-ver:focus-visible > span, .i4-tarjeta.sel .i4-ver > span { background: var(--fucsia); color: #fff; }
 .i4-lista .i4-txt { min-width: 0; }
 
 /* Ficha del negocio */
@@ -56,7 +58,7 @@
 .fp-cert ul, .fp-cert ol { list-style: none; margin: 0; padding: 0; } .fp-cert li, .fp-cert section > p { display: flex; gap: 12px; align-items: flex-start; padding: 9px 0; font-size: 14px; } .fp-cert li + li { border-top: 1px solid var(--borde); } .fp-cert li > span:last-child, .fp-cert section > p > span { display: flex; flex-direction: column; gap: 1px; } .fp-cert li small, .fp-cert section > p small { font-size: 12.5px; line-height: 1.35; } .fp-cert svg { flex: none; color: var(--gris); } .fp-si svg { color: var(--verde); }
 .escudo { flex: none; overflow: visible; margin: 7px 9px; }
 .info-salon > p { margin: 0 0 6px; line-height: 1.45; } .info-salon dl { margin: 0 0 12px; } .info-salon dl > div { display: grid; grid-template-columns: 118px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--borde); } .info-salon dt { color: var(--gris); } .info-salon dd { margin: 0; }
-@media (max-width: 350px) { .i4-ver { padding: 5px 5px 5px 8px; font-size: 11px; } }
+@media (max-width: 350px) { .i4-ver > span { padding: 5px 5px 5px 8px; font-size: 11px; } }
 @media (max-height: 700px) { .perfil-salon .portada { height: 180px; } }
 
 /* Entrada: solo el botón grande al centro, escribir y cuatro atajos */

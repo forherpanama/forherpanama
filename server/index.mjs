@@ -10,6 +10,7 @@ import { createServerAdmin } from '@aws-amplifygen3/auth-js/server'
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import { correoCita, SITIO } from './correo.mjs'
 import { crearAvisos } from './avisos.mjs'
+import { crearCodigo } from './codigo.mjs'
 import { PUBLICO, contactos, conContacto } from '../src/negocio.js'
 import { VERSION } from '../src/version.js'
 import { anotar, revisar } from './guardia.mjs'
@@ -36,9 +37,11 @@ async function correoDe(id) {
   if (error || !para) throw new Error('cuenta')
   return /@(example\.(com|org|net)|.*\.(test|invalid|example))$/i.test(para) ? null : para
 }
+const servicio = () => createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() })
+const conSesion = (jwt, headers) => createClient(URL_BD, CLAVE, { webTokenProvider: () => jwt, ...(headers && { global: { headers } }) })
+const codigoAdmin = crearCodigo({ servicio, conSesion, leer })
 const avisos = crearAvisos({
-  servicio: () => createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() }),
-  conSesion: (jwt) => createClient(URL_BD, CLAVE, { webTokenProvider: () => jwt }),
+  servicio, conSesion,
   enviarCorreo: (m) => correo().sendMail({ from: process.env.CITAS_DE, replyTo: process.env.CITAS_RESPONDER || undefined, ...m }),
   correoDe, SITIO,
   // La cita ya viene apartada y con su aviso en la app; aquí solo falta el correo. Si falla, se libera para el próximo intento.
@@ -59,7 +62,7 @@ const avisos = crearAvisos({
 async function estado(req) {
   const jwt = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
   if (!jwt) return [401, 'sin_sesion']
-  const { data, error } = await createClient(URL_BD, CLAVE, { webTokenProvider: () => jwt }).from('administradoras').select('usuario_id').limit(1)
+  const { data, error } = await conSesion(jwt).from('administradoras').select('usuario_id').limit(1)
   if (error || !data?.length) return [403, 'solo_administracion']
   const e = process.env
   return [200, { version: VERSION, entorno: e.AMPLIFY_ENVIRONMENT_NAME ?? '', despliegue: e.AMPLIFY_DEPLOYMENT_ID ?? '', node: process.version, desde: new Date(Date.now() - process.uptime() * 1000).toISOString(),
@@ -90,7 +93,7 @@ async function revision(req) {
   if (!jwt) return [401, 'sin_sesion']
   let id, motivo
   try { ({ salon_id: id, motivo } = await leer(req)) } catch { return [400, 'datos'] }
-  if (!Number.isSafeInteger(id) || id < 1 || !['negocio', 'certificado'].includes(motivo)) return [400, 'datos']
+  if (!Number.isSafeInteger(id) || id < 1 || !['negocio', 'certificado', 'documentos'].includes(motivo)) return [400, 'datos']
   const { data: s, error } = await createClient(URL_BD, CLAVE, { webTokenProvider: () => jwt }).from('salones').select('nombre, tipo, zona_texto, owner_id, alta').eq('id', id).maybeSingle()
   if (error) return [error.status === 401 ? 401 : 502, 'lectura']
   if (!s || s.owner_id !== JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).sub) return [403, 'no_es_tuyo']
@@ -99,10 +102,10 @@ async function revision(req) {
   const servicio = createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() })
   const { error: ya } = await servicio.from('avisos_equipo').insert({ salon_id: id, motivo })
   if (ya) return [200, 'ya_enviado']
-  const asunto = `${motivo === 'negocio' ? (s.tipo === 'salon' ? 'Salón nuevo' : 'Profesional nueva') : 'Certificado por revisar'}: ${s.nombre}`.replace(/[\r\n]+/g, ' ')
+  const asunto = `${motivo === 'negocio' ? (s.tipo === 'salon' ? 'Salón nuevo' : 'Profesional nueva') : motivo === 'documentos' ? 'Documentos por revisar' : 'Certificado por revisar'}: ${s.nombre}`.replace(/[\r\n]+/g, ' ')
   try {
     await correo().sendMail({ from: process.env.CITAS_DE, to: process.env.CITAS_RESPONDER || 'info@forherpanama.com', subject: asunto,
-      text: [asunto, s.zona_texto, '', `Revísalo aquí: ${SITIO}/admin/#${motivo === 'negocio' ? 'altas' : 'certificados'}`].join('\n') })
+      text: [asunto, s.zona_texto, '', `Revísalo aquí: ${SITIO}/admin/#${motivo === 'certificado' ? 'certificados' : 'altas'}`].join('\n') })
     return [200, 'enviado']
   } catch (e) { console.error('revision', id, e.code); await servicio.from('avisos_equipo').delete().eq('salon_id', id).eq('motivo', motivo); return [502, 'envio'] }
 }
@@ -207,6 +210,7 @@ const servidor = createServer(async (req, res) => {
     if (ruta === '/api/cita-cancelada') r = req.method === 'POST' ? await correoDeCita(req, 'cancelada') : [405, 'metodo']
     if (ruta === '/api/revision') r = req.method === 'POST' ? await revision(req) : [405, 'metodo']
     if (ruta === '/api/admin/dos-pasos') r = req.method === 'POST' ? await dosPasos(req) : [405, 'metodo']
+    if (ruta === '/api/admin/codigo') r = req.method === 'POST' ? await codigoAdmin(req) : [405, 'metodo']
     if (ruta === '/api/estado' && req.method === 'GET') r = await estado(req)
     if (ruta.startsWith('/api/avisos/')) r = await avisos(ruta, req)
     if (ruta === '/api/resenas' && req.method === 'GET') {
@@ -217,7 +221,7 @@ const servidor = createServer(async (req, res) => {
   } catch (e) { console.error('api', e.message); r = [500, 'error'] }
   if (r[0] === 401 || r[0] === 403) anotar(req, r[0], r[1], guardarSeguridad)
   res.writeHead(r[0], { 'content-type': 'application/json', 'cache-control': 'no-store' })
-  res.end(JSON.stringify({ resultado: r[1] }))
+  res.end(JSON.stringify({ resultado: r[1], ...r[2] }))
 })
 // Quien abre conexiones y no termina de hablar se queda afuera
 servidor.headersTimeout = 10000; servidor.requestTimeout = 15000; servidor.keepAliveTimeout = 65000; servidor.maxHeadersCount = 60

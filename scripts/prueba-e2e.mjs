@@ -1,20 +1,21 @@
-// Prueba de punta a punta de For Her contra el backend de PREVIEW (nunca producción).
+// Prueba de punta a punta de For Her contra el ambiente local o el de PREVIEW (nunca producción).
 // Crea 5 usuarias de prueba (correos @example.com, nombres con "(prueba)") y recorre:
 // registro, inicio de sesión, reservas en salón y a domicilio, horario ocupado,
 // reglas de seguridad (RLS), panel del salón, pago, cancelación, reseñas de 5 estrellas
 // y reporte de valor.
 //
-// Uso (en la carpeta del proyecto):
-//   export AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=...
+// Uso: npm run pruebas (todo local). Contra la vista previa:
+//   export SITIO_URL=https://preview-... AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=...
 //   PRUEBA_PASSWORD="$(openssl rand -base64 18)" node scripts/prueba-e2e.mjs
 import { PUBLICO } from '../src/negocio.js'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
+import { exigirAmbienteDePrueba } from './pruebas/entorno.mjs'
 
 const URL = process.env.AMPLIFY_BACKEND_URL
 const KEY = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
 const PASS = process.env.PRUEBA_PASSWORD
 if (!URL || !KEY || !PASS) throw new Error('Faltan AMPLIFY_BACKEND_URL, AMPLIFY_BACKEND_PUBLISHABLE_KEY o PRUEBA_PASSWORD')
-if (/production|prod--/i.test(URL)) throw new Error('Este script es solo para preview')
+await exigirAmbienteDePrueba({ backend: URL, sitio: process.env.SITIO_URL })
 
 let ok = 0, fallas = 0
 const check = (nombre, cond, extra = '') => {
@@ -64,8 +65,8 @@ for (const [k, s] of [['duena-salon', casa], ['duena-domicilio', valeria]]) {
   if (actual?.owner_id && actual.owner_id !== u[k].id) {
     check(`${s.nombre} ya tenía otra dueña (se usa igual para leer)`, false)
   } else if (!actual?.owner_id) {
-    const { error } = await u[k].c.from('salones').update({ owner_id: u[k].id }).eq('id', s.id).is('owner_id', null).select('id')
-    check(`${u[k].nombre} administra "${s.nombre}"`, !error, error?.message)
+    const { data: tomado, error } = await u[k].c.from('salones').update({ owner_id: u[k].id }).eq('id', s.id).is('owner_id', null).select('id')
+    check(`${u[k].nombre} administra "${s.nombre}"`, !error && tomado?.length === 1, error?.message ?? 'no se pudo tomar: ¿está encendido tomar_ejemplos?')
   } else check(`${u[k].nombre} ya administraba "${s.nombre}"`, true)
 }
 const { error: robo } = await u.laura.c.from('salones').update({ owner_id: u.laura.id }).eq('id', casa.id).select('id')
@@ -96,9 +97,16 @@ const r2 = await u.sofia.c.from('citas').insert({ salon_id: casa.id, servicio_cl
 check('Sofía reserva otro horario', !r2.error, r2.error?.message)
 const r3 = await u.mariana.c.from('citas').insert({
   salon_id: valeria.id, servicio_clave: servVal.servicio_clave, inicio: t15, modalidad: 'domicilio',
-  direccion_servicio: 'Costa del Este, PH de prueba, apto 1A', metodo_preferido: 'efectivo', clienta_nombre: u.mariana.nombre,
+  direccion_servicio: 'Costa del Este, PH de prueba, apto 1A', destino_lat: 9.0123, destino_lng: -79.4712, metodo_preferido: 'efectivo', clienta_nombre: u.mariana.nombre,
 }).select().single()
 check('Mariana reserva a domicilio con dirección', !r3.error, r3.error?.message)
+const puntoDe = async (c) => (await c.from('citas').select('direccion_servicio, destino_lat, destino_lng').eq('id', r3.data?.id).maybeSingle()).data
+const puntoGuardado = async (c) => (await c.from('citas_direccion').select('lat, lng').eq('cita_id', r3.data?.id)).data?.[0]
+{
+  const antes = await puntoDe(u['duena-domicilio'].c), suyo = await puntoGuardado(u.mariana.c)
+  check('Antes de aceptar, la profesional ve el barrio y no el punto', antes?.direccion_servicio === 'Costa del Este' && antes.destino_lat === null && antes.destino_lng === null, JSON.stringify(antes))
+  check('La clienta sí ve su punto y la profesional no puede leerlo', suyo?.lat === 9.0123 && suyo.lng === -79.4712 && !(await puntoGuardado(u['duena-domicilio'].c)))
+}
 
 // Varios servicios: el negocio debe ofrecerlos todos en la modalidad pedida (si no, la cita no existe)
 {
@@ -211,6 +219,7 @@ const pro = u['duena-domicilio'].c
 for (const cambios of [{ estado: 'aceptada' }, { estado: 'en_curso' }, { pagada: true, metodo_pago: 'efectivo' }, { estado: 'completada' }]) {
   const { error } = await pro.from('citas').update(cambios).eq('id', r3.data.id).select()
   check(`La profesional a domicilio: ${JSON.stringify(cambios)}`, !error, error?.message)
+  if (cambios.estado === 'aceptada') { const x = await puntoDe(pro); check('Al aceptar, la profesional recibe el punto exacto', x?.destino_lat === 9.0123 && x.destino_lng === -79.4712, JSON.stringify(x)) }
 }
 
 console.log('\n6 · Reseñas de 5 estrellas')
@@ -362,6 +371,8 @@ const vin = await esti.rpc('vincular_pro', { p_codigo: inv.data.codigo.toLowerCa
 check('La estilista se vincula con el código', vin.data?.salon === 'Casa Lirio', vin.error?.message)
 const reuso = await u.sofia.c.rpc('vincular_pro', { p_codigo: inv.data.codigo })
 check('El código no se puede usar dos veces', !!reuso.error)
+const suyo = await esti.rpc('crear_negocio', { p: { tipo: 'independiente', nombre: 'Aparte (prueba)', ofrece_domicilio: true, radio_km: 10, lat: 8.98, lng: -79.52, zona_texto: 'Bella Vista', servicios: [] } })
+check('Quien está en el equipo de un salón NO abre un negocio propio con esa cuenta', /equipo de un salón/.test(suyo.error?.message ?? ''), suyo.error?.message ?? 'lo aceptó')
 // Cita asignada a la estilista
 const inicioP = new Date(`${manana}T15:${mins}:00-05:00`).toISOString()
 let suServ = servCasa.servicio_clave
@@ -384,6 +395,14 @@ check('La dueña ve el vínculo en Equipo', vinDuena?.[0]?.usuario_id === idEsti
 await duena.from('vinculos_pro').delete().eq('equipo_id', ficha.id)
 const { data: trasQuitar } = await esti.from('citas').select('id')
 check('Al desvincularla deja de ver las citas del salón', (trasQuitar ?? []).length === 0)
+{ // Una cuenta es de empleada o de negocio propio; la dueña sí entra al equipo de su salón
+  const { data: otra } = await duena.from('invitaciones_pro').insert({ equipo_id: ficha.id, salon_id: casa.id }).select().single()
+  const ajena = await u['duena-domicilio'].c.rpc('vincular_pro', { p_codigo: otra.codigo })
+  check('Una independiente NO se vincula al equipo de otro salón', /negocio propio/.test(ajena.error?.message ?? ''), ajena.error?.message ?? 'lo aceptó')
+  const propia = await duena.rpc('vincular_pro', { p_codigo: otra.codigo })
+  check('La dueña sí se vincula a su propio salón, y el código rechazado seguía vigente', propia.data?.salon === 'Casa Lirio', propia.error?.message)
+  await duena.from('vinculos_pro').delete().eq('equipo_id', ficha.id)
+}
 
 console.log('\n12 · Certificados: un servicio nuevo de una independiente queda en revisión')
 const vc = u['duena-domicilio'].c
@@ -508,7 +527,8 @@ console.log('\n· Términos y contratos: la aceptación queda registrada')
   for (const x of Object.values(u)) await poner(x.c, [{ documento: 'terminos', version: V }, { documento: 'privacidad', version: V }])
   const { data: mio } = await duena.c.from('salones').select('id').eq('owner_id', duena.id), { data: suyo } = await pro.c.from('salones').select('id, tipo').eq('owner_id', pro.id)
   for (const s of mio) await poner(duena.c, { documento: 'contrato-salon', version: V, salon_id: s.id })
-  for (const s of suyo) await poner(pro.c, { documento: s.tipo === 'independiente' ? 'contrato-profesional' : 'contrato-salon', version: V, salon_id: s.id })
+  // El contrato de la independiente queda sin aceptar: qa-ciclo.mjs lo acepta en pantalla, con su declaración
+  for (const s of suyo) if (s.tipo !== 'independiente') await poner(pro.c, { documento: 'contrato-salon', version: V, salon_id: s.id })
   const { data: a } = await sofia.c.from('aceptaciones').select('*')
   check('La clienta tiene registrada su aceptación con versión y fecha', a?.length >= 2 && a.every((x) => x.usuario_id === sofia.id && x.aceptado_en), a?.length)
   check('La dueña tiene registrado el contrato de su salón', (await duena.c.from('aceptaciones').select('*').eq('documento', 'contrato-salon')).data?.length >= 1)
@@ -554,6 +574,27 @@ if (process.env.SITIO_URL) {
   check('El sitio web solo recibe reseñas de negocios reales', r.ok && Array.isArray(d?.resenas) && !d.resenas.some((x) => demo.some((s) => s.nombre === x.negocio)), `(${r.status})`)
 }
 
+console.log('\nSillas del salón')
+{
+  const duenaC = u['duena-salon'].c, otraC = u['duena-domicilio'].c, salon = casa.id
+  const guardar = (c, p_sillas, p_salon = salon) => c.rpc('guardar_sillas', { p_salon, p_sillas })
+  const leer = async (c = duenaC) => (await c.from('sillas').select('*').eq('salon_id', salon).order('orden')).data ?? []
+  const { data: gente } = await duenaC.from('equipo').select('id').eq('salon_id', salon).order('id')
+  const alta = await guardar(duenaC, [{ nombre: ' Silla 1 ', equipo: [gente[0].id] }, { nombre: 'Uñas', equipo: gente.slice(0, 2).map((e) => e.id) }])
+  const antes = await leer(), puestos = (await duenaC.from('sillas_equipo').select('*').eq('salon_id', salon)).data
+  check('La dueña guarda sus sillas en orden y sin espacios de más', !alta.error && antes.map((s) => s.nombre).join() === 'Silla 1,Uñas', alta.error?.message)
+  check('Cada persona queda en una sola silla', puestos?.length === Math.min(2, gente.length) && puestos.find((x) => x.equipo_id === gente[0].id)?.silla_id === antes[0]?.id)
+  await guardar(duenaC, [{ id: antes[0].id, nombre: 'Uñas', equipo: [] }, { id: antes[1].id, nombre: 'Silla 1', equipo: [] }])
+  const despues = await leer()
+  check('Dos sillas pueden intercambiar su nombre y siguen siendo las mismas', despues.map((s) => `${s.id}${s.nombre}`).join() === `${antes[0].id}Uñas,${antes[1].id}Silla 1`)
+  check('Dos sillas NO pueden llamarse igual', !!(await guardar(duenaC, [{ nombre: 'A' }, { nombre: 'a ' }])).error)
+  check('Una silla NO puede quedar sin nombre', !!(await guardar(duenaC, [{ nombre: '  ' }])).error && (await leer()).length === 2)
+  check('Otra dueña NO puede cambiar ni ver estas sillas', !!(await guardar(otraC, [])).error && !(await leer(otraC)).length && (await leer()).length === 2)
+  check('Las sillas NO se escriben directo en la tabla', !!(await duenaC.from('sillas').insert({ salon_id: salon, nombre: 'X' })).error)
+  check('Sin sesión NO se leen las sillas', !!(await anon.from('sillas').select('id').limit(1)).error)
+  check('Quitar todas las sillas funciona', !(await guardar(duenaC, [])).error && !(await leer()).length)
+}
+
 console.log('\nInventario de administración')
 {
   check('Una clienta NO puede leer el inventario', !!(await u.laura.c.rpc('admin_inventario', {})).error)
@@ -567,7 +608,7 @@ console.log('\nInventario de administración')
 
 console.log('\nDatos personales y seguridad')
 for (const [t, c] of [['salones', 'telefono'], ['salones', 'yappy'], ['salones', 'direccion'], ['salones', 'lat'], ['resenas', 'autora_id']]) check(`Sin sesión no se lee ${t}.${c}`, !!(await anon.from(t).select(c).limit(1)).error)
-for (const t of ['perfiles', 'direcciones', 'equipo_privado', 'citas_direccion', 'citas', 'certificados', 'notificaciones', 'administradoras']) { const r = await anon.from(t).select('*').limit(1); check(`Sin sesión, ${t} no entrega nada`, !!r.error || r.data.length === 0) }
+for (const t of ['perfiles', 'direcciones', 'equipo_privado', 'citas_direccion', 'citas', 'certificados', 'documentos_negocio', 'notificaciones', 'administradoras']) { const r = await anon.from(t).select('*').limit(1); check(`Sin sesión, ${t} no entrega nada`, !!r.error || r.data.length === 0) }
 for (const t of ['perfiles', 'direcciones', 'citas_direccion']) { const { data } = await duena.from(t).select('*'); check(`Una dueña no lee ${t} de sus clientas`, !(data ?? []).some((x) => (x.usuario_id ?? '') !== '' && x.usuario_id === u.mariana.id) && (t !== 'citas_direccion' || !(data ?? []).length)) }
 check('El teléfono del equipo solo lo lee la dueña', !((await u.laura.c.from('equipo_privado').select('*')).data ?? []).length)
 if (process.env.SITIO_URL) {

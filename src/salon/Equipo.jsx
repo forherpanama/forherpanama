@@ -1,6 +1,6 @@
 // Equipo: colaboradoras, especialidades, horarios, reglas de agenda y acceso
 import { useState } from 'react'
-import { Ico, itemsServ, ZONAS, Kpi, nombreServ, diaDe, hoyISO, sumarDias, diaSemana, minDelDia, aMin, DIAS, ROLES, ACTIVAS, inicioMes } from './comun.jsx'
+import { Ico, itemsServ, TODOS, ZONAS, Kpi, nombreServ, diaDe, hoyISO, sumarDias, diaSemana, minDelDia, aMin, DIAS, ROLES, ACTIVAS, inicioMes } from './comun.jsx'
 import { hace, tareasDe } from './Cita.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
 import { tx, LOCALE } from '../idiomaPro.js'
@@ -80,7 +80,7 @@ export default function Equipo({ api, d, salon, recargar, setAviso }) {
 function Ficha({ api, d, e, salon, recargar, setAviso }) {
   const [f, setF] = useState({
     nombre: e.nombre, telefono: e.telefono ?? '', especialidad: e.especialidad ?? '', especialidades: e.especialidades ?? [],
-    horario: e.horario ?? {}, descanso: e.descanso ?? '', ausencias: e.ausencias ?? '', rol: e.rol ?? 'estilista', relacion: e.relacion ?? 'empleada',
+    horario: e.horario ?? {}, descanso: e.descanso ?? '', ausencias: e.ausencias ?? '', rol: e.rol ?? 'estilista',
   })
   const mes = d.citas.filter((c) => suya(d, c, e) && diaDe(c.inicio) >= `${inicioMes(0)}-01`)
   const setDia = (w, i, v) => { const h = [...(rango(f.horario[w]) ?? ['09:00', '17:00'])]; h[i] = v; setF({ ...f, horario: { ...f.horario, [w]: h } }) }
@@ -108,7 +108,7 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
           <label>{tx('Título')}<input value={f.especialidad} onChange={(x) => setF({ ...f, especialidad: x.target.value })} placeholder={tx('Estilista · corte y peinado')} /></label>
         </div>
         <fieldset><legend>{tx('Especialidades (servicios que puede hacer)')}</legend>
-          <ListaServicios items={itemsServ(d, d.servicios)} zonas={Object.entries(ZONAS)} valor={f.especialidades}
+          <ListaServicios textos={TODOS} items={itemsServ(d, d.servicios)} zonas={Object.entries(ZONAS)} valor={f.especialidades}
             onElegir={(k) => setF({ ...f, especialidades: f.especialidades.includes(k) ? f.especialidades.filter((x) => x !== k) : [...f.especialidades, k] })} />
           <p className="nota">{tx('Solo recibe las citas de los servicios que tiene marcados. Sin ninguno marcado, puede recibir cualquiera.')}</p>
         </fieldset>
@@ -116,7 +116,7 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
           <div className="horario-edit">{ORDEN_DIAS.map((w) => { const h = rango(f.horario[w]); return (
             <div key={w} className="dia-edit">
               <label className="check"><input type="checkbox" checked={!!h} onChange={() => alternarDia(w)} />{DIAS[w]}</label>
-              {h ? <><input type="time" value={h[0]} onChange={(x) => setDia(w, 0, x.target.value)} aria-label={tx('{0} desde', DIAS[w])} /><input type="time" value={h[1]} onChange={(x) => setDia(w, 1, x.target.value)} aria-label={tx('{0} hasta', DIAS[w])} /></> : <small>{tx('Libre')}</small>}
+              {h ? <><input type="time" value={h[0]} onChange={(x) => setDia(w, 0, x.target.value)} aria-label={tx('{0} desde', DIAS[w])} /><input type="time" value={h[1]} onChange={(x) => setDia(w, 1, x.target.value)} aria-label={tx('{0} hasta', DIAS[w])} /></> : <small>{tx('Día libre')}</small>}
             </div>) })}</div>
         </fieldset>
         <div className="tres">
@@ -124,7 +124,6 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
           <label>{tx('Ausencias')}<input value={f.ausencias} maxLength={300} onChange={(x) => setF({ ...f, ausencias: x.target.value })} placeholder={tx('Vacaciones: 2-9 enero')} /></label>
           <label>{tx('Acceso al panel')}<select value={f.rol} onChange={(x) => setF({ ...f, rol: x.target.value })}>{Object.entries(ROLES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
         </div>
-        {salon.tipo !== 'independiente' && <label>{tx('Relación con el salón')}<select value={f.relacion} onChange={(x) => setF({ ...f, relacion: x.target.value })}><option value="empleada">{tx('Trabaja solo para el salón')}</option><option value="independiente">{tx('Profesional independiente que colabora con el salón')}</option></select></label>}
         <AccesoPro api={api} d={d} e={e} salon={salon} recargar={recargar} setAviso={setAviso} />
         <div className="desempeno"><b>{tx('Desempeño del mes')}</b><span>{tx('Citas: ')}{mes.filter((c) => [...ACTIVAS, 'completada'].includes(c.estado)).length}</span><span>{tx('Atendidas: ')}{mes.filter((c) => c.estado === 'completada').length}</span><span>{tx('No shows: ')}{mes.filter((c) => c.estado === 'no_show').length}</span></div>
         <div className="acciones"><button className="boton primario" onClick={guardar}>{tx('Guardar cambios')}</button><button className="boton" onClick={pausar}>{e.activo ? tx('Pausar colaboradora') : tx('Reactivar colaboradora')}</button></div>
@@ -162,7 +161,7 @@ function AccesoPro({ api, d, e, salon, recargar, setAviso }) {
         <p className="codigo-pro" aria-label={tx('Código de invitación')}>{inv.codigo}</p>
         <div className="acciones"><button type="button" className="boton primario" onClick={whatsapp}>{tx('Enviar por WhatsApp')}</button><button type="button" className="boton" onClick={invitar}>{tx('Generar otro')}</button></div>
       </> : <>
-        <p className="nota">{tx('Genera un código para que ')}{e.nombre}{tx(' vea su agenda en For Her Pro con su propia cuenta.')}</p>
+        <p className="nota">{tx('Genera un código para que ')}{e.nombre}{tx(' vea su agenda en For Her Pro con su propia cuenta.')} {tx('Esa cuenta será solo para tu salón: si ya tiene un negocio propio en For Her, el código no la vincula.')}</p>
         <button type="button" className="boton primario" onClick={invitar}>{tx('Invitar a For Her Pro')}</button>
       </>}
     </fieldset>

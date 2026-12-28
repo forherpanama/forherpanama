@@ -17,6 +17,11 @@ export const mediosDe = (s) => {
 
 // Una dirección guardada, en una línea: «calle · apartamento · indicaciones». El mapa usa solo la primera parte
 export const direccionCompleta = (d) => [d.direccion, d.detalle, d.indicaciones].map((x) => (x ?? '').trim()).filter(Boolean).join(' · ').slice(0, 300)
+// Una dirección sirve para llegar si, sin contar «Panamá», «ciudad» y artículos, quedan al menos tres datos: barrio, calle, casa…
+const VACIAS = new Set(['panama', 'ciudad', 'city', 'cidade', 'provincia', 'distrito', 'republica', 'de', 'del', 'la', 'el', 'las', 'los', 'en', 'y'])
+const datosDir = (x) => (x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((p) => p && !VACIAS.has(p)).length
+export const direccionClara = (dir) => datosDir(dir) >= 3
+export const barrioYCasa = (barrio, casa) => datosDir(barrio) >= 1 && datosDir(casa) >= 2
 export const paraMapa = (dir) => (dir ?? '').split(' · ')[0]
 
 // Link de pago de Yappy: solo se acepta el dominio de Yappy (la base de datos exige lo mismo)

@@ -91,6 +91,7 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
     const rec = await Promise.allSettled((porRecordar ?? []).map((c) => recordar(bd, c)))
     rec.filter((x) => x.status === 'rejected').forEach((x) => console.error('recordatorio', x.reason?.message))
     await bd.rpc('limpiar_seguridad'); await bd.rpc('vencer_direcciones')   // borra direcciones de citas con más de 7 días
+    const { error: eD } = await bd.rpc('vencer_documentos'); if (eD) console.error('documentos', eD.code, eD.message)   // y copias de documentos ya revisados
     return [200, `entregados_${entregados}${porRecordar?.length ? `_recordadas_${porRecordar.length}` : ''}`]
   }
 

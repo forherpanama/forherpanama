@@ -41,6 +41,12 @@
     "/web/en/contrato-profesional/": { "to": "/web/en/contrato-profesional/index.html" },
     "/web/pt/contrato-salon/": { "to": "/web/pt/contrato-salon/index.html" },
     "/web/pt/contrato-profesional/": { "to": "/web/pt/contrato-profesional/index.html" },
+    "/web/politica-salon/": { "to": "/web/politica-salon/index.html" },
+    "/web/politica-profesional/": { "to": "/web/politica-profesional/index.html" },
+    "/web/en/politica-salon/": { "to": "/web/en/politica-salon/index.html" },
+    "/web/en/politica-profesional/": { "to": "/web/en/politica-profesional/index.html" },
+    "/web/pt/politica-salon/": { "to": "/web/pt/politica-salon/index.html" },
+    "/web/pt/politica-profesional/": { "to": "/web/pt/politica-profesional/index.html" },
     "/web/en": { "to": "/web/en/index.html" },
     "/web/en/": { "to": "/web/en/index.html" },
     "/web/en/descargar/": { "to": "/web/en/descargar/index.html" },
@@ -61,7 +67,7 @@
         "minPasswordLength": 10
       },
       "plugins": {
-        "twoFactor": { "enabled": true }
+        "twoFactor": { "enabled": true, "otp": { "enabled": true } }
       },
       // Correos de cuenta nueva y contraseña con el diseño de email-templates/ (Amazon SES).
       // Usuario y clave: secretos del entorno, creados por scripts/credencial-correo.sh
@@ -91,7 +97,7 @@
             "minPasswordLength": 10
           },
           "plugins": {
-            "twoFactor": { "enabled": true },
+            "twoFactor": { "enabled": true, "otp": { "enabled": true } },
             // Cada passkey queda atada a esta dirección.
             "passkey": { "enabled": true, "rpId": "preview-he5c--forherpanama.amplify.app", "origins": ["https://preview-he5c--forherpanama.amplify.app"] }
           },
@@ -123,7 +129,7 @@
             "minPasswordLength": 10
           },
           "plugins": {
-            "twoFactor": { "enabled": true },
+            "twoFactor": { "enabled": true, "otp": { "enabled": true } },
             // Atada a forherpanama.com: sirve en app.forherpanama.com y seguiría sirviendo en otro subdominio. Solo se acepta desde la lista de orígenes.
             "passkey": { "enabled": true, "rpId": "forherpanama.com", "origins": ["https://app.forherpanama.com"] }
           },

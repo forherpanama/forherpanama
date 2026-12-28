@@ -8,7 +8,7 @@ const Flecha = ({ s = 22 }) => <svg viewBox="0 0 24 24" width={s} height={s} fil
 const deApple = () => /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
 
 // En el orden en que más se usan en Panamá. Apple Maps solo en equipos de Apple
-function appsPara(salon) {
+export function appsPara(salon) {
   const p = `${salon.lat},${salon.lng}`
   return [['Waze', `https://waze.com/ul?ll=${p}&navigate=yes`], ['Google Maps', `https://www.google.com/maps/dir/?api=1&destination=${p}`], deApple() && ['Apple Maps', `https://maps.apple.com/?daddr=${p}`]].filter(Boolean)
 }

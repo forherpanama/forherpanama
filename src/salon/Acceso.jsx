@@ -1,8 +1,10 @@
 // Entrada al panel del salón (escritorio): bienvenida → inicio de sesión (Google o correo)
 // → verificación en 2 pasos (app autenticadora o código de respaldo) → panel.
 import { ConfirmaCorreo, TEXTO_CONFIRMA } from '../alta/Alta.jsx'
+import { destinoCorreo } from '../CorreoConfirmado.jsx'
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
+import { EMISOR } from '../emisor.js'
 import { errorSesion } from '../backend.js'
 import { registrar } from '../claveSegura.js'
 import { OtrasEntradas } from '../social.jsx'
@@ -63,7 +65,7 @@ export function Entrar({ api, onListo, onDosPasos }) {
     try {
       const correo = f.correo.trim()
       if (modo === 'registro') {
-        const r = await registrar(api, { email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0], callbackURL: `${window.location.origin}/salon/` })
+        const r = await registrar(api, { email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0], callbackURL: destinoCorreo('/salon/') })
         if (r.error) { setError(errorSesion(r.error, t)); return }
         if (!r.data?.session) { setConfirmar(true); return }
         await onListo({ nueva: true, pass: f.pass })
@@ -77,7 +79,7 @@ export function Entrar({ api, onListo, onDosPasos }) {
     } finally { setEnviando(false) }
   }
 
-  if (confirmar) return <div className="acceso"><Marca /><main className="acceso-form"><div className="caja-acceso"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={`${window.location.origin}/salon/`} x={TEXTO_CONFIRMA[LANG]}
+  if (confirmar) return <div className="acceso"><Marca /><main className="acceso-form"><div className="caja-acceso"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={destinoCorreo('/salon/')} x={TEXTO_CONFIRMA[LANG]}
     onEntrar={(r) => (r.data?.twoFactorRedirect ? onDosPasos(r.data.twoFactorMethods ?? ['totp']) : onListo({ pass: f.pass }))} onVolver={() => { setConfirmar(false); setModo('registro') }} /></div></main></div>
   return (
     <div className="acceso">
@@ -108,7 +110,7 @@ export function Entrar({ api, onListo, onDosPasos }) {
   )
 }
 
-function CajasCodigo({ valor, onCambio, onCompleto }) {
+export function CajasCodigo({ valor, onCambio, onCompleto }) {
   const refs = useRef([])
   const d = valor.padEnd(6, ' ').split('')
   function poner(i, v) {
@@ -133,13 +135,13 @@ function CajasCodigo({ valor, onCambio, onCompleto }) {
 }
 
 // Paso 2: verificación en 2 pasos al iniciar sesión
-export function DosPasos({ api, metodos, onListo, onVolver }) {
+export function DosPasos({ api, metodos, nota, onListo, onVolver }) {
   const [modo, setModo] = useState(metodos.includes('totp') ? 'totp' : 'otp')
   const [codigo, setCodigo] = useState('')
   const [confiar, setConfiar] = useState(true)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
-  const [enviado, setEnviado] = useState(false)
+  const cambiar = (m) => { setModo(m); setCodigo(''); setError('') }
 
   async function verificar(c = codigo) {
     setError(''); setEnviando(true)
@@ -148,13 +150,14 @@ export function DosPasos({ api, metodos, onListo, onVolver }) {
       : modo === 'otp' ? await tf.verifyOtp({ code: c, trustDevice: confiar })
         : await tf.verifyTotp({ code: c, trustDevice: confiar })
     setEnviando(false)
-    if (r.error) { setError(tx('El código no es correcto o ya venció. Revisa tu app e intenta con el código nuevo.')); setCodigo(''); return }
+    if (r.error) { setError(r.error.status === 429 ? tx('Demasiados intentos. Espera unos minutos e intenta de nuevo.') : modo === 'otp' ? tx('El código no es correcto o ya venció. Revísalo o pide otro.') : modo === 'respaldo' ? tx('El código de respaldo no es correcto o ya se usó. Escríbelo igual, con guion, mayúsculas y minúsculas. Si generaste códigos nuevos, los anteriores ya no sirven.') : tx('El código no es correcto o ya venció. Revisa tu app e intenta con el código nuevo.')); setCodigo(''); return }
     await onListo()
   }
   async function porCorreo() {
-    setModo('otp'); setCodigo(''); setError('')
+    cambiar('otp'); setEnviando(true)
     const r = await api.auth.twoFactor.sendOtp({ trustDevice: confiar })
-    if (r.error) setError(tx('No se pudo enviar el código por correo. Usa tu app autenticadora o un código de respaldo.')); else setEnviado(true)
+    setEnviando(false)
+    if (r.error) setError(r.error.status === 429 ? tx('Demasiados intentos. Espera unos minutos e intenta de nuevo.') : tx('No se pudo enviar el código por correo. Usa tu app autenticadora o un código de respaldo.'))
   }
 
   return (
@@ -166,18 +169,19 @@ export function DosPasos({ api, metodos, onListo, onVolver }) {
           <div className="icono-paso"><Ico n="candado" /></div>
           <h2>{tx('Confirma que eres tú')}</h2>
           {modo === 'totp' && <p className="nota">{tx('Abre tu app autenticadora (Google Authenticator, Microsoft Authenticator…) y escribe el código de 6 dígitos de ')}<b>For Her Panamá</b>.</p>}
-          {modo === 'otp' && <p className="nota">{enviado ? tx('Te enviamos un código de 6 dígitos a tu correo.') : tx('Enviando el código a tu correo…')}</p>}
+          {modo === 'totp' && nota && <p className="nota">{nota}</p>}
+          {modo === 'otp' && <p className="nota">{enviando && !codigo ? tx('Enviando el código a tu correo…') : tx('Escribe el código de 6 dígitos que enviamos a tu correo. Si no lo ves, revisa el correo no deseado.')}</p>}
           {modo === 'respaldo' && <p className="nota">{tx('Escribe uno de los códigos de respaldo que guardaste al activar la verificación. Cada uno sirve una sola vez.')}</p>}
           {modo === 'respaldo'
-            ? <label>{tx('Código de respaldo')}<input value={codigo} onChange={(e) => setCodigo(e.target.value)} autoFocus placeholder="xxxxx-xxxxx" /></label>
-            : <CajasCodigo valor={codigo} onCambio={setCodigo} onCompleto={(c) => verificar(c)} />}
+            ? <label>{tx('Código de respaldo')}<input value={codigo} onChange={(e) => setCodigo(e.target.value)} autoFocus autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="xxxxx-xxxxx" /></label>
+            : <CajasCodigo key={modo} valor={codigo} onCambio={setCodigo} onCompleto={(c) => verificar(c)} />}
           <label className="check"><input type="checkbox" checked={confiar} onChange={(e) => setConfiar(e.target.checked)} />{tx('Confiar en este equipo por 30 días')}</label>
           {error && <p className="error" role="alert">{error}</p>}
           <button className="boton primario grande" disabled={enviando || (modo !== 'respaldo' && codigo.length !== 6) || !codigo}>{enviando ? tx('Verificando…') : tx('Verificar y entrar')}</button>
           <div className="otras">
-            {modo !== 'totp' && metodos.includes('totp') && <button type="button" className="boton texto" onClick={() => { setModo('totp'); setCodigo('') }}>{tx('Usar mi app autenticadora')}</button>}
-            {modo !== 'otp' && metodos.includes('otp') && <button type="button" className="boton texto" onClick={porCorreo}>{tx('Enviarme el código por correo')}</button>}
-            {modo !== 'respaldo' && <button type="button" className="boton texto" onClick={() => { setModo('respaldo'); setCodigo('') }}>{tx('Usar un código de respaldo')}</button>}
+            {modo !== 'totp' && metodos.includes('totp') && <button type="button" className="boton texto" onClick={() => cambiar('totp')}>{tx('Usar mi app autenticadora')}</button>}
+            {modo !== 'respaldo' && metodos.includes('otp') && <button type="button" className="boton texto" disabled={enviando} onClick={porCorreo}>{modo === 'otp' ? tx('Enviar otro código') : tx('Recibir un código por correo')}</button>}
+            {(modo === 'totp' || (modo === 'otp' && !metodos.includes('totp'))) && <button type="button" className="boton texto" onClick={() => cambiar('respaldo')}>{tx('Usar un código de respaldo')}</button>}
             <button type="button" className="boton texto" onClick={onVolver}>{tx('Volver')}</button>
           </div>
         </form>
@@ -199,7 +203,7 @@ export function ConfigurarDosPasos({ api, passInicial = '', onListo, onOmitir, e
 
   async function empezar(p = pass) {
     setError(''); setEnviando(true)
-    const r = await api.auth.twoFactor.enable({ password: p, issuer: 'For Her Panamá' })
+    const r = await api.auth.twoFactor.enable({ password: p, issuer: EMISOR })
     setEnviando(false)
     if (r.error || !r.data) { setPaso('clave'); setError(r.error?.code === 'INVALID_PASSWORD' || r.error?.status === 400 ? tx('La contraseña no es correcta.') : tx('No se pudo iniciar la activación. Intenta de nuevo.')); return }
     setDatos(r.data)

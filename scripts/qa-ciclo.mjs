@@ -1,17 +1,28 @@
 // Ciclo completo con navegadores reales: clienta (/), profesional (/pro/), salón (/salon/) y administración (/admin/),
-// comprobando cada paso en la base de datos. Solo para la vista previa y con cuentas de prueba.
+// comprobando cada paso en la base de datos. Solo en local (npm run pruebas) o en la vista previa, con las cuentas de prueba que deja prueba-e2e.mjs.
 //   SITIO_URL=... AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=... PRUEBA_PASSWORD=... PLAYWRIGHT=/tmp/pw/node_modules/playwright/index.mjs node scripts/qa-ciclo.mjs
 import { PUBLICO } from '../src/negocio.js'
-import { execFileSync } from 'node:child_process'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
+import { consultar, exigirAmbienteDePrueba } from './pruebas/entorno.mjs'
+import en from '../src/idiomaPro.en.js'
+import pt from '../src/idiomaPro.pt.js'
+import { X as CUENTA } from '../src/perfilTexto.js'
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright')
 const { SITIO_URL: SITIO, AMPLIFY_BACKEND_URL: URL_, AMPLIFY_BACKEND_PUBLISHABLE_KEY: KEY, PRUEBA_PASSWORD: PASS } = process.env
 if (!SITIO || !URL_ || !KEY || !PASS) throw new Error('Faltan variables')
-if (!/preview/.test(SITIO)) throw new Error('Solo para la vista previa')
+const LOCAL = await exigirAmbienteDePrueba({ backend: URL_, sitio: SITIO })
 
 let ok = 0, mal = 0
 const check = (n, c, x = '') => { if (c) { ok++; console.log(`  ✓ ${n}`) } else { mal++; console.log(`  ✗ ${n} ${String(x).slice(0, 160)}`) } }
-const paso = async (n, f) => { try { await f() } catch (e) { check(n, false, `se detuvo: ${e.message.split('\n')[0]}`) } }
+// Si un paso se detiene, queda dicho en qué línea y, con PRUEBA_CAPTURAS=carpeta, una imagen de cada pantalla abierta
+const paginas = {}
+const paso = async (n, f) => {
+  try { await f() } catch (e) {
+    const linea = /qa-ciclo\.mjs:(\d+)/.exec(e.stack ?? '')?.[1]
+    check(n, false, `se detuvo${linea ? ` (línea ${linea})` : ''}: ${e.message.split('\n').slice(0, 3).join(' ')}`)
+    if (process.env.PRUEBA_CAPTURAS) for (const [quien, p] of Object.entries(paginas)) await p.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/${n.replace(/\W+/g, '-')}-${quien}.png` }).catch(() => {})
+  }
+}
 const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Panama' })
 const hhmm = (iso) => new Date(iso).toLocaleTimeString('es-PA', { timeZone: 'America/Panama', hour: '2-digit', minute: '2-digit', hour12: false })
 const api = async (email) => { const c = createClient(URL_, KEY); const r = await c.auth.signIn.email({ email, password: PASS }); if (r.error) throw new Error(`${email}: ${r.error.message}`); const { data } = await c.auth.getSession(); return Object.assign(c, { uid: data.session.user.id }) }
@@ -31,16 +42,16 @@ await pro.from('salones').update({ activo: true, hora_cierre: '23:45' }).eq('id'
 // Los términos y contratos ya aceptados: el ciclo prueba la operación (la aceptación se prueba en prueba-e2e.mjs)
 { const { VERSION_LEGAL: version } = await import('../src/legal.js'), v = async (c, f) => { await c.from('aceptaciones').insert(f) }
   for (const c of [cli, pro, due]) for (const documento of ['terminos', 'privacidad']) await v(c, { documento, version })
-  await v(pro, { documento: 'contrato-profesional', version, salon_id: val.id }); await v(due, { documento: 'contrato-salon', version, salon_id: casa.id }) }
+  await v(due, { documento: 'contrato-salon', version, salon_id: casa.id }) }
 
 const nav = await chromium.launch()
 const errores = []
 // Citas de ciclos anteriores: la hoja de calificar ya se mostró para ellas
 const yaPedidas = ((await cli.from('notificaciones').select('cita_id').eq('tipo', 'cita_completada')).data ?? []).map((x) => x.cita_id)
 async function pagina(quien, ancho = 390, alto = 844) {
-  const c = await nav.newContext({ viewport: { width: ancho, height: alto }, locale: 'es-PA', timezoneId: 'America/Panama', isMobile: ancho < 600, hasTouch: ancho < 600 })
+  const c = await nav.newContext({ viewport: { width: ancho, height: alto }, locale: 'es-PA', timezoneId: 'America/Panama', deviceScaleFactor: process.env.PRUEBA_CAPTURAS ? 2 : 1, isMobile: ancho < 600, hasTouch: ancho < 600 })
   await c.addInitScript(([k, xs]) => { localStorage.setItem('fh_lang', 'es'); localStorage.getItem(k) ?? localStorage.setItem(k, JSON.stringify(xs)) }, [`fh_calif_${cli.uid}`, yaPedidas])
-  const p = await c.newPage(); p.setDefaultTimeout(15000)
+  const p = await c.newPage(); p.setDefaultTimeout(15000); paginas[quien] = p
   p.on('pageerror', (e) => errores.push(`${quien}: ${e.message}`))
   p.on('response', (r) => { if (r.status() >= 500) errores.push(`${quien}: ${r.status()} ${r.url().split('?')[0]}`) })
   return p
@@ -54,7 +65,17 @@ await paso('Clienta entra', async () => {
   await C.getByRole('button', { name: 'Empezar' }).click(); await C.locator('.i2a, .i2b').first().waitFor(); check('La clienta entra a For Her', true)
 })
 await paso('Profesional entra', async () => {
-  await P.goto(`${SITIO}/pro/`); await entrar(P, PRO); await P.getByRole('switch').waitFor()
+  await P.goto(`${SITIO}/pro/`); await entrar(P, PRO)
+  // Una independiente declara que no es empleada de un salón: sin las dos casillas no entra. Si ya aceptó en un ciclo anterior, no se le pide.
+  const puerta = P.locator('.legal-puerta'); await puerta.or(P.getByRole('switch')).first().waitFor()
+  if (await puerta.count()) {
+    const casillas = puerta.locator('input[type=checkbox]'); await casillas.first().check(); await puerta.locator('.legal-si').click()
+    check('Sin declarar que no es empleada de un salón, no entra', await puerta.locator('.error').isVisible() && await casillas.count() === 2)
+    if (process.env.PRUEBA_CAPTURAS) await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/declaracion-pro.png`, fullPage: true })
+    await casillas.last().check(); await puerta.locator('.legal-si').click()
+  }
+  await P.getByRole('switch').waitFor()
+  check('Queda la fecha y la versión de la declaración', (await pro.from('aceptaciones').select('version, aceptado_en').eq('documento', 'contrato-profesional').eq('salon_id', val.id).order('id', { ascending: false }).limit(1)).data?.[0]?.aceptado_en != null)
   check('La profesional entra a For Her Pro', true)
   check('El botón refleja la base de datos: Disponible', await P.getByRole('switch').getAttribute('aria-checked') === 'true')
 })
@@ -65,22 +86,32 @@ const ultima = async () => (await cli.from('citas').select('*').eq('salon_id', v
 const responder = async (hora, accion) => { await P.locator('.pro-sol', { hasText: hora }).first().locator('.pro-sol-datos').dispatchEvent('click'); await P.locator('.pro-responder').getByRole('button', { name: accion, exact: true }).click() }
 const menu = (p, n) => p.getByRole('button', { name: n, exact: true }).last().click()
 async function buscar() {
-  if (await C.locator('.i2a-opcion').count() === 0) { await menu(C, 'Citas'); await C.locator('.agendar-oscuro').click() }
-  await C.locator('.i2a-opcion').nth(1).click(); await C.locator('.i3-zona').nth(2).click()
+  // Con una cita activa, Inicio pregunta salón o domicilio en «Agendar nueva cita» (Citas ya no tiene ese botón desde la v201)
+  const lugar = C.locator('.i2a-opcion, .i2b-caja button'); if (!await lugar.count()) { await menu(C, 'Inicio'); await lugar.first().waitFor() }
+  await lugar.nth(1).click(); await C.locator('.i3-zona').nth(2).click()
   const man = C.locator('.hoja-servicios button', { hasText: 'Manicure' }).first(); await man.waitFor()
   if (!buscar.equis) { buscar.equis = true; const x = C.locator('button.cerrar-x').first(); const fondo = () => x.evaluate((e) => getComputedStyle(e).backgroundColor); const antes = await fondo(); await x.hover(); await C.mouse.down(); await C.waitForTimeout(250); const toque = await fondo(); const cx = await x.boundingBox(); await C.mouse.move(cx.x - 40, cx.y + 10); await C.mouse.up(); check('La X de cerrar se ilumina al presionarla', antes !== toque, `${antes} ${toque}`) }
   if (await man.getAttribute('aria-pressed') !== 'true') await man.click()
   await C.locator('.hoja-pie .btn.primario').click(); await C.locator('.i4-lista').waitFor(); await C.waitForTimeout(600)
-  if (!buscar.idioma) { buscar.idioma = true; const casas = C.locator('.fi input'), estado = () => casas.evaluateAll((xs) => xs.map((x) => +x.checked).join('')); const inicio = await estado(); await casas.nth(1).click(); await C.waitForTimeout(400); const dos = await estado(); await casas.nth(1).click(); await C.waitForTimeout(400); await casas.nth(0).click({ force: true }); await C.waitForTimeout(300); check('Idioma: tres casillas, empieza en español, admite varios y nunca queda vacío', inicio === '100' && dos === '110' && await estado() === '100', `${inicio} ${dos} ${await estado()}`) }
+  if (!buscar.idioma) {
+    buscar.idioma = true
+    const lista = C.locator('.filtrar select'), filas = C.locator('.i4-lista .i4-tarjeta'), puesto = () => C.locator('.filtrar .orden > span').innerText(), todas = await filas.count(), antes = await puesto()
+    await lista.selectOption('h:en'); await C.waitForTimeout(600); const enIngles = await filas.allInnerTexts(), con = await puesto()
+    await lista.selectOption('h:'); await C.waitForTimeout(600)
+    check('Filtrar por idioma deja solo a quien lo habla, y «Todos» los devuelve', antes === 'Filtrar' && con === 'English' && enIngles.length > 0 && enIngles.every((x) => /Habla .*English/.test(x)) && await puesto() === 'Filtrar' && await filas.count() === todas, JSON.stringify([antes, con, todas, enIngles.length, await filas.count()]))
+  }
 }
 async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
-  await buscar(); await C.locator('.i4-lista button', { hasText: NOMBRE }).first().click()
+  await buscar(); await C.locator('.i4-lista .i4-tarjeta', { hasText: NOMBRE }).first().locator('.i4-ver').click()
   await C.locator('.barra-total .btn').click(); await C.locator('.linea-pista').waitFor()
+  if (!reservar.vista) check('Sin hora elegida, la barra sale resaltada y con la guía', await C.locator('.elige-hora.espera .linea-guia').count() === 1 && await C.locator('.linea-turno').count() === 0)
+  if (!reservar.vista && process.env.PRUEBA_CAPTURAS) { await C.waitForTimeout(500); await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/elegir-hora.png` }) }
   // 0 = la primera libre (el botón + la propone); -1 = la última: se toca el final de la barra
   if (cual) { const r = await C.locator('.linea-pista').boundingBox(); await C.locator('.linea-pista').click({ position: { x: r.width - 3, y: 20 } }) } else await C.locator('.linea-mando button').last().click()
   const hora = await C.locator('.cierre .cuando').getAttribute('data-hora')
+  if (!reservar.vista) { reservar.vista = true; check('Al elegir la hora se quita el resaltado', !!hora && await C.locator('.elige-hora.espera, .linea-guia').count() === 0 && await C.locator('.linea-turno').count() === 1) }
   const nueva = C.locator('.lugar-chips button').last(); if (await nueva.count()) await nueva.click()
-  await C.locator('.caja-input').fill('PH de prueba, Costa del Este, apto 4B')
+  await C.locator('.lugar-barrio').fill('Costa del Este'); await C.locator('.lugar-casa').fill('PH de prueba, apto 4B')
   await C.locator('.confirma').click(); await C.locator('.medios').waitFor(); await C.waitForTimeout(500)
   if (!cual) { // sin medio de pago no hay cita, y salir por la barra de abajo avisa
     const antes = (await ultima())?.id
@@ -285,6 +316,37 @@ await paso('Reprogramar y cancelar', async () => {
   check('Y sale de Próximas', await espera(async () => await tarjeta(y.id).count() === 0) > 0)
 })
 
+console.log('\n6d · Subir el certificado de un servicio nuevo')
+await paso('Certificado', async () => {
+  const { data: cat } = await pro.from('servicios').select('clave'), { data: mios } = await pro.from('servicios_salon').select('servicio_clave').eq('salon_id', val.id)
+  const clave = cat.find((x) => !mios.some((y) => y.servicio_clave === x.clave)).clave
+  await pro.from('servicios_salon').insert({ salon_id: val.id, servicio_clave: clave, precio_centavos: 2000, duracion_min: 45, a_domicilio: true, en_salon: false })
+  await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').waitFor(); await menu(P, 'Servicios')
+  const falta = P.locator('.pro-filas li', { has: P.locator('.pro-revision.subir') }); await falta.first().waitFor()
+  check('Un servicio sin certificado dice «Sube tu certificado», no «En revisión»', await falta.count() === 1)
+  if (process.env.PRUEBA_CAPTURAS) { await falta.first().scrollIntoViewIfNeeded(); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/certificado-lista.png` }) }
+  await falta.first().locator('.pro-fila-cuerpo').click()
+  const hoja = P.locator('.pro-form-hoja'); await hoja.waitFor()
+  check('Al abrirlo, lo primero es subir el certificado', await hoja.evaluate((e) => e.firstElementChild.classList.contains('pro-cert')))
+  await hoja.locator('input[type=file]').setInputFiles({ name: 'certificado.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF') })
+  if (process.env.PRUEBA_CAPTURAS) { await P.waitForTimeout(400); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/certificado-hoja.png` }) }
+  await hoja.getByRole('button', { name: 'Enviar a revisión' }).click(); await hoja.waitFor({ state: 'detached' })
+  check('El certificado llega a For Her y la lista pasa a «En revisión»', await espera(async () => (await pro.from('certificados').select('servicio_clave').eq('salon_id', val.id).eq('servicio_clave', clave)).data.length === 1 && await falta.count() === 0) > 0)
+  // El mismo certificado desde Perfil › Verificación y certificados: una fila por servicio, con estado como los documentos
+  await pro.from('certificados').delete().eq('salon_id', val.id).eq('servicio_clave', clave)
+  await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').waitFor(); await menu(P, 'Cuenta'); await P.getByRole('button', { name: /Verificación y certificados/ }).click()
+  const fila = P.locator('.docs li', { hasText: 'Falta su certificado' }); await fila.waitFor()
+  check('Perfil dice qué servicio espera su certificado', await fila.count() === 1)
+  const foto = async (n) => { if (process.env.PRUEBA_CAPTURAS) { await P.locator('.docs').last().scrollIntoViewIfNeeded(); await P.waitForTimeout(400); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/${n}.png` }) } }
+  await foto('perfil-antes')
+  await fila.locator('input[type=file]').setInputFiles({ name: 'certificado.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF') })
+  await fila.waitFor({ state: 'detached' })
+  check('Al subirlo desde Perfil queda «En revisión»', await P.locator('.docs').last().getByText('En revisión').count() === 1 && (await pro.from('certificados').select('servicio_clave').eq('salon_id', val.id).eq('servicio_clave', clave)).data.length === 1)
+  await foto('perfil-despues')
+  await pro.from('certificados').delete().eq('salon_id', val.id).eq('servicio_clave', clave)
+  await pro.from('servicios_salon').delete().eq('salon_id', val.id).eq('servicio_clave', clave)
+})
+
 console.log('\n7 · Salón: la solicitud llega al panel web')
 await paso('Salón', async () => {
   const S = await pagina('salon', 1360, 850); const ini = new Date(Date.now() + 6 * 864e5); ini.setUTCHours(16, Math.floor(Math.random() * 12) * 5, 0, 0)
@@ -310,7 +372,7 @@ await paso('Administración', async () => {
   const ac = await due.rpc('admin_accion', { p_accion: 'suspender_negocio', p_id: String(val.id), p_datos: { motivo: 'prueba de permisos' } }); check('Una dueña no puede suspender a otra', !!ac.error)
   const { data: rp, error: re } = await cli.from('reportes').insert({ tipo: 'cita', cita_id: a.c.id, detalle: 'Reporte del ciclo de prueba' }).select().single(); if (re) throw re
   // Permiso de administradora solo dentro de una transacción que se deshace: no queda ninguna cuenta con ese permiso.
-  const como = (sql) => execFileSync('aws', ['amplifygen3', 'db', 'query', `begin; insert into public.administradoras(usuario_id) values ('${cli.uid}'); select set_config('request.jwt.claims', '{"sub":"${cli.uid}"}', true); ${sql} rollback;`, '--env', 'preview', '--psql', '/usr/bin/psql'], { encoding: 'utf8', maxBuffer: 4e7 })
+  const como = (sql) => consultar(`begin; insert into public.administradoras(usuario_id) values ('${cli.uid}'); select set_config('request.jwt.claims', '{"sub":"${cli.uid}"}', true); ${sql} rollback;`, LOCAL)
   const lit = (v) => (v === null || v === undefined ? 'null' : typeof v === 'number' ? v : `'${(typeof v === 'object' ? JSON.stringify(v) : String(v)).replace(/'/g, "''")}'`)
   const llamar = (fn, args = {}, antes = '') => { const l = como(`${antes} select 'JSON:' || coalesce(to_jsonb(public.${fn}(${Object.entries(args).map(([k, v]) => `${k} => ${lit(v)}`).join(', ')}))::text, 'null');`).split('\n').map((x) => x.trim()).find((x) => x.startsWith('JSON:')); return JSON.parse(l.slice(5)) }
   const f = llamar('admin_citas', { p_buscar: String(a.c.id) })[0]
@@ -333,10 +395,56 @@ await paso('Administración', async () => {
   for (const [h, sel, txt] of [['citas', '.tabla tbody tr', 'Citas'], ['salones', '.tabla tbody tr', 'Salones'], ['profesionales', '.tabla tbody tr', 'Profesionales'], [`negocio/${val.id}`, '.kpis', 'Ficha del negocio'], ['cuentas', '.tabla tbody tr', 'Cuentas'], ['promociones', '.tabla tbody tr', 'Promociones'], ['resenas', '.adm-resenas li', 'Reseñas'], ['reportes', '.adm-reporte', 'Reportes'], ['actividad', '.principal h1', 'Actividad']]) {
     await A.evaluate((x) => { location.hash = x }, h); check(`Pantalla ${txt} con datos reales`, await A.locator(`.principal ${sel}`.replace('.principal .principal', '.principal')).first().waitFor({ timeout: 40000 }).then(() => true, () => false))
   }
+  // Los tres idiomas con la sesión abierta: el selector del menú recarga la pantalla y la cuenta sigue dentro
+  for (const [l, dice] of [['en', en['Por atender']], ['pt', pt['Por atender']], ['es', 'Por atender']]) {
+    await A.evaluate(() => { location.hash = '' }); await A.locator('.pie-lateral select').selectOption(l)
+    check(`Administración abre en idioma ${l}`, await A.locator('.principal').getByText(dice, { exact: true }).first().waitFor({ timeout: 40000 }).then(() => true, () => false))
+  }
+  // Negocio por aprobar: documentos y certificados juntos, con el mismo estado y el mismo botón
+  const antes = `update public.salones set alta = 'en_revision', es_demo = false where id = ${val.id}; update public.servicios_salon set revision = 'en_revision' where salon_id = ${val.id};
+    delete from public.certificados where salon_id = ${val.id}; insert into public.certificados(salon_id, servicio_clave, nombre, archivo) select salon_id, servicio_clave, 'c.pdf', 'data:application/pdf;base64,JVBERi0=' from public.servicios_salon where salon_id = ${val.id} order by servicio_clave limit 1;`
+  await A.route(/rpc\/admin_(altas|documentos)$/, (r) => r.request().method() === 'OPTIONS' ? r.continue() : r.fulfill({ json: llamar(/rpc\/(\w+)/.exec(r.request().url())[1], {}, antes), headers: cab }))
+  await A.evaluate(() => { location.hash = 'altas' }); await A.reload()
+  const ficha = A.locator('.adm article.tarjeta', { hasText: NOMBRE }).first(); await ficha.waitFor({ timeout: 40000 })
+  check('Por aprobar: documentos y certificados en la misma ficha', (await ficha.locator('h3').allTextContents()).join() === 'Documentos,Certificados')
+  check('El certificado subido se revisa ahí mismo', await ficha.locator('.adm-docs').last().getByRole('button', { name: 'Revisar' }).count() === 1)
+  if (process.env.PRUEBA_CAPTURAS) await ficha.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/admin-por-aprobar.png` })
 })
 
 console.log('\n9 · Capturas de la app en el sitio web')
 await paso('Capturas', async () => { const { revisarCapturas } = await import('./revisar-capturas.mjs'); const { n, mal: m } = await revisarCapturas(nav, SITIO); check(`Las ${n} capturas se ven completas y en su proporción`, n > 0 && !m.length, m.slice(0, 3).join(' · ')) })
+
+console.log('\n10 · La sesión se cierra en otra pestaña')
+await paso('Sesión en otra pestaña', async () => {
+  await C.goto(`${SITIO}/`); const empezar = C.getByRole('button', { name: 'Empezar' }); await empezar.or(C.locator('.dock')).first().waitFor(); if (await empezar.count()) await empezar.click()
+  await buscar(); await C.locator('.i4-lista .i4-tarjeta', { hasText: NOMBRE }).first().locator('.i4-ver').click(); await C.locator('.barra-total .btn').click(); await C.locator('.linea-pista').waitFor()
+  const antes = (await ultima())?.id
+  // La otra pestaña cierra la sesión de verdad (For Her Pro usa la misma del navegador)
+  const p = await C.context().newPage(); p.setDefaultTimeout(15000); await p.goto(`${SITIO}/pro/`); await p.getByRole('button', { name: /Cerrar sesión|Salir/ }).first().click()
+  check('La reserva abierta pide entrar de nuevo y explica por qué', await C.getByText('Tu sesión se cerró en este navegador').waitFor().then(() => true, () => false))
+  if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/sesion-cerrada.png` })
+  await entrar(C, CLI); await empezar.click(); check('Al entrar vuelve a la profesional que eligió', await C.locator('.barra-total .btn').waitFor().then(() => true, () => false))
+  check('No se creó ninguna cita', (await ultima())?.id === antes)
+  await p.close()
+})
+
+console.log('\n11 · Cuenta de la clienta en portugués e inglés')
+await paso('Cuenta en otros idiomas', async () => {
+  await C.goto(`${SITIO}/`); await C.getByRole('button', { name: 'Cuenta', exact: true }).first().click(); await C.locator('.u1-lista').waitFor()
+  for (const [idioma, n, volver] of [['Português', 1, 'Voltar'], ['English', 0, 'Back']]) {
+    if (!await C.locator('.lista-idiomas').count()) await C.locator('.u1-lista > li').nth(7).locator('button').first().click()
+    await C.locator('.lista-idiomas button', { hasText: idioma }).click(); await C.waitForTimeout(500)
+    const quedan = [], vacias = []
+    for (const fila of [0, 1, 2, 3, 4, 5, 6, 8, 9]) {
+      await C.locator('.u1-lista > li').nth(fila).locator('button').first().click(); const atras = C.getByRole('button', { name: volver, exact: true }).first()
+      await atras.waitFor().catch(() => vacias.push(fila)); await C.waitForTimeout(700)
+      const lineas = (await C.locator('body').innerText()).split('\n').map((x) => x.trim())
+      quedan.push(...lineas.filter((x) => CUENTA[x] && CUENTA[x][n] !== x))
+      await atras.click(); await C.locator('.u1-lista').waitFor()
+    }
+    check(`Las secciones de Cuenta abren en ${idioma}, sin textos en español`, !quedan.length && !vacias.length, JSON.stringify([quedan.slice(0, 5), vacias]))
+  }
+})
 
 check('Ninguna pantalla tuvo errores', errores.length === 0, errores.slice(0, 3).join(' · '))
 await pro.from('salones').update({ hora_cierre: val.hora_cierre }).eq('id', val.id)

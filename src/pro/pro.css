@@ -224,6 +224,7 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 
 /* Revisión del certificado */
 .pro-revision { display: block; width: fit-content; margin-top: 6px; font-style: normal; font-size: 12px; font-weight: 500; line-height: 1.4; color: #7A4B00; background: #FFF3D9; border-radius: 8px; padding: 3px 8px; }
+.pro-revision.subir { color: #4C2478; background: #EFE7F8; font-weight: 700; }
 .pro-revision.mal { color: #A1121F; background: #FDECEE; }
 .pro-cert { display: grid; gap: 10px; } .pro-cert p { margin: 0; }
 .pro-subir { position: relative; justify-content: center; overflow: hidden; cursor: pointer; } .pro-subir input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; }
@@ -335,6 +336,7 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 @media (hover: hover) and (pointer: fine) { .pro-cobrar:hover span { transform: scale(1.13); } } .pro-cobrar:active span { transform: scale(1.13); }
 @media (prefers-reduced-motion: reduce) { .pro-cobrar span { transition: none; } }
 
+.pro-rutas { display: grid; gap: 10px; } .pro-rutas .boton { justify-content: center; min-height: 48px; color: var(--ciruela); text-decoration: none; }
 .pro-ruta { justify-content: center; min-height: 44px; }
 .pro-cobro label { display: grid; gap: 6px; }
 

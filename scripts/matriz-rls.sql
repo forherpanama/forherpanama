@@ -27,7 +27,7 @@ begin
       else null end;
     if regla is null then
       select string_agg(format('%I = %L', attname, uid), ' or ') into regla from pg_attribute where attrelid = ('public.' || t.tabla)::regclass and attname in ('usuario_id', 'clienta_id') and attnum > 0 and t.tabla in ('perfiles','direcciones','favoritos','notificaciones','ajustes_avisos','dispositivos_push','reportes','nps','aceptaciones','administradoras','cuentas_suspendidas','cupones_clienta','solicitudes_evento','fotos_clienta');
-      if regla is null and t.tabla in ('certificados','notas_clienta','eventos','invitaciones_pro','negocios_suspendidos','visitas_perfil') then regla := format('exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %L)', uid); end if;
+      if regla is null and t.tabla in ('certificados','documentos_negocio','notas_clienta','eventos','invitaciones_pro','negocios_suspendidos','visitas_perfil','sillas','sillas_equipo') then regla := format('exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %L)', uid); end if;
       regla := coalesce(regla, 'false');
     end if;
     execute format('select count(*) from public.%I x where %s', t.tabla, regla) into esperado;
@@ -42,7 +42,7 @@ begin
     reset role;
     -- cambiar y borrar: cuántas filas AJENAS toca. Lo suyo es lo que puede ver como dueño, nunca lo público.
     regla := case when t.tabla in ('salones') then format('owner_id = %L', uid)
-                  when t.tabla in ('servicios_salon','equipo','fotos_salon','promociones','eventos','bloqueos','invitaciones_pro','calificaciones_clienta','notas_clienta','certificados') then format('exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %L)', uid)
+                  when t.tabla in ('servicios_salon','equipo','fotos_salon','promociones','eventos','bloqueos','invitaciones_pro','calificaciones_clienta','notas_clienta','certificados','documentos_negocio') then format('exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %L)', uid)
                   when t.tabla = 'resenas' then format('autora_id = %L or exists (select 1 from public.salones s where s.id = x.salon_id and s.owner_id = %1$L)', uid)
                   else regla end;
     execute format('create temp table ajenas on commit drop as select x.ctid::text id from public.%I x where not coalesce((%s), false)', t.tabla, regla);

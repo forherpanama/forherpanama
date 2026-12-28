@@ -8,9 +8,11 @@ import { useRefrescar } from '../barraSuperior.js'
 import { OfrecerPasskey } from '../passkeys.jsx'
 import { OtrasEntradas } from '../social.jsx'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { listaIdiomas } from '../Idiomas.jsx'
 import { Suspendido } from '../salon/Suspendido.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from '../backend.js'
+import { useCuentaAlDia } from '../cuentaAlDia.js'
 import { registrar } from '../claveSegura.js'
 import { makeT } from '../i18n.js'
 import { Mariposa, MariposaCabeza, MarcaPro } from '../Marca.jsx'
@@ -19,13 +21,16 @@ import { mover, vibrar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto } from
 import { DosPasos } from '../salon/Acceso.jsx'
 import { PUBLICO, contactos, conContacto, METODOS, mediosDe, paraMapa } from '../negocio.js'
 import { Hoja } from './Hoja.jsx'
+import { appsPara } from '../ComoLlegar.jsx'
 import { BotonesPago } from '../MedioPago.jsx'
 import { ChipsTema, ResumenTemas } from '../temas.jsx'
 import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
 import { Servicios, Promociones } from './Gestion.jsx'
 import { PuertaLegal } from '../PuertaLegal.jsx'
 import { Alta, ConfirmaCorreo, TEXTO_CONFIRMA } from '../alta/Alta.jsx'
+import { destinoCorreo } from '../CorreoConfirmado.jsx'
 import { Cuenta, ABRE_EN } from './Cuenta.jsx'
+import { porEntregar } from '../documentos.js'
 import { useAvisos, Franja, InvitarAvisos, Bandeja, Campanita } from '../Avisos.jsx'
 import { FotoPerfil } from '../Fotos.jsx'
 import { quitarPush } from '../avisosCliente.js'
@@ -34,6 +39,7 @@ import { fechaEvento } from '../Eventos.jsx'
 import { motivosRechazo, Ico, Estado, Estrellas, dinero, nombresCita, horaDe, diaDe, hoyISO, sumarDias, fechaLarga, instante, serviciosDe, nombreServ } from '../salon/comun.jsx'
 import { tx, LANG, LOCALE } from '../idiomaPro.js'
 import { SelectorIdioma } from '../SelectorIdioma.jsx'
+import { PRUEBA } from '../BarraDemo.jsx'
 
 const t = makeT(LANG)
 // Menú inferior: lo que más se usa en cada forma de trabajar.
@@ -44,9 +50,23 @@ const PESTANAS = {
 }
 // La pestaña de abajo y el contenido ya dicen dónde estás: arriba queda solo la mariposa (el título sigue para lectores de pantalla)
 const SOLO_MARIPOSA = ['servicios', 'promos', 'negocio']
-const mapa = (c, s) => (c.direccion_servicio
+const mapaTexto = (c, s) => (c.direccion_servicio
   ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(paraMapa(c.direccion_servicio))}`
   : `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`)
+
+// Con el punto que marcó la clienta se elige la app y solo viajan las coordenadas. Las citas de antes no lo tienen: van por el texto
+function Ruta({ c, salon, className }) {
+  const [abierta, setAbierta] = useState(false)
+  if (c.destino_lat == null) return <a className={className} href={mapaTexto(c, salon)} target="_blank" rel="noreferrer">{tx('Cómo llegar')}</a>
+  const cerrar = () => setAbierta(false)
+  return <>
+    <button type="button" className={className} onClick={() => setAbierta(true)}>{tx('Cómo llegar')}</button>
+    {abierta && createPortal(<Hoja titulo={tx('Cómo llegar')} onCerrar={cerrar}>
+      <p>{c.direccion_servicio}</p>
+      <div className="pro-rutas">{appsPara({ lat: c.destino_lat, lng: c.destino_lng }).map(([n, u]) => <a key={n} className="boton" href={u} target="_blank" rel="noreferrer" onClick={cerrar}>{n}</a>)}</div>
+    </Hoja>, document.body)}
+  </>
+}
 
 export default function Pro() {
   const api = useMemo(() => backend(LANG), [])
@@ -69,20 +89,22 @@ export default function Pro() {
   const cargarModos = useCallback(async () => {
     if (!api || !sesion) return
     const [ind, vin, ct, np] = await Promise.all([
-      api.from('salones').select(PUBLICO).eq('owner_id', sesion.user.id).eq('tipo', 'independiente').order('nombre'),
+      api.from('salones').select(PUBLICO).eq('owner_id', sesion.user.id).order('nombre'),
       api.from('vinculos_pro').select(`*, equipo(nombre, especialidad), salones(${PUBLICO})`).eq('usuario_id', sesion.user.id),
       contactos(api),
       api.rpc('mis_nombres_profesionales'),
     ])
+    const propios = ind.data ?? []
     const lista = [
-      ...conContacto(ind.data ?? [], ct).map((s) => ({ clave: `i${s.id}`, tipo: 'independiente', salon: { ...s, nombre_profesional: np.data?.find((x) => x.salon_id === s.id)?.nombre ?? '' }, nombre: s.nombre })),
-      ...(vin.data ?? []).map((v) => ({ clave: `e${v.equipo_id}`, tipo: 'estilista', salon: { ...v.salones, ...ct.get(v.salones?.id) }, equipo_id: v.equipo_id, nombre: v.equipo?.nombre ?? '' })),
+      ...conContacto(propios.filter((s) => s.tipo === 'independiente'), ct).map((s) => ({ clave: `i${s.id}`, tipo: 'independiente', salon: { ...s, nombre_profesional: np.data?.find((x) => x.salon_id === s.id)?.nombre ?? '' }, nombre: s.nombre })),
+      ...(vin.data ?? []).map((v) => ({ clave: `e${v.equipo_id}`, tipo: 'estilista', salon: { ...v.salones, ...ct.get(v.salones?.id) }, equipo_id: v.equipo_id, propio: propios.some((s) => s.id === v.salon_id), nombre: v.equipo?.nombre ?? '' })),
     ]
     mover('splash', () => setModos(lista), { clave: 'marca' })
   }, [api, sesion])
   useEffect(() => { cargarModos() }, [cargarModos])
 
-  const salir = async () => { await quitarPush(api); await api.auth.signOut(); setSesion(null); setModos(null) }
+  const cerrarSesion = useCuentaAlDia(api, sesion, (nueva) => { setModos(null); setSesion(nueva) })
+  const salir = async () => { await quitarPush(api); await cerrarSesion(); setSesion(null); setModos(null) }
 
   if (!backendDisponible()) return <Centro><p>{tx('El backend no está configurado en este despliegue.')}</p></Centro>
   if (sesion === undefined) return <Centro><Mariposa size={120} color="#F2B8D8" gira /><MarcaPro /></Centro>
@@ -113,7 +135,7 @@ function Entrar({ api, onListo, onDosPasos }) {
     try {
       const correo = f.correo.trim()
       if (registro) {
-        const r = await registrar(api, { email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0], callbackURL: `${window.location.origin}/pro/` })
+        const r = await registrar(api, { email: correo, password: f.pass, name: f.nombre.trim() || correo.split('@')[0], callbackURL: destinoCorreo('/pro/') })
         if (r.error) { setError(errorSesion(r.error, t)); return }
         if (!r.data?.session) { setConfirmar(true); return }
         await onListo(); return
@@ -125,7 +147,7 @@ function Entrar({ api, onListo, onDosPasos }) {
       await onListo()
     } finally { setEnviando(false) }
   }
-  if (confirmar) return <div className="pro-acceso"><div className="pro-marca"><Mariposa size={64} color="#F2B8D8" /><MarcaPro ancho={108} /></div><div className="pro-form"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={`${window.location.origin}/pro/`} x={TEXTO_CONFIRMA[LANG]}
+  if (confirmar) return <div className="pro-acceso"><div className="pro-marca"><Mariposa size={64} color="#F2B8D8" /><MarcaPro ancho={108} /></div><div className="pro-form"><ConfirmaCorreo api={api} correo={f.correo.trim()} pass={f.pass} alDestino={destinoCorreo('/pro/')} x={TEXTO_CONFIRMA[LANG]}
     onEntrar={(r) => (r.data?.twoFactorRedirect ? onDosPasos(r.data.twoFactorMethods ?? ['totp']) : onListo())} onVolver={() => { setConfirmar(false); setRegistro(true) }} /></div></div>
   return (
     <div className="pro-acceso">
@@ -144,6 +166,7 @@ function Entrar({ api, onListo, onDosPasos }) {
         <button type="button" className="boton texto" onClick={() => mover('fundido', () => { setRegistro(!registro); setError('') })}>{registro ? tx('Ya tengo cuenta') : tx('¿Primera vez? Crea tu cuenta')}</button>
         <p className="seguro"><Ico n="candado" size={14} />{tx('Conexión cifrada · verificación en 2 pasos')}</p>
       </form>
+      {PRUEBA && <a className="pro-link" href="/pro/?demo">{tx('Explorar sin cuenta')}</a>}
       <a className="pro-link" href="/">{tx('¿Eres clienta? Ir a For Her')}</a>
       <SelectorIdioma />
       <div className="con-aws"><picture><source srcSet="/powered-by-aws-white.avif" type="image/avif" /><img src="/powered-by-aws-white.webp" alt="Powered by AWS" width="100" height="36" /></picture></div>
@@ -151,8 +174,8 @@ function Entrar({ api, onListo, onDosPasos }) {
   )
 }
 
-// P1 · P3 · P4 · ¿Cómo trabajas?
-function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
+// P1 · P3 · P4 · ¿Cómo trabajas? Una cuenta es de empleada o de negocio propio: quien ya tiene negocio (onVolver) solo suma los suyos
+function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver, conPerfil }) {
   const [paso, ponerPaso] = useState('elegir')
   const setPaso = (p) => mover(p === 'elegir' ? 'atras' : 'adelante', () => ponerPaso(p), { scroll: 0 })
   const [codigo, setCodigo] = useState('')
@@ -164,7 +187,7 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
     e.preventDefault(); setError(''); setEnviando(true)
     const { data, error: er } = await api.rpc('vincular_pro', { p_codigo: codigo })
     setEnviando(false)
-    if (er) { setError(er.message?.includes('código') || er.message?.includes('vinculada') ? er.message : tx('No se pudo vincular. Revisa el código con la dueña del salón.')); return }
+    if (er) { setError(er.message?.includes('negocio propio') ? tx('Esta cuenta ya tiene un negocio propio: no puede quedar vinculada al equipo de otro salón.') : er.message?.includes('código') || er.message?.includes('vinculada') ? er.message : tx('No se pudo vincular. Revisa el código con la dueña del salón.')); return }
     localStorage.setItem('fh-pro-modo', `e${data.equipo_id}`)
     onListo()
   }
@@ -187,9 +210,9 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
       <div className="pro-form">
         {paso === 'elegir' && <>
           <h1>{tx('¿Cómo trabajas?')}</h1>
-          <p className="nota">{tx('Elige una opción. Puedes agregar las otras más adelante desde Perfil.')}</p>
-          <button className="pro-opcion" onClick={() => setPaso('codigo')}><Ico n="equipo" size={26} /><span><b>{tx('En un salón')}</b><small>{tx('Tengo un código de invitación de la dueña')}</small></span><Ico n="der" /></button>
-          <button className="pro-opcion" onClick={porMiCuenta}><Ico n="app" size={26} /><span><b>{tx('Por mi cuenta')}</b><small>{tx('Voy a donde la clienta, siempre a domicilio')}</small></span><Ico n="der" /></button>
+          <p className="nota">{onVolver ? tx('Suma tu propio salón o tu trabajo a domicilio.') : tx('Si trabajas en el salón de otra persona, esta cuenta será solo para la agenda de ese salón.')}</p>
+          <button className="pro-opcion" onClick={() => setPaso('codigo')}><Ico n="equipo" size={26} /><span><b>{onVolver ? tx('Atiendo en mi salón') : tx('En un salón')}</b><small>{onVolver ? tx('Ya lo registré y tengo mi código de Equipo') : tx('Tengo un código de invitación de la dueña')}</small></span><Ico n="der" /></button>
+          {!conPerfil && <button className="pro-opcion" onClick={porMiCuenta}><Ico n="app" size={26} /><span><b>{tx('Por mi cuenta')}</b><small>{tx('Voy a donde la clienta, siempre a domicilio')}</small></span><Ico n="der" /></button>}
           <a className="pro-opcion" href="/salon/"><Ico n="valor" size={26} /><span><b>{tx('Tengo un salón')}</b><small>{tx('Las clientas vienen a mi local: lo registro como salón')}</small></span><Ico n="der" /></a>
           <OfrecerPasskey api={api} lang={LANG} boton="boton grande" />
         </>}
@@ -216,7 +239,8 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver }) {
 function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const [tab, ponerTab] = useState(() => { const k = localStorage.getItem(ABRE_EN); return k === 'negocio' ? k : 'agenda' })
   const [vuelta, setVuelta] = useState(0) // tocar otra vez la misma pestaña regresa a su primera pantalla
-  const setTab = (k) => mover('fundido', () => { ponerTab(k); setVuelta((n) => n + 1) }, { scroll: 0 })
+  const seccion = useRef(null) // pantalla de Cuenta que se abre directo
+  const setTab = (k, sub = null) => mover('fundido', () => { seccion.current = sub; ponerTab(k); setVuelta((n) => n + 1) }, { scroll: 0 })
   const raiz = useRef(tab), regresar = useRef(null); regresar.current = () => setTab(raiz.current)
   useAtras(tab === raiz.current ? 0 : 1, regresar)
   const [d, setD] = useState(null)
@@ -247,7 +271,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       q = q.in('id', [0, ...new Set(mias.map((x) => x.cita_id))])
     }
     const nada = Promise.resolve({ data: [] })
-    const [ci, re, bl, sv, cat, pm, cj, sa, ev, ft, ce, cc] = await Promise.all([
+    const [ci, re, bl, sv, cat, pm, cj, sa, ev, ft, ce, cc, dc] = await Promise.all([
       q,
       api.from('resenas').select('*').eq('salon_id', salon.id).order('created_at', { ascending: false }),
       api.from('bloqueos').select('*').eq('salon_id', salon.id).gte('fin', new Date().toISOString()).order('inicio'),
@@ -258,8 +282,9 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       indep ? api.from('salones').select(PUBLICO).eq('id', salon.id).maybeSingle() : nada,
       indep ? api.from('eventos').select('*').eq('salon_id', salon.id).order('fecha') : nada,
       indep ? api.from('fotos_salon').select('archivo').eq('salon_id', salon.id).eq('uso', 'perfil') : nada,
-      indep && salon.alta === 'en_revision' ? api.from('certificados').select('servicio_clave').eq('salon_id', salon.id) : nada,
+      indep ? api.from('certificados').select('servicio_clave').eq('salon_id', salon.id) : nada,
       indep ? api.from('notas_clienta').select('clienta_id, nota').eq('salon_id', salon.id) : nada,
+      indep && !salon.es_demo ? api.from('documentos_negocio').select('tipo, estado').eq('salon_id', salon.id) : nada,
     ])
     // La disponibilidad es la de la base de datos, también si se cambió desde otro teléfono
     if (typeof sa.data?.activo === 'boolean' && !sinSoltar.current) negocio.current.activo = sa.data.activo
@@ -267,7 +292,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     // Ve lo que le toca a ella: sus servicios y su hora
     const citas = indep ? ci.data ?? [] : (ci.data ?? []).map((c) => { const xs = mias.filter((x) => x.cita_id === c.id); return xs.length ? { ...c, servicios: xs.map((x) => x.servicio_clave), servicio_clave: xs[0].servicio_clave, inicio: xs[0].inicio, fin: xs.at(-1).fin } : c }).sort((a, b) => a.inicio.localeCompare(b.inicio))
     const ids = new Set(citas.map((c) => c.id))
-    const nuevo = { foto: ft.data?.[0]?.archivo ?? null, eventos: (ev.data ?? []).filter((x) => x.solicitud_id), citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [], certificados: ce.data ?? [], notas: cc.data ?? [] }
+    const nuevo = { foto: ft.data?.[0]?.archivo ?? null, eventos: (ev.data ?? []).filter((x) => x.solicitud_id), citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [], certificados: ce.data ?? [], notas: cc.data ?? [], sinEntregar: indep && !salon.es_demo && dc.data ? porEntregar(salon.tipo, dc.data).length : 0 }
     if (animar || primera.current) mover(primera.current ? 'fundido' : 'orden', () => { setD(nuevo); setTocada(null) }, { clave: 'orden' })
     else setD(nuevo)
     primera.current = false
@@ -282,7 +307,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const [bandeja, setBandeja] = useState(false)
   const irAEnlace = (cita, ev) => { setBandeja(false); if (cita) { ponerEvento(null); ponerAbierta(Number(cita)) } else if (ev) { ponerAbierta(null); ponerEvento(Number(ev)) } }
   const avisos = useAvisos({ api, sesion, salonId: salon.id, rol: indep ? 'negocio' : 'estilista', onNuevo: () => cargar(), onAbrir: (url) => { cargar(); irAEnlace(url.searchParams.get('cita'), url.searchParams.get('evento')) } })
-  const verAviso = (n) => { if (n.tipo === 'resena') { setBandeja(false); setTab('negocio') } else if (n.tipo.startsWith('servicio_')) { setBandeja(false); setTab('servicios') } else if (['alta_aprobada', 'sigue_ocupada'].includes(n.tipo)) { setBandeja(false); setTab('agenda') } else irAEnlace(n.cita_id, n.evento_id) }
+  const verAviso = (n) => { if (n.tipo === 'resena') { setBandeja(false); setTab('negocio') } else if (n.tipo === 'documento_rechazado') { setBandeja(false); setTab('perfil', 'certificados') } else if (n.tipo.startsWith('servicio_')) { setBandeja(false); setTab('servicios') } else if (['alta_aprobada', 'sigue_ocupada'].includes(n.tipo)) { setBandeja(false); setTab('agenda') } else irAEnlace(n.cita_id, n.evento_id) }
   useEffect(() => { const p = new URLSearchParams(window.location.search); if (p.has('cita') || p.has('evento')) { irAEnlace(p.get('cita'), p.get('evento')); p.delete('cita'); p.delete('evento'); window.history.replaceState(window.history.state, '', `${window.location.pathname}${p.size ? `?${p}` : ''}`) } }, [])
 
   // Al terminar la última cita del día la base la vuelve a poner «Disponible»: aquí se le dice y puede seguir ocupada
@@ -299,7 +324,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     return true
   }
 
-  const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, sinSoltar, ultimo, avisos, verAviso, reactivada, setReactivada, noPuedo: (id) => { vibrar(); mover('hoja', () => setCancelando(id), { clave: ['hoja'] }) }, abrir: setAbierta, abrirEvento: setEvento, modos, elegir, onSalir, onCambio, irA: setTab }
+  const ctx = { api, sesion, modo, indep, salon, d, cargar, cambiar, tocada, setAviso, sinSoltar, ultimo, avisos, verAviso, reactivada, setReactivada, noPuedo: (id) => { vibrar(); mover('hoja', () => setCancelando(id), { clave: ['hoja'] }) }, abrir: setAbierta, abrirEvento: setEvento, modos, elegir, onSalir, onCambio, irA: setTab, seccion: seccion.current }
   const solicitudes = d ? d.citas.filter((c) => c.estado === 'solicitada' && new Date(c.inicio) > new Date()).length + d.eventos.filter((x) => x.estado === 'nueva' && x.fecha > hoyISO()).length : 0
   const Vista = { agenda: Agenda, servicios: Servicios, promos: Promociones, negocio: Negocio, perfil: Perfil }[tab]
 
@@ -471,7 +496,7 @@ function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
         : esHoy ? <Deslizar key={c.id} texto={tx('Desliza para iniciar')} nombre={tx('Deslizar para iniciar')} onListo={() => cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))} />
           : <p className="pro-despues">{tx('Podrás iniciarla ese día')}</p>}
       {!enCurso && <div className="pro-secundarias">
-        <a className="boton" href={mapa(c, salon)} target="_blank" rel="noreferrer">{tx('Cómo llegar')}</a>
+        <Ruta {...{ c, salon }} className="boton" />
         {indep && <button className="pro-no-puedo" onClick={() => noPuedo(c.id)}>{tx('No puedo atender')}</button>}
       </div>}
     </div>
@@ -502,7 +527,7 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
     api.from('salones').update({ activo: true }).eq('id', salon.id).then(({ error }) => { if (!error) { salon.activo = true; setReactivada(true); cargar() } })
   }, [!!bloqueo]) // eslint-disable-line react-hooks/exhaustive-deps
   async function disponible() {
-    if (salon.verificado === false) { setAviso(salon.alta === 'en_revision' ? tx('Tu perfil se publica cuando For Her apruebe tu primer certificado') : tx('Tu negocio está suspendido')); return }
+    if (salon.verificado === false) { setAviso(salon.alta === 'en_revision' ? tx('Tu perfil se activa cuando For Her aprueba tus documentos') : tx('Tu negocio está suspendido')); return }
     if (cambiando || Date.now() - ultimo.current < 900) return
     vibrar(14); setReactivada(false); setCambiando(true); sinSoltar.current = true
     const { error } = await api.from('salones').update({ activo: !salon.activo }).eq('id', salon.id)
@@ -525,6 +550,7 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
         <button type="button" className="cerrar" aria-label={tx('Cerrar')} onClick={() => setReactivada(false)}>×</button>
       </div>}
       {indep && <Suspendido api={api} salon={salon} />}
+      {indep && salon.alta !== 'en_revision' && salon.verificado !== false && d.sinEntregar > 0 && <button className="pro-pendiente" onClick={() => irA('perfil', 'certificados')}><span><b>{tx('Completa tu verificación')}</b><small>{tx('Tu cuenta sigue activa. Entrega los documentos que faltan.')}</small></span><Ico n="der" /></button>}
       {indep && salon.alta === 'en_revision' && <Pasos {...{ d, salon, irA }} />}
       {(!indep || salon.alta !== 'en_revision' || proxima) && (
         <div className="pro-mando">
@@ -552,8 +578,9 @@ function Pasos({ d, salon, irA }) {
   const pasos = [
     [true, tx('Cuenta y perfil creados')],
     [d.servicios.length > 0, tx('Agrega tus servicios y precios'), () => irA('servicios')],
-    [con > 0, tx('Sube el certificado de al menos un servicio'), () => irA('servicios')],
-    [false, con > 0 ? tx('For Her está revisando tu certificado. Te avisamos.') : tx('For Her revisa tu certificado y publica tu perfil')],
+    [!d.sinEntregar, tx('Entrega tus documentos'), () => irA('perfil', 'certificados')],
+    [con > 0, tx('Sube el certificado de al menos un servicio'), () => irA('perfil', 'certificados')],
+    [false, con > 0 && !d.sinEntregar ? tx('For Her está revisando tus documentos. Te avisamos.') : tx('For Her los revisa y activa tu perfil')],
   ]
   return <div className="pro-tip" role="status"><b>{salon.nombre}{tx(', te falta poco para recibir citas')}</b><ul className="alta-lista">{pasos.map(([ok, txt, ir]) => <li key={txt} className={ok ? 'si' : ''}><i aria-label={ok ? tx('Listo') : tx('Pendiente')}>{ok ? '✓' : ''}</i>{!ok && ir ? <button onClick={ir}>{txt}</button> : <span>{txt}</span>}</li>)}</ul></div>
 }
@@ -792,7 +819,7 @@ function Perfil(p) {
     const { error } = await api.from('vinculos_pro').delete().eq('equipo_id', modo.equipo_id)
     if (error) setAviso(tx('No se pudo desvincular')); else { localStorage.removeItem('fh-pro-modo'); onCambio() }
   }
-  if (agregar) return <ComoTrabajas api={api} sesion={sesion} onListo={() => { setAgregar(false); onCambio() }} onSalir={onSalir} onVolver={() => setAgregar(false)} />
+  if (agregar) return <ComoTrabajas api={api} sesion={sesion} onListo={() => { setAgregar(false); onCambio() }} onSalir={onSalir} onVolver={() => setAgregar(false)} conPerfil={p.modos.some((m) => m.tipo === 'independiente')} />
   return <Cuenta {...p} foto={p.d.foto} onAgregar={() => setAgregar(true)} onDesvincular={salirDelSalon} />
 }
 
@@ -828,6 +855,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
   const pedido = c?.metodo_pago ?? c?.metodo_preferido, acepta = mediosDe(salon)
   const medios = !pedido || acepta.includes(pedido) ? acepta : [...acepta, pedido]
   const [metodo, setMetodo] = useState(pedido ?? medios[0])
+  const [corrige, setCorrige] = useState(false)   // pago ya registrado: cambiar el medio o quitarlo
   const [reportando, setReportando] = useState(false)
   const conCuenta = !!c?.clienta_id && c.origen !== 'manual'
   if (!c) return null
@@ -859,9 +887,10 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
           </div>
         )}
         {/* En curso ya llegó: la ruta solo sirve antes de empezar */}
-        {verDireccion && c.estado === 'aceptada' && <a className="boton pro-ruta" href={mapa(c, salon)} target="_blank" rel="noreferrer">{tx('Cómo llegar')}</a>}
-        {c.estado === 'aceptada' && <button className="boton primario grande" disabled={d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id)} onClick={async () => { if (await cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))) onCerrar() }}>{tx('Iniciar servicio')}</button>}
-        {c.estado === 'aceptada' && d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id) && <p className="nota">{tx('Primero termina la cita en curso.')}</p>}
+        {verDireccion && c.estado === 'aceptada' && <Ruta {...{ c, salon }} className="boton pro-ruta" />}
+        {c.estado === 'aceptada' && diaDe(c.inicio) > hoyISO() && <p className="nota">{tx('Podrás iniciarla ese día')}</p>}
+        {c.estado === 'aceptada' && diaDe(c.inicio) <= hoyISO() && <button className="boton primario grande" disabled={d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id)} onClick={async () => { if (await cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))) onCerrar() }}>{tx('Iniciar servicio')}</button>}
+        {c.estado === 'aceptada' && diaDe(c.inicio) <= hoyISO() && d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id) && <p className="nota">{tx('Primero termina la cita en curso.')}</p>}
         {indep && c.estado === 'aceptada' && <button className="boton texto" onClick={() => noPuedo(c.id)}>{tx('No puedo atender')}</button>}
         {cobrando && (
           <div className="pro-cobro">
@@ -877,7 +906,15 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
         )}
         {c.estado === 'en_curso' && !cobrando && <p className="nota">{tx('Cuando termines, toca «Finalizar servicio» al inicio de tu agenda.')}</p>}
         {!c.pagada && c.metodo_preferido && !cobrando && ['solicitada', 'aceptada', 'en_curso'].includes(c.estado) && <p>{tx('Prefiere pagar con ')}<b>{METODOS[c.metodo_preferido]}</b></p>}
-        {c.pagada && <p className="nota">{tx('Pagada · ')}{METODOS[c.metodo_pago] ?? ''}</p>}
+        {c.pagada && !corrige && <p className="nota">{tx('Pagada · ')}{METODOS[c.metodo_pago] ?? ''}{indep && ['aceptada', 'en_curso', 'completada'].includes(c.estado) && <button className="boton texto editar-pago" onClick={() => setCorrige(true)}>{tx('Editar pago')}</button>}</p>}
+        {c.pagada && corrige && (
+          <div className="pro-cobro">
+            <b>{tx('Editar pago')}</b>
+            <BotonesPago medios={medios} nombres={METODOS} valor={metodo} elegir={(k) => { vibrar(5); setMetodo(k) }} titulo={tx('¿Cómo te pagó?')} />
+            <button className="boton primario grande" disabled={metodo === c.metodo_pago} onClick={async () => { if (await cambiar(c, { metodo_pago: metodo }, tx('Pago actualizado'))) onCerrar() }}>{tx('Guardar')}</button>
+            <button className="boton texto" onClick={async () => { if (await cambiar(c, { pagada: false, metodo_pago: null }, tx('Pago quitado: la cita queda pendiente de pago'))) onCerrar() }}>{tx('Quitar pago')}</button>
+          </div>
+        )}
         {/* Hechos, no opiniones: una nota para atenderla mejor y, si pasó algo grave, el reporte a For Her */}
         {indep && conCuenta && !cobrando && c.estado !== 'solicitada' && <NotaServicio key={c.clienta_id} api={api} salonId={salon.id} clientaId={c.clienta_id} nota={d.notas?.find((x) => x.clienta_id === c.clienta_id)?.nota} onGuardada={(x, bien) => { setAviso(x); if (bien) cargar() }} />}
         {conCuenta && !finaliza && ['aceptada', 'en_curso', 'completada', 'no_show'].includes(c.estado) && <BotonReportar onClick={() => setReportando(true)} />}

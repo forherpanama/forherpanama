@@ -1,4 +1,5 @@
 // Alta de un negocio real: profesional independiente (For Her Pro) o salón (panel web).
+import { correoConfirmado } from '../CorreoConfirmado.jsx'
 import { useEffect, useState } from 'react'
 import { LUGARES, lugar, enPanama } from '../zonas.js'
 import { nombreServ, ZONAS } from '../salon/comun.jsx'
@@ -76,6 +77,7 @@ export function Alta({ api, tipo, sesion, onListo, onVolver }) {
         <label>{salon ? tx('Nombre del salón') : tx('Nombre con el que te verán')}<input value={f.nombre} maxLength={60} onChange={(e) => set('nombre', e.target.value)} placeholder={salon ? 'Salón Azahar' : 'Uñas por Marta'} /></label>
         <label>{tx('Celular o WhatsApp')}<input type="tel" value={f.telefono} maxLength={20} autoComplete="tel" onChange={(e) => set('telefono', e.target.value)} placeholder="6000-0000" /></label>
         <p className="nota">{salon ? <>{tx('Las clientas van a tu local.')} {tx('¿También vas a domicilio?')} <a href="/pro/">{tx('Crea tu perfil de profesional')}</a></> : <>{tx('Como profesional vas siempre a donde la clienta.')} {tx('¿Tienes un local?')} <a href="/salon/">{tx('Regístralo como salón')}</a></>}</p>
+        {!salon && <p className="nota">{tx('Este perfil es para quien no es empleada de un salón. Si trabajas en el salón de otra persona, entra con el código que te dio.')}</p>}
         <ElegirLugar valor={f.zona_texto} onCambio={(v) => set('zona_texto', v)} punto={punto} onPunto={setPunto} conPunto={salon} />
         {!salon && <label>{tx('Hasta cuántos kilómetros vas')}<input inputMode="decimal" value={f.radio_km} onChange={(e) => set('radio_km', e.target.value)} /></label>}
         {salon && <label>{tx('Dirección')}<input value={f.direccion} maxLength={160} autoComplete="street-address" onChange={(e) => set('direccion', e.target.value)} placeholder={tx('Calle, edificio y local')} /><small>{tx('La ven las clientas en tu perfil.')}</small></label>}
@@ -89,7 +91,7 @@ export function Alta({ api, tipo, sesion, onListo, onVolver }) {
         {Object.entries(ZONAS).map(([z, nombre]) => { const l = cat.filter((c) => c.zona === z); return l.length > 0 && <div key={z}><h2>{nombre}</h2><ul className="alta-serv">{l.map((c) => { const x = elegidos[c.clave]; return (
           <li key={c.clave} className={x ? 'sel' : ''}><label className="alta-check"><input type="checkbox" checked={!!x} onChange={() => alternar(c)} />{nombreServ(c.clave)}</label>
             {x && <div className="alta-dos"><label>{tx('Precio ($)')}<input inputMode="decimal" value={x.precio} onChange={(e) => cambiar(c.clave, 'precio', e.target.value)} /></label><label>{tx('Minutos')}<input inputMode="numeric" value={x.min} onChange={(e) => cambiar(c.clave, 'min', e.target.value)} /></label></div>}</li>) })}</ul></div> })}
-        <p className="nota">{salon ? tx('For Her revisa los datos y publica tu salón. Te avisamos por correo.') : tx('Después sube el certificado de cada servicio. Cuando For Her apruebe el primero, tu perfil aparece en la app.')}</p>
+        <p className="nota">{salon ? tx('Después entrega tus documentos. For Her los revisa y activa tu salón.') : tx('Después entrega tus documentos y el certificado de cada servicio. For Her los revisa y activa tu perfil.')}</p>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="boton primario grande" disabled={ocupado}>{ocupado ? tx('Guardando…') : salon ? tx('Registrar mi salón') : tx('Crear mi perfil')}</button>
         <button type="button" className="boton texto" onClick={() => { setPaso(1); setError('') }}>{tx('Volver')}</button>
@@ -108,7 +110,7 @@ export function ConfirmaCorreo({ api, correo, pass, alDestino, onEntrar, onVolve
     setOcupado(true)
     const r = await api.auth.signIn.email({ email: correo, password: pass }).catch(() => ({ error: { status: 0 } }))
     setOcupado(false)
-    if (!r.error) { onEntrar(r); return }
+    if (!r.error) { correoConfirmado(); onEntrar(r); return }
     if (!callada) setMsj(r.error.code === 'EMAIL_NOT_VERIFIED' ? x.falta : x.error)
   }
   useEffect(() => { // al regresar del correo, prueba una vez sin que la persona toque nada
@@ -116,7 +118,7 @@ export function ConfirmaCorreo({ api, correo, pass, alDestino, onEntrar, onVolve
     document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f)
   })
   async function reenviar() {
-    const r = await api.auth.sendVerificationEmail({ email: correo, callbackURL: alDestino }).catch(() => ({ error: true }))
+    const r = await api.auth.resendVerificationEmail({ email: correo, callbackURL: alDestino }).catch(() => ({ error: true }))
     setMsj(r?.error ? x.error : x.reenviado)
   }
   return <div className="alta-confirma"><h1>{x.titulo}</h1><p>{x.texto} <b>{correo}</b>.</p><ol><li>{x.p1}</li><li>{x.p2}</li></ol>

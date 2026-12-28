@@ -7,6 +7,15 @@ import { entregarAvisos } from './avisosCliente.js'
 let client
 let clientLocale
 
+// Administración manda en cada consulta el pase que recibió al escribir su código (ver src/admin/Codigo.jsx)
+export const PASE_ADMIN = 'fh-admin-pase'
+const conPase = (url, op = {}) => {
+  const pase = sessionStorage.getItem(PASE_ADMIN)
+  if (!pase || !String(url?.url ?? url).startsWith(`${import.meta.env.AMPLIFY_BACKEND_URL}/rest/`)) return fetch(url, op)
+  const headers = new Headers(op.headers ?? url.headers); headers.set('x-admin-pase', pase)
+  return fetch(url, { ...op, headers })
+}
+
 export function backendDisponible() {
   return DEMO || Boolean(import.meta.env.AMPLIFY_BACKEND_URL && import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY)
 }
@@ -18,6 +27,7 @@ export function backend(locale = 'es') {
     client = createClient(import.meta.env.AMPLIFY_BACKEND_URL, import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY, {
       // Administración: la sesión se borra al cerrar la pestaña y no se comparte con las otras apps
       auth: { locale, ...(window.location.pathname.startsWith('/admin') && { sessionStore: 'sessionStorage' }) },
+      ...(window.location.pathname.startsWith('/admin') && { global: { fetch: conPase } }),
     })
     clientLocale = locale
   }

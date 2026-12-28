@@ -9,10 +9,12 @@ const min = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5))
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 
 export default function ElegirHora(p) {
-  const { t, slots } = p
+  const { t, slots, hora, falta } = p
+  const espera = slots.length > 0 && !hora // resaltada hasta que elija: no se propone una hora, para que nadie reserve una sin querer
   return (
-    <div className="elige-hora">
-      <div className="fila-titulo elegir-hora"><b>{t('hora')}</b>{slots.length > 0 && <small>{slots.length === 1 ? t('hora_libre') : t('horas_libres').replace('{n}', slots.length)}</small>}</div>
+    <div className={`elige-hora ${espera ? 'espera' : ''} ${falta ? 'pide' : ''}`}>
+      <div className="fila-titulo elegir-hora"><b>{t(espera ? 'elige_tu_hora' : 'hora')}</b>{slots.length > 0 && <small>{slots.length === 1 ? t('hora_libre') : t('horas_libres').replace('{n}', slots.length)}</small>}</div>
+      {falta && slots.length > 0 && <p className="error" role="alert">{t('falta_hora')}</p>}
       {slots.length ? <LineaDia {...p} /> : <p className="nota">{t('sin_horarios')}</p>}
     </div>
   )
@@ -60,6 +62,7 @@ function LineaDia({ t, lang, salon, minutos, varios, fecha, slots, ocupados, hor
         {hora && <span className="linea-dura" style={{ left: pct(min(hora)), right: `calc(100% - ${pct(min(hora) + minutos)})` }} />}
         {tapado.map(([a, b, mia], k) => <i key={k} className={mia ? 'linea-mia' : 'linea-ocupado'} style={{ left: pct(a), right: `calc(100% - ${pct(b)})` }} />)}
         {cortos.map(([a, b]) => <i key={`c${a}`} className="linea-corto" style={{ left: pct(a), right: `calc(100% - ${pct(b)})` }} />)}
+        {!hora && <span className="linea-guia" aria-hidden="true" style={{ left: `min(${pct(min(slots[0]))}, 100% - 20px)` }}><u /></span>}
         {hora && <span className="linea-turno" style={{ left: `min(${pct(min(hora))}, 100% - 20px)` }}><u /></span>}
       </div>
       <div className="linea-marcas" aria-hidden="true">{marcas.map((m) => <span key={m} className={m === ini ? 'izq' : m === tope ? 'der' : undefined} style={{ left: pct(m) }}>{lang === 'pt' ? `${m / 60}h` : hora12(hhmm(m), lang).join(' ').replace(':00', '')}</span>)}</div>

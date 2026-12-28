@@ -23,6 +23,7 @@ function ajustar(espera = 0) {
 function alVolver() {
   const e = history.state, propia = e?.sid === sid
   if (corrigiendo) { corrigiendo = false; clearTimeout(seguro); pos = propia ? e.fh : 0; ajustar(); return }
+  if (!e?.sid) { history.replaceState(nivel(pos), ''); return } // enlace a una sección (#ajustes) del panel: es de esta carga, no se deshace
   if (!propia) { history.back(); return }
   const antes = pos
   pos = e.fh

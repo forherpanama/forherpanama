@@ -2,11 +2,12 @@
 // Usa las mismas tablas y reglas que el panel web del salón.
 import { useEffect, useState } from 'react'
 import { mover, vibrar } from '../movimiento.jsx'
-import { Ico, itemsServ, ZONAS, DIAS, ACTIVAS, dinero, nombreServ, serviciosDe, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
+import { Ico, itemsServ, TODOS, ZONAS, DIAS, ACTIVAS, dinero, nombreServ, serviciosDe, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
 import { Hoja } from './Hoja.jsx'
 import { IconoZona } from '../IconosInicio.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
 import { avisarEquipo } from '../alta/Alta.jsx'
+import { leerArchivo } from '../documentos.js'
 import { tx } from '../idiomaPro.js'
 
 const usarHoja = () => {
@@ -15,19 +16,6 @@ const usarHoja = () => {
 }
 const DURACIONES = [15, 20, 30, 40, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240]
 const duracion = (m) => (m < 60 ? tx('{0} min', m) : `${Math.floor(m / 60)} h${m % 60 ? tx(' {0} min', m % 60) : ''}`)
-
-// La foto se reduce en el celular antes de subirla; un PDF va tal cual si es pequeño.
-async function leerCertificado(archivo) {
-  if (archivo.type === 'application/pdf') {
-    if (archivo.size > 1500000) throw new Error(tx('El PDF pesa más de 1.5 MB. Sube una foto del certificado.'))
-    return new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => mal(new Error(tx('No se pudo leer el archivo.'))); r.readAsDataURL(archivo) })
-  }
-  const img = await createImageBitmap(archivo).catch(() => { throw new Error(tx('No se pudo abrir esa foto. Usa una imagen JPG o PNG, o un PDF.')) })
-  const k = Math.min(1, 1600 / Math.max(img.width, img.height))
-  const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) })
-  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height)
-  return c.toDataURL('image/jpeg', 0.8)
-}
 
 function Interruptor({ on, onCambio, etiqueta }) {
   return <button type="button" role="switch" aria-checked={on} aria-label={etiqueta} className={`pro-sw ${on ? 'on' : ''}`} onClick={onCambio}><i /></button>
@@ -40,7 +28,7 @@ function Cuantos({ n, uno, varios }) {
   return <h2 className="pro-cuantos"><b>{n}</b> <span>{a} <br />{b}</span></h2>
 }
 
-export function Servicios({ api, d, salon, cargar, setAviso, certificados = false }) {
+export function Servicios({ api, d, salon, cargar, setAviso }) {
   const [hoja, setHoja] = usarHoja()
   const zonaDe = (k) => d.catalogo.find((c) => c.clave === k)?.zona
   const faltan = d.catalogo.filter((c) => !d.servicios.some((s) => s.servicio_clave === c.clave))
@@ -56,7 +44,7 @@ export function Servicios({ api, d, salon, cargar, setAviso, certificados = fals
 
   return (
     <section>
-      <div className="pro-fila">{certificados ? <p className="nota">{salon.verificado ? tx('✓ Tu perfil está verificado.') : salon.alta === 'en_revision' ? tx('Tu perfil se publica con el primer certificado aprobado.') : tx('Tu perfil está suspendido.')}{tx(' Toca un servicio para ver o subir su certificado.')}</p> : d.servicios.length > 0 ? <Cuantos n={d.servicios.filter((s) => s.activo && (s.revision ?? 'aprobado') === 'aprobado').length} uno={tx('servicio activo')} varios={tx('servicios activos')} /> : null}{faltan.length > 0 && d.servicios.length > 0 && <button className="boton primario" onClick={() => setHoja({ nuevo: true })}><Ico n="mas" />{tx('Agregar')}</button>}</div>
+      <div className="pro-fila">{d.servicios.length > 0 ? <Cuantos n={d.servicios.filter((s) => s.activo && (s.revision ?? 'aprobado') === 'aprobado').length} uno={tx('servicio activo')} varios={tx('servicios activos')} /> : null}{faltan.length > 0 && d.servicios.length > 0 && <button className="boton primario" onClick={() => setHoja({ nuevo: true })}><Ico n="mas" />{tx('Agregar')}</button>}</div>
       {!d.servicios.length ? (
         <div className="pro-inicio">
           <Ico n="servicios" size={34} />
@@ -64,7 +52,7 @@ export function Servicios({ api, d, salon, cargar, setAviso, certificados = fals
           <p>{tx('Elige lo que haces, pon tu precio y cuánto te toma. Sube tu certificado y, cuando For Her lo apruebe, las clientas cerca de ti lo podrán reservar.')}</p>
           <button className="boton primario grande" onClick={() => setHoja({ nuevo: true })}>{tx('Agregar servicio')}</button>
         </div>
-      ) : !certificados && <p className="nota pro-intro">{tx('Apaga un servicio cuando no quieras recibir citas de ese tipo. Los nuevos se publican cuando For Her revisa tu certificado.')}</p>}
+      ) : <p className="nota pro-intro">{tx('Apaga un servicio cuando no quieras recibir citas de ese tipo. Los nuevos se publican cuando For Her revisa tu certificado.')}</p>}
       {Object.entries(ZONAS).map(([z, nombre]) => {
         const lista = d.servicios.filter((s) => zonaDe(s.servicio_clave) === z)
         if (!lista.length) return null
@@ -74,7 +62,7 @@ export function Servicios({ api, d, salon, cargar, setAviso, certificados = fals
             <ul className="pro-filas">{lista.map((s) => (
               <li key={s.servicio_clave} className={s.activo || s.revision === 'rechazado' ? '' : 'apagado'}>
                 <button className="pro-fila-cuerpo" onClick={() => setHoja(s)}>
-                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)} · {tx('A domicilio')}{veces[s.servicio_clave] ? ` · ${veces[s.servicio_clave]} ${veces[s.servicio_clave] === 1 ? tx('cita') : tx('citas')}` : ''}</small>{s.revision === 'en_revision' && <em className="pro-revision">{tx('En revisión')}</em>}{s.revision === 'rechazado' && <em className="pro-revision mal">{tx('Falta corregir: ')}{s.revision_nota}</em>}</span>
+                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)} · {tx('A domicilio')}{veces[s.servicio_clave] ? ` · ${veces[s.servicio_clave]} ${veces[s.servicio_clave] === 1 ? tx('cita') : tx('citas')}` : ''}</small>{s.revision === 'en_revision' && (d.certificados.some((c) => c.servicio_clave === s.servicio_clave) ? <em className="pro-revision">{tx('En revisión')}</em> : <em className="pro-revision subir">{tx('Sube tu certificado')}</em>)}{s.revision === 'rechazado' && <em className="pro-revision mal">{tx('Falta corregir: ')}{s.revision_nota}</em>}</span>
                   <b className="pro-precio">{dinero(s.precio_centavos)}</b>
                 </button>
                 {(s.revision ?? 'aprobado') === 'aprobado' && <Interruptor on={s.activo} onCambio={() => alternar(s)} etiqueta={tx('{0} visible en la app', nombreServ(s.servicio_clave))} />}
@@ -103,7 +91,7 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
     const fila = { precio_centavos: Math.round(Number(String(f.precio).replace(',', '.')) * 100), duracion_min: Number(f.duracion_min), descripcion: f.descripcion.trim(), a_domicilio: f.a_domicilio, en_salon: f.en_salon, pide_anticipo: f.pide_anticipo }
     if (!(fila.precio_centavos > 0)) { setError(tx('Escribe un precio mayor que cero.')); return }
     let datos = null
-    if (archivo) { try { datos = await leerCertificado(archivo) } catch (er) { setError(er.message); return } }
+    if (archivo) { try { datos = await leerArchivo(archivo) } catch (er) { setError(er.message); return } }
     setEnviando(true)
     const { error: er } = s.nuevo
       ? await api.from('servicios_salon').insert({ salon_id: salon.id, servicio_clave: clave, activo: true, ...fila })
@@ -121,6 +109,11 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
     await cargar(); onCerrar()
   }
 
+  const certificado = pendiente && <fieldset className="pro-cert"><legend>{tx('Tu certificado')}</legend>
+      {s.revision === 'rechazado' && <p className="error">{s.revision_nota}</p>}
+      <p className="nota">{subido ? (s.revision === 'rechazado' ? tx('Sube uno corregido para que lo revisemos de nuevo.') : tx('Ya lo recibimos y está en revisión. Puedes reemplazarlo.')) : tx('For Her lo revisa y publica el servicio. Solo lo ve el equipo de For Her.')}</p>
+      <label className="boton pro-subir">{archivo ? archivo.name : subido ? tx('Reemplazar foto o PDF') : tx('Subir foto o PDF')}<input type="file" accept="image/*,application/pdf" onChange={(e) => { setError(''); setArchivo(e.target.files[0] ?? null) }} /></label>
+    </fieldset>
   return (
     <Hoja titulo={clave ? nombreServ(clave) : tx('Agregar servicio')} onCerrar={onCerrar}>
       {!clave ? (
@@ -130,19 +123,16 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
         </div>
       ) : (
         <form className="pro-form-hoja" onSubmit={guardar}>
+          {!s.nuevo && certificado}
           <div className="dos">
             <label>{tx('Precio ($)')}<input inputMode="decimal" value={f.precio} onChange={(e) => setF({ ...f, precio: e.target.value })} /></label>
             <label>{tx('Duración')}<select value={f.duracion_min} onChange={(e) => setF({ ...f, duracion_min: e.target.value })}>{[...new Set([...DURACIONES, Number(f.duracion_min)])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{duracion(m)}</option>)}</select></label>
           </div>
           <label>{tx('Qué incluye (opcional)')}<input maxLength={140} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} placeholder={tx('Limado, cutícula y esmalte')} /></label>
           <label className="pro-check"><input type="checkbox" checked={f.pide_anticipo} onChange={(e) => setF({ ...f, pide_anticipo: e.target.checked })} />{tx('Pedir anticipo por Yappy para apartar')}</label>
-          {pendiente && <fieldset className="pro-cert"><legend>{tx('Tu certificado')}</legend>
-            {s.revision === 'rechazado' && <p className="error">{s.revision_nota}</p>}
-            <p className="nota">{subido ? (s.revision === 'rechazado' ? tx('Sube uno corregido para que lo revisemos de nuevo.') : tx('Ya lo recibimos y está en revisión. Puedes reemplazarlo.')) : tx('For Her lo revisa y publica el servicio. Solo lo ve el equipo de For Her.')}</p>
-            <label className="boton pro-subir">{archivo ? archivo.name : subido ? tx('Reemplazar foto o PDF') : tx('Subir foto o PDF')}<input type="file" accept="image/*,application/pdf" onChange={(e) => { setError(''); setArchivo(e.target.files[0] ?? null) }} /></label>
-          </fieldset>}
+          {s.nuevo && certificado}
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="boton primario grande" disabled={enviando}>{enviando ? tx('Guardando…') : s.nuevo ? (archivo ? tx('Enviar a revisión') : tx('Guardar servicio')) : tx('Guardar')}</button>
+          <button className="boton primario grande" disabled={enviando}>{enviando ? tx('Guardando…') : archivo ? tx('Enviar a revisión') : s.nuevo ? tx('Guardar servicio') : tx('Guardar')}</button>
         </form>
       )}
     </Hoja>
@@ -235,7 +225,7 @@ function EditarPromo({ api, d, salon, cargar, setAviso, p, onCerrar }) {
         <label>{tx('Título')}<input value={f.titulo} maxLength={60} onChange={(e) => set('titulo', e.target.value)} placeholder={regalo ? tx('Tarjeta de regalo {0}', salon.nombre) : tx('15 % en manicure')} /></label>
         {regalo ? <div className="dos"><label>{tx('Saldo ($)')}<input inputMode="decimal" value={f.saldo} disabled={!nueva} onChange={(e) => set('saldo', e.target.value)} /></label><label>{tx('Para (nombre)')}<input value={f.para_nombre ?? ''} onChange={(e) => set('para_nombre', e.target.value)} /></label></div>
           : <div className="dos"><label>{tx('Descuento')}<select value={f.descuento_tipo} onChange={(e) => set('descuento_tipo', e.target.value)}><option value="porcentaje">{tx('Porcentaje (%)')}</option><option value="monto">{tx('Menos $')}</option><option value="precio_fijo">{tx('Precio especial $')}</option></select></label><label>{tx('Valor')}<input inputMode="decimal" value={f.valor} onChange={(e) => set('valor', e.target.value)} /></label></div>}
-        {!regalo && d.servicios.length > 0 && <fieldset><legend>{tx('Servicios · ')}{f.servicios.length ? tx('{0} elegidos', f.servicios.length) : tx('todos')}</legend><ListaServicios items={itemsServ(d, d.servicios)} zonas={Object.entries(ZONAS)} valor={f.servicios} onElegir={(k) => alternar('servicios', k)} /></fieldset>}
+        {!regalo && d.servicios.length > 0 && <fieldset><legend>{tx('Servicios · ')}{f.servicios.length ? tx('{0} elegidos', f.servicios.length) : tx('todos')}</legend><ListaServicios textos={TODOS} items={itemsServ(d, d.servicios)} zonas={Object.entries(ZONAS)} valor={f.servicios} onElegir={(k) => alternar('servicios', k)} /></fieldset>}
         {!regalo && <fieldset><legend>{tx('Días · ')}{f.dias_semana.length ? tx('solo los marcados') : tx('todos')}</legend><div className="pro-dias">{[1, 2, 3, 4, 5, 6, 0].map((w) => <button type="button" key={w} className={`chip ${f.dias_semana.includes(w) ? 'sel' : ''}`} onClick={() => alternar('dias_semana', w)}>{DIAS[w]}</button>)}</div></fieldset>}
         <div className="dos"><label>{tx('Vence')}<input type="date" min={hoyISO()} value={f.valida_hasta} onChange={(e) => set('valida_hasta', e.target.value)} /></label><label>{tx('Código promocional')}<input value={f.codigo} autoCapitalize="characters" onChange={(e) => set('codigo', e.target.value.toUpperCase())} /></label></div>
         {error && <p className="error" role="alert">{error}</p>}

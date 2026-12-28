@@ -1,6 +1,7 @@
 // Cuenta › Seguridad de la app de clientas: passkeys, verificación en 2 pasos y contraseña. Todo es opcional.
 // PasoDos es la segunda pantalla del inicio de sesión para quien activó la verificación en cualquiera de las apps.
 import { useState } from 'react'
+import { EMISOR } from './emisor.js'
 import { MisPasskeys, usePasskeys } from './passkeys.jsx'
 
 const T = {
@@ -10,46 +11,55 @@ const T = {
     paso1: 'Agrega For Her a tu app autenticadora:', abrir: 'Abrir en mi app autenticadora', escanea: 'O escanea este código desde otro celular.', escribe: '¿No funciona? Escribe esta clave en tu app:', paso2: 'Escribe el código de 6 dígitos que muestra la app', verificar: 'Verificar', malCodigo: 'El código no coincide. Espera el siguiente e intenta de nuevo.',
     lista: 'Verificación en 2 pasos activada', respaldo: 'Si pierdes tu celular, entra con uno de estos códigos. Cada uno sirve una vez. Guárdalos ahora: no los volveremos a mostrar.', copiar: 'Copiar códigos', copiados: 'Códigos copiados', listo: 'Ya los guardé', apagada: 'Verificación en 2 pasos desactivada', apagar: 'Tu cuenta quedará protegida solo con la contraseña.',
     pass: 'Contraseña', passNota: 'Te enviamos un enlace a tu correo para crear una nueva.', cambiar: 'Cambiar contraseña', enviado: 'Enlace enviado. Revisa tu correo.',
-    eres: 'Confirma que eres tú', codigoApp: 'Escribe el código de 6 dígitos de tu app autenticadora.', codigoResp: 'Escribe uno de tus códigos de respaldo.', confiar: 'Confiar en este dispositivo por 30 días', usarResp: 'Usar un código de respaldo', usarApp: 'Usar mi app autenticadora', codigo: 'Código', aviso: 'For Her nunca te pide estos códigos por WhatsApp, llamada o correo.' },
+    eres: 'Confirma que eres tú', codigoApp: 'Escribe el código de 6 dígitos de tu app autenticadora.', codigoResp: 'Escribe uno de tus códigos de respaldo.', confiar: 'Confiar en este dispositivo por 30 días', usarResp: 'Usar un código de respaldo', usarApp: 'Usar mi app autenticadora', codigo: 'Código', aviso: 'No compartas este código: For Her nunca te lo pide por WhatsApp ni por llamada.', malResp: 'El código de respaldo no es correcto o ya se usó. Escríbelo igual, con guion, mayúsculas y minúsculas. Si generaste códigos nuevos, los anteriores ya no sirven.', usarCorreo: 'Recibir un código por correo', enviandoC: 'Enviando el código a tu correo…', codigoCorreo: 'Escribe el código de 6 dígitos que enviamos a tu correo. Si no lo ves, revisa el correo no deseado.', otro: 'Enviar otro código', noCorreo: 'No se pudo enviar el código. Intenta de nuevo o usa tu app autenticadora.', malCorreo: 'El código no es correcto o ya venció. Revísalo o pide otro.', espera: 'Demasiados intentos. Espera unos minutos e intenta de nuevo.' },
   en: { titulo: 'Security', volver: 'Back', ingresa: 'Sign in to see this section.', entrar: 'Sign in',
     dp: 'Two-step verification', on: 'On', off: 'Off', dpNota: 'Besides your password, we ask for a code from your authenticator app (Google Authenticator, Microsoft Authenticator or Apple Passwords) when you sign in on a new device.',
     activar: 'Turn on', desactivar: 'Turn off', nuevos: 'New backup codes', clave: 'Password', seguir: 'Continue', cancelar: 'Cancel', malClave: 'The password is not correct.', fallo: 'It could not be completed. Try again.',
     paso1: 'Add For Her to your authenticator app:', abrir: 'Open in my authenticator app', escanea: 'Or scan this code from another phone.', escribe: 'Not working? Type this key in your app:', paso2: 'Enter the 6-digit code shown in the app', verificar: 'Verify', malCodigo: 'The code does not match. Wait for the next one and try again.',
     lista: 'Two-step verification is on', respaldo: 'If you lose your phone, sign in with one of these codes. Each works once. Save them now: we will not show them again.', copiar: 'Copy codes', copiados: 'Codes copied', listo: 'I saved them', apagada: 'Two-step verification is off', apagar: 'Your account will be protected by your password only.',
     pass: 'Password', passNota: 'We send a link to your email to create a new one.', cambiar: 'Change password', enviado: 'Link sent. Check your email.',
-    eres: 'Confirm it is you', codigoApp: 'Enter the 6-digit code from your authenticator app.', codigoResp: 'Enter one of your backup codes.', confiar: 'Trust this device for 30 days', usarResp: 'Use a backup code', usarApp: 'Use my authenticator app', codigo: 'Code', aviso: 'For Her never asks for these codes by WhatsApp, phone or email.' },
+    eres: 'Confirm it is you', codigoApp: 'Enter the 6-digit code from your authenticator app.', codigoResp: 'Enter one of your backup codes.', confiar: 'Trust this device for 30 days', usarResp: 'Use a backup code', usarApp: 'Use my authenticator app', codigo: 'Code', aviso: 'Do not share this code: For Her never asks for it by WhatsApp or phone.', malResp: 'The backup code is wrong or was already used. Type it exactly, with the hyphen, upper and lower case. If you created new codes, the old ones no longer work.', usarCorreo: 'Get a code by email', enviandoC: 'Sending the code to your email…', codigoCorreo: 'Enter the 6-digit code we sent to your email. If you do not see it, check your spam folder.', otro: 'Send another code', noCorreo: 'The code could not be sent. Try again or use your authenticator app.', malCorreo: 'The code is wrong or has expired. Check it or ask for another.', espera: 'Too many attempts. Wait a few minutes and try again.' },
   pt: { titulo: 'Segurança', volver: 'Voltar', ingresa: 'Entre para ver esta seção.', entrar: 'Entrar',
     dp: 'Verificação em 2 etapas', on: 'Ativada', off: 'Desativada', dpNota: 'Além da senha, pedimos um código do seu app autenticador (Google Authenticator, Microsoft Authenticator ou Senhas da Apple) ao entrar em um dispositivo novo.',
     activar: 'Ativar', desactivar: 'Desativar', nuevos: 'Novos códigos de reserva', clave: 'Senha', seguir: 'Continuar', cancelar: 'Cancelar', malClave: 'A senha não está correta.', fallo: 'Não foi possível concluir. Tente de novo.',
     paso1: 'Adicione o For Her ao seu app autenticador:', abrir: 'Abrir no meu app autenticador', escanea: 'Ou escaneie este código com outro celular.', escribe: 'Não funciona? Digite esta chave no app:', paso2: 'Digite o código de 6 dígitos que o app mostra', verificar: 'Verificar', malCodigo: 'O código não confere. Espere o próximo e tente de novo.',
     lista: 'Verificação em 2 etapas ativada', respaldo: 'Se perder o celular, entre com um destes códigos. Cada um vale uma vez. Guarde-os agora: não vamos mostrá-los de novo.', copiar: 'Copiar códigos', copiados: 'Códigos copiados', listo: 'Já guardei', apagada: 'Verificação em 2 etapas desativada', apagar: 'Sua conta ficará protegida só pela senha.',
     pass: 'Senha', passNota: 'Enviamos um link ao seu e-mail para criar uma nova.', cambiar: 'Trocar senha', enviado: 'Link enviado. Confira seu e-mail.',
-    eres: 'Confirme que é você', codigoApp: 'Digite o código de 6 dígitos do seu app autenticador.', codigoResp: 'Digite um dos seus códigos de reserva.', confiar: 'Confiar neste dispositivo por 30 dias', usarResp: 'Usar um código de reserva', usarApp: 'Usar meu app autenticador', codigo: 'Código', aviso: 'O For Her nunca pede estes códigos por WhatsApp, ligação ou e-mail.' },
+    eres: 'Confirme que é você', codigoApp: 'Digite o código de 6 dígitos do seu app autenticador.', codigoResp: 'Digite um dos seus códigos de reserva.', confiar: 'Confiar neste dispositivo por 30 dias', usarResp: 'Usar um código de reserva', usarApp: 'Usar meu app autenticador', codigo: 'Código', aviso: 'Não compartilhe este código: o For Her nunca o pede por WhatsApp ou ligação.', malResp: 'O código de reserva não está correto ou já foi usado. Digite-o igual, com hífen, maiúsculas e minúsculas. Se você gerou códigos novos, os anteriores não valem mais.', usarCorreo: 'Receber um código por e-mail', enviandoC: 'Enviando o código ao seu e-mail…', codigoCorreo: 'Digite o código de 6 dígitos que enviamos ao seu e-mail. Se não o encontrar, confira o spam.', otro: 'Enviar outro código', noCorreo: 'Não foi possível enviar o código. Tente de novo ou use seu app autenticador.', malCorreo: 'O código não está correto ou já venceu. Confira ou peça outro.', espera: 'Muitas tentativas. Espere alguns minutos e tente de novo.' },
 }
 const de = (lang) => T[lang] ?? T.es
 const Cab = ({ titulo, volver, onVolver }) => <header className="cabecera"><button className="icon-btn" onClick={onVolver} aria-label={volver}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button><h1 data-vt="cabecera|titulo">{titulo}</h1></header>
 const Codigo = ({ t, valor, onCambio, foco = true }) => <input className="dp-codigo" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus={foco} aria-label={t.codigo} value={valor} onChange={(e) => onCambio(e.target.value.replace(/\D/g, '').slice(0, 6))} />
 
-export function PasoDos({ api, lang, onListo, onVolver }) {
+export function PasoDos({ api, lang, metodos = ['totp'], onListo, onVolver }) {
   const t = de(lang)
-  const [resp, setResp] = useState(false)
+  const [modo, setModo] = useState('totp')   // totp · otp (código por correo) · resp (código de respaldo)
   const [codigo, setCodigo] = useState('')
   const [confiar, setConfiar] = useState(true)
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const resp = modo === 'resp', otp = modo === 'otp', porCorreo = metodos.includes('otp')
+  const cambiar = (m) => { setModo(m); setCodigo(''); setError('') }
+  async function enviarCorreo() {
+    cambiar('otp'); setOcupado(true)
+    const r = await api.auth.twoFactor.sendOtp({ trustDevice: confiar })
+    setOcupado(false)
+    if (r.error) setError(r.error.status === 429 ? t.espera : t.noCorreo)
+  }
   async function verificar(e) {
     e.preventDefault(); setError(''); setOcupado(true)
-    const f = api.auth.twoFactor, r = await (resp ? f.verifyBackupCode : f.verifyTotp).call(f, { code: codigo.trim(), trustDevice: confiar })
-    if (r.error) { setOcupado(false); setError(t.malCodigo); setCodigo(''); return }
+    const f = api.auth.twoFactor, r = await (resp ? f.verifyBackupCode : otp ? f.verifyOtp : f.verifyTotp).call(f, { code: codigo.trim(), trustDevice: confiar })
+    if (r.error) { setOcupado(false); setError(r.error.status === 429 ? t.espera : otp ? t.malCorreo : resp ? t.malResp : t.malCodigo); setCodigo(''); return }
     await onListo()
   }
   return <section className="pantalla"><Cab titulo={t.eres} volver={t.volver} onVolver={onVolver} />
-    <form className="form dos-pasos-c" onSubmit={verificar}><p className="nota">{resp ? t.codigoResp : t.codigoApp}</p>
-      {resp ? <input value={codigo} autoFocus aria-label={t.codigo} autoComplete="off" onChange={(e) => setCodigo(e.target.value)} /> : <Codigo t={t} valor={codigo} onCambio={setCodigo} />}
+    <form className="form dos-pasos-c" onSubmit={verificar}><p className="nota" role="status">{resp ? t.codigoResp : !otp ? t.codigoApp : ocupado && !codigo ? t.enviandoC : t.codigoCorreo}</p>
+      {resp ? <input value={codigo} autoFocus aria-label={t.codigo} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} onChange={(e) => setCodigo(e.target.value)} /> : <Codigo key={modo} t={t} valor={codigo} onCambio={setCodigo} />}
       <label className="check"><input type="checkbox" checked={confiar} onChange={(e) => setConfiar(e.target.checked)} /><span>{t.confiar}</span></label>
       {error && <p className="error" role="alert">{error}</p>}
       <button className="btn primario" disabled={ocupado || (resp ? !codigo.trim() : codigo.length !== 6)}>{t.verificar}</button>
-      <button type="button" className="btn link" onClick={() => { setResp(!resp); setCodigo(''); setError('') }}>{resp ? t.usarApp : t.usarResp}</button>
+      {porCorreo && !resp && <button type="button" className="btn link" disabled={ocupado} onClick={enviarCorreo}>{otp ? t.otro : t.usarCorreo}</button>}
+      <button type="button" className="btn link" onClick={() => cambiar(modo === 'totp' ? 'resp' : 'totp')}>{modo === 'totp' ? t.usarResp : t.usarApp}</button>
       <p className="nota">{t.aviso}</p></form></section>
 }
 
@@ -70,7 +80,7 @@ export default function SeguridadCuenta({ api, lang, sesion, onVolver, setAviso,
   async function conClave(e) {
     e.preventDefault(); setError(''); setOcupado(true)
     const f = api.auth.twoFactor
-    const r = paso === 'activar' ? await f.enable({ password: pass, issuer: 'For Her Panamá' }) : paso === 'desactivar' ? await f.disable({ password: pass }) : await f.generateBackupCodes({ password: pass })
+    const r = paso === 'activar' ? await f.enable({ password: pass, issuer: EMISOR }) : paso === 'desactivar' ? await f.disable({ password: pass }) : await f.generateBackupCodes({ password: pass })
     setOcupado(false)
     if (r.error) { setError(r.error.status === 0 ? t.fallo : t.malClave); return }
     setPass('')

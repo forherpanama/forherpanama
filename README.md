@@ -16,6 +16,7 @@
 - **For Her Pro (`/pro/`)**, a second app for professionals: independents manage requests, services, promotions, photos and payments; salon stylists link with a code and see only their own day.
 - **Photos:** salons upload a logo and a gallery (swipeable carousel); professionals upload a portrait and their work.
 - **Promotions, coupons and gift cards** with codes validated on the server.
+- **Verified before going live:** signing up is quick and asks for no documents. The owner then uploads them, For Her approves or returns each one in `/admin/`, and only then activates the account. The database rejects activation without them, and copies are deleted 90 days after review.
 - **Certificates:** a new at-home service stays under review until For Her approves the professional's certificate in `/admin/`.
 - **Emails in 3 languages** (verification, password reset, and confirmed, rescheduled, cancelled and reminder messages for appointments).
 - **Account security:** two-step verification and passkeys.
@@ -67,11 +68,18 @@ To try the salon panel with a real account on a preview deployment: open `/salon
 
 ## Tests
 
-`scripts/prueba-e2e.mjs` signs in as test users and checks the whole journey against a deployed environment: booking, double booking, permissions between accounts, promotions, certificates, photos and emails.
+`npm run pruebas` runs both suites on your machine and never touches preview or production. It starts a throwaway Amplify backend with `migrations/`, builds the site, serves it with the real `/api` server (no email is sent) and deletes the backend at the end. It needs Docker, AWS CLI v2, `psql` and Playwright (outside the repo: `PLAYWRIGHT=/path/to/playwright/index.mjs`).
+
+- `scripts/prueba-e2e.mjs`: data, permissions between accounts, booking, double booking, promotions, certificates, photos and `/api`. Alone: `npm run pruebas -- e2e` (no Playwright).
+- `scripts/qa-ciclo.mjs`: the same day of work in real browsers, across the client app, For Her Pro, the salon panel and administration. It uses the accounts the first one leaves ready. `PRUEBA_CAPTURAS=folder` saves a screenshot when a step stops.
+
+Both can also run against the preview environment, never production: they check that the backend is the one the preview site uses.
 
 ```bash
-AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=... PRUEBA_PASSWORD=... node scripts/prueba-e2e.mjs
+SITIO_URL=https://preview-... AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=... PRUEBA_PASSWORD=... node scripts/prueba-e2e.mjs
 ```
+
+`scripts/prueba-documentos.sql` checks the document review cycle on a local database and rolls everything back.
 
 It creates test accounts, so run it only against preview, never production.
 

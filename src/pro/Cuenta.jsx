@@ -6,7 +6,7 @@ import { EditorFotos, FotoPerfil } from '../Fotos.jsx'
 import { Seguridad } from '../salon/Ajustes.jsx'
 import { usePerfil } from '../PerfilSecciones.jsx'
 import { mover, vibrar, vibracionActiva, ponerVibracion } from '../movimiento.jsx'
-import { Servicios } from './Gestion.jsx'
+import { CertificadosPro, Documentos } from '../Documentos.jsx'
 import { Bandeja } from '../Avisos.jsx'
 import { ElegirLugar } from '../alta/Alta.jsx'
 import { lugar } from '../zonas.js'
@@ -18,11 +18,11 @@ export const ABRE_EN = 'fh-pro-abre'
 const hhmm = (h, x) => String(h ?? x).slice(0, 5)
 const TITULOS = { certificados: tx('Verificación y certificados'), avisos: tx('Notificaciones'), publico: tx('Perfil público'), fotos: tx('Foto y galería'), atencion: tx('Dónde y cuándo atiendo'), cobros: tx('Cómo me pagan'), vista: tx('Así te ven las clientas'), datos: tx('Mis datos'), seguridad: tx('Contraseña y seguridad'), preferencias: tx('Preferencias de la app'), ayuda: tx('Ayuda y seguridad'), privacidad: tx('Mis datos y privacidad') }
 
-export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto, cargar, irA, onSalir, onAgregar, onDesvincular, setAviso, avisos, verAviso }) {
-  const [sub, ponerSub] = useState(null)
+export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto, cargar, irA, onSalir, onAgregar, onDesvincular, setAviso, avisos, verAviso, seccion }) {
+  const [sub, ponerSub] = useState(seccion ?? null)
   const abrir = (k) => { vibrar(5); mover(k ? 'adelante' : 'atras', () => ponerSub(k), { scroll: 0 }) }
   const nombre = sesion.user.name || sesion.user.email
-  const enRevision = d.servicios.filter((s) => s.revision === 'en_revision').length
+  const enRevision = d.servicios.filter((s) => s.revision === 'en_revision' && d.certificados.some((c) => c.servicio_clave === s.servicio_clave)).length
   const Fila = ({ k, ico, sub: nota, onClick, children }) => <li><button onClick={onClick ?? (() => abrir(k))}><Ico n={ico} size={22} /><span><b>{children ?? TITULOS[k]}</b><small>{nota}</small></span><Ico n="der" /></button></li>
   if (sub) {
     const comun = { api, sesion, salon, d, indep, foto, cargar, setAviso, avisos, verAviso, volver: () => abrir(null) }
@@ -39,7 +39,7 @@ export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto
         <Fila k="fotos" ico="app" sub={tx('Tu foto y tus trabajos')} />
         <Fila k="atencion" ico="reloj" sub={`${tx('A domicilio')} · ${hhmm(salon.hora_apertura, '09:00')}${tx(' a ')}${hhmm(salon.hora_cierre, '18:00')}`} />
         <Fila k="cobros" ico="valor" sub={salon.yappy ? tx('Yappy: {0}', salon.yappy) : tx('Agrega tu Yappy')} />
-        <Fila k="certificados" ico="check" sub={enRevision ? tx('{0} en revisión', enRevision) : salon.verificado ? tx('Perfil verificado') : salon.alta === 'en_revision' ? tx('Falta tu primer certificado') : tx('Perfil suspendido')} >{tx('Verificación y certificados')}</Fila>
+        <Fila k="certificados" ico="check" sub={d.sinEntregar ? tx('Faltan documentos por entregar') : enRevision ? tx('{0} en revisión', enRevision) : salon.verificado ? tx('Perfil verificado') : salon.alta === 'en_revision' ? tx('En revisión') : tx('Perfil suspendido')} >{tx('Verificación y certificados')}</Fila>
         <Fila k="vista" ico="buscar" sub={tx('Revisa tu perfil antes de compartirlo')} />
       </ul></> : <><h2 className="pro-sub">{tx('Mi salón')}</h2><ul className="pro-menu"><li><span>{tx('Salón')}</span><b>{salon.nombre}</b></li><li><span>{tx('Horario')}</span><b>{hhmm(salon.hora_apertura)}{tx(' a ')}{hhmm(salon.hora_cierre)}</b></li></ul><p className="nota">{tx('Servicios, precios, promociones y cobros los maneja el salón.')}</p></>}
       <h2 className="pro-sub">{tx('Tu cuenta')}</h2><ul className="pro-opciones">
@@ -49,7 +49,7 @@ export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto
         <Fila k="preferencias" ico="ajustes" sub={tx('Pantalla de inicio y vibración')} />
         <Fila k="ayuda" ico="alerta" sub={tx('Preguntas, reportes y emergencia')} />
         <Fila k="privacidad" ico="resenas" sub={tx('Descargar mis datos o cerrar mi cuenta')} />
-        <Fila ico="equipo" sub={indep ? tx('También trabajo en un salón') : tx('También trabajo por mi cuenta')} onClick={onAgregar}>{tx('Agregar otra forma de trabajar')}</Fila>
+        {(indep || modo.propio) && <Fila ico="equipo" sub={indep ? tx('Mi propio salón') : tx('También voy a domicilio')} onClick={onAgregar}>{tx('Agregar otra forma de trabajar')}</Fila>}
       </ul>
       {!indep && <button className="boton texto" onClick={onDesvincular}>{tx('Desvincularme de ')}{salon.nombre}</button>}
       <button className="boton grande pro-salir" onClick={onSalir}><Ico n="salir" />{tx('Cerrar sesión')}</button>
@@ -83,7 +83,12 @@ function Publico(p) {
     <fieldset><legend>{tx('Idiomas en los que atiendes')}</legend><ElegirIdiomas className="pro-check" valor={f.idiomas} onCambio={(v) => set('idiomas', v)} /><small>{tx('Marca solo los que puedes conversar con una clienta.')}</small></fieldset>
     <Pie {...x} /></form>
 }
-const Certificados = (p) => <Servicios {...p} certificados />
+// Todo lo que For Her revisa, en una sola pantalla
+const Certificados = ({ api, salon, d, cargar, setAviso }) => <>
+  <p className="nota">{salon.verificado ? tx('✓ Tu perfil está verificado.') : salon.alta === 'en_revision' ? tx('Tu perfil se publica cuando For Her aprueba tus documentos y al menos un certificado.') : tx('Tu perfil está suspendido.')}</p>
+  {!salon.es_demo && <><h2 className="pro-sub">{tx('Tus documentos')}</h2><Documentos {...{ api, salon, setAviso }} /></>}
+  <h2 className="pro-sub">{tx('Tus certificados')}</h2><CertificadosPro {...{ api, salon, d, cargar, setAviso, nombreServ }} />
+</>
 const Avisos = ({ api, sesion, avisos, verAviso }) => <Bandeja api={api} sesion={sesion} avisos={avisos} onVer={verAviso} inicial="ajustes" />
 function Fotos({ api, salon, setAviso, cargar }) {
   useEffect(() => () => { cargar() }, [])
@@ -119,7 +124,7 @@ function VistaClienta({ salon, foto, d }) {
     <article className="pro-vista"><FotoPerfil src={foto} className="pro-vista-foto" style={{ background: salon.color }}>{salon.nombre[0]}</FotoPerfil><h2>{salon.nombre}</h2>
       <p>{prom ? tx('{0} ★ · {1} reseñas', prom, d.resenas.length) : tx('Nueva en For Her')} · {salon.zona_texto || tx('Sin zona')}</p><p>{salon.descripcion || tx('Aún no escribes tu presentación.')}</p><p className="nota">{tx('Habla ')}{listaIdiomas(salon.idiomas)}</p>
       <ul>{servicios.map((s) => <li key={s.servicio_clave}><span>{nombreServ(s.servicio_clave)}<small>{s.duracion_min}{tx(' min')}</small></span><b>{dinero(s.precio_centavos)}</b></li>)}</ul></article>
-    {falta.length > 0 && <p className="pro-tip">{tx('Para verte mejor, agrega ')}{falta.join(', ').replace(/, ([^,]*)$/, ' y $1')}.</p>}
+    {falta.length > 0 && <p className="pro-tip">{tx('Para verte mejor, agrega ')}{falta.join(', ').replace(/, ([^,]*)$/, `${tx(' y ')}$1`)}.</p>}
     {!salon.activo && <p className="pro-tip">{tx('Ahora estás como «Ocupada»: las clientas no te ven hasta que lo enciendas en Agenda.')}</p>}
   </>
 }
@@ -192,10 +197,10 @@ function Privacidad({ api, sesion, salon, indep, d, setAviso }) {
   const [borrar, setBorrar] = useState(false)
   async function descargar() {
     const uid = sesion.user.id
-    const [pf, rp, ac] = await Promise.all([api.from('perfiles').select('*').eq('usuario_id', uid), api.from('reportes').select('*').eq('usuario_id', uid), api.from('aceptaciones').select('*').eq('usuario_id', uid)])
+    const [pf, rp, ac, dc] = await Promise.all([api.from('perfiles').select('*').eq('usuario_id', uid), api.from('reportes').select('*').eq('usuario_id', uid), api.from('aceptaciones').select('*').eq('usuario_id', uid), indep ? api.from('documentos_negocio').select('tipo, estado, nota, subido_en, revisado_en').eq('salon_id', salon.id) : { data: [] }])
     // Las citas van sin nombre ni dirección: esos datos son de la clienta
     const citas = d.citas.map(({ id, inicio, estado, servicios, precio_centavos, pagada, metodo_pago }) => ({ id, inicio, estado, servicios, precio_centavos, pagada, metodo_pago }))
-    const todo = { cuenta: { correo: sesion.user.email, nombre: sesion.user.name }, perfil: pf.data, reportes: rp.data, aceptaciones: ac.data, citas_60_dias: citas, ...(indep ? { negocio: salon, servicios: d.servicios, resenas: d.resenas.map(({ estrellas, comentario, respuesta_salon, created_at }) => ({ estrellas, comentario, respuesta_salon, created_at })) } : {}), generado: new Date().toISOString() }
+    const todo = { cuenta: { correo: sesion.user.email, nombre: sesion.user.name }, perfil: pf.data, reportes: rp.data, aceptaciones: ac.data, citas_60_dias: citas, ...(indep ? { negocio: salon, documentos: dc.data, servicios: d.servicios, resenas: d.resenas.map(({ estrellas, comentario, respuesta_salon, created_at }) => ({ estrellas, comentario, respuesta_salon, created_at })) } : {}), generado: new Date().toISOString() }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(todo, null, 2)], { type: 'application/json' })); a.download = 'mis-datos-for-her-pro.json'; a.click(); setAviso(tx('Descargamos tus datos'))
   }
   async function pedir() {

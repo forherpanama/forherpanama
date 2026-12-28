@@ -27,7 +27,7 @@ export function correoCita(cita, salon, tipo = 'confirmada', antes = null) {
     razon: makeT(lang)(cita.estado === 'rechazada' ? `rechazo_${cita.motivo_cancelacion ?? 'otro'}` : `cancelo_${cita.motivo_cancelacion ?? 'negocio'}`).replace('{n}', () => salon.nombre),
     urlInicio: `${SITIO}/`,
     urlCita: `${SITIO}/?citas`,
-    urlMapa: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(domicilio ? (cita.direccion_servicio ?? '').split(' · ')[0] : `${salon.lat},${salon.lng}`)}`,
+    urlMapa: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(domicilio && cita.destino_lat != null ? `${cita.destino_lat},${cita.destino_lng}` : domicilio ? (cita.direccion_servicio ?? '').split(' · ')[0] : `${salon.lat},${salon.lng}`)}`,
   }
   const poner = (t, f) => t.replace(/\{\{(\w+)\}\}/g, (_, k) => { if (!(k in datos)) throw new Error(`Dato sin valor: ${k}`); return f(datos[k]) })
   const [primera, ...resto] = (CAMBIOS[tipo] ?? (tipo === 'cancelada' ? CITA_CANCELADA : CITA_CONFIRMADA))[lang].split('\n')

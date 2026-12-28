@@ -1,10 +1,10 @@
 # Contrato de afiliación para profesionales independientes
 
-Versión 0.11 (borrador para revisión legal) · 25 de diciembre de 2026
+Versión 0.14 (borrador para revisión legal) · 27 de diciembre de 2026
 
 > **Borrador.** Una abogada o un abogado idóneo en Panamá debe revisarlo antes de que alguien lo firme o de publicarlo como definitivo. Lo que está entre [CORCHETES] falta por completar.
 
-Es el contrato entre For Her y una profesional que trabaja por su cuenta. Se puede firmar en papel o aceptar en línea al unirse. Los anexos forman parte de él.
+Es el contrato entre For Her y una profesional que trabaja por su cuenta. Se puede firmar en papel o aceptar en línea al unirse. Los anexos y la Política de conducta para profesionales independientes forman parte de él.
 
 ## Resumen
 
@@ -21,7 +21,7 @@ Es el contrato entre For Her y una profesional que trabaja por su cuenta. Se pue
 
 ## Partes
 
-**1. For Her.** **For Her Panamá** («For Her»), operada por [RAZÓN SOCIAL], con RUC [NÚMERO] y aviso de operación [NÚMERO], domicilio en [DIRECCIÓN], Ciudad de Panamá. Correo: info@forherpanama.com. Representada por [NOMBRE], con cédula [NÚMERO].
+**1. For Her.** **For Her Panamá** («For Her»), operada por [RAZÓN SOCIAL, PENDIENTE: SOCIEDAD POR CONSTITUIR], con RUC [PENDIENTE] y aviso de operación [PENDIENTE], domicilio en [DIRECCIÓN PENDIENTE], Ciudad de Panamá. Correo: info@forherpanama.com. Representada por [NOMBRE], con cédula [NÚMERO].
 
 **2. La Profesional.** [NOMBRE COMPLETO], cédula [NÚMERO], RUC [NÚMERO], aviso de operación [NÚMERO o «en trámite»], domicilio en [DIRECCIÓN], celular [NÚMERO]. Actúa en nombre propio.
 
@@ -37,7 +37,7 @@ Es una relación comercial entre partes independientes. **No es un contrato de t
 - Acepta o rechaza cada solicitud sin dar explicaciones. Rechazar no reduce sus derechos en la plataforma.
 - Puede apagar su disponibilidad cuando quiera.
 - Trabaja con sus herramientas y productos, y asume sus gastos.
-- Atiende a sus propias clientas, trabaja en salones y usa otras plataformas, incluso competidoras.
+- Atiende a sus propias clientas y usa otras plataformas, incluso competidoras.
 - For Her no le da órdenes sobre cómo hacer su trabajo, no le exige uniforme ni un mínimo de horas o citas, y no le paga: le paga la clienta.
 - Los estándares de higiene, seguridad y trato son condiciones para aparecer en la plataforma y proteger a las clientas.
 
@@ -45,7 +45,15 @@ La Profesional declara que For Her no es ni se espera que sea su única fuente d
 
 ## 3. Requisitos y verificación
 
-La Profesional entrega: cédula vigente, foto reciente, un certificado por cada servicio y fotos de trabajos propios. Los mantiene vigentes y avisa si cambian. **Cada servicio aparece en la app cuando For Her aprueba su certificado.** Si más adelante se pide un certificado de antecedentes, será con su autorización expresa.
+**La Profesional declara que no es empleada de ningún salón de belleza.** La regla vale para la persona, no para el correo: quien es empleada de un salón no abre un perfil de profesional independiente con otra cuenta ni con otro correo. La dueña de su propio salón sí puede tener los dos registros. Si su situación cambia, avisa a For Her antes de aceptar nuevas citas. Si la declaración es falsa, se aplica la cláusula «Pausa y suspensión». Esta regla es de las cuentas de For Her y no reemplaza lo que la Profesional haya acordado con un salón.
+
+Crear la cuenta es rápido y no requiere documentos. **El perfil se activa y aparece en la app cuando la Profesional entrega los documentos del Anexo C y For Her los revisa y aprueba.**
+
+**Son obligatorios para activar la cuenta:** cédula o pasaporte vigente, RUC con aviso de operación o constancia de trámite, y al menos un certificado de servicio aprobado. La Profesional entrega también una foto reciente, un certificado por cada servicio que ofrece y fotos de trabajos propios. Los mantiene vigentes y avisa si cambian. **Cada servicio aparece en la app cuando For Her aprueba su certificado.** Si más adelante se pide un certificado de antecedentes, será con su autorización expresa.
+
+Las cuentas que ya estaban activas cuando empezó este requisito siguen activas, y For Her les pide los documentos obligatorios que falten.
+
+For Her borra la copia de cada documento de identidad o del negocio 90 días después de revisarla y conserva solo la constancia de la revisión, como explica la Política de privacidad.
 
 For Her puede pedir una aclaración, aprobar o no un perfil, y retirarle el sello de verificado si un documento vence o resulta falso. La verificación revisa documentos; no reemplaza los permisos que la Profesional debe tener.
 
@@ -76,8 +84,7 @@ For Her no garantiza una cantidad de clientas, citas ni ingresos.
 ## 6. Citas, cancelaciones y ausencias
 
 - Una solicitud se vuelve cita cuando la Profesional la acepta. Desde ahí debe atenderla.
-- La clienta puede cancelar sin costo hasta 12 horas antes.
-- La Profesional solo puede cobrar un cargo por cancelación tardía o ausencia **si la app mostró su monto antes de que la clienta confirmara**. Debe ser proporcional, igual para todas y nunca mayor que el precio del servicio.
+- **La Profesional no cobra cargos porque la clienta cancele una cita, llegue tarde o no asista.** La app le pide avisar con al menos 12 horas. Los eventos siguen las condiciones de su cotización.
 - Si la Profesional no puede atender, lo avisa en la app con la mayor anticipación, elige el motivo y no cobra nada. Si recibió un anticipo, lo devuelve completo en un máximo de [5] días hábiles.
 - Cancelaciones repetidas sin causa pueden llevar a una pausa del perfil. **Retirarse por seguridad nunca cuenta en su contra.**
 
@@ -168,7 +175,7 @@ Primero, una conversación directa por hasta 15 días. Si no hay acuerdo, mediac
 | Concepto | Condición |
 | --- | --- |
 | Plan Básico | $0 mientras la cuenta esté activa |
-| Periodo sin comisión, fundadoras | Hasta el 30 de septiembre de 2027 inclusive. Son los 4 salones piloto y las primeras 50 cuentas creadas antes del lanzamiento, el 1 de abril de 2027 |
+| Periodo sin comisión, fundadoras | Hasta el 30 de septiembre de 2027 inclusive. Son todas las cuentas de negocio creadas antes del lanzamiento, el 1 de abril de 2027, sin límite de cantidad |
 | Sin comisión, demás cuentas | Las primeras 5 clientas nuevas atendidas, sin límite de tiempo |
 | Comisión después, demás cuentas | 20 % del precio de la primera cita atendida de cada clienta nueva |
 | Tope, demás cuentas | $20 por clienta nueva, una sola vez |
@@ -197,10 +204,10 @@ Primero, una conversación directa por hasta 15 días. Si no hay acuerdo, mediac
 
 ## Anexo C. Documentos que se entregan
 
-- [ ] Cédula o identificación vigente
+- [ ] Cédula o pasaporte vigente (obligatorio para activar)
 - [ ] Foto reciente
-- [ ] Certificado de cada servicio que ofrece
-- [ ] RUC y aviso de operación, o constancia de trámite
+- [ ] Certificado de cada servicio que ofrece (al menos uno aprobado para activar)
+- [ ] RUC y aviso de operación, o constancia de trámite (obligatorio para activar)
 - [ ] Fotos de trabajos propios
 - [ ] Póliza de responsabilidad civil, si la tiene
 
@@ -215,4 +222,4 @@ Primero, una conversación directa por hasta 15 días. Si no hay acuerdo, mediac
 
 **Texto para la aceptación en línea**
 
-> Acepto el Contrato de afiliación y la Política de conducta de For Her. Confirmo que mis datos y certificados son verdaderos y que trabajo por cuenta propia. Entiendo que con este perfil atiendo únicamente a domicilio y que, para atender en un local, debo registrarlo como salón.
+> Acepto el Contrato de afiliación y la Política de conducta de For Her. Confirmo que mis datos y certificados son verdaderos y que trabajo por cuenta propia. **Declaro que no soy empleada de ningún salón de belleza.** Entiendo que con este perfil atiendo únicamente a domicilio y que, para atender en un local, debo registrarlo como salón.
