@@ -14,10 +14,31 @@ export function nivelFalta(min) {
   return min <= ALGO_MIN ? 2 : 3
 }
 
+// Dónde se hace cada servicio; los que no están aquí van en la silla de peluquería
+const PUESTO = Object.fromEntries([
+  ...['manicura', 'unas_acrilicas', 'diseno_unas'].map((k) => [k, 'mesa']),
+  ['pedicura', 'pedicure'],
+  ...['pestanas', 'limpieza_facial', 'depilacion_rostro', 'depilacion_piernas', 'depilacion_axilas', 'masaje', 'exfoliacion'].map((k) => [k, 'camilla']),
+])
+const NOMBRE = { silla: (n) => tx('Silla {0}', n), mesa: (n) => tx('Mesa {0}', n), pedicure: (n) => tx('Pedicure {0}', n), camilla: (n) => tx('Camilla {0}', n) }
+
+// El puesto que más se repite en una lista de servicios; con empate, el primero
+function puestoDe(claves) {
+  const cuenta = { silla: 0, mesa: 0, pedicure: 0, camilla: 0 }
+  for (const k of claves) cuenta[PUESTO[k] ?? 'silla'] += 1
+  return Object.keys(cuenta).reduce((a, b) => (cuenta[b] > cuenta[a] ? b : a))
+}
+export const pasoActual = (b, ahora) => b.pasos.find((p) => ahora < p.fin) ?? b.pasos.at(-1)
+
 // Las que guardó el salón; mientras no guarde ninguna, una por persona que atiende
 export function sillasDe(d) {
   if (d.sillas.length) return d.sillas.map((s) => ({ id: s.id, nombre: s.nombre, equipo: d.sillasEquipo.filter((x) => x.silla_id === s.id).map((x) => x.equipo_id) }))
-  return d.equipo.filter((e) => e.activo && e.rol !== 'recepcion').map((e, i) => ({ id: `e${e.id}`, nombre: tx('Silla {0}', i + 1), equipo: [e.id] }))
+  const van = { silla: 0, mesa: 0, pedicure: 0, camilla: 0 }
+  return d.equipo.filter((e) => e.activo && e.rol !== 'recepcion').map((e) => {
+    const tipo = puestoDe(e.especialidades ?? [])
+    van[tipo] += 1
+    return { id: `e${e.id}`, nombre: NOMBRE[tipo](van[tipo]), equipo: [e.id] }
+  })
 }
 
 // Servicios seguidos en la misma silla forman un solo bloque
@@ -60,6 +81,14 @@ function estadoDe(bloques, bloqueos, ahora) {
   return { estado: 'libre', sigue }
 }
 
+// Con clienta o reservada, el dibujo es el de su servicio; si no, el de lo que más se hace ahí
+function tipoDe(silla, suyos, { estado, actual, sigue }, equipo, ahora) {
+  if (actual) return puestoDe([pasoActual(actual, ahora).clave])
+  if (['reservada', 'pend'].includes(estado)) return puestoDe([sigue.pasos[0].clave])
+  const propias = equipo.filter((e) => silla.equipo.includes(e.id)).flatMap((e) => e.especialidades ?? [])
+  return puestoDe(propias.length ? propias : suyos.flatMap((b) => b.pasos.map((p) => p.clave)))
+}
+
 export function sillasEnVivo(d, salon, hoy, ahora) {
   const sillas = sillasDe(d), sillaDe = new Map(sillas.flatMap((s) => s.equipo.map((e) => [e, s.id])))
   const bloques = d.citas.filter((c) => diaDe(c.inicio) === hoy && !['cancelada', 'rechazada'].includes(c.estado)).flatMap((c) => {
@@ -72,9 +101,9 @@ export function sillasEnVivo(d, salon, hoy, ahora) {
   const bloqueosDe = (s) => d.bloqueos.filter((b) => diaDe(b.inicio) <= hoy && diaDe(b.fin) >= hoy && (b.profesional_id == null || (s.equipo.length === 1 && s.equipo[0] === b.profesional_id)))
     .map((b) => ({ id: b.id, motivo: b.motivo, ini: Math.max(inicio, diaDe(b.inicio) < hoy ? inicio : minDelDia(b.inicio)), fin: Math.min(fin, diaDe(b.fin) > hoy ? fin : minDelDia(b.fin)) })).filter((b) => b.fin > b.ini)
   const completa = (s) => {
-    const suyos = bloques.filter((b) => b.silla === s.id), bloqueos = bloqueosDe(s)
-    return { ...s, bloques: suyos, carriles: carriles(suyos), bloqueos, personas: d.equipo.filter((e) => s.equipo.includes(e.id)).map((e) => e.nombre).join(', '), ...estadoDe(suyos, bloqueos, ahora) }
+    const suyos = bloques.filter((b) => b.silla === s.id), bloqueos = bloqueosDe(s), vivo = estadoDe(suyos, bloqueos, ahora)
+    return { ...s, bloques: suyos, carriles: carriles(suyos), bloqueos, personas: d.equipo.filter((e) => s.equipo.includes(e.id)).map((e) => e.nombre).join(', '), ...vivo, tipo: tipoDe(s, suyos, vivo, d.equipo, ahora) }
   }
-  const lista = sillas.map(completa), sueltas = completa({ id: SIN_SILLA, nombre: tx('Sin silla'), equipo: [] })
+  const lista = sillas.map(completa), sueltas = completa({ id: SIN_SILLA, nombre: tx('Sin puesto'), equipo: [] })
   return { inicio, fin, sillas: sueltas.bloques.length ? [...lista, sueltas] : lista }
 }
