@@ -2,6 +2,7 @@
 :root {
   --fucsia: #D9047F; --fucsia-osc: #A8035F; --fucsia-claro: #FCE6F1; --ciruela: #2B1B2E; --gris: #6E5E6B;
   --borde: #ECE3E9; --fondo: #FBF7F9; --verde: #1E7A4C; --ambar: #8A5A00; --radio: 14px;
+  --rayas-pend: repeating-linear-gradient(135deg, #FFF8E1 0 6px, #FFEBB3 6px 12px);
 }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
@@ -154,7 +155,7 @@ input.corto { width: 90px; }
 .bloque-cita .estado { position: absolute; right: 4px; bottom: 3px; font-size: 10px; padding: 1px 6px; }
 /* Citas de media hora o menos: todo en una línea; el estado lo dice el color y lo lee el lector de pantalla */
 .bloque-cita.corta { flex-direction: row; align-items: center; gap: 6px; padding-block: 0; } .bloque-cita.corta b { flex: 0 1 auto; } .bloque-cita.corta span { flex: 1 1 0; min-width: 0; } .bloque-cita.corta .estado { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
-.bloque-cita.es-solicitada { background: #FFF8E1; border-color: #F2C46D; }
+.bloque-cita.es-solicitada { background: var(--rayas-pend); border-color: #F2C46D; }
 .bloque-cita.es-aceptada { background: var(--fucsia-claro); border-color: #F3B5D3; }
 .bloque-cita.es-en_curso { background: #E5EEFF; border-color: #A9C0F5; }
 .bloque-cita.es-completada { background: #EAF7F0; border-color: #A7DDBF; }
@@ -163,7 +164,7 @@ input.corto { width: 90px; }
 .bloqueado { position: absolute; left: 2px; right: 2px; border-radius: 8px; background: repeating-linear-gradient(45deg, #F4EFF2, #F4EFF2 6px, #fff 6px, #fff 12px); border: 1px solid var(--borde); font-size: 11px; color: var(--gris); padding: 4px 6px; z-index: 1; overflow: hidden; }
 .leyenda { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 .punto { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-left: 6px; border: 1.5px solid; }
-.punto.es-solicitada { background: #FFF8E1; border-color: #F2C46D; } .punto.es-aceptada { background: var(--fucsia-claro); border-color: #F3B5D3; }
+.punto.es-solicitada { background: var(--rayas-pend); border-color: #F2C46D; } .punto.es-aceptada { background: var(--fucsia-claro); border-color: #F3B5D3; }
 .punto.es-en_curso { background: #E5EEFF; border-color: #A9C0F5; } .punto.es-completada { background: #EAF7F0; border-color: #A7DDBF; }
 .punto.es-no_show { background: #fff; border: 1.5px dashed #A11; }
 .columna-lateral { display: flex; flex-direction: column; gap: 12px; }
