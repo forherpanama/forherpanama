@@ -1443,6 +1443,7 @@ export default {
   'Ocupados: {0} · Reservados: {1} · Por confirmar: {2} · Libres: {3}': 'Ocupados: {0} · Reservados: {1} · A confirmar: {2} · Livres: {3}',
   'Organizar puestos': 'Organizar postos',
   'Horas anteriores': 'Horas anteriores',
+  'Ver {0} citas más de este día': 'Ver mais {0} agendamentos deste dia',
   'Horas siguientes': 'Próximas horas',
   'Más puestos: {0}': 'Mais postos: {0}',
   'Agrega a tu equipo o crea tus puestos para verlos aquí.': 'Adicione sua equipe ou crie seus postos para vê-los aqui.',
