@@ -19,6 +19,7 @@ Responde siempre en español, claro y breve.
 - Instalar: `npm ci`
 - Compilar mostrando solo el resumen (máximo 10 líneas): `npm run verificar`. Registro completo: `node_modules/.cache/verificar.log`
 - Pruebas automáticas en local, sin tocar preview ni producción: `npm run pruebas` (necesita Docker, AWS CLI v2, `psql` y Playwright)
+- Revisar las pantallas públicas (web, app, Pro y salón, en 3 idiomas, teléfono y computadora) de una sola vez: `npm run revisar-sitio`, o `npm run revisar-sitio -- <dirección>` para otro sitio. Con `--capturas` deja todas en una sola lámina. Úsalo en vez de abrir pantalla por pantalla.
 - Pruebas: al subir una rama, Amplify la publica sola en pruebas. `main` no publica en producción.
 - Versión conjunta de pruebas: la rama `pruebas` reúne todos los cambios y conserva las cuentas de prueba. En tu rama, el último commit de cada subida lleva `[skip amplify]` para no reemplazar el sitio; luego une tu rama a `pruebas` con `git merge --no-ff` (sin eso, `pruebas` hereda la marca y no se publica) y súbela sin esa marca. Cada rama que se publica gasta una base de datos (máximo 10 en el plan gratis).
 
@@ -30,6 +31,9 @@ Responde siempre en español, claro y breve.
 
 ## Ahorro de tokens
 - Antes de ejecutar, elige la vía con código: un solo script o comando que haga varios pasos y devuelva solo el resumen. Usa MCP solo si no hay comando equivalente.
+- Tres o más elementos parecidos (pantallas, archivos, tarjetas, videos): un script con un bucle, no una llamada por elemento. Una sola consulta corta: llama a la herramienta directamente, un script saldría más caro.
+- Lo grande va a un archivo y a la conversación vuelve solo el resumen: qué salió bien, qué falló y dónde está el detalle. En `gh api`, pide solo los campos necesarios con `--jq`.
+- Si un script envía, publica, borra o cambia datos reales, primero muestra la lista de lo que hará y espera el sí.
 - No imprimas archivos ni registros completos: usa `rg`, rangos de líneas y `tail`.
 - Capturas de pantalla solo para revisar un cambio visual, una por pantalla.
 - Una sesión por tarea.
