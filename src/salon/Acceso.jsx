@@ -92,8 +92,8 @@ export function Entrar({ api, onListo, onDosPasos }) {
           <OtrasEntradas api={api} lang={LANG} ruta="/salon/" registro={modo === 'registro'} onListo={() => onListo({})} onDosPasos={onDosPasos} onError={setError} />
           {modo === 'registro' && <label>{tx('Nombre')}<input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} autoComplete="name" /></label>}
           <label>{tx('Correo')}<input type="email" required value={f.correo} onChange={(e) => setF({ ...f, correo: e.target.value })} autoComplete="email" autoFocus /></label>
-          <label>{tx('Contraseña')}<input type="password" required minLength={modo === 'registro' ? 10 : 1} value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} autoComplete={modo === 'registro' ? 'new-password' : 'current-password'} /></label>
-          {modo === 'registro' && <p className="nota">{tx('Mínimo 10 caracteres. Después te pediremos activar la verificación en 2 pasos.')}</p>}
+          <label>{tx('Contraseña')}<input type="password" required minLength={modo === 'registro' ? 12 : 1} value={f.pass} onChange={(e) => setF({ ...f, pass: e.target.value })} autoComplete={modo === 'registro' ? 'new-password' : 'current-password'} /></label>
+          {modo === 'registro' && <p className="nota">{tx('Mínimo 12 caracteres. Después te pediremos activar la verificación en 2 pasos.')}</p>}
           {error && <p className="error" role="alert">{error}</p>}
           {info && <p className="info" role="status">{info}</p>}
           <button className="boton primario grande" disabled={enviando}>{enviando ? tx('Un momento…') : modo === 'registro' ? tx('Crear cuenta') : tx('Continuar')}</button>

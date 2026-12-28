@@ -64,7 +64,7 @@
       "emailAndPassword": {
         "enabled": true,
         "requireEmailVerification": true,
-        "minPasswordLength": 10
+        "minPasswordLength": 12
       },
       "plugins": {
         "twoFactor": { "enabled": true, "otp": { "enabled": true } }
@@ -94,7 +94,7 @@
           "emailAndPassword": {
             "enabled": true,
             "requireEmailVerification": true,
-            "minPasswordLength": 10
+            "minPasswordLength": 12
           },
           "plugins": {
             "twoFactor": { "enabled": true, "otp": { "enabled": true } },
@@ -126,7 +126,7 @@
           "emailAndPassword": {
             "enabled": true,
             "requireEmailVerification": true,
-            "minPasswordLength": 10
+            "minPasswordLength": 12
           },
           "plugins": {
             "twoFactor": { "enabled": true, "otp": { "enabled": true } },
