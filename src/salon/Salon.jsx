@@ -106,7 +106,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
       api.from('notas_clienta').select('clienta_id, nota').eq('salon_id', salon.id),
       api.from('eventos').select('*').eq('salon_id', salon.id).order('fecha'),
       api.from('bloqueos').select('*').eq('salon_id', salon.id).order('inicio'),
-      api.from('visitas_perfil').select('tipo, created_at').eq('salon_id', salon.id).gte('created_at', desde),
+      api.from('visitas_perfil').select('tipo, total, created_at').eq('salon_id', salon.id).gte('created_at', desde),
       api.from('nps').select('periodo').eq('salon_id', salon.id),
       api.from('promociones').select('*').eq('salon_id', salon.id).order('created_at', { ascending: false }),
       api.from('canjes').select('*').eq('salon_id', salon.id),

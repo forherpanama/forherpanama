@@ -22,6 +22,7 @@ export function calcularValor(d, desde, hasta) {
   const atendibles = completadas.length + noShows.length
   const resenas = d.resenas.filter((r) => enRango(r.created_at))
   const visitas = d.visitas.filter((v) => enRango(v.created_at))
+  const contar = (tipo) => visitas.filter((v) => v.tipo === tipo).reduce((n, v) => n + (v.total ?? 1), 0)
   const suma = (xs) => xs.reduce((n, c) => n + (c.precio_centavos || 0), 0)
   const grupo = (f) => { const xs = completadas.filter(f); return { clientas: new Set(xs.map(clave)).size, ingresos: suma(xs) } }
   const topServ = {}
@@ -35,8 +36,8 @@ export function calcularValor(d, desde, hasta) {
     promedio: resenas.length ? resenas.reduce((n, r) => n + r.estrellas, 0) / resenas.length : null,
     nResenas: resenas.length,
     embudo: {
-      perfil: visitas.filter((v) => v.tipo === 'perfil').length,
-      reserva: visitas.filter((v) => v.tipo === 'reserva').length,
+      perfil: contar('perfil'),
+      reserva: contar('reserva'),
       reservaron: app.filter((c) => RESERVADA.includes(c.estado)).length,
       asistieron: app.filter((c) => c.estado === 'completada').length,
     },
