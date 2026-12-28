@@ -9,6 +9,8 @@
 
 .tarjeta.linea-dia { overflow-x: auto; padding: 12px 28px 8px 0; }
 .linea-cuerpo { position: relative; min-width: calc(240px + var(--horas) * 74px); --quien: 240px; }
+/* Tapa las horas que pasan por detrás de los nombres al desplazar */
+.linea-cuerpo::before { content: ""; position: sticky; left: 0; z-index: 2; display: block; width: var(--quien); height: 26px; margin-bottom: -26px; background: #fff; }
 .linea-horas { position: relative; height: 26px; margin-left: var(--quien); }
 .linea-horas span { position: absolute; transform: translateX(-50%); font-size: 12px; color: var(--gris); }
 .fila-silla { display: flex; align-items: center; height: 104px; border-top: 1.5px solid var(--borde); transition: background .3s; animation: silla-entra .5s calc(var(--i) * 70ms) backwards; }
@@ -52,12 +54,14 @@
 
 .dibujo-silla { display: block; flex: none; height: auto; overflow: visible; }
 .dibujo-silla .respira { transform-origin: 210px 170px; animation: silla-respira 4s ease-in-out infinite; }
+.dibujo-silla .respira-suave { transform-origin: 210px 292px; animation: silla-suave 4s ease-in-out infinite; }
 .dibujo-silla .espera { fill-opacity: .75; animation: silla-latido 2s ease-in-out infinite; }
 .dibujo-silla .tijera { transform-box: fill-box; transform-origin: center; animation: silla-tijera 1.6s ease-in-out infinite; }
 @keyframes silla-entra { from { opacity: 0; transform: translateX(-40px); } }
 @keyframes silla-llega { from { opacity: 0; transform: translateX(60px); } }
 @keyframes silla-latido { 50% { opacity: .45; } }
 @keyframes silla-respira { 50% { transform: translateY(-2px) rotate(-1.2deg); } }
+@keyframes silla-suave { 50% { transform: scaleY(1.025); } }
 @keyframes silla-tijera { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
 @media (max-width: 1200px) { .detalle-silla { grid-template-columns: 1fr; } }
 @media (max-width: 860px) { .linea-cuerpo { --quien: 158px; } .quien-silla { padding-left: 10px; gap: 8px; } .silla-grande { gap: 16px; } .quien-silla .palabra { display: none; } .quien-silla .medidor small span + span::before { content: none; } }
