@@ -6,6 +6,7 @@ import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { consultar, exigirAmbienteDePrueba } from './pruebas/entorno.mjs'
 import en from '../src/idiomaPro.en.js'
 import pt from '../src/idiomaPro.pt.js'
+import { X as CUENTA } from '../src/perfilTexto.js'
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright')
 const { SITIO_URL: SITIO, AMPLIFY_BACKEND_URL: URL_, AMPLIFY_BACKEND_PUBLISHABLE_KEY: KEY, PRUEBA_PASSWORD: PASS } = process.env
 if (!SITIO || !URL_ || !KEY || !PASS) throw new Error('Faltan variables')
@@ -422,6 +423,24 @@ await paso('Sesión en otra pestaña', async () => {
   await entrar(C, CLI); await empezar.click(); check('Al entrar vuelve a la profesional que eligió', await C.locator('.barra-total .btn').waitFor().then(() => true, () => false))
   check('No se creó ninguna cita', (await ultima())?.id === antes)
   await p.close()
+})
+
+console.log('\n11 · Cuenta de la clienta en portugués e inglés')
+await paso('Cuenta en otros idiomas', async () => {
+  await C.goto(`${SITIO}/`); await C.getByRole('button', { name: 'Mi cuenta' }).first().click(); await C.locator('.u1-lista').waitFor()
+  for (const [idioma, n, volver] of [['Português', 1, 'Voltar'], ['English', 0, 'Back']]) {
+    if (!await C.locator('.lista-idiomas').count()) await C.locator('.u1-lista > li').nth(7).locator('button').first().click()
+    await C.locator('.lista-idiomas button', { hasText: idioma }).click(); await C.waitForTimeout(500)
+    const quedan = [], vacias = []
+    for (const fila of [0, 1, 2, 3, 4, 5, 6, 8, 9]) {
+      await C.locator('.u1-lista > li').nth(fila).locator('button').first().click(); const atras = C.getByRole('button', { name: volver, exact: true }).first()
+      await atras.waitFor().catch(() => vacias.push(fila)); await C.waitForTimeout(700)
+      const lineas = (await C.locator('body').innerText()).split('\n').map((x) => x.trim())
+      quedan.push(...lineas.filter((x) => CUENTA[x] && CUENTA[x][n] !== x))
+      await atras.click(); await C.locator('.u1-lista').waitFor()
+    }
+    check(`Las secciones de Cuenta abren en ${idioma}, sin textos en español`, !quedan.length && !vacias.length, JSON.stringify([quedan.slice(0, 5), vacias]))
+  }
 })
 
 check('Ninguna pantalla tuvo errores', errores.length === 0, errores.slice(0, 3).join(' · '))

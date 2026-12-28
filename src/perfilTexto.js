@@ -1,5 +1,5 @@
 // Textos de las secciones de Cuenta (PerfilSecciones.jsx). La clave es el español; cada una trae [inglés, portugués].
-const X = {
+export const X = {
   'Volver': ['Back', 'Voltar'],
   'Inicia sesión para ver esta sección.': ['Sign in to see this section.', 'Entre para ver esta seção.'],
   'Iniciar sesión': ['Sign in', 'Entrar'],
