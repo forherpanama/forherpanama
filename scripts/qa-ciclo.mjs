@@ -184,7 +184,7 @@ await paso('Apagar', async () => {
   check('La placa dice «Ocupada»', await espera(async () => (await P.locator('.pro-placa').innerText()).includes('Ocupada'), 6000) > 0)
   const { data: v } = await anon.from('salones').select('id').eq('id', val.id)
   check('Una clienta nueva ya no la encuentra', v.length === 0)
-  const r = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: val.id, servicio_clave: 'manicura', inicio: new Date(Date.now() + 5 * 864e5).toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba' }).select()
+  const r = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: val.id, servicio_clave: 'manicura', inicio: `${new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10)}T12:00:00-05:00`, modalidad: 'domicilio', direccion_servicio: 'Prueba' }).select()
   check('La base de datos rechaza una reserva mientras está apagada', !!r.error, 'la aceptó')
   if (r.data?.[0]) await cli.from('citas').update({ estado: 'cancelada' }).eq('id', r.data[0].id)
   await C.reload(); await C.locator('.i2a, .i2b').first().waitFor({ timeout: 20000 }); await menu(C, 'Citas')

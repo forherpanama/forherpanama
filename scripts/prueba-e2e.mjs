@@ -77,6 +77,7 @@ console.log('\n3 · Reservas')
 // Mañana 10:00 y 11:00 hora de Panamá, con un minuto aleatorio fijo por corrida para no chocar con corridas anteriores
 const manana = new Date(Date.now() + 86400000 - 5 * 3600000).toISOString().slice(0, 10)
 const mins = String(Math.floor(Math.random() * 6) * 5).padStart(2, '0')
+const aMediodia = (dias) => new Date(`${new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10)}T${10 + Math.floor(Math.random() * 6)}:${String(Math.floor(Math.random() * 12) * 5).padStart(2, '0')}:00-05:00`).toISOString()   // dentro del horario
 const t10 = new Date(`${manana}T10:${mins}:00-05:00`).toISOString()
 const t11 = new Date(`${manana}T11:${mins}:00-05:00`).toISOString()
 const t15 = new Date(`${manana}T15:${mins}:00-05:00`).toISOString()
@@ -440,7 +441,7 @@ if (SITIO) {
   check('Cuenta del buzón simulador lista', !eb.error, eb.error?.message)
   // Cierra las que dejaron corridas anteriores: el tope es de 15 solicitudes abiertas por cuenta
   if (eb.data?.user?.id) await buzon.from('citas').update({ estado: 'cancelada' }).eq('clienta_id', eb.data.user.id).eq('estado', 'solicitada')
-  const cb = await buzon.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: new Date(Date.now() + (20 + Math.random() * 300) * 86400000).toISOString(), metodo_preferido: 'efectivo', clienta_nombre: 'Buzón (prueba)', idioma: 'pt' }).select().single()
+  const cb = await buzon.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: aMediodia(20 + Math.floor(Math.random() * 300)), metodo_preferido: 'efectivo', clienta_nombre: 'Buzón (prueba)', idioma: 'pt' }).select().single()
   check('Reserva del buzón', !!cb.data, cb.error?.message)
   const avisar = async (c, id, ruta = 'cita-confirmada') => {
     const { data } = await c.auth.getSession()
@@ -461,7 +462,7 @@ if (SITIO) {
   await x('La clienta NO puede disparar el correo de cancelación', '403 no_es_tuya', await avisar(buzon, cb.data.id, 'cita-cancelada'))
   await x('Al cancelar el negocio, el correo se envía', '200 enviado', await avisar(duena, cb.data.id, 'cita-cancelada'))
   // Cambios sobre una cita ya agendada: correo. Rechazo de una solicitud nueva: solo en la app.
-  const otra = async (dias, mas = {}) => (await buzon.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: new Date(Date.now() + (dias + Math.random() * 20) * 86400000).toISOString(), metodo_preferido: 'efectivo', clienta_nombre: 'Buzón (prueba)', idioma: 'es', ...mas }).select().single()).data
+  const otra = async (dias, mas = {}) => (await buzon.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: aMediodia(dias + Math.floor(Math.random() * 20)), metodo_preferido: 'efectivo', clienta_nombre: 'Buzón (prueba)', idioma: 'es', ...mas }).select().single()).data
   const poner = (c, id, cambios) => c.from('citas').update(cambios).eq('id', id).select().single()
   const s1 = await otra(400)
   await poner(duena, s1.id, { estado: 'rechazada', motivo_cancelacion: 'ocupada' })
@@ -542,7 +543,7 @@ console.log('\n· Términos y contratos: la aceptación queda registrada')
 console.log('\nNotificaciones a los negocios')
 {
   const duena = u['duena-salon'], laura = u.laura
-  const c = await laura.c.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: new Date(Date.now() + (330 + Math.random() * 30) * 86400000).toISOString(), metodo_preferido: 'efectivo', clienta_nombre: laura.nombre }).select().single()
+  const c = await laura.c.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: aMediodia(330 + Math.floor(Math.random() * 30)), metodo_preferido: 'efectivo', clienta_nombre: laura.nombre }).select().single()
   const suyas = () => duena.c.from('notificaciones').select('*').eq('cita_id', c.data?.id).order('id')
   let n = (await suyas()).data
   check('Una solicitud nueva deja su aviso en la bandeja de la dueña', n?.length === 1 && n[0].tipo === 'solicitud' && n[0].datos.nombre === 'Laura', JSON.stringify(n))
