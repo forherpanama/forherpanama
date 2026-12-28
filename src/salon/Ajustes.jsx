@@ -3,7 +3,7 @@ import { linkYappy, linkYappyValido } from '../negocio.js'
 import { useState } from 'react'
 import { ElegirIdiomas } from '../Idiomas.jsx'
 import { EditorFotos } from '../Fotos.jsx'
-import { ConfigurarDosPasos } from './Acceso.jsx'
+import { ConfigurarDosPasos, VERIFICACION_OBLIGATORIA } from './Acceso.jsx'
 import { MisPasskeys } from '../passkeys.jsx'
 import { Modal } from './comun.jsx'
 import { ElegirLugar } from '../alta/Alta.jsx'
@@ -78,7 +78,7 @@ export function Seguridad({ api, sesion, setAviso }) {
       <div className="fila-seguridad">
         <div><b>{tx('Verificación en 2 pasos')}</b><p className="nota">{tx('Al entrar desde un equipo nuevo te pedimos, además de tu contraseña, un código de tu app autenticadora.')}</p></div>
         <span className={`estado ${activa ? 'es-aceptada' : 'es-solicitada'}`}>{activa ? tx('Activada') : tx('Desactivada')}</span>
-        {activa ? <><button className="boton" onClick={() => setModal('codigos')}>{tx('Nuevos códigos de respaldo')}</button><button className="boton texto" onClick={() => setModal('desactivar')}>{tx('Desactivar')}</button></>
+        {activa ? <><button className="boton" onClick={() => setModal('codigos')}>{tx('Nuevos códigos de respaldo')}</button>{!VERIFICACION_OBLIGATORIA && <button className="boton texto" onClick={() => setModal('desactivar')}>{tx('Desactivar')}</button>}</>
           : <button className="boton primario" onClick={() => setModal('activar')}>{tx('Activar')}</button>}
       </div>
       <div className="fila-seguridad"><div><b>{tx('Cuenta')}</b><p className="nota">{sesion?.user?.email}</p></div></div>
