@@ -64,7 +64,7 @@ function Linea({ dia, ahora, sel, elegir, abrir }) {
       {sillas.map((s, i) => (
         <div key={s.id} className={`fila-silla ${sel === s.id ? 'sel' : ''}`} style={{ '--i': i }}>
           <button className="quien-silla" aria-pressed={sel === s.id} onClick={() => elegir(s.id)}>
-            <DibujoSilla tipo={s.tipo} estado={s.estado} ancho={48} />
+            <DibujoSilla tipo={s.tipo} estado={s.estado} ancho={68} />
             <span><b>{s.nombre}</b><small>{s.personas}</small>{s.actual ? <Medidor b={s.actual} ahora={ahora} /> : <Etiqueta e={s.estado} />}</span>
           </button>
           <div className="pista">
@@ -101,7 +101,7 @@ function Detalle({ s, ahora, abrir }) {
   return (
     <div className="detalle-silla" key={s.id}>
       <section className="tarjeta silla-grande" aria-live="polite">
-        <DibujoSilla tipo={s.tipo} estado={s.estado} ancho={132} herramienta />
+        <DibujoSilla tipo={s.tipo} estado={s.estado} ancho={176} />
         <div><h2>{s.nombre}</h2>{!s.actual && <Etiqueta e={s.estado} />}<b>{titulo}</b>
           {s.actual && <Medidor b={s.actual} ahora={ahora} />}
           <p className="nota">{nota}</p></div>
