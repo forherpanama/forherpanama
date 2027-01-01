@@ -178,6 +178,10 @@ await paso('Aceptar', async () => {
   check('Al aceptar, el negocio recibe la dirección exacta', /4B/.test((await cita(a.c.id)).direccion_servicio))
   check('Al aceptar, la clienta recibe el contacto', (await cli.rpc('contactos_negocio')).data?.some((x) => x.salon_id === val.id))
   check('Pasa a «Tu próxima cita»', await espera(async () => (await P.locator('.pro-proxima').innerText()).includes(a.hora), 9000) > 0, await P.locator('.pro-proxima').innerText().catch(() => 'no hay tarjeta'))
+  await P.locator('.pro-proxima').getByText(a.hora).first().click(); const wa = P.locator('.contacto-clienta'); await wa.waitFor()
+  check('La cita aceptada muestra el celular con enlace a WhatsApp', await wa.getAttribute('href') === 'https://wa.me/50760000000')
+  if (process.env.PRUEBA_CAPTURAS) { await P.waitForTimeout(700); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/celular-pro.png` }) }
+  await P.keyboard.press('Escape'); await wa.waitFor({ state: 'detached' })
   await menu(C, 'Citas')
   const s = await espera(async () => await C.locator('.c1-cita', { hasText: a.hora }).locator('.e-aceptada').count() > 0)
   check(`La clienta la ve confirmada sin recargar (${s} s)`, s > 0)
@@ -400,6 +404,7 @@ await paso('Salón', async () => {
   // Puede haber otra cita de prueba a la misma hora, ya cancelada: se abre la que todavía se puede aceptar
   for (let i = 0; i < await fs.count(); i++) { await fs.nth(i).click(); await S.waitForTimeout(400); if (await S.locator('.detalle-bandeja').getByRole('button', { name: /Aceptar|Confirmar/ }).count()) break }
   await S.locator('.detalle-bandeja').getByRole('button', { name: /Aceptar|Confirmar/ }).first().click()
+  await S.locator('.contacto-clienta').waitFor().then(() => check('El panel muestra el celular al aceptar', true), () => check('El panel muestra el celular al aceptar', false)); if (process.env.PRUEBA_CAPTURAS) await S.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/celular-panel.png` })
   check('Aceptar en el panel guarda «aceptada»', await espera(async () => (await due.from('citas').select('estado').eq('id', x.id).single()).data.estado === 'aceptada', 9000) > 0)
   const { data: aj } = await pro.from('citas').select('id').eq('id', x.id); check('La profesional independiente no ve citas del salón', aj.length === 0)
   await cli.from('citas').update({ estado: 'cancelada' }).eq('id', x.id)

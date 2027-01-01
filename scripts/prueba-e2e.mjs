@@ -229,11 +229,20 @@ check('La dueña acepta la cita de Sofía', !eAcepta2, eAcepta2?.message)
 const cancel = await u.sofia.c.from('citas').update({ estado: 'cancelada' }).eq('id', r2.data.id).select()
 check('Sofía cancela su cita', !cancel.error && cancel.data?.[0]?.estado === 'cancelada', cancel.error?.message)
 const pro = u['duena-domicilio'].c
+const celularDe = async (c, id) => (await c.rpc('celular_de_cita', { p_cita: id })).data ?? null
+check('Antes de aceptar, la profesional no recibe el celular', await celularDe(pro, r3.data.id) === null)
+check('Al cancelarse, el salón deja de ver el celular', await celularDe(duena, r2.data.id) === null)
 for (const cambios of [{ estado: 'aceptada' }, { estado: 'en_curso' }, { pagada: true, metodo_pago: 'efectivo' }, { estado: 'completada' }]) {
   const { error } = await pro.from('citas').update(cambios).eq('id', r3.data.id).select()
   check(`La profesional a domicilio: ${JSON.stringify(cambios)}`, !error, error?.message)
   if (cambios.estado === 'aceptada') { const x = await puntoDe(pro); check('Al aceptar, la profesional recibe el punto exacto', x?.destino_lat === 9.0123 && x.destino_lng === -79.4712, JSON.stringify(x)) }
+  if (cambios.estado === 'aceptada') {
+    check('Al aceptar, la profesional recibe el celular de la clienta', await celularDe(pro, r3.data.id) === '6000-0000')
+    check('Nadie más lo recibe: otra dueña, otra clienta ni sin sesión', await celularDe(duena, r3.data.id) === null && await celularDe(u.laura.c, r3.data.id) === null && !!(await anon.rpc('celular_de_cita', { p_cita: r3.data.id })).error)
+    check('La profesional no puede leer el perfil de la clienta', !(await pro.from('perfiles').select('telefono').eq('usuario_id', u.mariana.id)).data?.length)
+  }
 }
+check('Terminada la cita, el celular deja de verse', await celularDe(pro, r3.data.id) === null)
 
 console.log('\n6 · Reseñas de 5 estrellas')
 const res1 = await u.laura.c.from('resenas').insert({
@@ -393,6 +402,7 @@ for (const x of precios.filter((y) => y.salon_id === casa.id)) if ((await anon.r
 const citaP = await u.mariana.c.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: casa.id, servicio_clave: suServ, inicio: inicioP }).select().single()
 check('Clienta reserva para la prueba Pro', !!citaP.data, citaP.error?.message)
 await duena.from('citas').update({ estado: 'aceptada', profesional_id: ficha.id }).eq('id', citaP.data.id)
+check('El salón ve el celular de la cita aceptada y la colaboradora no', await celularDe(duena, citaP.data.id) === '6000-0000' && await celularDe(esti, citaP.data.id) === null)
 const { data: citasEsti } = await esti.from('citas').select('id, salon_id, profesional_id')
 check('La estilista ve solo sus citas', citasEsti?.length >= 1 && citasEsti.every((c) => c.profesional_id === ficha.id), `(${citasEsti?.length})`)
 const cobro = await esti.from('citas').update({ pagada: true, metodo_pago: 'efectivo' }).eq('id', citaP.data.id).select()

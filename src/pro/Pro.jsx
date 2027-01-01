@@ -25,6 +25,7 @@ import { appsPara } from '../ComoLlegar.jsx'
 import { BotonesPago } from '../MedioPago.jsx'
 import { ChipsTema, ResumenTemas } from '../temas.jsx'
 import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
+import { ContactoClienta } from '../ContactoClienta.jsx'
 import { Servicios, Promociones } from './Gestion.jsx'
 import { PuertaLegal } from '../PuertaLegal.jsx'
 import { Alta, ConfirmaCorreo, TEXTO_CONFIRMA } from '../alta/Alta.jsx'
@@ -887,6 +888,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
             <button className="boton primario" onClick={async () => { if (await cambiar(c, { estado: 'aceptada' }, tx('Cita confirmada'))) onCerrar() }}>{tx('Aceptar')}</button>
           </div>
         )}
+        <ContactoClienta {...{ api }} cita={c} />
         {/* En curso ya llegó: la ruta solo sirve antes de empezar */}
         {verDireccion && c.estado === 'aceptada' && <Ruta {...{ c, salon }} className="boton pro-ruta" />}
         {c.estado === 'aceptada' && diaDe(c.inicio) > hoyISO() && <p className="nota">{tx('Podrás iniciarla ese día')}</p>}

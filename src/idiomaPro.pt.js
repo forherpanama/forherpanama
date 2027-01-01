@@ -778,6 +778,7 @@ export default {
   'Nota borrada': 'Nota apagada',
   'Nota de servicio': 'Nota de serviço',
   'Nota guardada': 'Nota salva',
+  'Escribir a la clienta por WhatsApp: {0}': 'Escrever para a cliente pelo WhatsApp: {0}',
   'Detalles de la clienta': 'Detalhes da cliente',
   'Notas internas': 'Notas internas',
   'Notificaciones': 'Notificações',
