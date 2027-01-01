@@ -47,10 +47,10 @@ import { cadaTanto } from '../cadaTanto.js'
 
 const t = makeT(LANG)
 // Menú inferior: lo que más se usa en cada forma de trabajar.
-// Las solicitudes viven arriba en Agenda (con su contador); la cuenta se abre desde el círculo de la cabecera.
+// Las solicitudes viven arriba en Inicio (con su contador); la cuenta se abre desde el círculo de la cabecera.
 const PESTANAS = {
-  independiente: [['agenda', tx('Agenda'), 'agenda'], ['servicios', tx('Servicios'), 'servicios'], ['promos', tx('Promociones'), 'promociones'], ['negocio', tx('Negocio'), 'valor']],
-  estilista: [['agenda', tx('Agenda'), 'agenda'], ['negocio', tx('Trabajo'), 'valor'], ['perfil', tx('Perfil'), 'clientas']],
+  independiente: [['agenda', tx('Inicio'), 'inicio'], ['servicios', tx('Servicios'), 'servicios'], ['promos', tx('Promociones'), 'promociones'], ['negocio', tx('Negocio'), 'valor']],
+  estilista: [['agenda', tx('Inicio'), 'inicio'], ['negocio', tx('Trabajo'), 'valor'], ['perfil', tx('Perfil'), 'clientas']],
 }
 // La pestaña de abajo y el contenido ya dicen dónde estás: arriba queda solo la mariposa (el título sigue para lectores de pantalla)
 const SOLO_MARIPOSA = ['servicios', 'promos', 'negocio']
@@ -260,7 +260,7 @@ function ComoTrabajas({ api, sesion, onListo, onSalir, onVolver, conPerfil }) {
   )
 }
 
-// Título de cada pantalla en el encabezado; Agenda lleva la marca, como el inicio de For Her
+// Título de cada pantalla en el encabezado; Inicio lleva la marca, como el inicio de For Her
 function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   const [tab, ponerTab] = useState(() => { const k = localStorage.getItem(ABRE_EN); return k === 'negocio' ? k : 'agenda' })
   const [vuelta, setVuelta] = useState(0) // tocar otra vez la misma pestaña regresa a su primera pantalla
@@ -540,7 +540,7 @@ function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
   )
 }
 
-// P6 · Agenda. Una sola pantalla, de lo urgente a lo planificado: disponibilidad y próxima cita, solicitudes, cobros pendientes y la semana día por día
+// P6 · Inicio. Una sola pantalla, de lo urgente a lo planificado: disponibilidad y próxima cita, solicitudes, cobros pendientes y la semana día por día
 function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, setAviso, api, cargar, irA, noPuedo, sinSoltar, ultimo, reactivada, setReactivada }) {
   const pendientes = d.citas.filter((c) => c.estado === 'en_curso' || (c.estado === 'aceptada' && diaDe(c.inicio) >= hoyISO() && !porCerrar(c))).sort((a, b) => a.inicio.localeCompare(b.inicio))
   const proxima = pendientes.find((c) => c.estado === 'en_curso') ?? pendientes[0]
@@ -629,7 +629,7 @@ function Pasos({ d, salon, irA }) {
   return <div className="pro-tip" role="status"><b>{salon.nombre}{tx(', te falta poco para recibir citas')}</b><ul className="alta-lista">{pasos.map(([ok, txt, ir]) => <li key={txt} className={ok ? 'si' : ''}><i aria-label={ok ? tx('Listo') : tx('Pendiente')}>{ok ? '✓' : ''}</i>{!ok && ir ? <button onClick={ir}>{txt}</button> : <span>{txt}</span>}</li>)}</ul></div>
 }
 
-// P7 · Solicitudes: van primero en Agenda, porque la clienta está esperando respuesta.
+// P7 · Solicitudes: van primero en Inicio, porque la clienta está esperando respuesta.
 // Ocupan una sola línea de cajitas para no confundirse con las citas de hoy, que van una debajo de otra.
 function Solicitudes({ d, indep, abrir, cambiar, noPuedo }) {
   const carril = useRef(null)
@@ -949,7 +949,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
             </div>
           </div>
         )}
-        {c.estado === 'en_curso' && !cobrando && <p className="nota">{tx('Cuando termines, toca «Finalizar servicio» al inicio de tu agenda.')}</p>}
+        {c.estado === 'en_curso' && !cobrando && <p className="nota">{tx('Cuando termines, toca «Finalizar servicio» en Inicio.')}</p>}
         {c.pagada && !corrige && <p className="nota">{tx('Pagada · ')}{METODOS[c.metodo_pago] ?? ''}{indep && ['aceptada', 'en_curso', 'completada'].includes(c.estado) && <button className="boton texto editar-pago" onClick={() => setCorrige(true)}>{tx('Editar pago')}</button>}</p>}
         {c.pagada && corrige && (
           <div className="pro-cobro">

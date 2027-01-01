@@ -103,7 +103,7 @@ function Atencion(p) {
     <ElegirLugar valor={f.zona_texto} onCambio={(v) => set('zona_texto', v)} />
     <label>{tx('Voy hasta (km)')}<input inputMode="decimal" value={f.radio_km} onChange={(e) => set('radio_km', e.target.value)} /></label>
     <div className="dos"><label>{tx('Empiezas')}<input type="time" value={f.hora_apertura} onChange={(e) => set('hora_apertura', e.target.value)} /></label><label>{tx('Terminas')}<input type="time" value={f.hora_cierre} onChange={(e) => set('hora_cierre', e.target.value)} /></label></div>
-    <p className="nota">{tx('Es el mismo horario todos los días. Para un descanso o un día libre, usa Agenda › Bloquear.')}</p>
+    <p className="nota">{tx('Es el mismo horario todos los días. Para un descanso o un día libre, usa Inicio › Bloquear.')}</p>
     <Pie {...x} /></form>
 }
 function Cobros(p) {
@@ -127,7 +127,7 @@ function VistaClienta({ salon, foto, d }) {
       {/* Mismo orden que ve la clienta: primero los servicios; lo demás está en «Info» */}
       <div className="pro-vista-info"><b>{tx('Info')}</b><p>{salon.descripcion || tx('Aún no escribes tu presentación.')}</p><p className="nota">{salon.zona_texto || tx('Sin zona')} · {tx('Habla ')}{listaIdiomas(salon.idiomas)}</p></div></article>
     {falta.length > 0 && <p className="pro-tip">{tx('Para verte mejor, agrega ')}{falta.join(', ').replace(/, ([^,]*)$/, `${tx(' y ')}$1`)}.</p>}
-    {!salon.activo && <p className="pro-tip">{tx('Ahora estás como «Ocupada»: las clientas no te ven hasta que lo enciendas en Agenda.')}</p>}
+    {!salon.activo && <p className="pro-tip">{tx('Ahora estás como «Ocupada»: las clientas no te ven hasta que lo enciendas en Inicio.')}</p>}
   </>
 }
 
@@ -163,15 +163,15 @@ function Preferencias({ indep }) {
   const [abre, setAbre] = useState(() => (localStorage.getItem(ABRE_EN) === 'negocio' ? 'negocio' : 'agenda'))
   return <div className="pro-form-hoja">
     <SelectorIdioma etiqueta />
-    <fieldset><legend>{tx('Al abrir la app, mostrar')}</legend><div className="pro-chips">{[['agenda', tx('Agenda')], ['negocio', indep ? tx('Negocio') : tx('Trabajo')]].map(([k, x]) => <button type="button" key={k} className={`chip ${abre === k ? 'sel' : ''}`} aria-pressed={abre === k} onClick={() => { localStorage.setItem(ABRE_EN, k); setAbre(k); vibrar(5) }}>{x}</button>)}</div></fieldset>
+    <fieldset><legend>{tx('Al abrir la app, mostrar')}</legend><div className="pro-chips">{[['agenda', tx('Inicio')], ['negocio', indep ? tx('Negocio') : tx('Trabajo')]].map(([k, x]) => <button type="button" key={k} className={`chip ${abre === k ? 'sel' : ''}`} aria-pressed={abre === k} onClick={() => { localStorage.setItem(ABRE_EN, k); setAbre(k); vibrar(5) }}>{x}</button>)}</div></fieldset>
     <label className="pro-check"><input type="checkbox" checked={vib} onChange={(e) => { ponerVibracion(e.target.checked); setVib(e.target.checked); vibrar(20) }} />{tx('Vibrar al tocar los botones')}</label>
     <p className="nota">{tx('Se guardan en este teléfono. Los avisos de solicitudes se ajustan en Notificaciones.')}</p></div>
 }
 const FAQ = [
-  [tx('¿Cómo dejo de recibir solicitudes?'), tx('En Agenda, toca el botón de encendido hasta que diga «Ocupada». Tus citas confirmadas siguen igual.')],
+  [tx('¿Cómo dejo de recibir solicitudes?'), tx('En Inicio, toca el botón de encendido hasta que diga «Ocupada». Tus citas confirmadas siguen igual.')],
   [tx('No puedo llegar a una cita'), tx('En la tarjeta de tu próxima cita toca «No puedo atender», elige el motivo y la clienta recibe el aviso.')],
   [tx('¿Cómo agrego un servicio?'), tx('En Servicios, súmalo con su precio y duración. Si pide certificado, adjúntalo: aparece en la app cuando For Her lo aprueba.')],
-  [tx('¿Cómo bloqueo un descanso?'), tx('En Agenda, toca «Bloquear». Las clientas no verán ese horario.')],
+  [tx('¿Cómo bloqueo un descanso?'), tx('En Inicio, toca «Bloquear». Las clientas no verán ese horario.')],
   [tx('¿Cuándo me pagan?'), tx('La clienta te paga a ti, por Yappy o en persona, al terminar la cita. Regístralo con «Finalizar servicio».')],
 ]
 function Ayuda({ api, sesion, setAviso }) {

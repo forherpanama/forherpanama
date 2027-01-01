@@ -13,7 +13,7 @@ const T = {
     equipo_q: '¿Con quién quieres atenderte?', equipo_txt: 'Es opcional. Si no tienes preferencia, el salón asigna a quien esté disponible.',
     c_ver: 'Verificación', c_ver_si: 'Verificada por For Her', c_ver_txt_i: 'Revisamos que la profesional exista y sea quien dice ser antes de publicar su perfil.', c_ver_txt_s: 'Revisamos que el salón exista y sea quien dice ser antes de publicar su perfil.', c_ver_no: 'Verificación en proceso',
     c_serv: 'Certificados por servicio', c_serv_txt: 'Cada servicio se publica solo cuando For Her revisó el certificado que lo respalda.', c_rev: 'Certificado revisado · {f}', c_sin: 'Sin fecha de revisión publicada',
-    c_demo: 'Este es un perfil de ejemplo: no tiene certificados reales.', c_nivel: 'Nivel For Her', c_nivel_no: 'Todavía no tiene un nivel. Se gana con evaluación y buen historial; no se compra.', c_nivel_txt: 'Es igual para salones e independientes.',
+    c_demo: 'Este es un perfil de ejemplo: no tiene certificados reales.', c_nivel: 'Nivel For Her', c_nivel_no: 'Se gana con evaluación y buen historial; no se compra. Todavía no mostramos cuál tiene cada servicio.', c_nivel_txt: 'El nivel es por servicio, igual para salones e independientes.',
     n1t: 'Certificada', n1d: 'Cumple el estándar de técnica, higiene y servicio.', n2t: 'Experta', n2d: 'Prueba práctica, 6 meses en For Her y 30 reseñas con 4,5 o más.', n3t: 'Maestra', n3d: 'Auditada en persona, 12 meses y 100 reseñas con 4,7 o más.',
     i_zona: 'Zona', i_dir: 'Dirección', i_llega: 'Llega hasta', i_hor: 'Horario', i_pago: 'Recibe pagos con', i_tel: 'Teléfono', i_contacto: 'El teléfono se comparte cuando tu cita está aceptada.', i_como: 'Cómo llegar',
   },
@@ -23,7 +23,7 @@ const T = {
     equipo_q: 'Who would you like to see?', equipo_txt: 'Optional. With no preference, the salon assigns whoever is available.',
     c_ver: 'Verification', c_ver_si: 'Verified by For Her', c_ver_txt_i: 'We check that the professional exists and is who they say they are before publishing the profile.', c_ver_txt_s: 'We check that the salon exists and is who it says it is before publishing the profile.', c_ver_no: 'Verification in progress',
     c_serv: 'Certificates by service', c_serv_txt: 'Each service is published only after For Her reviews the certificate behind it.', c_rev: 'Certificate reviewed · {f}', c_sin: 'No published review date',
-    c_demo: 'This is a sample profile: it has no real certificates.', c_nivel: 'For Her level', c_nivel_no: 'No level yet. It is earned through evaluation and a good track record; it cannot be bought.', c_nivel_txt: 'The same scale applies to salons and independent professionals.',
+    c_demo: 'This is a sample profile: it has no real certificates.', c_nivel: 'For Her level', c_nivel_no: 'They are earned through evaluation and a good track record; they cannot be bought. We do not show yet which one each service has.', c_nivel_txt: 'Levels are per service, the same for salons and independent professionals.',
     n1t: 'Certified', n1d: 'Meets the standard for technique, hygiene and service.', n2t: 'Expert', n2d: 'Practical test, 6 months on For Her and 30 reviews at 4.5 or higher.', n3t: 'Master', n3d: 'Audited in person, 12 months and 100 reviews at 4.7 or higher.',
     i_zona: 'Area', i_dir: 'Address', i_llega: 'Travels up to', i_hor: 'Hours', i_pago: 'Accepts', i_tel: 'Phone', i_contacto: 'The phone number is shared once your appointment is accepted.', i_como: 'Directions',
   },
@@ -33,7 +33,7 @@ const T = {
     equipo_q: 'Com quem você quer ser atendida?', equipo_txt: 'É opcional. Sem preferência, o salão indica quem estiver disponível.',
     c_ver: 'Verificação', c_ver_si: 'Verificado pelo For Her', c_ver_txt_i: 'Conferimos que a profissional existe e é quem diz ser antes de publicar o perfil.', c_ver_txt_s: 'Conferimos que o salão existe e é quem diz ser antes de publicar o perfil.', c_ver_no: 'Verificação em andamento',
     c_serv: 'Certificados por serviço', c_serv_txt: 'Cada serviço só é publicado depois que o For Her confere o certificado.', c_rev: 'Certificado conferido · {f}', c_sin: 'Sem data de revisão publicada',
-    c_demo: 'Este é um perfil de exemplo: não tem certificados reais.', c_nivel: 'Nível For Her', c_nivel_no: 'Ainda não tem nível. Conquista-se com avaliação e bom histórico; não se compra.', c_nivel_txt: 'A escala é a mesma para salões e independentes.',
+    c_demo: 'Este é um perfil de exemplo: não tem certificados reais.', c_nivel: 'Nível For Her', c_nivel_no: 'Conquista-se com avaliação e bom histórico; não se compra. Ainda não mostramos qual cada serviço tem.', c_nivel_txt: 'O nível é por serviço, igual para salões e independentes.',
     n1t: 'Certificada', n1d: 'Cumpre o padrão de técnica, higiene e serviço.', n2t: 'Especialista', n2d: 'Prova prática, 6 meses no For Her e 30 avaliações com 4,5 ou mais.', n3t: 'Mestra', n3d: 'Auditada pessoalmente, 12 meses e 100 avaliações com 4,7 ou mais.',
     i_zona: 'Região', i_dir: 'Endereço', i_llega: 'Atende até', i_hor: 'Horário', i_pago: 'Aceita', i_tel: 'Telefone', i_contacto: 'O telefone é compartilhado quando seu horário é aceito.', i_como: 'Como chegar',
   },
@@ -99,7 +99,7 @@ export function Certificacion({ lang, salon, precios }) {
       {indep && <section><h3>{f('c_serv')}</h3><small>{f('c_serv_txt')}</small>
         {!salon.es_demo && <ul>{precios.map((p) => <li key={p.servicio_clave} className={p.revision_en ? 'fp-si' : ''}><Ico n={p.revision_en ? 'check' : 'reloj'} s={18} /><span><b>{servicioNombre(p.servicio_clave, lang)}</b><small>{p.revision_en ? f('c_rev', { f: fecha(p.revision_en) }) : f('c_sin')}</small></span></li>)}</ul>}
       </section>}
-      <section><h3>{f('c_nivel')}</h3><small>{!salon.es_demo && `${f('c_nivel_no')} `}{f('c_nivel_txt')}</small>
+      <section><h3>{f('c_nivel')}</h3><small>{f('c_nivel_txt')}{!salon.es_demo && ` ${f('c_nivel_no')}`}</small>
         <ol>{[1, 2, 3].map((k) => <li key={k}><Escudo n={k} /><span><b>{f(`n${k}t`)}</b><small>{f(`n${k}d`)}</small></span></li>)}</ol>
       </section>
     </div>

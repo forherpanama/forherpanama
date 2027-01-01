@@ -1,8 +1,9 @@
 // For Her Pro · lo que la profesional independiente maneja sola: servicios, promociones y su perfil.
 // Usa las mismas tablas y reglas que el panel web del salón.
+import { Escudo } from '../Escudo.jsx'
 import { useEffect, useState } from 'react'
 import { mover, vibrar } from '../movimiento.jsx'
-import { Ico, itemsServ, TODOS, ZONAS, DIAS, ACTIVAS, dinero, nombreServ, serviciosDe, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
+import { Ico, itemsServ, TODOS, ZONAS, DIAS, dinero, nombreServ, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
 import { Hoja } from './Hoja.jsx'
 import { IconoZona } from '../IconosInicio.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
@@ -28,12 +29,29 @@ function Cuantos({ n, uno, varios }) {
   return <h2 className="pro-cuantos"><b>{n}</b> <span>{a} <br />{b}</span></h2>
 }
 
+// Los tres escudos de For Her por servicio: a color los alcanzados, en gris los que faltan.
+// El primero se enciende con el certificado de ese servicio aprobado. Cómo se alcanzan el segundo y el tercero está por definir.
+const nivelDe = (s, entregado) => (entregado && (s.revision ?? 'aprobado') === 'aprobado' ? 1 : 0)
+function Niveles({ n }) {
+  return <span className="pro-niveles" role="img" aria-label={n ? tx('Certificación: {0} de 3 niveles', n) : tx('Sin certificar todavía')}>{[1, 2, 3].map((k) => <i key={k} className={k <= n ? 'si' : ''}><Escudo n={k} s={15} /></i>)}</span>
+}
+
+// A la derecha de la barra: qué le falta al servicio para activarse. Si ya está aprobado, ahí va su interruptor
+const Subir = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15.5V4.5M7.5 9L12 4.5 16.5 9M4.5 15.5v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.5" /></svg>
+function EstadoServicio({ s, entregado }) {
+  const mal = s.revision === 'rechazado'
+  if ((s.revision ?? 'aprobado') === 'aprobado') return <i className="pro-serv-estado" />
+  if (!mal && entregado) return <i className="pro-serv-estado"><em className="pro-revision">{tx('En revisión')}</em></i>
+  return <i className="pro-serv-estado"><em className={`pro-revision ${mal ? 'mal' : 'subir'}`}><Subir /><span>{mal ? tx('Corregir certificado') : tx('Subir certificado')}</span></em></i>
+}
+
 export function Servicios({ api, d, salon, cargar, setAviso }) {
   const [hoja, setHoja] = usarHoja()
   const zonaDe = (k) => d.catalogo.find((c) => c.clave === k)?.zona
   const faltan = d.catalogo.filter((c) => !d.servicios.some((s) => s.servicio_clave === c.clave))
-  const veces = {}
-  for (const c of d.citas.filter((x) => [...ACTIVAS, 'completada'].includes(x.estado))) for (const k of serviciosDe(c)) veces[k] = (veces[k] || 0) + 1
+  const entregado = (s) => d.certificados.some((c) => c.servicio_clave === s.servicio_clave)
+  // El precio más largo fija el ancho de la columna en todas las filas
+  const largo = Math.max(3, ...d.servicios.map((s) => dinero(s.precio_centavos).length))
 
   async function alternar(s) {
     vibrar()
@@ -59,10 +77,11 @@ export function Servicios({ api, d, salon, cargar, setAviso }) {
         return (
           <div key={z}>
             <h2 className="pro-sub con-zona"><IconoZona zona={z} size={26} />{nombre}</h2>
-            <ul className="pro-filas">{lista.map((s) => (
-              <li key={s.servicio_clave} className={s.activo || s.revision === 'rechazado' ? '' : 'apagado'}>
+            <ul className="pro-filas pro-servicios" style={{ '--n': largo }}>{lista.map((s) => (
+              <li key={s.servicio_clave} style={{ '--n': Math.max(3, dinero(s.precio_centavos).length) }} className={s.activo || s.revision === 'rechazado' ? '' : 'apagado'}>
                 <button className="pro-fila-cuerpo" onClick={() => setHoja(s)}>
-                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)}{veces[s.servicio_clave] ? ` · ${veces[s.servicio_clave]} ${veces[s.servicio_clave] === 1 ? tx('cita') : tx('citas')}` : ''}</small>{s.revision === 'en_revision' && (d.certificados.some((c) => c.servicio_clave === s.servicio_clave) ? <em className="pro-revision">{tx('En revisión')}</em> : <em className="pro-revision subir">{tx('Sube tu certificado')}</em>)}{s.revision === 'rechazado' && <em className="pro-revision mal">{tx('Falta corregir: ')}{s.revision_nota}</em>}</span>
+                  <span><b>{nombreServ(s.servicio_clave)}</b><small className="pro-serv-dato">{duracion(s.duracion_min)}<Niveles n={nivelDe(s, entregado(s))} /></small></span>
+                  <EstadoServicio s={s} entregado={entregado(s)} />
                   <b className="pro-precio">{dinero(s.precio_centavos)}</b>
                 </button>
                 {(s.revision ?? 'aprobado') === 'aprobado' && <Interruptor on={s.activo} onCambio={() => alternar(s)} etiqueta={tx('{0} visible en la app', nombreServ(s.servicio_clave))} />}
