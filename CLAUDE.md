@@ -56,6 +56,8 @@ Responde siempre en español, claro y breve.
 - Los cambios de logo o identidad se muestran primero en imagen y se espera aprobación.
 
 ## Interfaz
+- REGLA PRINCIPAL: cada pantalla nueva o rediseñada, en cualquiera de las apps, debe facilitar la interacción de la usuaria, nunca complicarla. Reservar el servicio deseado debe tomar la menor cantidad de toques posible.
+- Si un pedido va contra esa regla (más toques, más pasos, más texto, flujo más complejo), aunque lo pida Norelis: no lo ejecutes todavía. Explícale por qué dificulta la experiencia, propón una opción más simple si la hay y pide su autorización para proceder.
 - Muy simple: pocos botones y poca fricción. Nada de filas de botones con desplazamiento lateral ni varias líneas de botones.
 - Un mismo elemento se ve igual en todas las pantallas; al cambiarlo, busca todos sus usos.
 - Imágenes: el proyecto exige AVIF y WebP en `public/`.
