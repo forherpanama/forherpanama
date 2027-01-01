@@ -52,7 +52,7 @@ export function Servicios({ api, d, salon, cargar, setAviso }) {
           <p>{tx('Elige lo que haces, pon tu precio y cuánto te toma. Sube tu certificado y, cuando For Her lo apruebe, las clientas cerca de ti lo podrán reservar.')}</p>
           <button className="boton primario grande" onClick={() => setHoja({ nuevo: true })}>{tx('Agregar servicio')}</button>
         </div>
-      ) : <p className="nota pro-intro">{tx('Apaga un servicio cuando no quieras recibir citas de ese tipo. Los nuevos se publican cuando For Her revisa tu certificado.')}</p>}
+      ) : null}
       {Object.entries(ZONAS).map(([z, nombre]) => {
         const lista = d.servicios.filter((s) => zonaDe(s.servicio_clave) === z)
         if (!lista.length) return null
@@ -62,7 +62,7 @@ export function Servicios({ api, d, salon, cargar, setAviso }) {
             <ul className="pro-filas">{lista.map((s) => (
               <li key={s.servicio_clave} className={s.activo || s.revision === 'rechazado' ? '' : 'apagado'}>
                 <button className="pro-fila-cuerpo" onClick={() => setHoja(s)}>
-                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)} · {tx('A domicilio')}{veces[s.servicio_clave] ? ` · ${veces[s.servicio_clave]} ${veces[s.servicio_clave] === 1 ? tx('cita') : tx('citas')}` : ''}</small>{s.revision === 'en_revision' && (d.certificados.some((c) => c.servicio_clave === s.servicio_clave) ? <em className="pro-revision">{tx('En revisión')}</em> : <em className="pro-revision subir">{tx('Sube tu certificado')}</em>)}{s.revision === 'rechazado' && <em className="pro-revision mal">{tx('Falta corregir: ')}{s.revision_nota}</em>}</span>
+                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)}{veces[s.servicio_clave] ? ` · ${veces[s.servicio_clave]} ${veces[s.servicio_clave] === 1 ? tx('cita') : tx('citas')}` : ''}</small>{s.revision === 'en_revision' && (d.certificados.some((c) => c.servicio_clave === s.servicio_clave) ? <em className="pro-revision">{tx('En revisión')}</em> : <em className="pro-revision subir">{tx('Sube tu certificado')}</em>)}{s.revision === 'rechazado' && <em className="pro-revision mal">{tx('Falta corregir: ')}{s.revision_nota}</em>}</span>
                   <b className="pro-precio">{dinero(s.precio_centavos)}</b>
                 </button>
                 {(s.revision ?? 'aprobado') === 'aprobado' && <Interruptor on={s.activo} onCambio={() => alternar(s)} etiqueta={tx('{0} visible en la app', nombreServ(s.servicio_clave))} />}

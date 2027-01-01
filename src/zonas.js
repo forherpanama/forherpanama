@@ -7,4 +7,6 @@ export const LUGARES = [
 ]
 const TODOS = LUGARES.flatMap(([, l]) => l)
 export const lugar = (nombre) => { const x = TODOS.find(([n]) => n === nombre); return x ? { lat: x[1], lng: x[2] } : null }
+/** El barrio de la lista que queda más cerca de un punto */
+export const barrioCercano = ({ lat, lng }) => TODOS.reduce((m, x) => { const d = Math.hypot(x[1] - lat, (x[2] - lng) * Math.cos(lat * Math.PI / 180)); return d < m[1] ? [x[0], d] : m }, ['', Infinity])[0]
 export const enPanama = (p) => p.lat >= 7 && p.lat <= 9.8 && p.lng >= -83.1 && p.lng <= -77.1
