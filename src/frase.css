@@ -36,21 +36,15 @@
 /* Resultados: la tarjeta dice que se abre */
 /* El botón ocupa todo el alto de la tarjeta para que sea fácil acertar; lo que se ve es la píldora */
 .i4-ver { flex: none; display: grid; place-items: center; min-height: 44px; border: 0; border-radius: 12px; padding: 0 8px 0 6px; background: none; }
-.i4-ver > span { display: inline-flex; align-items: center; gap: 2px; border: 1.5px solid var(--fucsia); border-radius: 999px; padding: 6px 7px 6px 11px; font-size: 12px; font-weight: 700; color: var(--fucsia-osc); white-space: nowrap; }
+.i4-ver > span { display: inline-flex; align-items: center; border: 1.5px solid var(--fucsia); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--fucsia-osc); white-space: nowrap; }
 .i4-ver:hover > span, .i4-ver:focus-visible > span, .i4-tarjeta.sel .i4-ver > span { background: var(--fucsia); color: #fff; }
 .i4-lista .i4-txt { min-width: 0; }
 
 /* Ficha del negocio */
-.salon-cab > div { min-width: 0; } .salon-cab small { display: block; font-size: 13px; margin-top: 2px; }
-.fp { display: flex; flex-direction: column; gap: 12px; }
-.fp-puntaje { display: grid; grid-template-columns: 1fr 1px 1fr; gap: 14px; align-items: center; }
-.fp-puntaje > i { height: 40px; background: var(--borde); }
-.fp-puntaje button { border: 0; background: none; padding: 4px 0; min-height: 44px; text-align: left; display: flex; align-items: center; gap: 10px; } .fp-puntaje button span { display: flex; flex-direction: column; } .fp-puntaje button b { font-size: 15px; } .fp-puntaje small { font-size: 12px; }
-.fp-cifra, .fp-puntaje b.fp-cifra { font-size: 32px; line-height: 1; font-weight: 700; letter-spacing: -.02em; }
+.salon-cab > div { min-width: 0; }
+.fp-linea { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 13px; color: var(--gris); } .fp-linea button { min-height: 44px; margin: -6px 0; border: 0; padding: 0; background: none; font: inherit; color: var(--ciruela); } .fp-linea button:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; border-radius: 6px; }
+.fp-cifra { font-size: 32px; line-height: 1; font-weight: 700; letter-spacing: -.02em; }
 .fp-estrellas { position: relative; display: inline-block !important; white-space: nowrap; line-height: 0; width: max-content; color: #EBDDE6; } .fp-estrellas > span { display: block !important; white-space: nowrap; } .fp-estrellas > span + span { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: #F5A300; }
-.fp-datos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; } .fp-datos li, .fp-datos button { display: inline-flex; align-items: center; gap: 5px; } .fp-datos button { border: 0; background: none; padding: 0; } .fp-datos svg { color: var(--fucsia); flex: none; } .fp-datos span { color: var(--gris); }
-.fp-habla { margin: 0; display: flex; align-items: baseline; font-size: 13px; } .fp-habla > span { color: var(--gris); margin-right: 8px; }
-.fp-habla b { font-weight: 500; padding-bottom: 2px; border-bottom: 2px solid var(--fucsia); } .fp-habla b + b { margin-left: 12px; } .fp-habla em { margin-left: auto; font-style: normal; color: var(--gris); }
 .perfil-salon .pestanas { overflow-x: auto; scrollbar-width: none; gap: 16px; } .perfil-salon .pestanas::-webkit-scrollbar { display: none; } .perfil-salon .pestanas button { flex: none; min-height: 40px; }
 .equipo-intro { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
 .fp-resumen { display: flex; flex-direction: column; gap: 10px; } .fp-resumen > small { font-size: 12px; }
@@ -61,7 +55,7 @@
 .fp-cert ul, .fp-cert ol { list-style: none; margin: 0; padding: 0; } .fp-cert li, .fp-cert section > p { display: flex; gap: 12px; align-items: flex-start; padding: 9px 0; font-size: 14px; } .fp-cert li + li { border-top: 1px solid var(--borde); } .fp-cert li > span:last-child, .fp-cert section > p > span { display: flex; flex-direction: column; gap: 1px; } .fp-cert li small, .fp-cert section > p small { font-size: 12.5px; line-height: 1.35; } .fp-cert svg { flex: none; color: var(--gris); } .fp-si svg { color: var(--verde); }
 .escudo { flex: none; overflow: visible; margin: 7px 9px; }
 .info-salon > p { margin: 0 0 6px; line-height: 1.45; } .info-salon dl { margin: 0 0 12px; } .info-salon dl > div { display: grid; grid-template-columns: 118px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--borde); } .info-salon dt { color: var(--gris); } .info-salon dd { margin: 0; }
-@media (max-width: 350px) { .i4-ver > span { padding: 5px 5px 5px 8px; font-size: 11px; } }
+@media (max-width: 350px) { .i4-ver > span { padding: 5px 9px; font-size: 11px; } }
 @media (max-height: 700px) { .perfil-salon .portada { height: 180px; } }
 
 /* Entrada: solo el botón grande al centro, escribir y cuatro atajos */
