@@ -103,6 +103,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
           <tr><th>{tx('Lugar')}</th><td>{cita.modalidad === 'domicilio' ? tx('A domicilio · {0}', cita.direccion_servicio ?? '') : tx('En salón')}</td></tr>
           <tr><th>{tx('Origen')}</th><td>{cita.origen === 'manual' ? tx('Cita manual del salón') : tx('Reservada por For Her')}</td></tr>
           {lineas.map(({ k, p }) => <tr key={k}><th>{nombreServ(k)}</th><td>{p ? tx('{0} min · {1}', p.duracion_min, dinero(p.precio_centavos)) : '—'}</td></tr>)}
+          {cita.nota && <tr><th>{tx('Detalles de la clienta')}</th><td>{cita.nota}</td></tr>}
           {cita.estado === 'rechazada' && cita.motivo_cancelacion && <tr><th>{tx('Motivo del rechazo')}</th><td>{MOTIVOS_RECHAZO[cita.motivo_cancelacion]}</td></tr>}
           {cita.descuento_centavos > 0 && <tr><th>{tx('Promoción · ')}{cita.codigo_promocion}</th><td>−{dinero(cita.descuento_centavos)}</td></tr>}
           <tr className="total"><th>{tx('Total')}</th><td>{dinero(cita.precio_centavos)}</td></tr>
