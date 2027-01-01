@@ -586,7 +586,7 @@ const MarcaLinea = () => <span className="i2b-marca"><MariposaCabeza size={30} /
 
 // Mismo botón en los dos inicios: sin cita y con citas activas
 function BotonEventos({ t, onClick }) {
-  return <button className="i2a-ocasion" onClick={onClick}><span className="i2a-bola" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20 9 8l7 7zM14 4v2M20 10h-2M19 4l-4 5M20 15l-1-.6M9 3l.6 1" /></svg></span>{t('ocasiones')}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+  return <button className="i2a-ocasion" onClick={onClick}>{t('ocasiones')}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
 }
 
 function InicioSinCita({ t, nombre, onElegir, onOcasion }) {
@@ -603,7 +603,7 @@ function InicioSinCita({ t, nombre, onElegir, onOcasion }) {
           <IconoDomicilio /><b>{t('a_domicilio')}</b><small>{t('a_domicilio_sub')}</small>
         </button>
       </div>
-      {/* Opción secundaria: píldora rosada con el confeti en un círculo, más pequeña, para no competir con las dos principales */}
+      {/* Opción secundaria: píldora sin borde ni dibujo, solo su flecha, para no competir con las dos principales */}
       <BotonEventos t={t} onClick={onOcasion} />
     </section>
   )
