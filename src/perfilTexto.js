@@ -14,6 +14,7 @@ export const X = {
   'Sin nombre': ['No name', 'Sem nome'],
   'Nombre': ['First name', 'Nome'],
   'Apellido': ['Last name', 'Sobrenome'],
+  'Tu celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.': ['Your mobile number must have 8 digits and start with 6, like 6123-4567. If it is from another country, start with + and its code.', 'Seu celular deve ter 8 números e começar com 6, como 6123-4567. Se for de outro país, comece com + e o código.'],
   'Celular (WhatsApp)': ['Phone (WhatsApp)', 'Celular (WhatsApp)'],
   'Correo': ['Email', 'E-mail'],
   'Día de cumpleaños': ['Birthday (day)', 'Dia do aniversário'],

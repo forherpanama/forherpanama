@@ -152,10 +152,13 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
     await campo.waitFor(); check('El resumen no tapa el celular', await arriba('.cierre') >= await campo.evaluate((x) => x.getBoundingClientRect().bottom)); await C.locator('.confirma').click(); await C.locator('.cierre .error').waitFor()
     check('Sin celular en la cuenta se pide ahí mismo y no deja seguir', /celular/.test(await C.locator('.cierre .error').innerText()) && await C.locator('.medios').count() === 0)
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/datos-para-reservar.png`, fullPage: true })
-    await campo.fill('6000-0000'); await C.locator('.confirma').click(); await C.locator('.medios').waitFor()
+    await campo.pressSequentially('a5b12c34x567'); await C.locator('.confirma').click(); await C.locator('.cierre .error').waitFor()
+    check('El celular no acepta letras, pone el guion y avisa si no empieza con 6', await campo.inputValue() === '5123-4567' && /empezar con 6/.test(await C.locator('.cierre .error').innerText()) && await C.locator('.medios').count() === 0, await campo.inputValue())
+    await campo.fill(''); await campo.fill('+507 6000 0000'); check('Un número pegado con +507 queda como los de Panamá', await campo.inputValue() === '6000-0000', await campo.inputValue())
+    await C.locator('.confirma').click(); await C.locator('.medios').waitFor()
     const { data } = await cli.from('perfiles').select('telefono').eq('usuario_id', cli.uid).single()
     check('El celular queda guardado en su cuenta', data?.telefono === '6000-0000')
-  } else { check('La segunda vez ya no pide el celular', await campo.count() === 0); await C.locator('.confirma').click() }
+  } else { check('La segunda vez ya no pide el celular: sale en una línea', await campo.count() === 0 && /6000-0001/.test(await C.locator('.celular-guardado').innerText())); await C.locator('.confirma').click() }
   await C.locator('.medios').waitFor(); await C.waitForTimeout(500)
   if (!cual) { // sin medio de pago no hay cita, y salir por la barra de abajo avisa
     const antes = (await ultima())?.id
@@ -164,7 +167,9 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
     const pagoAbajo = await C.evaluate(() => innerHeight - document.querySelector('.cierre').getBoundingClientRect().bottom); check('El resumen del pago queda abajo, a la vista', pagoAbajo >= 0 && pagoAbajo < 40, pagoAbajo)
     await C.locator('.cabecera .icon-btn').first().click(); await C.locator('.linea-pista').waitFor()
     check('La flecha vuelve a la hora sin perder lo elegido ni reservar', await C.locator('.cierre .cuando').getAttribute('data-hora') === hora && (await ultima())?.id === antes)
-    await C.waitForTimeout(500); await C.locator('.confirma').click(); await C.locator('.medios').waitFor()
+    await C.locator('.celular-guardado button').click(); check('Al volver, su celular sigue a la vista y «Cambiar» deja corregirlo', await campo.inputValue() === '6000-0000')
+    await campo.fill('60000001'); await C.waitForTimeout(500); await C.locator('.confirma').click(); await C.locator('.medios').waitFor()
+    check('El celular corregido queda en su cuenta', (await cli.from('perfiles').select('telefono').eq('usuario_id', cli.uid).single()).data?.telefono === '6000-0001')
   }
   await C.locator('.medios button').last().click(); await C.locator('.confirma').click(); await C.locator('.exito').waitFor()
   // El resaltado dura 6 segundos: se espera desde ya, para que una consulta lenta no lo deje pasar
