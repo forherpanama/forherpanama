@@ -1,6 +1,8 @@
 import { Letras } from './Letras.jsx'
 import './listaservicios.css'
 import { ComoLlegar } from './ComoLlegar.jsx'
+import { AgregarCalendario } from './AgregarCalendario.jsx'
+import { eventoDeCita } from './calendario.js'
 import { entregarAvisos } from './avisosCliente.js'
 import { ComentarioOpcional, EstrellasTocar, PedirRevision } from './Calificacion.jsx'
 import { buscarNegocios, buscarPorNombre, repartir, modoDe, ofreceEn } from './buscar.js'
@@ -928,12 +930,13 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   // Mientras falta elegir el pago y confirmar, la barra de abajo pregunta antes de salir
   useEffect(() => { if (sinTerminar) sinTerminar.current = paso === 'pago'; return () => { if (sinTerminar) sinTerminar.current = false } }, [paso, sinTerminar])
   // Cita solicitada: unos segundos para leerla y pasa sola a Citas. Si quedaron servicios por buscar, espera a la clienta
+  const [eligeCalendario, setEligeCalendario] = useState(false) // mientras elige su calendario, la pantalla la espera
   const alReservar = useRef(onReservado); alReservar.current = onReservado
   useEffect(() => {
-    if (paso !== 'listo' || faltan.length) return
+    if (paso !== 'listo' || faltan.length || eligeCalendario) return
     const id = setTimeout(() => alReservar.current?.(), 7800)
     return () => clearTimeout(id)
-  }, [paso, faltan.length])
+  }, [paso, faltan.length, eligeCalendario])
   // «Atrás» del teléfono o del navegador: del pago a la hora, de la hora a la ficha y de la ficha a la lista
   const nPaso = paso === 'pago' ? (reprogramar ? 1 : 2) : paso === 'agenda' && !reprogramar ? 1 : 0
   useEffect(() => { onPaso?.(nPaso); return () => onPaso?.(0) }, [nPaso]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -1256,7 +1259,8 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       </div>
       <div className="pago-elegido"><span className="medio-ico"><IconoPago n={medio} /></span><p><b>{t('pagaras_con').replace('{m}', t(`mp_${medio}`))}</b><small>{t(`mn_${medio}`)}</small></p></div>
       <div className="fila-total"><span>{t('total')}</span><span>{dinero(total - descuento)}</span></div>
-      {!faltan.length && <p className="cita-lista-va">{t('a_mis_citas')}<i aria-hidden="true" /></p>}
+      <AgregarCalendario t={t} className="btn secundario" onAbierta={setEligeCalendario} evento={eventoDeCita({ t, salon, servicios: nombres(elegidos), inicio: instantePanama(fecha, hora), fin: instantePanama(fecha, hora).getTime() + minutos * 60000, modalidad: modo, direccion: lugarServicio, sitio: window.location.origin })} />
+      {!faltan.length && !eligeCalendario && <p className="cita-lista-va">{t('a_mis_citas')}<i aria-hidden="true" /></p>}
       {faltan.length > 0 && <div className="pie-paso">
         <button className="btn primario" onClick={() => onReservado(faltan)}>{t('buscar_falta').replace('{x}', nombres(faltan))}</button>
         <button className="btn link" onClick={() => onReservado()}>{t('listo_reserve')}</button>
@@ -1553,6 +1557,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
                 <div className="falta-pago" role="group" aria-label={t('como_pagar')}><b>{t('falta_pago')}</b>
                   <div>{mediosDe(s).map((k) => <button key={k} onClick={() => elegirPago(c, k)}><IconoPago n={k} />{t(`mp_${k}`)}</button>)}</div></div>
               )}
+              {s && ['solicitada', 'aceptada'].includes(c.estado) && new Date(c.inicio) > new Date() && <AgregarCalendario t={t} evento={eventoDeCita({ t, salon: s, servicios: serviciosDe(c).map((k) => servicioNombre(k, lang)).join(' + '), inicio: c.inicio, fin: c.fin, modalidad: c.modalidad, direccion: c.direccion_servicio ?? '', estado: c.estado, sitio: window.location.origin })} />}
               <div className="c1-acciones">
                 {['solicitada', 'aceptada'].includes(c.estado) && <>
                   <button className="btn mini suave" onClick={() => onReprogramar(c)}>{t('reprogramar')}</button>
