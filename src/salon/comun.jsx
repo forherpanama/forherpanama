@@ -1,6 +1,7 @@
 // Piezas comunes del panel del salón
 import { servicioNombre } from '../i18n.js'
 import { tx, LANG, LOCALE } from '../idiomaPro.js'
+import { porCerrar, vencida } from '../citaVencida.js'
 
 export const TZ = 'America/Panama'
 export const ZONAS = { cabello: tx('Cabello'), rostro: tx('Rostro'), manos_pies: tx('Uñas'), cuerpo: tx('Cuerpo') }
@@ -87,7 +88,9 @@ export function Modal({ titulo, onCerrar, children, ancho = 560 }) {
   )
 }
 
-export function Estado({ e }) { return <span className={`estado es-${e}`}>{ESTADOS[e] ?? e}</span> }
+// Con la cita completa dice también si se cerró sola o si falta cerrarla
+export const VENCIDAS = { sin_respuesta: tx('Sin respuesta'), sin_cierre: tx('Sin cerrar'), por_cerrar: tx('Por cerrar') }
+export function Estado({ e, c }) { return <span className={`estado es-${c && porCerrar(c) ? 'no_show' : e}`}>{VENCIDAS[c && vencida(c)] ?? ESTADOS[e] ?? e}</span> }
 
 export function Estrellas({ v }) {
   return <span className="estrellas" aria-label={tx('{0} de 5', v)}>{'★★★★★'.slice(0, Math.round(v))}<span>{'★★★★★'.slice(Math.round(v))}</span></span>

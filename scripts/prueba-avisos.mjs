@@ -1,4 +1,5 @@
 // Antes de compilar: los correos al salón y a la profesional, en los tres idiomas y con la marca de cada app.
+import { alDia, porCerrar } from '../src/citaVencida.js'
 import assert from 'node:assert/strict'
 import { correoAviso } from '../server/avisos.mjs'
 import { correoCita } from '../server/correo.mjs'
@@ -34,9 +35,19 @@ for (const h of [pro(n('solicitud'), 'es').html, salon.html]) assert.deepEqual(t
 assert.ok(!clienta.html.includes('<b>') && clienta.html.includes('/forher-blanco.png') && !/\{\{|undefined/.test(clienta.html))
 
 // Todo lo que cambia una cita lleva correo, también al salón; una reseña, no
-for (const x of ['solicitud', 'cita_agendada', 'cita_asignada', 'cita_cancelada', 'cita_reasignada', 'cancelo_clienta']) assert.ok(llevaCorreo(n(x, { agendada: false })) && textoAviso(n(x)).titulo !== 'For Her', x)
+for (const x of ['solicitud', 'cita_agendada', 'cita_asignada', 'cita_cancelada', 'cita_reasignada', 'cancelo_clienta', 'cita_por_cerrar', 'cita_sin_respuesta', 'cita_sin_cierre']) assert.ok(llevaCorreo(n(x, { agendada: false })) && textoAviso(n(x)).titulo !== 'For Her', x)
 assert.ok(!llevaCorreo(n('resena')))
 // Y qué correo le toca a la clienta
 for (const [c, y] of [[{ estado: 'solicitada' }, null], [{ estado: 'solicitada', reprogramada_de: 1 }, 'reprogramada'], [{ estado: 'rechazada' }, 'rechazada'], [{ estado: 'rechazada', cambio_de_agendada: true }, 'cambio_rechazado'],
-  [{ estado: 'cancelada', cancelada_por: 'negocio' }, 'cancelada'], [{ estado: 'cancelada', cancelada_por: 'clienta' }, 'cancelada_clienta']]) assert.equal(correoQueToca(c), y, JSON.stringify(c))
+  [{ estado: 'cancelada', cancelada_por: 'negocio' }, 'cancelada'], [{ estado: 'cancelada', cancelada_por: 'clienta' }, 'cancelada_clienta'],
+  [{ estado: 'cancelada', cancelada_por: 'sistema', motivo_cancelacion: 'sin_respuesta' }, 'rechazada'], [{ estado: 'cancelada', cancelada_por: 'sistema', motivo_cancelacion: 'sin_cierre' }, null]]) assert.equal(correoQueToca(c), y, JSON.stringify(c))
+// Las citas que ya pasaron se ven cerradas aunque la base no las haya cerrado todavía
+const H = 3600000, hora = Date.UTC(2027, 0, 8, 20), v = (estado, mas = {}) => ({ estado, inicio: new Date(hora).toISOString(), fin: new Date(hora + H).toISOString(), ...mas })
+for (const [c, en, estado, motivo] of [['solicitada', -1, 'solicitada'], ['solicitada', 0, 'cancelada', 'sin_respuesta'], ['aceptada', 24.9 * H, 'aceptada'], ['aceptada', 25 * H, 'cancelada', 'sin_cierre'], ['en_curso', 25 * H, 'completada']]) {
+  const x = alDia(v(c), hora + en); assert.deepEqual([x.estado, x.motivo_cancelacion], [estado, motivo], `${c} ${en}`)
+}
+assert.equal(alDia(v('aceptada', { pagada: true }), hora + 25 * H).estado, 'completada')
+assert.ok(!porCerrar(v('aceptada'), hora + H - 1) && porCerrar(v('aceptada'), hora + H) && !porCerrar(v('en_curso'), hora + 2 * H) && porCerrar(v('en_curso'), hora + 3 * H))
+const vencio = correoCita({ inicio: '2027-01-08T20:00:00Z', idioma: 'es', estado: 'cancelada', cancelada_por: 'sistema', motivo_cancelacion: 'sin_respuesta', modalidad: 'salon', servicio_clave: 'manicura', clienta_nombre: 'Laura' }, { nombre: 'Casa Lirio', lat: 9, lng: -79 }, 'rechazada')
+assert.ok(vencio.html.includes('Casa Lirio no respondió a tiempo') && vencio.text.includes('no respondió a tiempo'), vencio.text)
 console.log('Avisos al negocio: correos correctos en 3 idiomas.')

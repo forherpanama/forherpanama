@@ -7,6 +7,7 @@
 import { timingSafeEqual } from 'node:crypto'
 import { sendNotification, setVapidDetails } from 'web-push'
 import { textoAviso, datosAviso, porqueAviso, estadoAviso, enlaceAviso, llevaCorreo, URGENTES } from '../src/avisosTexto.js'
+import { correoQueToca } from './correoQueToca.mjs'
 import { plantilla, escapar, puntoHora, partesFecha } from './plantilla.mjs'
 import { registrarTextos } from '../src/idiomaPro.js'
 import en from '../src/idiomaPro.en.js'
@@ -33,7 +34,7 @@ export function correoAviso(n, salon, app, SITIO, { lang = 'es', total = '' } = 
   }
 }
 
-export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO, recordar }) {
+export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO, escribirClienta }) {
   async function empujar(bd, usuario, carga, opciones) {
     if (!hayPush) return { enviados: 0, reintentar: false, dispositivos: 0 }
     const { data } = await bd.from('dispositivos_push').select('*').eq('usuario_id', usuario)
@@ -82,6 +83,8 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
 
   async function despachar() {
     const bd = servicio()
+    // Primero, las citas cuya hora ya pasó: se cierran solas y las solicitudes sin respuesta llevan correo a la clienta
+    const { data: sinRespuesta, error: eV } = await bd.rpc('citas_vencer'); if (eV) console.error('vencidas', eV.code, eV.message)
     // Quien estaba «Ocupada» y terminó un bloqueo vuelve a «Disponible»
     const { error: eB } = await bd.rpc('bloqueos_terminados'); if (eB) console.error('bloqueos', eB.code, eB.message)
     // Antes de repartir: quien sigue «Ocupada» sin citas recibe un recordatorio al día
@@ -99,8 +102,8 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
     // Recordatorio del día antes. Va también en cada uso normal de la app: el programador solo asegura que salga si nadie la abre
     const { data: porRecordar, error: eR } = await bd.rpc('recordatorios_tomar', { p_max: 20 })
     if (eR) console.error('recordatorios', eR.code, eR.message)
-    const rec = await Promise.allSettled((porRecordar ?? []).map((c) => recordar(bd, c)))
-    rec.filter((x) => x.status === 'rejected').forEach((x) => console.error('recordatorio', x.reason?.message))
+    const rec = await Promise.allSettled([...(porRecordar ?? []).map((c) => escribirClienta(bd, c, 'recordatorio')), ...(sinRespuesta ?? []).map((c) => escribirClienta(bd, c, correoQueToca(c)))])
+    rec.filter((x) => x.status === 'rejected').forEach((x) => console.error('correo a la clienta', x.reason?.message))
     await bd.rpc('limpiar_seguridad'); await bd.rpc('vencer_direcciones')   // borra direcciones de citas con más de 7 días
     const { error: eD } = await bd.rpc('vencer_documentos'); if (eD) console.error('documentos', eD.code, eD.message)   // y copias de documentos ya revisados
     return [200, `entregados_${entregados}${porRecordar?.length ? `_recordadas_${porRecordar.length}` : ''}`]

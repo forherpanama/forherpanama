@@ -15,7 +15,7 @@ export function Inicio({ altas, documentos, inicio: [o, cargar, error], dias, se
     [a.reportes, 'reportes', a.reportes === 1 ? tx('reporte de ayuda abierto') : tx('reportes de ayuda abiertos'), a.seguridad ? tx('{0} de seguridad', a.seguridad) : ''],
     [a.certificados, 'certificados', a.certificados === 1 ? tx('certificado por revisar') : tx('certificados por revisar'), ''],
     [a.esperando, 'citas/solicitada', a.esperando === 1 ? tx('solicitud espera respuesta hace más de 12 horas') : tx('solicitudes esperan respuesta hace más de 12 horas'), ''],
-    [a.sin_respuesta, 'citas/solicitada', a.sin_respuesta === 1 ? tx('cita pasó sin que el negocio respondiera') : tx('citas pasaron sin que el negocio respondiera'), ''],
+    [a.sin_respuesta, 'citas/cancelada', a.sin_respuesta === 1 ? tx('cita pasó sin que el negocio respondiera') : tx('citas pasaron sin que el negocio respondiera'), ''],
     [a.por_cobrar, 'citas/completada', a.por_cobrar === 1 ? tx('cita atendida sin cobro registrado') : tx('citas atendidas sin cobro registrado'), ''],
   ].filter(([x]) => x > 0)
   const max = Math.max(1, ...o.por_dia.map((x) => x.pedidas))
