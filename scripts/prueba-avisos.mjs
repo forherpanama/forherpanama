@@ -21,6 +21,12 @@ assert.ok(/quiere cambiar su cita/.test(cambio.subject) && /Antes: Jueves, 7 de 
 const salon = correoAviso(n('solicitud'), 'Casa Lirio', 'salon', 'https://app.example.com')
 assert.ok(salon.html.includes('#D9047F') && !salon.html.includes('#4C2478') && salon.html.includes('/salon/#solicitudes') && salon.html.includes('/forher-blanco.png'))
 
+// El día y la hora se separan con un punto, sin coma, en los tres idiomas
+for (const [lang, antes] of [['es', 'Jueves, 7 de enero · 10:00 a.m.'], ['en', 'Thursday, January 7 · 10:00 AM'], ['pt', 'Quinta-feira, 7 de janeiro · 10:00']]) {
+  const c = pro(n('solicitud', { antes: '2027-01-07T15:00:00Z' }), lang)
+  assert.ok(c.html.includes(antes) && c.text.includes(antes) && />·<\/span>\d/.test(c.html), c.text)
+}
+
 // Todos los correos salen de la misma plantilla: mismas letras, medidas y orden; solo cambian los colores de la marca
 const tamanos = (h) => [...new Set(h.match(/font-size:\d+px;line-height:\d+px/g))].sort()
 const clienta = correoCita({ inicio: '2027-01-08T20:00:00Z', idioma: 'es', estado: 'solicitada', modalidad: 'salon', servicio_clave: 'manicura', clienta_nombre: 'Laura <b>' }, { nombre: 'Casa Lirio', lat: 9, lng: -79 }, 'solicitada')

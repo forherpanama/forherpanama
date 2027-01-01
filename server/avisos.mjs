@@ -7,7 +7,7 @@
 import { timingSafeEqual } from 'node:crypto'
 import { sendNotification, setVapidDetails } from 'web-push'
 import { textoAviso, datosAviso, porqueAviso, estadoAviso, enlaceAviso, llevaCorreo, URGENTES } from '../src/avisosTexto.js'
-import { plantilla, escapar, juntarHora, partesFecha } from './plantilla.mjs'
+import { plantilla, escapar, puntoHora, partesFecha } from './plantilla.mjs'
 import { registrarTextos } from '../src/idiomaPro.js'
 import en from '../src/idiomaPro.en.js'
 import pt from '../src/idiomaPro.pt.js'
@@ -21,8 +21,8 @@ const PERMITIDOS = /^https:\/\/(fcm\.googleapis\.com|web\.push\.apple\.com|updat
 
 // For Her Pro va en morado; el salón, con la marca For Her. El diseño es el mismo de todos los correos (plantilla.mjs)
 export function correoAviso(n, salon, app, SITIO, { lang = 'es', total = '' } = {}) {
-  const { titulo, texto, boton } = textoAviso(n, lang), url = SITIO + enlaceAviso(n, app), filas = datosAviso(n, lang, total).map(([c, k, v]) => [c, k, juntarHora(v)]), porque = porqueAviso(lang)
-  const [estado, frase] = estadoAviso(n, lang), cuando = filas.length ? partesFecha(n.datos.inicio, lang) : undefined, mensaje = juntarHora(cuando ? frase ?? '' : texto).replace(/^./, (x) => x.toUpperCase())
+  const { titulo, texto, boton } = textoAviso(n, lang), url = SITIO + enlaceAviso(n, app), filas = datosAviso(n, lang, total).map(([c, k, v]) => [c, k, ['inicio', 'antes'].includes(c) ? puntoHora(v) : v]), porque = porqueAviso(lang)
+  const [estado, frase] = estadoAviso(n, lang), cuando = filas.length ? partesFecha(n.datos.inicio, lang) : undefined, mensaje = (cuando ? frase ?? '' : n.evento_id ? puntoHora(texto) : texto).replace(/^./, (x) => x.toUpperCase())
   return {
     subject: `${titulo} · ${salon}`.replace(/[\r\n]+/g, ' '),
     text: [titulo, mensaje, ...filas.map(([, k, v]) => `${k}: ${v}`), '', `${boton}: ${url}`, '', porque].filter((x, i) => x || i > 1).join('\n'),
