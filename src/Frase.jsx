@@ -21,7 +21,7 @@ const T = {
     sin_voz: 'No pudimos oírte. Revisa el permiso del micrófono o escribe tu frase.', voz_nota: 'Al hablar, tu navegador convierte la voz en texto. For Her no guarda el audio ni la frase.',
     sorpresa: 'Sorpréndeme', oferta: 'Mejor oferta', pronto: 'Lo más pronto', evento: 'Cotizar un evento', prueba: 'Prueba con una de estas',
     ej: ['Quiero que vengan a mi casa a hacerme las uñas mañana', 'Blower y maquillaje el sábado por menos de $60', 'Tengo una boda y necesito maquillaje para 4 damas'],
-    lugar_q: '¿Dónde?', dia_q: '¿Qué día?', hora_q: '¿A qué hora?', salon_c: 'Salón', franja_c: { manana: 'Mañana', mediodia: 'Mediodía', tarde: 'Tarde', noche: 'Noche' }, otro_dia: 'Otro día', finde: 'Fin de semana', ya: 'Ver opciones', cambiar: 'Cambiar', marca_q: 'Marca dónde quieres reservar', todos_serv: 'Todos los servicios', ademas: 'Además', parecido: '¿Cuál se parece más a lo que buscas?', otro_serv: 'Otro', elige_serv: 'Elige un servicio',
+    lugar_q: '¿Dónde?', dia_q: '¿Qué día?', cuando_q: '¿Cuándo?', hora_q: '¿A qué hora?', salon_c: 'Salón', otro_dia: 'Otro día', finde: 'Fin de semana', ya: 'Ver opciones', cambiar: 'Cambiar', marca_q: 'Marca dónde quieres reservar', todos_serv: 'Todos los servicios', ademas: 'Además', parecido: '¿Cuál se parece más a lo que buscas?', otro_serv: 'Otro', elige_serv: 'Elige un servicio',
     entendi: 'Entendí', cual: '¿Qué te gustaría hacerte?', reservar: 'Reservar', perfil: 'Ver perfil', 
     salon: 'En salón', domicilio: 'A domicilio', cualquiera: 'Salón o a domicilio', hasta: 'hasta {x}', nadie: 'No encontramos una hora libre con todo eso.', nadie_pres: 'Nadie lo ofrece por ese precio. Desde {x}.', quitar_pres: 'Ver sin límite de precio', quitar_hora: 'Ver a cualquier hora', quitar_lugar: 'Ver también {x}', lejos: 'Por ahora puedes reservar hasta 28 días antes. Para esa fecha pide una cotización.',
     n1: 'Encontramos 1 opción', nn: 'Encontramos {n} opciones', otra: 'Otra sorpresa', sorp_t: 'Tu sorpresa', sin_oferta: 'No hay una promoción para eso ahora. Estas son las opciones, de menor a mayor precio:', ev_t: 'Esto es para varias personas', ev_txt: 'Recibe cotizaciones de varios salones y profesionales, y elige la que prefieras.', ev_btn: 'Pedir cotizaciones', hoy: 'Hoy', manana: 'Mañana', nuevo: 'Nuevo', ejemplo: 'Ejemplo', antes: 'antes', todos: 'Ver más opciones', 
@@ -32,7 +32,7 @@ const T = {
     sin_voz: 'We could not hear you. Check the microphone permission or type your sentence.', voz_nota: 'When you speak, your browser turns your voice into text. For Her does not store the audio or the sentence.',
     sorpresa: 'Surprise me', oferta: 'Best deal', pronto: 'As soon as possible', evento: 'Quote an event', prueba: 'Try one of these',
     ej: ['I want my nails done at home tomorrow', 'Blowout and makeup on Saturday under $60', 'I have a wedding and need makeup for 4 bridesmaids'],
-    lugar_q: 'Where?', dia_q: 'Which day?', hora_q: 'What time?', salon_c: 'Salon', franja_c: { manana: 'Morning', mediodia: 'Noon', tarde: 'Afternoon', noche: 'Evening' }, otro_dia: 'Another day', finde: 'Weekend', ya: 'See options', cambiar: 'Change', marca_q: 'Check where you want to book', todos_serv: 'All services', ademas: 'Also', parecido: 'Which is closest to what you want?', otro_serv: 'Other', elige_serv: 'Choose a service',
+    lugar_q: 'Where?', dia_q: 'Which day?', cuando_q: 'When?', hora_q: 'What time?', salon_c: 'Salon', otro_dia: 'Another day', finde: 'Weekend', ya: 'See options', cambiar: 'Change', marca_q: 'Check where you want to book', todos_serv: 'All services', ademas: 'Also', parecido: 'Which is closest to what you want?', otro_serv: 'Other', elige_serv: 'Choose a service',
     entendi: 'Got it', cual: 'What would you like to have done?', reservar: 'Book', perfil: 'View profile', 
     salon: 'At a salon', domicilio: 'At home', cualquiera: 'Salon or at home', hasta: 'up to {x}', nadie: 'We found no open time with all of that.', nadie_pres: 'No one offers it at that price. From {x}.', quitar_pres: 'See without a price limit', quitar_hora: 'See any time', quitar_lugar: 'Also see {x}', lejos: 'You can book up to 28 days ahead for now. For that date, request a quote.',
     n1: 'We found 1 option', nn: 'We found {n} options', otra: 'Another surprise', sorp_t: 'Your surprise', sin_oferta: 'There is no promotion for that right now. Here are the options, lowest price first:', ev_t: 'This is for several people', ev_txt: 'Get quotes from several salons and professionals and pick the one you prefer.', ev_btn: 'Request quotes', hoy: 'Today', manana: 'Tomorrow', nuevo: 'New', ejemplo: 'Sample', antes: 'was', todos: 'See more options', 
@@ -43,7 +43,7 @@ const T = {
     sin_voz: 'Não conseguimos ouvir você. Confira a permissão do microfone ou escreva sua frase.', voz_nota: 'Ao falar, seu navegador transforma a voz em texto. O For Her não guarda o áudio nem a frase.',
     sorpresa: 'Me surpreenda', oferta: 'Melhor oferta', pronto: 'O mais rápido', evento: 'Orçar um evento', prueba: 'Experimente uma destas',
     ej: ['Quero fazer as unhas em casa amanhã', 'Escova e maquiagem no sábado até $60', 'Tenho um casamento e preciso de maquiagem para 4 madrinhas'],
-    lugar_q: 'Onde?', dia_q: 'Que dia?', hora_q: 'Que horário?', salon_c: 'Salão', franja_c: { manana: 'Manhã', mediodia: 'Meio-dia', tarde: 'Tarde', noche: 'Noite' }, otro_dia: 'Outro dia', finde: 'Fim de semana', ya: 'Ver opções', cambiar: 'Alterar', marca_q: 'Marque onde você quer reservar', todos_serv: 'Todos os serviços', ademas: 'Além disso', parecido: 'Qual se parece mais com o que você procura?', otro_serv: 'Outro', elige_serv: 'Escolha um serviço',
+    lugar_q: 'Onde?', dia_q: 'Que dia?', cuando_q: 'Quando?', hora_q: 'Que horário?', salon_c: 'Salão', otro_dia: 'Outro dia', finde: 'Fim de semana', ya: 'Ver opções', cambiar: 'Alterar', marca_q: 'Marque onde você quer reservar', todos_serv: 'Todos os serviços', ademas: 'Além disso', parecido: 'Qual se parece mais com o que você procura?', otro_serv: 'Outro', elige_serv: 'Escolha um serviço',
     entendi: 'Entendi', cual: 'O que você gostaria de fazer?', reservar: 'Reservar', perfil: 'Ver perfil', 
     salon: 'No salão', domicilio: 'Em casa', cualquiera: 'Salão ou em casa', hasta: 'até {x}', nadie: 'Não encontramos horário livre com tudo isso.', nadie_pres: 'Ninguém oferece por esse preço. A partir de {x}.', quitar_pres: 'Ver sem limite de preço', quitar_hora: 'Ver em qualquer horário', quitar_lugar: 'Ver também {x}', lejos: 'Por enquanto você pode reservar com até 28 dias. Para essa data, peça um orçamento.',
     n1: 'Encontramos 1 opção', nn: 'Encontramos {n} opções', otra: 'Outra surpresa', sorp_t: 'Sua surpresa', sin_oferta: 'Não há promoção para isso agora. Estas são as opções, do menor ao maior preço:', ev_t: 'Isto é para várias pessoas', ev_txt: 'Receba orçamentos de vários salões e profissionais e escolha o que preferir.', ev_btn: 'Pedir orçamentos', hoy: 'Hoje', manana: 'Amanhã', nuevo: 'Novo', ejemplo: 'Exemplo', antes: 'antes', todos: 'Ver mais opções', 
@@ -52,6 +52,7 @@ const T = {
 }
 const textos = (lang) => (k, v = {}) => { const x = T[lang]?.[k] ?? T.es[k]; return typeof x === 'string' ? Object.entries(v).reduce((s, [a, b]) => s.replace(`{${a}}`, b), x) : x }
 
+const mayuscula = (x) => x[0].toUpperCase() + x.slice(1)
 // En inglés los días de la semana llevan mayúscula
 const enMinuscula = (x, lang) => (lang === 'en' && /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)/.test(x) ? x : x[0].toLowerCase() + x.slice(1))
 
@@ -267,7 +268,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
     !enFila('dia') && r.dias.length > 0 && (r.dias.length > 1 ? `${enDia(r.dias[0])} – ${enDia(r.dias.at(-1))}` : enDia(r.dias[0])),
     !enFila('hora') && enHorario(),
     r.presupuesto > 0 && f('hasta', { x: dinero(r.presupuesto) }), r.habla && f('habla', { x: f('idioma')[r.habla] }),
-    ...Object.keys(r.detalles ?? {}).filter((k) => !enFila(k)).flatMap((k) => textoDetalles({ [k]: r.detalles[k] }, r.servicios, lang)),
+    ...textoDetalles(r.detalles, r.servicios, lang),
   ].filter(Boolean).map((x, i) => (i ? enMinuscula(x, lang) : x)).join(', ')
   // «Sorpréndeme» a secas no trae nada más: se escribe eso, para que «Cambiar» esté siempre
   const pedido = !r || r.evento || r.editar ? '' : entendido || (conOpciones ? f(['sorpresa', 'oferta', 'pronto'].find((k) => r[k]) ?? 'todos_serv') : '')
@@ -290,15 +291,14 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
       return [f(r.sugiere.length ? 'parecido' : 'cual'), [...tres.map((k) => [servicioNombre(k, lang), r.servicios.includes(k), () => elegirServicio(k)]), [otro ? servicioNombre(otro, lang) : f('otro_serv'), !!otro, null, 'lista', todos.slice(3)]]]
     },
     lugar: () => [f('lugar_q'), ['salon', 'domicilio'].map((m) => [f(m === 'salon' ? 'salon_c' : m), r.modalidad === m, () => marca({ modalidad: r.modalidad === m ? '' : m })])],
-    dia: () => { const otro = r.dias.length > 0 && ![[hoy], [hoyPanamaISO(1)], finde].some(mismos); return [f('dia_q'), [ahora < 19 && [f('hoy'), mismos([hoy]), () => ponDia([hoy])], [f('manana'), mismos([hoyPanamaISO(1)]), () => ponDia([hoyPanamaISO(1)])], [f('finde'), mismos(finde), () => ponDia(finde)], [otro ? enDia(r.dias[0]) : f('otro_dia'), otro, null, 'fecha']].filter(Boolean)] },
+    dia: () => { const otro = r.dias.length > 0 && ![[hoy], [hoyPanamaISO(1)], finde].some(mismos); return [f(enFila('hora') ? 'cuando_q' : 'dia_q'), [ahora < 19 && [f('hoy'), mismos([hoy]), () => ponDia([hoy])], [f('manana'), mismos([hoyPanamaISO(1)]), () => ponDia([hoyPanamaISO(1)])], [f('finde'), mismos(finde), () => ponDia(finde)], [otro ? enDia(r.dias[0]) : f('otro_dia'), otro, null, 'fecha']].filter(Boolean)] },
     hora: () => {
       // Una hora exacta («a las 5») se ve en el botón de esa parte del día
       const ks = franjas(r.dias), h = Number((r.hora || r.desde || r.hasta || '').slice(0, 2)), exacta = r.hora || r.desde || r.hasta ? [['manana', 11], ['mediodia', 13], ['tarde', 18], ['noche', 24]].find(([, fin]) => h < fin)[0] : ''
       const puesta = exacta ? (ks.includes(exacta) ? exacta : ks.at(-1)) : r.franja
-      return [f('hora_q'), ks.map((k) => [exacta && k === puesta ? enHorario() : f('franja_c')[k], k === puesta, () => marca({ pronto: false, hora: '', desde: '', hasta: '', franja: k === puesta ? '' : k })])]
+      return [f('hora_q'), ks.map((k) => [exacta && k === puesta ? enHorario() : mayuscula(f('franja')[k]), k === puesta, () => marca({ pronto: false, hora: '', desde: '', hasta: '', franja: k === puesta ? '' : k })])]
     },
   }
-  const detalle = (g) => [g.pregunta[lang] ?? g.pregunta.es, g.opciones.map(([k, x]) => [x[lang] ?? x.es, r.detalles[g.clave] === k, () => { const { [g.clave]: antes, ...resto } = r.detalles; marca({ detalles: antes === k ? resto : { ...resto, [g.clave]: k } }) }])]
 
   return (
     <section className={`fr ${r ? '' : 'fr-inicio'}`}>
@@ -340,8 +340,8 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
         </div>
       )}
       {preguntar && <form className="fr-preguntas" onSubmit={(ev) => { ev.preventDefault(); cambiar({ listo: true }) }}>
-        {filas.map((g) => { const [titulo, opciones] = g.opciones ? detalle(g) : linea[g.clave](); return (
-          <fieldset key={g.clave} data-pide={g.clave}><legend>{g.opciones && r.servicios.length > 1 && `${servicioNombre(g.servicio, lang)}: `}{titulo}</legend>
+        {filas.map((g) => { const [titulo, opciones] = linea[g.clave](), junto = g.clave === 'hora' && enFila('dia'); return (
+          <fieldset key={g.clave} data-pide={g.clave} className={junto ? 'junto' : ''}><legend className={junto ? 'solo-voz' : ''}>{titulo}</legend>
             <div>{opciones.map(([x, si, tocar, tipo, mas]) => (tipo === 'fecha'
               ? <label key="otro" className={si ? 'sel' : ''}>{x}<input type="date" aria-label={f('otro_dia')} min={hoy} max={hoyPanamaISO(27)} value={si ? r.dias[0] : ''} onClick={(ev) => { try { ev.currentTarget.showPicker?.() } catch { /* se abre al tocar el ícono */ } }} onChange={(ev) => { const d = ev.target.value; if (!d) marca({ dias: [] }); else if (d >= hoy && d <= hoyPanamaISO(27)) marca({ dias: [d], pronto: false }) }} /></label>
               : tipo === 'lista' ? <label key="otro" className={si ? 'sel' : ''}>{x}<select aria-label={f('otro_serv')} value={si ? r.servicios[0] : ''} onChange={(ev) => elegirServicio(ev.target.value)}><option value="">{f('otro_serv')}</option>{mas.map((k) => <option key={k} value={k}>{servicioNombre(k, lang)}</option>)}</select></label>

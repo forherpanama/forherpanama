@@ -20,7 +20,7 @@ Responde siempre en español, claro y breve.
 - Instalar: `npm ci`
 - Compilar mostrando solo el resumen (máximo 10 líneas): `npm run verificar`. Registro completo: `node_modules/.cache/verificar.log`
 - Pruebas automáticas en local, sin tocar preview ni producción: `npm run pruebas` (necesita Docker, AWS CLI v2, `psql` y Playwright)
-- «Dilo»: las palabras que entiende están en `src/diccionario.js` y las preguntas de detalle en `src/detalles.js`. Para sumar una forma de pedir, agrégala ahí y pon su frase en `scripts/prueba-diccionario.mjs`, que corre antes de compilar. En navegador: `scripts/qa-dilo.mjs`, dentro de `npm run pruebas`.
+- «Dilo»: las palabras que entiende están en `src/diccionario.js` y lo que pregunta, en `src/detalles.js`: solo servicio, lugar y cuándo, nunca detalles del servicio. Para sumar una forma de pedir, agrégala ahí y pon su frase en `scripts/prueba-diccionario.mjs`, que corre antes de compilar. En navegador: `scripts/qa-dilo.mjs`, dentro de `npm run pruebas`.
 - Revisar las pantallas públicas (web, app, Pro y salón, en 3 idiomas, teléfono y computadora) de una sola vez: `npm run revisar-sitio`, o `npm run revisar-sitio -- <dirección>` para otro sitio. Con `--capturas` deja todas en una sola lámina. Úsalo en vez de abrir pantalla por pantalla.
 - Pruebas: al subir una rama, Amplify la publica sola en pruebas. `main` no publica en producción.
 - Versión conjunta de pruebas: la rama `pruebas` reúne todos los cambios y conserva las cuentas de prueba. En tu rama, el último commit de cada subida lleva `[skip amplify]` para no reemplazar el sitio; luego une tu rama a `pruebas` con `git merge --no-ff` (sin eso, `pruebas` hereda la marca y no se publica) y súbela sin esa marca. Cada rama que se publica gasta una base de datos (máximo 10 en el plan gratis).
@@ -61,6 +61,7 @@ Responde siempre en español, claro y breve.
 ## Interfaz
 - REGLA PRINCIPAL: cada pantalla nueva o rediseñada, en cualquiera de las apps, debe facilitar la interacción de la usuaria, nunca complicarla. Reservar el servicio deseado debe tomar la menor cantidad de toques posible.
 - Si un pedido va contra esa regla (más toques, más pasos, más texto, flujo más complejo), aunque lo pida Norelis: no lo ejecutes todavía. Explícale por qué dificulta la experiencia, propón una opción más simple si la hay y pide su autorización para proceder.
+- Pocas opciones (deseable, flexible): procura que la usuaria resuelva lo que necesita con un máximo de 3 decisiones o acciones a la vez, y pregunta solo lo que falte. No es una instrucción cerrada: los flujos más complejos (reserva, agendamiento, cancelación, operación) y las listas para buscar o comparar (salones, servicios, horas) pueden tener más, de preferencia agrupadas, ordenadas, con filtro o con una opción recomendada.
 - Muy simple: pocos botones y poca fricción. Nada de filas de botones con desplazamiento lateral ni varias líneas de botones.
 - Un mismo elemento se ve igual en todas las pantallas; al cambiarlo, busca todos sus usos.
 - Imágenes: el proyecto exige AVIF y WebP en `public/`.

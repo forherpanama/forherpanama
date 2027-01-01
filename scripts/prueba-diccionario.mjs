@@ -43,32 +43,30 @@ igual('Frase completa', [n.servicios, n.modalidad, n.dias, n.hora, n.orden], [['
 const LUGARES = ['salon', 'domicilio'], pide = (r, o) => preguntasDe(r, o).map((x) => x.clave)
 const fijo = (r) => ({ ...r, sabido: sabidoDe(r, LUGARES) })
 igual('Pedido vago: servicio, lugar, día y hora juntos', pide(ver('quiero algo')), ['servicio', 'lugar', 'dia', 'hora'])
-igual('«Pintarme el pelo»: lugar, día, hora y detalles juntos', pide(ver('pintarme el pelo')), ['lugar', 'dia', 'hora', 'tinte.tipo', 'largo'])
-igual('Frase completa: solo los detalles', pide(n), ['tinte.tipo', 'largo'])
-igual('Ya dijo el detalle: no se repite', pide(ver('balayage para pelo largo mañana a las 3 pm en un salón')), [])
-igual('Lo más pronto: no pregunta día ni hora', pide({ ...ver('pintarme el pelo'), pronto: true }), ['lugar', 'tinte.tipo', 'largo'])
+igual('«Pintarme el pelo»: lugar y cuándo, sin detalles', pide(ver('pintarme el pelo')), ['lugar', 'dia', 'hora'])
+igual('Frase completa: no pregunta nada', pide(n), [])
+igual('El detalle que dijo por su cuenta se guarda', ver('balayage para pelo largo mañana a las 3 pm en un salón').detalles, { 'tinte.tipo': 'mechas', largo: 'largo' })
+igual('Lo más pronto: no pregunta día ni hora', pide({ ...ver('pintarme el pelo'), pronto: true }), ['lugar'])
 igual('Sorpréndeme sin servicio: solo lugar y día', pide({ ...ver(''), sorpresa: true }), ['lugar', 'dia'])
-igual('Sorpréndeme con servicio: también hora y detalles', pide({ ...ver('un corte'), sorpresa: true }), ['lugar', 'dia', 'hora', 'corte.tipo'])
+igual('Sorpréndeme con servicio: también la hora', pide({ ...ver('un corte'), sorpresa: true }), ['lugar', 'dia', 'hora'])
 igual('Mejor oferta con una frase a medias pregunta el servicio', pide({ ...ver('arreglarme el pelo'), oferta: true })[0], 'servicio')
 igual('Si solo se ofrece en un lugar, no lo pregunta', pide(ver('pintarme el pelo'), { lugares: ['salon'] })[0], 'dia')
 igual('«Ver opciones» salta lo demás', pide({ ...ver('un corte'), listo: true }), [])
 igual('Sin servicio no se salta', pide({ ...ver('algo'), listo: true }), ['servicio'])
 igual('Un evento no pregunta', pide(ver('tengo una boda y necesito maquillaje para 4 damas')), [])
 const medio = { ...fijo(ver('pintarme el pelo')), modalidad: 'salon' }
-igual('Lo contestado sigue a la vista, marcado', preguntasDe(medio).map((x) => x.lista), [true, false, false, false, false])
-igual('Con la última respuesta ya no pregunta', pide({ ...medio, dias: [HOY], franja: 'tarde', detalles: { 'tinte.tipo': 'canas', largo: 'corto' } }), [])
+igual('Lo contestado sigue a la vista, marcado', preguntasDe(medio).map((x) => x.lista), [true, false, false])
+igual('Con la última respuesta ya no pregunta', pide({ ...medio, dias: [HOY], franja: 'tarde' }), [])
 igual('Quitar el servicio lo vuelve a preguntar', pide({ ...fijo(ver('un corte')), servicios: [], listo: true }), ['servicio'])
-// Cabe en una pantalla: con cualquier servicio o pareja de servicios, seis preguntas como mucho y dos de detalle
-const claves = Object.keys(SERVICIOS_NOMBRE), largas = []
-for (const a of claves) for (const b of claves) { const q = preguntasDe({ ...ver(''), sabido: [], servicios: a === b ? [a] : [a, b] }); if (q.length > 6 || q.filter((x) => x.opciones).length > 2 || q.some((x) => x.opciones?.length > 4)) largas.push(`${a}+${b}`) }
-igual('Ningún servicio pasa de una pantalla', largas, [])
+// Solo servicio, lugar y cuándo (día y parte del día), con cualquier servicio. Nunca detalles
+for (const k of Object.keys(SERVICIOS_NOMBRE)) igual(`Con ${k} no se pregunta nada más`, pide({ ...ver(''), sabido: [], servicios: [k] }), ['servicio', 'lugar', 'dia', 'hora'])
 
 // Detalles: la nota para el negocio va en español y solo con lo de esta cita
 const det = { 'tinte.tipo': 'mechas', largo: 'largo', 'corte.tipo': 'puntas' }
 igual('Nota en español', notaDe(det, ['tinte'], ' sin amoníaco '), 'Mechas o balayage · Cabello largo · sin amoníaco')
 igual('En pantalla, en su idioma', textoDetalles(det, ['tinte'], 'en'), ['Highlights or balayage', 'Long hair'])
 igual('Sin detalles no hay nota', notaDe({}, ['tinte'], ''), null)
-for (const [s, grupos] of Object.entries(DETALLES)) for (const [g, pregunta, opciones] of grupos) for (const x of [pregunta, ...opciones.map((o) => o[1])]) igual(`Detalle de ${s} (${g}) en 3 idiomas`, ['es', 'en', 'pt'].filter((l) => !x[l]), [])
+for (const [s, grupos] of Object.entries(DETALLES)) for (const [g, opciones] of grupos) for (const x of opciones.map((o) => o[1])) igual(`Detalle de ${s} (${g}) en 3 idiomas`, ['es', 'en', 'pt'].filter((l) => !x[l]), [])
 
 if (mal.length) { console.error(`«Dilo» no entiende como debe:\n- ${mal.join('\n- ')}`); process.exit(1) }
 console.log(`«Dilo»: ${bien} comprobaciones del diccionario y de las preguntas`)
