@@ -487,7 +487,6 @@ export default {
   'Eventos y cotizaciones · {0}': 'Events and quotes · {0}',
   'Eventos y grupos': 'Events and groups',
   'Explorar sin cuenta': 'Explore without an account',
-  'Falta corregir:': 'Needs correction:',
   'Falta corregir: {0}': 'Needs correction: {0}',
   'Esa cuenta será solo para tu salón: si ya tiene un negocio propio en For Her, el código no la vincula.': 'That account will only be for your salon: if it already has its own business on For Her, the code will not link it.',
   'También voy a domicilio': 'I also go to clients\' homes',
@@ -1126,7 +1125,6 @@ export default {
   'Trato': 'Kindness',
   'Tu agenda, tus clientas y tu negocio': 'Your calendar, your clients and your business',
   'Tu cartera: quién viene, cuánto gasta y a quién conviene escribirle.': 'Your client list: who comes, how much they spend and who is worth writing to.',
-  'Sube tu certificado': 'Upload your certificate',
   'Falta su certificado': 'Certificate missing',
   'Con uno aprobado ya podemos activar tu cuenta. Cada servicio aparece en la app cuando aprobamos el suyo.': 'With one approved, we can activate your account. Each service appears in the app once we approve its certificate.',
   'Cada servicio aparece en la app cuando aprobamos su certificado.': 'Each service appears in the app once we approve its certificate.',
@@ -1892,4 +1890,6 @@ export default {
   'Esta cita ya pasó. Dinos si la atendiste o si la clienta no llegó: 24 horas después de terminar se cierra sola.': 'This booking is over. Tell us if you saw the client or if it was a no-show: it closes automatically 24 hours after it ends.',
   'Ya pasó su hora. ¿Qué ocurrió? A las 24 horas se cancela sola.': 'Its time has passed. What happened? It is cancelled automatically after 24 hours.',
   'La atendí': 'Done',
+  'Subir certificado': 'Upload certificate',
+  'Corregir certificado': 'Fix certificate',
 }

@@ -487,7 +487,6 @@ export default {
   'Eventos y cotizaciones · {0}': 'Eventos e orçamentos · {0}',
   'Eventos y grupos': 'Eventos e grupos',
   'Explorar sin cuenta': 'Explorar sem conta',
-  'Falta corregir:': 'Falta corrigir:',
   'Falta corregir: {0}': 'Falta corrigir: {0}',
   'Esa cuenta será solo para tu salón: si ya tiene un negocio propio en For Her, el código no la vincula.': 'Essa conta será só para o seu salão: se ela já tiver um negócio próprio no For Her, o código não a vincula.',
   'También voy a domicilio': 'Também vou em domicílio',
@@ -1125,7 +1124,6 @@ export default {
   'Trato': 'Atendimento',
   'Tu agenda, tus clientas y tu negocio': 'Sua agenda, suas clientes e seu negócio',
   'Tu cartera: quién viene, cuánto gasta y a quién conviene escribirle.': 'Sua carteira: quem vem, quanto gasta e a quem vale a pena escrever.',
-  'Sube tu certificado': 'Envie seu certificado',
   'Falta su certificado': 'Falta o certificado',
   'Con uno aprobado ya podemos activar tu cuenta. Cada servicio aparece en la app cuando aprobamos el suyo.': 'Com um aprovado já podemos ativar sua conta. Cada serviço aparece no app quando aprovamos o dele.',
   'Cada servicio aparece en la app cuando aprobamos su certificado.': 'Cada serviço aparece no app quando aprovamos o certificado dele.',
@@ -1891,4 +1889,6 @@ export default {
   'Esta cita ya pasó. Dinos si la atendiste o si la clienta no llegó: 24 horas después de terminar se cierra sola.': 'Este agendamento já passou. Diga se você atendeu a cliente ou se ela faltou: ele se encerra sozinho 24 horas depois do término.',
   'Ya pasó su hora. ¿Qué ocurrió? A las 24 horas se cancela sola.': 'O horário já passou. O que aconteceu? Após 24 horas é cancelado automaticamente.',
   'La atendí': 'Atendi',
+  'Subir certificado': 'Enviar certificado',
+  'Corregir certificado': 'Corrigir certificado',
 }
