@@ -1899,4 +1899,7 @@ export default {
   'Experta': 'Expert',
   'Maestra': 'Master',
   'Nivel': 'Level',
+  'Sin precio': 'No price',
+  'Poner precio': 'Set price',
+  'Pon tu precio y guarda: así se activa.': 'Set your price and save to turn it on.',
 }

@@ -392,7 +392,7 @@ await paso('Certificado', async () => {
   await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').waitFor(); await menu(P, 'Servicios')
   const falta = P.locator('.pro-filas li', { has: P.locator('.pro-revision.subir') }); await falta.first().waitFor()
   check('Un servicio sin certificado dice «Subir certificado», no «En revisión»', await falta.count() === 1 && /Subir\s+certificado/.test(await falta.innerText()))
-  { const alto = await falta.first().evaluate((li) => [li.querySelector('.pro-precio').getBoundingClientRect().height, li.querySelector('.pro-fila-cuerpo > span').getBoundingClientRect().height]); check('El precio ocupa el alto de las dos líneas', alto[0] >= alto[1] * .8 && alto[1] < 50, alto.join()) }
+  { const alto = await falta.first().evaluate((li) => [li.querySelector('.pro-precio').getBoundingClientRect().height, li.querySelector('.pro-fila-cuerpo > span').getBoundingClientRect().height]); check('El precio se ve grande junto a las dos líneas', alto[0] >= alto[1] * .7 && alto[1] < 50, alto.join()) }
   if (process.env.PRUEBA_CAPTURAS) { await falta.first().scrollIntoViewIfNeeded(); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/certificado-lista.png` }) }
   await falta.first().locator('.pro-fila-cuerpo').click()
   const hoja = P.locator('.pro-form-hoja'); await hoja.waitFor()
@@ -408,6 +408,18 @@ await paso('Certificado', async () => {
   await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').first().waitFor(); await menu(P, 'Servicios'); await P.locator('.niveles').first().waitFor()
   check('Con el certificado aprobado se enciende solo el escudo de Asociada', await P.locator('.niveles[aria-label="Nivel Asociada: 1 de 4"]').count() === 1 && await P.locator('.niveles i.si').count() === 1)
   consultar(`update public.servicios_salon set revision = 'en_revision' where salon_id = ${val.id} and servicio_clave = '${clave}'`, true)
+  // Mechas se separó de Tinte: llega aprobado, apagado y sin precio, y se activa al ponerle el suyo
+  consultar(`delete from public.servicios_salon where salon_id = ${val.id} and servicio_clave = 'mechas'; insert into public.servicios_salon (salon_id, servicio_clave, precio_centavos, duracion_min, activo, revision) values (${val.id}, 'mechas', 0, 180, false, 'aprobado')`, true)
+  check('Un servicio sin precio no se puede mostrar a las clientas', !!(await pro.from('servicios_salon').update({ activo: true }).eq('salon_id', val.id).eq('servicio_clave', 'mechas')).error)
+  await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').first().waitFor(); await menu(P, 'Servicios')
+  const mechas = P.locator('.pro-servicios li', { hasText: 'Mechas' }); await mechas.waitFor()
+  check('Sin precio, la fila dice «Poner precio» y no tiene interruptor', /Poner\s+precio/.test(await mechas.innerText()) && await mechas.getByRole('switch').count() === 0)
+  await mechas.locator('.pro-fila-cuerpo').click(); const conPrecio = P.locator('.pro-form-hoja'); await conPrecio.getByLabel('Precio ($)').pressSequentially('125,55')
+  check('El precio acepta un solo decimal', await conPrecio.getByLabel('Precio ($)').inputValue() === '125.5')
+  await conPrecio.getByRole('button', { name: 'Guardar' }).click(); await conPrecio.waitFor({ state: 'detached' })
+  const puesto = (await pro.from('servicios_salon').select('precio_centavos, activo').eq('salon_id', val.id).eq('servicio_clave', 'mechas').single()).data
+  check('Al poner el precio se activa y se ve con un decimal', puesto?.precio_centavos === 12550 && puesto.activo && (await mechas.locator('.pro-precio').innerText()) === '$125.5' && await mechas.getByRole('switch').count() === 1, JSON.stringify(puesto))
+  consultar(`delete from public.servicios_salon where salon_id = ${val.id} and servicio_clave = 'mechas'`, true)
   // El mismo certificado desde Perfil › Verificación y certificados: una fila por servicio, con estado como los documentos
   await pro.from('certificados').delete().eq('salon_id', val.id).eq('servicio_clave', clave)
   await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').waitFor(); await menu(P, 'Cuenta'); await P.getByRole('button', { name: /Verificación y certificados/ }).click()

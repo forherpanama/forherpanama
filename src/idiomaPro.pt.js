@@ -1898,4 +1898,7 @@ export default {
   'Experta': 'Especialista',
   'Maestra': 'Mestra',
   'Nivel': 'Nível',
+  'Sin precio': 'Sem preço',
+  'Poner precio': 'Definir preço',
+  'Pon tu precio y guarda: así se activa.': 'Defina seu preço e salve: assim ele é ativado.',
 }

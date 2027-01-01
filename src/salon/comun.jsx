@@ -1,5 +1,7 @@
 // Piezas comunes del panel del salón
 import { servicioNombre } from '../i18n.js'
+import { precioServ, unDecimal } from '../util.js'
+export { precioServ, unDecimal }
 import { tx, LANG, LOCALE } from '../idiomaPro.js'
 import { porCerrar, vencida } from '../citaVencida.js'
 
@@ -100,7 +102,7 @@ export function Estrellas({ v }) {
 export const TODOS = [tx('Abrir todos'), tx('Cerrar todos')]   // botón de <ListaServicios>
 // Servicios del negocio listos para <ListaServicios>: nombre, zona del catálogo y, si se pide, el precio
 export const itemsServ = (d, lista, precio) => lista.map((s) => ({ clave: s.servicio_clave, nombre: nombreServ(s.servicio_clave),
-  zona: d.catalogo?.find((c) => c.clave === s.servicio_clave)?.zona, detalle: precio ? dinero(s.precio_centavos) : null }))
+  zona: d.catalogo?.find((c) => c.clave === s.servicio_clave)?.zona, detalle: precio ? precioServ(s.precio_centavos) : null }))
 
 // Por qué se rechaza una solicitud: obligatorio, la clienta lo ve y sirve para medir reservas perdidas
 export const MOTIVOS_RECHAZO = { ocupada: tx('Ya no tengo ese horario'), zona: tx('No llego a esa zona'), servicio: tx('No puedo hacer ese servicio'), imprevisto: tx('Tuve un imprevisto'), otro: tx('Otro motivo') }

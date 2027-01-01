@@ -10,7 +10,7 @@ import { CertificadosPro, Documentos } from '../Documentos.jsx'
 import { Bandeja } from '../Avisos.jsx'
 import { ElegirLugar } from '../alta/Alta.jsx'
 import { lugar } from '../zonas.js'
-import { Ico, dinero, nombreServ } from '../salon/comun.jsx'
+import { Ico, precioServ, nombreServ } from '../salon/comun.jsx'
 import { tx, LOCALE } from '../idiomaPro.js'
 import { SelectorIdioma } from '../SelectorIdioma.jsx'
 
@@ -123,7 +123,7 @@ function VistaClienta({ salon, foto, d }) {
   return <>
     <article className="pro-vista"><FotoPerfil src={foto} className="pro-vista-foto" style={{ background: salon.color }}>{salon.nombre[0]}</FotoPerfil><h2>{salon.nombre}</h2>
       <p>{prom ? tx('{0} ★ · {1} reseñas', prom, d.resenas.length) : tx('Nueva en For Her')}</p>
-      <ul>{servicios.map((s) => <li key={s.servicio_clave}><span>{nombreServ(s.servicio_clave)}<small>{s.duracion_min}{tx(' min')}</small></span><b>{dinero(s.precio_centavos)}</b></li>)}</ul>
+      <ul>{servicios.map((s) => <li key={s.servicio_clave}><span>{nombreServ(s.servicio_clave)}<small>{s.duracion_min}{tx(' min')}</small></span><b>{precioServ(s.precio_centavos)}</b></li>)}</ul>
       {/* Mismo orden que ve la clienta: primero los servicios; lo demás está en «Info» */}
       <div className="pro-vista-info"><b>{tx('Info')}</b><p>{salon.descripcion || tx('Aún no escribes tu presentación.')}</p><p className="nota">{salon.zona_texto || tx('Sin zona')} · {tx('Habla ')}{listaIdiomas(salon.idiomas)}</p></div></article>
     {falta.length > 0 && <p className="pro-tip">{tx('Para verte mejor, agrega ')}{falta.join(', ').replace(/, ([^,]*)$/, `${tx(' y ')}$1`)}.</p>}

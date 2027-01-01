@@ -13,9 +13,13 @@ const ESMALTE = [
 export const DETALLES = {
   tinte: [['tipo', [
     ['completo', { es: 'Color completo', en: 'Full color', pt: 'Cor completa' }, /color completo|full color|cor completa|todo el (pelo|cabello)/],
-    ['mechas', { es: 'Mechas o balayage', en: 'Highlights or balayage', pt: 'Mechas ou balayage' }, /\bmechas?\b|mechitas|rayitos|balayage|babylight|ombre|californianas|iluminacion|highlights?|\bluzes\b/],
     ['raiz', { es: 'Retoque de raíz', en: 'Root touch-up', pt: 'Retoque de raiz' }, /\b(raiz|raices|roots?)\b/],
     ['canas', { es: 'Cubrir canas', en: 'Cover grays', pt: 'Cobrir fios brancos' }, /\bcanas\b|gr[ae]y|brancos/]]], LARGO],
+  mechas: [['tipo', [
+    ['balayage', { es: 'Balayage', en: 'Balayage', pt: 'Balayage' }, /balayage/],
+    ['babylights', { es: 'Babylights', en: 'Babylights', pt: 'Babylights' }, /babylight/],
+    ['rayitos', { es: 'Rayitos', en: 'Classic highlights', pt: 'Luzes' }, /rayitos|\bluzes\b/],
+    ['ombre', { es: 'Ombré o californianas', en: 'Ombré', pt: 'Ombré ou californianas' }, /\bombre\b|californianas/]]], LARGO],
   corte: [['tipo', [
     ['puntas', { es: 'Solo las puntas', en: 'Just the ends', pt: 'Só as pontas' }, /puntas|pontas|despunt|\btrim|\bends\b/],
     ['capas', { es: 'Capas o forma', en: 'Layers or shape', pt: 'Camadas ou forma' }, /\bcapas\b|layers|camadas/],
@@ -50,7 +54,7 @@ export const DETALLES = {
 }
 const gruposDe = (servicios) => servicios.flatMap((s) => (DETALLES[s] ?? []).map(([g, opciones]) => ({ clave: g === 'largo' ? 'largo' : `${s}.${g}`, opciones }))).filter((x, i, xs) => xs.findIndex((y) => y.clave === x.clave) === i)
 
-/** Los detalles que ya venían en la frase (sin tildes): { 'tinte.tipo': 'mechas' } */
+/** Los detalles que ya venían en la frase (sin tildes): { 'mechas.tipo': 'balayage' } */
 export function detallesDe(frase, servicios) {
   const r = {}
   for (const g of gruposDe(servicios)) { const o = g.opciones.find(([, , re]) => re.test(frase)); if (o) r[g.clave] = o[0] }
