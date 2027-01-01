@@ -1891,4 +1891,6 @@ export default {
   'La atendí': 'Atendi',
   'Subir certificado': 'Enviar certificado',
   'Corregir certificado': 'Corrigir certificado',
+  'Certificación: {0} de 3 niveles': 'Certificação: {0} de 3 níveis',
+  'Sin certificar todavía': 'Ainda sem certificação',
 }

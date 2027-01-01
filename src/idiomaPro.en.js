@@ -1892,4 +1892,6 @@ export default {
   'La atendí': 'Done',
   'Subir certificado': 'Upload certificate',
   'Corregir certificado': 'Fix certificate',
+  'Certificación: {0} de 3 niveles': 'Certification: {0} of 3 levels',
+  'Sin certificar todavía': 'Not certified yet',
 }
