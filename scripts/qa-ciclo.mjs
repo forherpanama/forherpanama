@@ -97,9 +97,17 @@ async function buscar() {
   if (!buscar.idioma) {
     buscar.idioma = true
     const lista = C.locator('.filtrar select'), filas = C.locator('.i4-lista .i4-tarjeta'), puesto = () => C.locator('.filtrar .orden > span').innerText(), todas = await filas.count(), antes = await puesto()
-    await lista.selectOption('h:en'); await C.waitForTimeout(600); const enIngles = await filas.allInnerTexts(), con = await puesto()
+    await lista.selectOption('h:en'); await C.waitForTimeout(600); const enIngles = await filas.count(), con = await puesto()
+    // Los idiomas ya no salen en la tarjeta ni bajo la foto: se comprueban donde quedaron, en «Info»
+    const tarjeta = await filas.first().innerText(), botones = await C.locator('.i4-ver').allInnerTexts()
+    await filas.first().locator('.i4-ver').click(); await C.locator('.filas-servicio').waitFor(); await C.waitForTimeout(600)
+    const arriba = await C.locator('.perfil-salon').innerText(), servicioY = (await C.locator('.filas-servicio li').first().boundingBox()).y, barraY = (await C.locator('.barra-total').boundingBox()).y
+    await C.getByRole('tab', { name: 'info' }).click(); await C.locator('.info-salon').waitFor(); const info = await C.locator('.info-salon').innerText()
+    await C.locator('.volver-portada').click(); await C.locator('.i4-lista').waitFor(); await C.waitForTimeout(600)
+    check('Todas las tarjetas dicen «Reservar» y no muestran idiomas', botones.length > 0 && botones.every((x) => x.trim() === 'Reservar') && !/Habla/.test(tarjeta), JSON.stringify([botones, tarjeta]))
+    check('Al abrir un negocio, los servicios se ven sin bajar y los idiomas están en Info', servicioY + 50 < barraY && !/Habla/.test(arriba) && /Habla/.test(info), JSON.stringify([servicioY, barraY, info]))
     await lista.selectOption('h:'); await C.waitForTimeout(600)
-    check('Filtrar por idioma deja solo a quien lo habla, y «Todos» los devuelve', antes === 'Filtrar' && con === 'English' && enIngles.length > 0 && enIngles.every((x) => /Habla .*English/.test(x)) && await puesto() === 'Filtrar' && await filas.count() === todas, JSON.stringify([antes, con, todas, enIngles.length, await filas.count()]))
+    check('Filtrar por idioma deja solo a quien lo habla, y «Todos» los devuelve', antes === 'Filtrar' && con === 'English' && enIngles > 0 && enIngles <= todas && /English/.test(info) && await puesto() === 'Filtrar' && await filas.count() === todas, JSON.stringify([antes, con, todas, enIngles, info, await filas.count()]))
   }
 }
 async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último

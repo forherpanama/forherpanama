@@ -17,7 +17,7 @@ import { BandejaClienta, tituloCampana, useAvisosClienta } from './AvisosClienta
 import { Filtrar } from './Filtrar.jsx'
 import Frase from './Frase.jsx'
 import { ChipsTema, TEMAS, prefijo } from './temas.jsx'
-import { CabeceraFicha, ResumenResenas, Certificacion, InfoFicha, tipoFicha, textoFicha } from './FichaPerfil.jsx'
+import { LineaFicha, ResumenResenas, Certificacion, InfoFicha, textoFicha } from './FichaPerfil.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from './backend.js'
 import { useCuentaAlDia } from './cuentaAlDia.js'
 import { registrar } from './claveSegura.js'
@@ -791,7 +791,7 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic
   const lista = elegido ? [elegido, ...items.filter((it) => it !== elegido)] : items
   const reordenar = (cambio) => mover('orden', () => { setReordenada(true); cambio() }, { clave: 'orden' })
   const elegirEnMapa = (id) => { if (id === sel) return; vibrar(); reordenar(() => setSel(id)) }
-  // Tocar la tarjeta la marca y vuelve al mapa; el detalle se abre solo con «Ver perfil». Al buscar por nombre no hay mapa: la tarjeta abre
+  // Tocar la tarjeta la marca y vuelve al mapa; el detalle se abre solo con «Reservar». Al buscar por nombre no hay mapa: la tarjeta abre
   const cajaMapa = useRef(null)
   const alMapa = () => (cajaMapa.current ? Math.max(0, cajaMapa.current.getBoundingClientRect().top + window.scrollY - (document.querySelector('.i4 .i3-cab')?.offsetHeight ?? 0)) : 0) // bajo la barra de arriba, deja a la vista el mapa y la tarjeta marcada
   const elegirEnLista = (id) => { vibrar(); mover('orden', () => { setReordenada(true); setSel(id) }, { clave: 'orden', scroll: alMapa() }) }
@@ -856,11 +856,10 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic
                 {it.aparte && <span className="i4-falta">{it.aparte === 'lejos' ? t('fuera_zona') : t(modalidad === 'domicilio' ? 'solo_salon' : 'solo_domicilio')}</span>}
                 <small>{it.distancia.toFixed(1)} {t('km')} · {it.prom ? `${it.prom.toFixed(1)} ★` : t('nuevo')} · {servicio.length > 1 && !it.faltan.length ? `${t('total')} ${dinero(it.precioDesde)}` : `${t('desde')} ${dinero(it.precioDesde)}`}</small>
                 {it.faltan.length > 0 && <span className="i4-falta">{servicio.length > 1 && <b>{t('n_de_m').replace('{n}', servicio.length - it.faltan.length).replace('{m}', servicio.length)}</b>}{servicio.length > 1 && ' · '}{t('falta')} {it.faltan.map((c) => servicioNombre(c, lang)).join(', ')}</span>}
-                <small>{t('habla')} {listaIdiomas(it.salon.idiomas)}</small>
                 <span>{t('abierto')} · {hhmm(it.salon.hora_apertura)}–{hhmm(it.salon.hora_cierre)}</span>
               </span>
               </button>
-              <button type="button" className="i4-ver" aria-label={`${t('ver_perfil')}: ${it.salon.nombre}`} onClick={(e) => abrir(e, it)}><span>{t('ver_perfil')}<Icono n="flecha" size={14} /></span></button>
+              <button type="button" className="i4-ver" aria-label={`${t('reservar_corto')}: ${it.salon.nombre}`} onClick={(e) => abrir(e, it)}><span>{t('reservar_corto')}</span></button>
             </div>
           </li>
         ))}
@@ -1312,11 +1311,10 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       <div className="salon-cab">
         {salon.foto && <FotoPerfil src={salon.foto} nombre={salon.nombre} className="perfil-logo" />}
         <div>
-          <h2 className="perfil-nombre" data-vt={`salon-${salon.id}|titulo`}>{salon.nombre}</h2>
-          <small>{tipoFicha(salon, lang)}{salon.es_demo && <i className="ejemplo">{t('ejemplo_perfil')}</i>}</small>
+          <h2 className="perfil-nombre" data-vt={`salon-${salon.id}|titulo`}>{salon.nombre}{salon.es_demo && <i className="ejemplo">{t('ejemplo')}</i>}</h2>
+          <LineaFicha {...{ t, lang, resenas, distancia, onPestana: setPestana }} />
         </div>
       </div>
-      <CabeceraFicha {...{ t, lang, salon, resenas, precios, distancia, onPestana: setPestana }} />
       <Deslizante className="pestanas" role="tablist">
         {['servicios', conEquipo && 'equipo', 'resenas', 'certificacion', 'info'].filter(Boolean).map((k) => (
           <button key={k} role="tab" aria-selected={pestana === k} className={pestana === k ? 'sel' : ''} onClick={() => setPestana(k)}>{t(k)}</button>
@@ -1378,7 +1376,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
         </ul>
       )}
       {pestana === 'certificacion' && <Certificacion {...{ lang, salon, precios }} />}
-      {pestana === 'info' && <InfoFicha {...{ t, lang, salon }} />}
+      {pestana === 'info' && <InfoFicha {...{ t, lang, salon, distancia }} />}
 
       <div className="barra-total">
         <div><small>{cuantos(elegidos.length, t)}</small><b><Cifra centavos={total} formato={dinero} /></b></div>
