@@ -1,7 +1,8 @@
 // Antes de compilar: los correos al salón y a la profesional, en los tres idiomas y con la marca de cada app.
 import assert from 'node:assert/strict'
 import { correoAviso } from '../server/avisos.mjs'
-import { llevaCorreo } from '../src/avisosTexto.js'
+import { correoQueToca } from '../server/correoQueToca.mjs'
+import { llevaCorreo, textoAviso } from '../src/avisosTexto.js'
 
 const n = (tipo, datos = {}) => ({ tipo, cita_id: 5, rol: 'negocio', datos: { nombre: 'Laura <b>', servicios: ['manicura'], inicio: '2027-01-08T20:00:00Z', modalidad: 'domicilio', ...datos } })
 const pro = (x, lang) => correoAviso(x, 'Uñas por Marta', 'pro', 'https://app.example.com', { lang, total: '$12.00' })
@@ -19,7 +20,10 @@ assert.ok(/quiere cambiar su cita/.test(cambio.subject) && /Antes: Jueves, 7 de 
 const salon = correoAviso(n('solicitud'), 'Casa Lirio', 'salon', 'https://app.example.com')
 assert.ok(salon.html.includes('#D9047F') && !salon.html.includes('#4C2478') && salon.html.includes('/salon/#solicitudes'))
 
-// Agendada, cambiada y cancelada llegan siempre a For Her Pro; lo que es solo de la app, no
-for (const x of [n('solicitud'), n('cita_agendada'), n('cita_asignada'), n('cita_cancelada'), n('cancelo_clienta', { agendada: true }), n('cancelo_clienta', { agendada: false })]) assert.ok(llevaCorreo(x, 'pro'), x.tipo)
-assert.ok(!llevaCorreo(n('cancelo_clienta', { agendada: false }), 'salon') && !llevaCorreo(n('resena'), 'pro'))
+// Todo lo que cambia una cita lleva correo, también al salón; una reseña, no
+for (const x of ['solicitud', 'cita_agendada', 'cita_asignada', 'cita_cancelada', 'cita_reasignada', 'cancelo_clienta']) assert.ok(llevaCorreo(n(x, { agendada: false })) && textoAviso(n(x)).titulo !== 'For Her', x)
+assert.ok(!llevaCorreo(n('resena')))
+// Y qué correo le toca a la clienta
+for (const [c, y] of [[{ estado: 'solicitada' }, null], [{ estado: 'solicitada', reprogramada_de: 1 }, 'reprogramada'], [{ estado: 'rechazada' }, 'rechazada'], [{ estado: 'rechazada', cambio_de_agendada: true }, 'cambio_rechazado'],
+  [{ estado: 'cancelada', cancelada_por: 'negocio' }, 'cancelada'], [{ estado: 'cancelada', cancelada_por: 'clienta' }, 'cancelada_clienta']]) assert.equal(correoQueToca(c), y, JSON.stringify(c))
 console.log('Avisos al negocio: correos correctos en 3 idiomas.')

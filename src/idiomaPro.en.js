@@ -1094,6 +1094,7 @@ export default {
   'Texto copiado para compartir': 'Text copied and ready to share',
   'Tienes 1 solicitud por responder. ¡No la dejes ir!': 'You have 1 request to answer. Don\'t let it go!',
   'Tienes derecho a ver, corregir y borrar tus datos (Ley 81 de Panamá).': 'You have the right to see, correct and delete your data (Panama\'s Law 81).',
+  'Otra persona atenderá una de tus citas': 'Someone else will take one of your bookings',
   'Tienes una cita nueva': 'You have a new booking',
   'Tienes {0} solicitudes por responder. ¡No las dejes ir!': 'You have {0} requests to answer. Don\'t let them go!',
   'Tipo': 'Type',

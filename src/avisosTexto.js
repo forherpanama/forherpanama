@@ -5,10 +5,9 @@ import { DOCUMENTOS } from './documentos.js'
 
 const Z = { timeZone: 'America/Panama' }
 const eventos = (tx) => ({ boda: tx('boda'), quince: tx('15 años'), comunion: tx('comunión'), graduacion: tx('graduación'), cumple: tx('cumpleaños'), cumpleanos: tx('cumpleaños') })
-export const CON_CORREO = ['solicitud', 'cancelo_clienta', 'cita_asignada', 'cita_agendada', 'cita_cancelada', 'evento_nuevo', 'evento_elegido', 'evento_cancelado', 'alta_aprobada', 'servicio_aprobado', 'servicio_rechazado', 'documento_rechazado']
-// Si la clienta retira una solicitud sin confirmar, al salón le basta el aviso en su panel. En For Her Pro va también por correo:
-// la profesional ya recibió el de la solicitud y podría estar guardando esa hora
-export const llevaCorreo = (n, app) => CON_CORREO.includes(n.tipo) && !(app === 'salon' && n.tipo === 'cancelo_clienta' && n.datos?.agendada === false)
+export const CON_CORREO = ['solicitud', 'cancelo_clienta', 'cita_asignada', 'cita_agendada', 'cita_cancelada', 'cita_reasignada', 'evento_nuevo', 'evento_elegido', 'evento_cancelado', 'alta_aprobada', 'servicio_aprobado', 'servicio_rechazado', 'documento_rechazado']
+// También cuando la clienta retira una solicitud sin confirmar: el negocio ya recibió el correo de la solicitud y podría estar guardando esa hora
+export const llevaCorreo = (n) => CON_CORREO.includes(n.tipo)
 export const URGENTES = ['solicitud', 'recordatorio', 'evento_nuevo']
 
 export function textoAviso(n, lang = LANG) {
@@ -30,6 +29,7 @@ export function textoAviso(n, lang = LANG) {
     case 'cita_asignada': return { titulo: tx('Tienes una cita nueva'), texto: cita, boton: tx('Ver la cita') }
     case 'cita_agendada': return { titulo: d.antes ? tx('Cambio confirmado: cita con {0}', quien) : tx('Cita agendada con {0}', quien), texto: cita, boton: tx('Ver la cita') }
     case 'cita_cancelada': return { titulo: d.cambio ? tx('La clienta cambió el horario de tu cita') : tx('Se canceló una de tus citas'), texto: d.cambio ? tx('Quedó libre: {0}', cita) : cita, boton: tx('Ver mi agenda') }
+    case 'cita_reasignada': return { titulo: tx('Otra persona atenderá una de tus citas'), texto: tx('Quedó libre: {0}', cita), boton: tx('Ver mi agenda') }
     case 'evento_nuevo': return { titulo: tx('Te piden cotizar un evento'), texto: evento, boton: tx('Ver y cotizar') }
     case 'evento_elegido': return { titulo: tx('¡Te eligieron para un evento!'), texto: evento, boton: tx('Ver el evento') }
     case 'evento_cancelado': return { titulo: tx('La clienta canceló el evento'), texto: evento, boton: tx('Ver eventos') }
@@ -60,5 +60,5 @@ export function enlaceAviso(n, app) {
     const sec = n.tipo === 'resena' ? 'resenas' : n.evento_id ? 'eventos' : n.tipo.startsWith('servicio_') ? 'servicios' : n.tipo === 'documento_rechazado' ? 'ajustes' : ['solicitud', 'recordatorio'].includes(n.tipo) ? 'solicitudes' : 'agenda'
     return `/salon/#${sec}`
   }
-  return n.evento_id ? `/pro/?evento=${n.evento_id}` : n.cita_id && n.tipo !== 'resena' ? `/pro/?cita=${n.cita_id}` : '/pro/'
+  return n.evento_id ? `/pro/?evento=${n.evento_id}` : n.cita_id && !['resena', 'cita_reasignada'].includes(n.tipo) ? `/pro/?cita=${n.cita_id}` : '/pro/'
 }
