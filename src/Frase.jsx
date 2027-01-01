@@ -367,7 +367,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
         {/* Cuántas hay lo dicen el mapa y la lista; en voz alta sí se anuncia. Solo se escribe si aclara algo */}
         <p className={res.sinOferta && !r.elegido ? 'fr-hallados' : 'solo-voz'} role="status">{res.sinOferta && !r.elegido ? f('sin_oferta') : r.sorpresa ? f('sorp_t') : res.lista.length === 1 ? f('n1') : f('nn', { n: res.lista.length })}</p>
         <div className="i4-mapa fr-mapa"><Mapa lang={lang} centro={ubic} radioKm={0} items={pines} seleccionado={abierta?.salon.id} onSelect={(id) => abrir(res.lista.find((c) => c.salon.id === id), true)} /></div>
-        {/* La información amplía el salón con sus fotos, y de ahí se pasa al perfil; marcar la casilla va directo a reservar, sin otro botón */}
+        {/* La información amplía el salón con sus fotos (tocarlas abre el perfil, sin un enlace que compita con la casilla); marcar la casilla va directo a reservar, sin otro botón */}
         <p className="fr-hallados">{f('marca_q')}</p>
         <ul className="fr-lista i4-lista" ref={ulLista}>
           {lista.map((c) => (
@@ -380,8 +380,8 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
                     <small>{c.distancia.toFixed(1)} km · {c.prom ? `${c.prom.toFixed(1)} ★` : f('nuevo')} · {f(c.modalidad)}</small>
                     {c.promo && <span className="fr-promo"><I n={c.relampago ? 'pronto' : 'oferta'} s={14} />{c.promo.titulo ?? c.promo.codigo}</span>}</span>
                 </button>
-                <button type="button" className={`fr-casilla ${casilla === idDe(c) ? 'puesta' : ''}`} aria-label={`${f('reservar')}: ${c.salon.nombre}`} onClick={() => reservar(c)}><span aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.6 4.6L19 7.5" /></svg></span></button>
-                {c === abierta && <button type="button" className="fr-previa" aria-label={`${f('perfil')}: ${c.salon.nombre}`} onClick={() => onAbrir(conHora(c), false, r.detalles)}><FotosPequenas api={api} salonId={c.salon.id} /><span>{f('perfil')}</span></button>}
+                <button type="button" className={`fr-casilla ${casilla === idDe(c) ? 'puesta' : ''}`} aria-label={`${f('reservar')}: ${c.salon.nombre}`} onClick={() => reservar(c)}><span aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.6 4.6L19 7.5" /></svg></span></button>
+                {c === abierta && <button type="button" className="fr-previa" aria-label={`${f('perfil')}: ${c.salon.nombre}`} onClick={() => onAbrir(conHora(c), false, r.detalles)}><FotosPequenas api={api} salonId={c.salon.id} /></button>}
               </div>
             </li>
           ))}
