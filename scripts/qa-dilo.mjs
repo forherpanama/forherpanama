@@ -52,16 +52,16 @@ const visita = async () => { const p = await abrir(); await p.getByRole('button'
 
 await Promise.all([(async () => { const A = await visita()
 await paso('1 · Las opciones rápidas respetan lo que ya pidió', async () => {
-  for (const [frase, nombre] of [['quiero un corte de cabello', 'Corte'], ['quiero pintarme el pelo', 'Tinte y mechas'], ['cortarme las puntas', 'Corte']]) for (const boton of ['Sorpréndeme', 'Mejor oferta', 'Lo más pronto']) {
+  for (const [frase, nombre] of [['quiero un corte de cabello', 'Corte'], ['quiero pintarme el pelo', 'Tinte'], ['cortarme las puntas', 'Corte']]) for (const boton of ['Sorpréndeme', 'Mejor oferta', 'Lo más pronto']) {
     await di(A, frase); await rapida(A, boton)
     await verOpciones(A)
     const s = await servicios(A); check(`«${frase}» + ${boton}: solo ${nombre}`, todas(s, nombre) && (await entendido(A)).includes(nombre), s.join(' | '))
   }
   // Tocar la rápida sin haber buscado todavía
   await escribir(A); await A.locator('.fr-linea textarea').fill('balayage'); await A.keyboard.press('Enter'); await quieto(A); await rapida(A, 'Sorpréndeme'); await verOpciones(A)
-  check('También con una palabra suelta', todas(await servicios(A), 'Tinte y mechas'))
+  check('También con una palabra suelta', todas(await servicios(A), 'Mechas'))
   for (let i = 0; i < 3; i++) { await A.getByRole('button', { name: 'Otra sorpresa' }).click(); await quieto(A) }
-  check('«Otra sorpresa» sigue con el mismo servicio', todas(await servicios(A), 'Tinte y mechas'))
+  check('«Otra sorpresa» sigue con el mismo servicio', todas(await servicios(A), 'Mechas'))
 })
 await paso('2 · Sin servicio, las rápidas no repiten siempre pedicure', async () => {
   await dilo(A); await A.locator('.dock button').first().click(); await A.locator('.fr-inicio').waitFor({ state: 'detached' }); await dilo(A)
@@ -76,18 +76,18 @@ await paso('3 · Un pedido vago: todas las preguntas en una sola pantalla', asyn
   await di(A, 'quiero arreglarme el pelo'); check('Servicio, lugar, día y hora a la vez', await pide(A) === 'servicio,lugar,dia,hora', await pide(A))
   check('Sugiere lo más parecido', /parece más/.test(await A.locator('.fr-preguntas').innerText())); check('Sin servicio no deja seguir', await A.locator('.fr-preguntas > .btn').isDisabled()); await foto(A, '1-vago')
   check('Todavía no muestra salones', await A.locator('.fr-lista li').count() === 0)
-  await A.locator('[data-pide=servicio] select').selectOption({ label: 'Tinte y mechas' }).catch(() => responde(A, 'Tinte y mechas')); await quieto(A)
+  await A.locator('[data-pide=servicio] select').selectOption({ label: 'Tinte' }).catch(() => responde(A, 'Tinte')); await quieto(A)
   check('Al elegir el servicio no pregunta detalles', await pide(A) === 'servicio,lugar,dia,hora', await pide(A)); await foto(A, '2-completo')
   check('Cada pregunta ocupa una sola línea', await A.evaluate(() => [...document.querySelectorAll('.fr-preguntas fieldset')].every((x) => new Set([...x.querySelectorAll('button, label')].map((y) => Math.round(y.getBoundingClientRect().top))).size === 1 && x.querySelectorAll('button, label').length <= 4)))
   check('Ningún texto se sale de su botón', await A.evaluate(() => [...document.querySelectorAll('.fr-preguntas button, .fr-preguntas label')].every((x) => x.scrollWidth <= x.clientWidth + 1 && x.scrollHeight <= x.clientHeight + 1)))
   check('«Ver opciones» se ve sin desplazarse', await cabe(A) >= 0, await cabe(A))
   await responde(A, 'Salón'); await A.locator('[data-pide=dia] button', { hasText: 'Mañana' }).click(); await A.locator('[data-pide=hora] button', { hasText: 'tarde' }).click(); await quieto(A)
-  const s = await servicios(A); check('Muestra solo tinte, en salón', todas(s, 'Tinte y mechas') && !(await A.locator('.fr-lista').innerText()).includes('A domicilio'), s.join(' | '))
+  const s = await servicios(A); check('Muestra solo tinte, en salón', todas(s, 'Tinte') && !(await A.locator('.fr-lista').innerText()).includes('A domicilio'), s.join(' | '))
 })
 await paso('4 · La frase de la prueba: pintarme el pelo', async () => {
   await di(A, 'Quiero pintarme el pelo mañana a las 5:00 de la tarde en un salón cerca de casa')
-  const c = await entendido(A); check('Entiende servicio, lugar, día y hora', ['Tinte y mechas', 'En salón', 'Mañana'].every((x) => c.includes(x)) && c.some((x) => /^5:00/.test(x)), c.join(' | '))
-  check('Con todo dicho, muestra quién puede sin preguntar nada', await pide(A) === '' && todas(await servicios(A), 'Tinte y mechas'), await pide(A))
+  const c = await entendido(A); check('Entiende servicio, lugar, día y hora', ['Tinte', 'En salón', 'Mañana'].every((x) => c.includes(x)) && c.some((x) => /^5:00/.test(x)), c.join(' | '))
+  check('Con todo dicho, muestra quién puede sin preguntar nada', await pide(A) === '' && todas(await servicios(A), 'Tinte'), await pide(A))
   await di(A, 'quiero corte de cabello para el lunes a las 5 de la tarde'); check('Si solo falta el lugar, solo pregunta eso', await pide(A) === 'lugar', await pide(A)); await foto(A, '3-lugar')
   await responde(A, 'Salón'); check('Y con un toque salen las opciones', todas(await servicios(A), 'Corte'))
 })
@@ -131,10 +131,10 @@ await paso('5 · Contestar escribiendo, y el servicio marcado en la ficha', asyn
   check('La respuesta se suma al pedido', ['Corte', 'En salón', 'Mañana'].every((x) => c.includes(x)) && await marcado(A).then((x) => x.length) === 1, `${c.join(' | ')} → ${await pide(A)}`)
   await di(A, 'me da igual'); check('«Me da igual», escrito, también contesta', await pide(A) === '', await pide(A))
   await di(A, 'quiero algo para el pelo mañana en un salón'); await di(A, 'tinte'); const d = [...await entendido(A), ...await marcado(A)]
-  check('Decir el servicio conserva el día y el lugar', ['Tinte y mechas', 'En salón', 'Mañana'].every((x) => d.includes(x)), d.join(' | '))
+  check('Decir el servicio conserva el día y el lugar', ['Tinte', 'En salón', 'Mañana'].every((x) => d.includes(x)), d.join(' | '))
   await verOpciones(A); await A.getByRole('button', { name: 'Ver más opciones' }).click(); await A.locator('.n-reservar').first().click(); await A.locator('.dias [aria-selected=true] b').waitFor()
   const manana = Number(new Date(Date.now() + 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }).slice(8))
-  check('«Ver más opciones» conserva el día y el servicio', Number(await A.locator('.dias [aria-selected=true] b').innerText()) === manana && /Tinte y mechas/.test(await A.locator('.resumen').innerText()))
+  check('«Ver más opciones» conserva el día y el servicio', Number(await A.locator('.dias [aria-selected=true] b').innerText()) === manana && /Tinte/.test(await A.locator('.resumen').innerText()))
   await dilo(A); await di(A, 'solo cortarme las puntas mañana en la mañana en un salón'); await verOpciones(A); await A.locator('.fr-lista .i4-marcar').first().click(); await A.locator('.fr-previa').click(); await A.locator('.filas-servicio').waitFor()
   const marcados = await A.evaluate(() => [...document.querySelectorAll('.filas-servicio li')].filter((x) => x.querySelector('[aria-pressed=true]')).map((x) => x.querySelector('b').textContent))
   check('En la ficha queda marcado solo lo que pidió', marcados.join() === 'Corte', marcados.join()); await foto(A, '7-ficha')
@@ -146,7 +146,7 @@ await paso('6 · Sin decir la hora, la elige ella', async () => {
   check('La agenda abre sin hora puesta', await A.locator('.cuando.falta').count() === 1)
 })
 await paso('7 · Inglés y portugués', async () => {
-  for (const [lang, entrar, frase, servicio, lugar] of [['en', /Explore|Browse|Look/i, 'I want to dye my hair', 'Color and highlights', 'Where?'], ['pt', /Explorar/i, 'quero pintar o cabelo', 'Coloração e mechas', 'Onde?']]) {
+  for (const [lang, entrar, frase, servicio, lugar] of [['en', /Explore|Browse|Look/i, 'I want to dye my hair', 'Hair color', 'Where?'], ['pt', /Explorar/i, 'quero pintar o cabelo', 'Coloração', 'Onde?']]) {
     const p = await abrir(lang); await p.getByRole('button', { name: entrar }).click(); await dilo(p); await di(p, frase)
     check(`«${frase}»`, (await entendido(p)).includes(servicio) && (await p.locator('.fr-preguntas').innerText()).includes(lugar), `${await entendido(p)}`); await p.context().close()
   }

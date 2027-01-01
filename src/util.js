@@ -10,6 +10,11 @@ export function distanciaKm(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h))
 }
 
+/** Precio de un servicio: sin decimales o con uno ($22, $125.5). Uno guardado con dos se muestra completo, para que sea lo que se cobra */
+export const precioServ = (c) => (c % 100 === 0 || c % 10 !== 0 ? dinero(c) : `$${(c / 100).toFixed(1)}`)
+/** Lo que se escribe en una casilla de precio de servicio: hasta 4 cifras y un decimal */
+export const unDecimal = (x) => String(x).replace(',', '.').match(/^\d{0,4}(?:\.\d?)?/)[0]
+
 export function dinero(centavos) {
   return `$${(centavos / 100).toFixed(centavos % 100 === 0 ? 0 : 2)}`
 }

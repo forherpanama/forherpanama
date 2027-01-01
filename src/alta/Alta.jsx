@@ -2,7 +2,7 @@
 import { correoConfirmado } from '../CorreoConfirmado.jsx'
 import { useEffect, useState } from 'react'
 import { LUGARES, lugar, enPanama, barrioCercano } from '../zonas.js'
-import { nombreServ, ZONAS } from '../salon/comun.jsx'
+import { nombreServ, unDecimal, ZONAS } from '../salon/comun.jsx'
 import './alta.css'
 import { tx } from '../idiomaPro.js'
 
@@ -91,7 +91,7 @@ export function Alta({ api, tipo, sesion, onListo, onVolver }) {
         <p className="nota">{tx('Toca los que ofreces. Los precios son una sugerencia: cámbialos por los tuyos.')}</p>
         {Object.entries(ZONAS).map(([z, nombre]) => { const l = cat.filter((c) => c.zona === z); return l.length > 0 && <div key={z}><h2>{nombre}</h2><ul className="alta-serv">{l.map((c) => { const x = elegidos[c.clave]; return (
           <li key={c.clave} className={x ? 'sel' : ''}><label className="alta-check"><input type="checkbox" checked={!!x} onChange={() => alternar(c)} />{nombreServ(c.clave)}</label>
-            {x && <div className="alta-dos"><label>{tx('Precio ($)')}<input inputMode="decimal" value={x.precio} onChange={(e) => cambiar(c.clave, 'precio', e.target.value)} /></label><label>{tx('Minutos')}<input inputMode="numeric" value={x.min} onChange={(e) => cambiar(c.clave, 'min', e.target.value)} /></label></div>}</li>) })}</ul></div> })}
+            {x && <div className="alta-dos"><label>{tx('Precio ($)')}<input inputMode="decimal" value={x.precio} onChange={(e) => cambiar(c.clave, 'precio', unDecimal(e.target.value))} /></label><label>{tx('Minutos')}<input inputMode="numeric" value={x.min} onChange={(e) => cambiar(c.clave, 'min', e.target.value)} /></label></div>}</li>) })}</ul></div> })}
         <p className="nota">{salon ? tx('Después entrega tus documentos. For Her los revisa y activa tu salón.') : tx('Después entrega tus documentos y el certificado de cada servicio. For Her los revisa y activa tu perfil.')}</p>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="boton primario grande" disabled={ocupado}>{ocupado ? tx('Guardando…') : salon ? tx('Registrar mi salón') : tx('Crear mi perfil')}</button>

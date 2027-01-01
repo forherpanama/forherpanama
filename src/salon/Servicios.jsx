@@ -1,6 +1,6 @@
 // Catálogo de servicios del salón: precio, duración, quién lo hace y reglas
 import { useState } from 'react'
-import { Ico, Kpi, Modal, dinero, nombreServ, ZONAS, ACTIVAS, serviciosDe } from './comun.jsx'
+import { Ico, Kpi, Modal, precioServ, unDecimal, nombreServ, ZONAS, ACTIVAS, serviciosDe } from './comun.jsx'
 import { tx } from '../idiomaPro.js'
 import { Niveles } from '../Niveles.jsx'
 import { useDocumentos } from '../Documentos.jsx'
@@ -52,7 +52,7 @@ export default function Servicios({ api, d, salon, recargar, setAviso }) {
                 <td><b>{nombreServ(s.servicio_clave)}</b>{s.descripcion && <small className="bloque-texto">{s.descripcion}</small>}</td>
                 <td>{ZONAS[zonaDe(s.servicio_clave)] ?? '—'}</td>
                 <td>{s.duracion_min}{tx(' min')}{s.preparacion_min ? ` + ${s.preparacion_min}` : ''}</td>
-                <td>{dinero(s.precio_centavos)}</td>
+                <td>{s.precio_centavos ? precioServ(s.precio_centavos) : tx('Sin precio')}</td>
                 <td>{q2.length ? q2.map((e) => e.nombre).join(', ') : <span className="alerta-txt">{tx('Sin asignar')}</span>}</td>
                 <td><Niveles n={nivelDe(s)} /></td>
                 <td><span className={`estado ${s.activo ? 'es-aceptada' : 'es-cancelada'}`}>{s.activo ? tx('Activo') : tx('Pausado')}</span>{(s.revision ?? 'aprobado') !== 'aprobado' && <small className="bloque-revision">{s.revision === 'en_revision' ? tx('En revisión: sube el certificado desde For Her Pro') : tx('Certificado por corregir: {0}', s.revision_nota)}</small>}</td>
@@ -72,7 +72,7 @@ function Editor({ api, d, salon, s, faltan, onCerrar, recargar, setAviso }) {
   const [f, setF] = useState(nuevo ? {
     servicio_clave: base?.clave ?? '', precio: (base?.precio_base_centavos ?? 0) / 100, duracion_min: base?.duracion_min ?? 30, preparacion_min: 0,
     descripcion: '', pide_anticipo: false, activo: true, profesionales: [],
-  } : { ...s, precio: s.precio_centavos / 100 })
+  } : { ...s, precio: s.precio_centavos ? s.precio_centavos / 100 : '', activo: s.activo || !s.precio_centavos })
   const [error, setError] = useState('')
 
   async function guardar(e) {
@@ -96,7 +96,7 @@ function Editor({ api, d, salon, s, faltan, onCerrar, recargar, setAviso }) {
         {nuevo && <label>{tx('Servicio del catálogo de For Her')}<select value={f.servicio_clave} onChange={(e) => { const c = d.catalogo.find((x) => x.clave === e.target.value); setF({ ...f, servicio_clave: e.target.value, precio: c.precio_base_centavos / 100, duracion_min: c.duracion_min }) }}>
           {faltan.map((c) => <option key={c.clave} value={c.clave}>{nombreServ(c.clave)} · {ZONAS[c.zona]}</option>)}</select></label>}
         <div className="tres">
-          <label>{tx('Precio ($)')}<input inputMode="decimal" value={f.precio} onChange={(e) => setF({ ...f, precio: e.target.value })} /></label>
+          <label>{tx('Precio ($)')}<input inputMode="decimal" value={f.precio} onChange={(e) => setF({ ...f, precio: unDecimal(e.target.value) })} /></label>
           <label>{tx('Duración (min)')}<input inputMode="numeric" value={f.duracion_min} onChange={(e) => setF({ ...f, duracion_min: e.target.value })} /></label>
           <label>{tx('Preparación (min)')}<input inputMode="numeric" value={f.preparacion_min} onChange={(e) => setF({ ...f, preparacion_min: e.target.value })} /></label>
         </div>
