@@ -4,7 +4,7 @@
   "description": "For Her Panamá: reservas de belleza en salón y a domicilio (web app en AWS Amplify Gen 3)",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/revisar-secretos.mjs && node scripts/revisar-imagenes.mjs && node scripts/web-idiomas.mjs && node scripts/legales.mjs && node scripts/revisar-idiomas.mjs",
+    "prebuild": "node scripts/revisar-secretos.mjs && node scripts/revisar-imagenes.mjs && node scripts/web-idiomas.mjs && node scripts/legales.mjs && node scripts/revisar-idiomas.mjs && node scripts/prueba-diccionario.mjs",
     "build": "vite build",
     "verificar": "node scripts/verificar.mjs",
     "pruebas": "node scripts/pruebas-local.mjs",

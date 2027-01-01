@@ -778,7 +778,7 @@ export default {
   'Nota borrada': 'Nota apagada',
   'Nota de servicio': 'Nota de serviço',
   'Nota guardada': 'Nota salva',
-  'Nota:': 'Nota:',
+  'Detalles de la clienta': 'Detalhes da cliente',
   'Notas internas': 'Notas internas',
   'Notificaciones': 'Notificações',
   'Notificaciones push': 'Notificações push',
