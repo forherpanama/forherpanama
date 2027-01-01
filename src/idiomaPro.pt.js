@@ -55,6 +55,7 @@ export default {
   'Activando…': 'Ativando…',
   'Activar': 'Ativar',
   'Activo': 'Ativo',
+  'Inactivo': 'Inativo',
   'Actualizar cotización': 'Atualizar orçamento',
   'Actívalas en cada teléfono o computadora que uses.': 'Ative em cada celular ou computador que você usar.',
   'Además de tu contraseña, te pediremos un código de tu celular cada vez que entres desde un equipo nuevo. Así nadie más puede ver la agenda ni los datos de tus clientas.': 'Além da senha, pediremos um código do seu celular sempre que você entrar em um dispositivo novo. Assim ninguém mais pode ver a agenda nem os dados das suas clientes.',

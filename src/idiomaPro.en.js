@@ -55,6 +55,7 @@ export default {
   'Activando…': 'Turning on…',
   'Activar': 'Turn on',
   'Activo': 'Active',
+  'Inactivo': 'Inactive',
   'Actualizar cotización': 'Update quote',
   'Actívalas en cada teléfono o computadora que uses.': 'Turn them on on each phone or computer you use.',
   'Además de tu contraseña, te pediremos un código de tu celular cada vez que entres desde un equipo nuevo. Así nadie más puede ver la agenda ni los datos de tus clientas.': 'Besides your password, we will ask for a code from your phone each time you sign in from a new device. That way no one else can see your calendar or your clients\' details.',
