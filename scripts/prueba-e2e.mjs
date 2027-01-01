@@ -79,6 +79,18 @@ const manana = new Date(Date.now() + 86400000 - 5 * 3600000).toISOString().slice
 const mins = String(Math.floor(Math.random() * 6) * 5).padStart(2, '0')
 const aMediodia = (dias) => new Date(`${new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10)}T${10 + Math.floor(Math.random() * 6)}:${String(Math.floor(Math.random() * 12) * 5).padStart(2, '0')}:00-05:00`).toISOString()   // dentro del horario
 const t10 = new Date(`${manana}T10:${mins}:00-05:00`).toISOString()
+// El registro no pide el celular: sin él la base no crea la cita, y a domicilio tampoco sin una dirección que sirva
+const ponCelular = (c, id, telefono = '6000-0000') => c.from('perfiles').upsert({ usuario_id: id, telefono }, { onConflict: 'usuario_id' })
+{
+  const pide = (mas) => u.mariana.c.from('citas').insert({ salon_id: valeria.id, servicio_clave: servVal.servicio_clave, inicio: new Date(`${manana}T15:${mins}:00-05:00`).toISOString(), modalidad: 'domicilio', metodo_preferido: 'efectivo', clienta_nombre: u.mariana.nombre, ...mas }).select('id')
+  const casaBuena = { direccion_servicio: 'Costa del Este, PH de prueba, apto 4B' }
+  await ponCelular(u.mariana.c, u.mariana.id, ''); const sinCel = await pide(casaBuena)
+  check('Sin celular en la cuenta no se crea la cita', /Falta tu celular/.test(sinCel.error?.message ?? ''), sinCel.error?.message)
+  await ponCelular(u.mariana.c, u.mariana.id, '123'); const corto = await pide(casaBuena)
+  check('Un celular incompleto tampoco sirve', /Falta tu celular/.test(corto.error?.message ?? ''), corto.error?.message)
+  for (const k of ['laura', 'sofia', 'mariana']) { const { error } = await ponCelular(u[k].c, u[k].id); check(`${u[k].nombre} guarda su celular`, !error, error?.message) }
+  for (const [que, d] of [['sin dirección', {}], ['con solo «Panamá»', { direccion_servicio: 'Ciudad de Panamá, Panamá' }]]) { const r = await pide(d); check(`A domicilio ${que} no se crea la cita`, /Falta la dirección/.test(r.error?.message ?? ''), r.error?.message) }
+}
 const t11 = new Date(`${manana}T11:${mins}:00-05:00`).toISOString()
 const t15 = new Date(`${manana}T15:${mins}:00-05:00`).toISOString()
 
@@ -416,7 +428,7 @@ const auto = await vc.from('servicios_salon').update({ revision: 'aprobado' }).e
 check('La profesional NO puede aprobarse sola', auto.data?.[0]?.revision !== 'aprobado')
 const { data: publico } = await anon.from('servicios_salon').select('servicio_clave').eq('salon_id', valeria.id).eq('servicio_clave', libre)
 check('Las clientas no lo ven', publico?.length === 0)
-const noRes = await u.laura.c.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: valeria.id, servicio_clave: libre, inicio: new Date(Date.now() + 9 * 86400000).toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba' })
+const noRes = await u.laura.c.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: valeria.id, servicio_clave: libre, inicio: new Date(Date.now() + 9 * 86400000).toISOString(), modalidad: 'domicilio', direccion_servicio: 'Obarrio, calle 50, casa 1' })
 check('Las clientas no lo pueden reservar', !!noRes.error)
 const cert = await vc.from('certificados').insert({ salon_id: valeria.id, servicio_clave: libre, nombre: 'prueba.jpg', archivo: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==' })
 check('La profesional sube su certificado', !cert.error, cert.error?.message)
@@ -438,6 +450,7 @@ if (SITIO) {
   // Buzón simulador de Amazon SES: acepta el envío sin que llegue a nadie
   const buzon = nuevo()
   const eb = await buzon.auth.signIn.email({ email: 'success@simulator.amazonses.com', password: PASS })
+  await ponCelular(buzon, (await buzon.auth.getSession()).data?.session?.user?.id)
   check('Cuenta del buzón simulador lista', !eb.error, eb.error?.message)
   // Cierra las que dejaron corridas anteriores: el tope es de 15 solicitudes abiertas por cuenta
   if (eb.data?.user?.id) await buzon.from('citas').update({ estado: 'cancelada' }).eq('clienta_id', eb.data.user.id).eq('estado', 'solicitada')
