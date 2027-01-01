@@ -19,10 +19,10 @@
 /* Tres bloques separados: fecha y hora, dónde, y tus datos */
 .agenda .lugar-servicio, .agenda .tus-datos { margin-top: clamp(2px, 1.4svh, 14px); }
 .agenda .tus-datos { display: flex; flex-direction: column; gap: 6px; }
-.lugar-elegido { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 4px 0 12px; border-radius: 14px; background: var(--fondo); font-size: 14px; }
-.lugar-elegido svg { flex: none; color: var(--fucsia-osc); }
-.lugar-elegido span { flex: 1; min-width: 0; line-height: 1.3; padding: 4px 0; overflow-wrap: anywhere; }
-.lugar-elegido button, .agrega-detalle { flex: none; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--fucsia-osc); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+:is(.lugar-elegido, .celular-guardado) { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 4px 0 12px; border-radius: 14px; background: var(--fondo); font-size: 14px; }
+:is(.lugar-elegido, .celular-guardado) svg { flex: none; color: var(--fucsia-osc); }
+:is(.lugar-elegido, .celular-guardado) span { flex: 1; min-width: 0; line-height: 1.3; padding: 4px 0; overflow-wrap: anywhere; }
+:is(.lugar-elegido, .celular-guardado) button, .agrega-detalle { flex: none; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--fucsia-osc); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .agrega-detalle { align-self: flex-start; padding-left: 0; }
 .agenda .lugar-dirs [role=radiogroup] { display: grid; gap: 6px; }
 .agenda .lugar-dirs > button { min-height: 48px; }
