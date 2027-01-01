@@ -53,6 +53,9 @@ Responde siempre en español, claro y breve.
 - El sitio web cambia siempre en español, inglés y portugués. Los textos de las apps van en sus archivos de idioma.
 - For Her usa fucsia `#D9047F`; For Her Pro usa morado `#4C2478`. No mezcles los colores.
 - «Powered by AWS» va solo en la pantalla de entrada, abajo y centrado. Nunca en encabezados.
+- Manual de marca: todo diseño de correos o de interfaces debe respetarlo (logos, íconos, colores, letra, espacios y textos). Revísalo antes de diseñar. Si permite varias opciones, o el diseño pedido no lo cumple, evalúalo y presenta propuestas a Norelis para que elija.
+- Logo: cada fondo lleva su versión oficial. For Her Pro usa su logo horizontal (mariposa, barra y «for her pro» en una línea), con las mismas proporciones y tamaño que el de For Her; nunca solo las letras.
+- Correos: todos salen de una sola plantilla, `server/plantilla.mjs`. Los textos de la clienta están en `correos/textos.mjs`; después de un cambio corre `node correos/generar.mjs`.
 - Los cambios de logo o identidad se muestran primero en imagen y se espera aprobación.
 
 ## Interfaz

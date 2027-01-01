@@ -6,7 +6,8 @@
 //   POST /api/avisos/barrer     Para Amazon EventBridge (encabezado x-avisos-clave): lo mismo que despachar, sin sesión.
 import { timingSafeEqual } from 'node:crypto'
 import { sendNotification, setVapidDetails } from 'web-push'
-import { textoAviso, datosAviso, porqueAviso, enlaceAviso, llevaCorreo, URGENTES } from '../src/avisosTexto.js'
+import { textoAviso, datosAviso, porqueAviso, estadoAviso, enlaceAviso, llevaCorreo, URGENTES } from '../src/avisosTexto.js'
+import { plantilla, escapar, juntarHora, partesFecha } from './plantilla.mjs'
 import { registrarTextos } from '../src/idiomaPro.js'
 import en from '../src/idiomaPro.en.js'
 import pt from '../src/idiomaPro.pt.js'
@@ -17,26 +18,18 @@ const PUBLICA = process.env.AVISOS_PUBLICA, PRIVADA = process.env.AVISOS_PRIVADA
 const hayPush = Boolean(PUBLICA && PRIVADA)
 if (hayPush) setVapidDetails(`mailto:${process.env.CITAS_RESPONDER || 'info@forherpanama.com'}`, PUBLICA, PRIVADA)
 const PERMITIDOS = /^https:\/\/(fcm\.googleapis\.com|web\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)\//
-const escapar = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
-// For Her Pro va en morado y el panel del salón en fucsia, cada uno con su logo
-const MARCA = { pro: { color: '#4C2478', fondo: '#F1EAF7', logo: 'logo-pro.png', nombre: 'For Her Pro' }, salon: { color: '#D9047F', fondo: '#FCE6F1', logo: 'logo-2.png', nombre: 'For Her' } }
-
+// For Her Pro va en morado; el salón, con la marca For Her. El diseño es el mismo de todos los correos (plantilla.mjs)
 export function correoAviso(n, salon, app, SITIO, { lang = 'es', total = '' } = {}) {
-  const m = MARCA[app] ?? MARCA.salon
-  const { titulo, texto, boton } = textoAviso(n, lang), url = SITIO + enlaceAviso(n, app), filas = datosAviso(n, lang, total), porque = porqueAviso(lang)
-  const cuerpo = filas.length
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px">${filas.map(([k, v]) => `<tr><td style="padding:9px 12px 9px 0;border-top:1px solid #EADFEF;font-size:14px;color:#6E5E6B;vertical-align:top">${escapar(k)}</td><td style="padding:9px 0;border-top:1px solid #EADFEF;font-size:16px;font-weight:700">${escapar(v)}</td></tr>`).join('')}</table>`
-    : `<p style="margin:0 0 24px;font-size:16px;line-height:1.5">${escapar(texto)}</p>`
+  const { titulo, texto, boton } = textoAviso(n, lang), url = SITIO + enlaceAviso(n, app), filas = datosAviso(n, lang, total).map(([c, k, v]) => [c, k, juntarHora(v)]), porque = porqueAviso(lang)
+  const [estado, frase] = estadoAviso(n, lang), cuando = filas.length ? partesFecha(n.datos.inicio, lang) : undefined, mensaje = juntarHora(cuando ? frase ?? '' : texto).replace(/^./, (x) => x.toUpperCase())
   return {
     subject: `${titulo} · ${salon}`.replace(/[\r\n]+/g, ' '),
-    text: [titulo, ...(filas.length ? filas.map(([k, v]) => `${k}: ${v}`) : [texto]), '', `${boton}: ${url}`, '', porque].join('\n'),
-    html: `<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="margin:0;background:${m.fondo};font-family:Ubuntu,Arial,sans-serif;color:#2B1B2E">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:520px;border-radius:20px"><tr><td style="padding:32px">
-<img src="${SITIO}/web/img/correo/${m.logo}" width="120" alt="${m.nombre}" style="display:block;margin-bottom:24px;padding:12px 18px;border-radius:14px;background:${m.color};color:#ffffff"><p style="margin:0 0 6px;font-size:14px;color:#6E5E6B">${escapar(salon)}</p>
-<h1 style="margin:0 0 18px;font-size:24px;line-height:1.25">${escapar(titulo)}</h1>${cuerpo}
-<a href="${escapar(url)}" style="display:inline-block;padding:14px 26px;border-radius:999px;background:${m.color};color:#ffffff;font-weight:700;text-decoration:none">${escapar(boton)}</a>
-<p style="margin:28px 0 0;font-size:13px;color:#6E5E6B">${escapar(porque)}</p></td></tr></table></td></tr></table></body></html>`,
+    text: [titulo, mensaje, ...filas.map(([, k, v]) => `${k}: ${v}`), '', `${boton}: ${url}`, '', porque].filter((x, i) => x || i > 1).join('\n'),
+    html: plantilla({
+      marca: app === 'pro' ? 'pro' : 'forher', lang, sitio: SITIO, previa: escapar(mensaje), destinatario: escapar(salon), estado: estado && [estado[0], escapar(estado[1])], titulo: escapar(titulo), texto: escapar(mensaje),
+      cuando, filas: filas.filter(([c]) => c !== 'inicio').map(([, k, v]) => [escapar(k), escapar(v)]), boton: [escapar(boton), escapar(url)], porque: escapar(porque),
+    }),
   }
 }
 
