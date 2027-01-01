@@ -8,7 +8,7 @@ import * as T from './textos.mjs'
 
 const escribir = (ruta, t) => writeFileSync(new URL(`../${ruta}`, import.meta.url), t)
 const pagina = (lang, c, resto) => `{{!subject: ${c.asunto}}}\n${plantilla({ lang, previa: c.previa, estado: c.estado, titulo: c.titulo, texto: c.texto, nota: c.nota, porque: T.PORQUE[lang], anio: '', ...resto })}`
-const CUANDO = { mes: '{{mes}}', dia: '{{dia}}', linea: '{{linea}}' }, HORARIO = '{{fecha}}, {{hora}}'
+const CUANDO = { mes: '{{mes}}', dia: '{{dia}}', semana: '{{semana}}', horaSola: '{{horaSola}}', ampm: '{{ampm}}' }, HORARIO = '{{fecha}} · {{hora}}'
 const conQuien = (c) => [[c.con, '{{negocio}}'], [c.serv, '{{servicios}}']]
 
 const sesion = (lang, c, url) => pagina(lang, c, { boton: [c.boton, url], detalle: `${T.ENLACE[lang]}<br>${enlace(url, url)}` })
