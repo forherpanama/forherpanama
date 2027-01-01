@@ -11,7 +11,8 @@ const igual = (que, sale, espera) => { if (JSON.stringify(sale) === JSON.stringi
 
 // Lo que pide → servicio que se elige solo
 const PIDE = {
-  tinte: ['quiero pintarme el pelo', 'pintarse el cabello', 'que me pinten el pelo', 'teñirme de rubio', 'taparme las canas', 'quiero unas mechas', 'balayage', 'aclararme el cabello', 'retoque de raíz', 'un cambio de color de pelo', 'dye my hair', 'I want to color my hair', 'my hair dyed', 'highlights', 'pintar o cabelo', 'fazer luzes', 'tingir o cabelo'],
+  mechas: ['quiero unas mechas', 'balayage', 'rayitos', 'pintarme unas mechas rubias', 'mechas en el pelo', 'iluminaciones', 'highlights', 'highlights in my hair', 'fazer luzes', 'babylights'],
+  tinte: ['quiero pintarme el pelo', 'pintarse el cabello', 'que me pinten el pelo', 'teñirme de rubio', 'taparme las canas', 'aclararme el cabello', 'retoque de raíz', 'un cambio de color de pelo', 'dye my hair', 'I want to color my hair', 'my hair dyed', 'pintar o cabelo', 'tingir o cabelo'],
   corte: ['un corte de cabello', 'cortarme el pelo', 'cortarse las puntas', 'quiero cortarme', 'que me corten el flequillo', 'despuntarme el cabello', 'haircut', 'trim my hair', 'cortar o cabelo'],
   secado: ['un blower', 'lavarme el pelo', 'plancharme el cabello', 'blowout', 'fazer escova'],
   tratamiento: ['hidratarme el cabello', 'keratina', 'tengo el pelo maltratado', 'hair treatment', 'escova progressiva'],
@@ -27,8 +28,10 @@ const PIDE = {
 }
 for (const [clave, frases] of Object.entries(PIDE)) for (const x of frases) igual(`«${x}»`, ver(x).servicios, [clave])
 igual('Todos los servicios tienen sus frases de prueba', Object.keys(SERVICIOS_NOMBRE).filter((k) => !PIDE[k]), [])
+// El nombre que se ve en pantalla también se entiende, en los tres idiomas
+for (const [clave, n] of Object.entries(SERVICIOS_NOMBRE)) for (const x of new Set(Object.values(n))) igual(`«${x}»`, ver(x).servicios, [clave])
 // Varios a la vez
-for (const [x, claves] of [['pintarme el pelo y las uñas', ['tinte', 'manicura']], ['corte y uñas', ['corte', 'manicura']], ['manos y pies', ['manicura', 'pedicura']], ['uñas de las manos y los pies', ['manicura', 'pedicura']], ['cera en piernas y axilas', ['depilacion_piernas', 'depilacion_axilas']], ['un corte y que me arreglen las cejas', ['corte', 'cejas']]]) igual(`«${x}»`, ver(x).servicios.toSorted(), claves.toSorted())
+for (const [x, claves] of [['tinte y mechas', ['tinte', 'mechas']], ['pintarme el pelo y las uñas', ['tinte', 'manicura']], ['corte y uñas', ['corte', 'manicura']], ['manos y pies', ['manicura', 'pedicura']], ['uñas de las manos y los pies', ['manicura', 'pedicura']], ['cera en piernas y axilas', ['depilacion_piernas', 'depilacion_axilas']], ['un corte y que me arreglen las cejas', ['corte', 'cejas']]]) igual(`«${x}»`, ver(x).servicios.toSorted(), claves.toSorted())
 // No queda claro: se sugieren los más parecidos, en orden
 for (const [x, primero] of [['arreglarme el pelo', 'peinado'], ['quiero pintarme', 'tinte'], ['un cambio de look', 'corte'], ['arreglarme para una fiesta', 'maquillaje'], ['un día de spa', 'masaje'], ['algo para la cara', 'limpieza_facial'], ['depilarme', 'depilacion_piernas']]) { const r = ver(x); igual(`«${x}» no elige`, r.servicios, []); igual(`«${x}» sugiere`, r.sugiere[0], primero) }
 // No son un servicio
@@ -45,7 +48,7 @@ const fijo = (r) => ({ ...r, sabido: sabidoDe(r, LUGARES) })
 igual('Pedido vago: servicio, lugar, día y hora juntos', pide(ver('quiero algo')), ['servicio', 'lugar', 'dia', 'hora'])
 igual('«Pintarme el pelo»: lugar y cuándo, sin detalles', pide(ver('pintarme el pelo')), ['lugar', 'dia', 'hora'])
 igual('Frase completa: no pregunta nada', pide(n), [])
-igual('El detalle que dijo por su cuenta se guarda', ver('balayage para pelo largo mañana a las 3 pm en un salón').detalles, { 'tinte.tipo': 'mechas', largo: 'largo' })
+igual('El detalle que dijo por su cuenta se guarda', ver('balayage para pelo largo mañana a las 3 pm en un salón').detalles, { 'mechas.tipo': 'balayage', largo: 'largo' })
 igual('Lo más pronto: no pregunta día ni hora', pide({ ...ver('pintarme el pelo'), pronto: true }), ['lugar'])
 igual('Sorpréndeme sin servicio: solo lugar y día', pide({ ...ver(''), sorpresa: true }), ['lugar', 'dia'])
 igual('Sorpréndeme con servicio: también la hora', pide({ ...ver('un corte'), sorpresa: true }), ['lugar', 'dia', 'hora'])
@@ -62,9 +65,9 @@ igual('Quitar el servicio lo vuelve a preguntar', pide({ ...fijo(ver('un corte')
 for (const k of Object.keys(SERVICIOS_NOMBRE)) igual(`Con ${k} no se pregunta nada más`, pide({ ...ver(''), sabido: [], servicios: [k] }), ['servicio', 'lugar', 'dia', 'hora'])
 
 // Detalles: la nota para el negocio va en español y solo con lo de esta cita
-const det = { 'tinte.tipo': 'mechas', largo: 'largo', 'corte.tipo': 'puntas' }
-igual('Nota en español', notaDe(det, ['tinte'], ' sin amoníaco '), 'Mechas o balayage · Cabello largo · sin amoníaco')
-igual('En pantalla, en su idioma', textoDetalles(det, ['tinte'], 'en'), ['Highlights or balayage', 'Long hair'])
+const det = { 'mechas.tipo': 'balayage', largo: 'largo', 'corte.tipo': 'puntas' }
+igual('Nota en español', notaDe(det, ['mechas'], ' sin amoníaco '), 'Balayage · Cabello largo · sin amoníaco')
+igual('En pantalla, en su idioma', textoDetalles(det, ['mechas'], 'en'), ['Balayage', 'Long hair'])
 igual('Sin detalles no hay nota', notaDe({}, ['tinte'], ''), null)
 for (const [s, grupos] of Object.entries(DETALLES)) for (const [g, opciones] of grupos) for (const x of opciones.map((o) => o[1])) igual(`Detalle de ${s} (${g}) en 3 idiomas`, ['es', 'en', 'pt'].filter((l) => !x[l]), [])
 

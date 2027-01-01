@@ -1,7 +1,7 @@
 // Detalle de una cita y acciones del salón (usado en Agenda, Solicitudes y Clientas)
 import { METODOS } from '../negocio.js'
 import { useState } from 'react'
-import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, motivoError, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
+import { Modal, Estado, Ico, dinero, precioServ, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, motivoError, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
 import { avisarConfirmacion, avisarCancelacion } from '../backend.js'
 import { entregarAvisos } from '../avisosCliente.js'
 import { DEMO } from '../demo.js'
@@ -112,7 +112,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
           <tr><th>{tx('Fecha y hora')}</th><td>{fechaCorta(cita.inicio)} · {horaDe(cita.inicio)}–{horaDe(cita.fin ?? cita.inicio)}</td></tr>
           <tr><th>{tx('Lugar')}</th><td>{cita.modalidad === 'domicilio' ? tx('A domicilio · {0}', cita.direccion_servicio ?? '') : tx('En salón')}</td></tr>
           <tr><th>{tx('Origen')}</th><td>{cita.origen === 'manual' ? tx('Cita manual del salón') : tx('Reservada por For Her')}</td></tr>
-          {lineas.map(({ k, p }) => <tr key={k}><th>{nombreServ(k)}</th><td>{p ? tx('{0} min · {1}', p.duracion_min, dinero(p.precio_centavos)) : '—'}</td></tr>)}
+          {lineas.map(({ k, p }) => <tr key={k}><th>{nombreServ(k)}</th><td>{p ? tx('{0} min · {1}', p.duracion_min, precioServ(p.precio_centavos)) : '—'}</td></tr>)}
           {cita.nota && <tr><th>{tx('Detalles de la clienta')}</th><td>{cita.nota}</td></tr>}
           {cita.estado === 'rechazada' && cita.motivo_cancelacion && <tr><th>{tx('Motivo del rechazo')}</th><td>{MOTIVOS_RECHAZO[cita.motivo_cancelacion]}</td></tr>}
           {cita.descuento_centavos > 0 && <tr><th>{tx('Promoción · ')}{cita.codigo_promocion}</th><td>−{dinero(cita.descuento_centavos)}</td></tr>}

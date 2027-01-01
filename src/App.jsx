@@ -26,7 +26,7 @@ import { LineaFicha, ResumenResenas, Certificacion, InfoFicha, textoFicha } from
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion, avisarSolicitud } from './backend.js'
 import { useCuentaAlDia } from './cuentaAlDia.js'
 import { registrar } from './claveSegura.js'
-import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio, hora12 } from './util.js'
+import { PANAMA_CENTRO, distanciaKm, dinero, precioServ, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio, hora12 } from './util.js'
 import { enPanama } from './zonas.js'
 import Mapa, { MapaPunto, direccionDelPunto, mapaDisponible } from './Mapa.jsx'
 import ElegirHora from './ElegirHora.jsx'
@@ -743,7 +743,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, modoElegido, elegidos
                   <li key={s.clave}>
                     <button className={on ? 'sel' : ''} aria-pressed={on} onClick={() => alternar(s.clave)}>
                       <span><b>{servicioNombre(s.clave, lang)}</b><small>{s.duracion_min} {t('min')}</small></span>
-                      <span className="desde">{desde != null && `${t('desde')} ${dinero(desde)}`}</span>
+                      <span className="desde">{desde != null && `${t('desde')} ${precioServ(desde)}`}</span>
                       <span className="marca">{on && <Icono n="check" size={16} />}</span>
                     </button>
                   </li>
@@ -1224,7 +1224,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const detalle = (
     <>
       <ul className="lineas">
-        {lineas.map((p) => <li key={p.servicio_clave}><span>{servicioNombre(p.servicio_clave, lang)}</span><span>{dinero(p.precio_centavos)}</span></li>)}
+        {lineas.map((p) => <li key={p.servicio_clave}><span>{servicioNombre(p.servicio_clave, lang)}</span><span>{precioServ(p.precio_centavos)}</span></li>)}
         {descuento > 0 && <li className="rebaja"><span>{promo.codigo}</span><span>−{dinero(descuento)}</span></li>}
       </ul>
       <b data-hora={hora} className={hora ? 'cuando' : 'cuando falta'}>{partesDia(fecha, lang).join(' ')} · {hora ? rango : t('elige_hora')}{estilista ? ` · ${estilista.nombre}` : ''}</b>
@@ -1415,7 +1415,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
               <li key={p.servicio_clave}>
                 <span><b>{servicioNombre(p.servicio_clave, lang)}</b><small>{p.duracion_min} {t('min')}</small></span>
                 <span className="precio-mas">
-                  <b>{dinero(p.precio_centavos)}</b>
+                  <b>{precioServ(p.precio_centavos)}</b>
                   <button className={`mas ${on ? 'sel' : ''}`} aria-pressed={on} aria-label={`${on ? t('quitar') : t('agregar')} ${servicioNombre(p.servicio_clave, lang)}`} onClick={() => alternar(p.servicio_clave)}>
                     {on ? <Icono n="check" size={16} /> : '+'}
                   </button>
@@ -1572,7 +1572,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
                 <ul className="lineas">
                   {serviciosDe(c).map((k) => {
                     const p = datos.precios.find((x) => x.salon_id === c.salon_id && x.servicio_clave === k)
-                    return <li key={k}><span>{servicioNombre(k, lang)}</span><span>{p ? dinero(p.precio_centavos) : ''}</span></li>
+                    return <li key={k}><span>{servicioNombre(k, lang)}</span><span>{p ? precioServ(p.precio_centavos) : ''}</span></li>
                   })}
                 </ul>
                 {c.descuento_centavos > 0 && <ul className="lineas descuento"><li><span>{t('promo_aplicada')} · {c.codigo_promocion}</span><span>−{dinero(c.descuento_centavos)}</span></li></ul>}

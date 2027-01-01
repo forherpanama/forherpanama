@@ -247,7 +247,8 @@ const T = {
 export const SERVICIOS_NOMBRE = {
   corte: { es: 'Corte', en: 'Haircut', pt: 'Corte' },
   secado: { es: 'Blower', en: 'Blowout', pt: 'Escova' },
-  tinte: { es: 'Tinte y mechas', en: 'Color and highlights', pt: 'Coloração e mechas' },
+  tinte: { es: 'Tinte', en: 'Hair color', pt: 'Coloração' },
+  mechas: { es: 'Mechas', en: 'Highlights', pt: 'Mechas' },
   tratamiento: { es: 'Tratamiento capilar', en: 'Hair treatment', pt: 'Tratamento capilar' },
   peinado: { es: 'Peinado', en: 'Hairstyle', pt: 'Penteado' },
   maquillaje: { es: 'Maquillaje', en: 'Makeup', pt: 'Maquiagem' },

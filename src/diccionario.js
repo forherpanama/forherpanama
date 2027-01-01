@@ -1,13 +1,13 @@
 // Diccionario de «Dilo»: cómo piden las clientas cada servicio, en español, inglés y portugués.
 // Para sumar una palabra basta con agregarla aquí, en minúsculas y sin tildes. Las pruebas están en scripts/prueba-dilo.mjs
-//   DIRECTAS: palabras que por sí solas dicen el servicio («balayage» es tinte y mechas)
-//   ZONAS + ACCIONES: lo que se hace y dónde («pintarme» + «el pelo» es tinte y mechas; «limpiarme» + «las uñas» es manicure)
+//   DIRECTAS: palabras que por sí solas dicen el servicio («balayage» es mechas)
+//   ZONAS + ACCIONES: lo que se hace y dónde («pintarme» + «el pelo» es tinte; «limpiarme» + «las uñas» es manicure)
 //   SUGIERE: no alcanza para saber cuál; se ofrecen los más parecidos, del más probable al menos
-const CABELLO = ['corte', 'secado', 'tinte', 'tratamiento', 'peinado'], DEPILA = ['depilacion_piernas', 'depilacion_axilas', 'depilacion_rostro', 'cejas']
+const CABELLO = ['corte', 'secado', 'tinte', 'mechas', 'tratamiento', 'peinado'], DEPILA = ['depilacion_piernas', 'depilacion_axilas', 'depilacion_rostro', 'cejas']
 
 const DIRECTAS = [
   ['tratamiento', /escova progressiva|\bprogressiva\b|keratin\w*|queratin\w*|botox capilar|cirugia capilar|cauteriza\w+|cronograma capilar|(tratamiento|tratamento) (capilar|(para|de|do|no|en) (el |mi |o |meu )?(pelo|cabello|cabelo))|hair (treatment|mask)|mascarilla (capilar|para el (pelo|cabello))|straightening|\bfrizz\b|alisado\b|alisamento/],
-  ['tinte', /\btint(e|es|ura|uras|urar\w*|ado)\b|\bmechas?\b|mechitas|mechones|rayitos|balayage|babylights?|\bombre\b|californianas|highlights?|lowlights?|iluminacion(es)?|\bcanas\b|grey coverage|gr[ae]y hair|cabelos? brancos?|bano de color|banho de (cor|brilho)|\bluzes\b|\b(rubi[ao]|pelirroj[ao]|blonde|redhead|brunette|loir[ao]|ruiv[ao])\b|coloracion|coloracao|(retoque|retocar\w*|root|roots|raiz|raices)( \w+){0,2} (raiz|raices|touch)|\broots\b|\braices?\b/],
+  ['tinte', /\btint(e|es|ura|uras|urar\w*|ado)\b|\bcanas\b|grey coverage|gr[ae]y hair|cabelos? brancos?|bano de color|banho de (cor|brilho)|\b(rubi[ao]|pelirroj[ao]|blonde|redhead|brunette|loir[ao]|ruiv[ao])\b|coloracion|coloracao|(retoque|retocar\w*|root|roots|raiz|raices)( \w+){0,2} (raiz|raices|touch)|\broots\b|\braices?\b/],
   ['corte', /haircut|corte de (pelo|cabello|cabelo|puntas)|flequillo|\bbangs\b|franjinha|\bfleco\b|despunt\w+|(cut|corte) en capas|\bbob\b|corte pixie/],
   ['secado', /\bblowers?\b|brushing|cepillad[oa]|\bsecado\b|\bescova\b|blow ?outs?|blow ?dry|plancha(do|rme|rse|r)?\b|chapinha|flat iron/],
   ['peinado', /peinad[oa]s?\b|peinar\w*|pentead[oa]s?|pentear|hair ?styl\w+|updo|\bondas\b|\bwaves\b|trenz\w+|trancas?\b|braids?\b|recogido|\bmono alto\b|semirecogido|\bcoque\b|rulos|\bcachos\b/],
@@ -18,8 +18,9 @@ const DIRECTAS = [
   ['pestanas', /pestanas? pelo a pelo|lash\w*|eyelash\w*/],
   ['cejas', /microblading|micropigmentacion|eyebrows?|\bbrows?\b|(laminado|henna)( \w+){0,2} cejas|design de sobrancelhas?/],
   ['maquillaje', /maquill\w*|make ?up|maquia\w*|\bmua\b|contour\w*|smokey/],
+  ['mechas', /\bmechas?\b|mechitas|mechones|rayitos|balayage|babylights?|\bombre\b|californianas|highlights?|lowlights?|iluminacion(es)?|\bluzes\b/],
   ['limpieza_facial', /\bfacial(es)?\b|limpieza de (cutis|rostro|cara|piel)|limpeza de (pele|rosto)|puntos negros|cravos|blackheads?|espinillas|\bacne\b|\bgranitos\b|barros|hidrafacial|hydrafacial|dermapen|skin ?care|mascarilla facial/],
-  ['depilacion_rostro', /\bbozo\b|\bbigotes?\b|\bbuco\b|upper lip|\bmostacho\b|depilacion facial/],
+  ['depilacion_rostro', /\bbozo\b|\bbigotes?\b|\bbuco\b|upper lip|\bmostacho\b|(depilacion|depilacao) facial|(face|facial) waxing/],
   ['masaje', /masaj\w+|massag\w+|relajar\w*|relajante|\brelax\w*|relaxa\w+|contractur\w+|descontractur\w+|drenaje linfatico|drenagem linfatica|reflexologia|piedras calientes|hot stones?|(dolor|tension|dor|pain|sore)( \w+){0,3} (espalda|cuello|hombros|costas|pescoco|back|neck|shoulders)|(duele|duelen|doi|doem)( \w+){0,2} (espalda|cuello|hombros|costas|pescoco)|(back|neck|shoulder) (pain|hurts|ache)/],
   ['exfoliacion', /exfolia\w*|esfolia\w*|body scrub|\bscrub\b|peeling corporal/],
 ]
@@ -107,6 +108,8 @@ function buscar(frase) {
   quita('pedicura', /masaj\w+ (en|de|para) (los |mis )?pies|foot massage|massagem nos pes/.test(q) && !/pedicur/.test(q))
   quita('manicura', zonas.some((z) => z.zona === 'pies') && !zonas.some((z) => z.zona === 'unas') && !/manicur/.test(q))
   quita('exfoliacion', /(exfolia|esfolia)\w* (facial|(de |en |para )?(la |mi |el )?(cara|rostro|rosto))/.test(q))
+  quita('tinte', hallados.has('mechas') && !/\btint|\bcanas\b|raiz|raices|\broots?\b/.test(q)) // «pintarme unas mechas rubias» es solo mechas
+  quita('limpieza_facial', /(depila\w*|cera) facial|facial wax/.test(q) && !/limpi|limpeza|cleans/.test(q))
   quita('secado', /progressiva/.test(q) && !/blower|secado|cepillad/.test(q))
   return { servicios: [...hallados], sugiere: hallados.size ? [] : [...new Set(dudas.flat())].slice(0, 5) }
 }
