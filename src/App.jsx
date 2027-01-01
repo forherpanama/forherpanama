@@ -148,6 +148,7 @@ export default function App() {
   const [vuelta, setVuelta] = useState(0) // cambia en cada toque de la barra: la sección abre desde cero
   const dictar = useRef(null) // «Dilo» de la barra: dentro de la búsqueda enciende o apaga el micrófono
   const [oyendo, setOyendo] = useState(false)
+  const [diloOpciones, setDiloOpciones] = useState(false) // «Dilo» ya muestra opciones: la barra quita el botón «Dilo»
   const [pista, setPista] = useState(() => !localStorage.getItem('fh_dilo'))
   const sinTerminar = useRef(false)
   // El aviso de «Dilo» sale una sola vez, cuando ya está en la app, y se quita solo
@@ -363,7 +364,7 @@ export default function App() {
       onVolver={() => mover('atras', () => { setSalonId(null); if (frase) { setPedido(null); setCodigo(''); setElegidos([]) } if (rebook) { setRebook(null); setTab('citas') } }, { clave: `salon-${salonId}`, scroll: altura.current })}
       onReservado={async (faltan = []) => { await cargarCitasActivas(); mover('fundido', () => { if (faltan.length) { const hay = (m) => buscarNegocios({ datos, modalidad: m, servicio: faltan, ubic }).completos.length; const m = modalidad || 'salon', o = m === 'salon' ? 'domicilio' : 'salon'; if (!hay(m) && hay(o)) setModalidad(o) } setReparto(null); setSalonId(null); setFrase(false); setPedido(null); setRebook(null); setCodigo(''); setElegidos(faltan); setModoElegido(faltan.length > 0); setDesdeFrase(false); setVerRes(faltan.length > 0); setVerZonas(faltan.length > 0); setTab(faltan.length ? 'inicio' : 'citas'); if (!faltan.length) setPestanaCitas('proximas') }, { scroll: 0 }) }} pedirLogin={() => irLogin()} />
   } else if (tab === 'inicio' && frase) {
-    contenido = <Frase {...ctx} dictar={dictar} abrirMicro={abrirMicro} onOyendo={setOyendo} horasLibres={horasLibres} memoria={fraseMem.current} onMemoria={(m) => { fraseMem.current = m }} onEvento={eventoDeFrase} misCitas={misHoras} onVerCita={() => mover('adelante', () => { setPestanaCitas('proximas'); setTab('citas') }, { scroll: 0 })}
+    contenido = <Frase {...ctx} dictar={dictar} abrirMicro={abrirMicro} onOyendo={setOyendo} onOpciones={setDiloOpciones} horasLibres={horasLibres} memoria={fraseMem.current} onMemoria={(m) => { fraseMem.current = m }} onEvento={eventoDeFrase} misCitas={misHoras} onVerCita={() => mover('adelante', () => { setPestanaCitas('proximas'); setTab('citas') }, { scroll: 0 })}
       onAbrir={(c, agenda, det) => abrirSalon(c.salon.id, () => { setRebook(null); setDetalles(det ?? {}); setModalidad(c.modalidad); setElegidos(c.servicios); setCodigo(c.promo?.codigo ?? ''); setPedido({ fecha: c.dia, hora: c.hora, agenda }) })}
       onMapa={(x) => mover('adelante', () => { setElegidos(x.servicios); setDetalles(x.detalles ?? {}); setPedido(x.dias.length === 1 && x.dias[0] <= hoyPanamaISO(27) ? { fecha: x.dias[0], hora: '', agenda: false } : null); setModoElegido(!!x.modalidad); if (x.modalidad) setModalidad(x.modalidad); setDesdeFrase(true); setFrase(false); setNuevaCita(false); setVerZonas(true); setVerRes(true) }, { scroll: 0 })} />
   } else if (tab === 'inicio' && verRes) {
@@ -418,7 +419,7 @@ export default function App() {
       {porCalificar && <Calificar t={t} api={api} sesion={sesion} cita={porCalificar} negocio={datos.salones.find((x) => x.id === porCalificar.salon_id)?.nombre} onCerrar={() => setPorCalificar(null)}
         onListo={async (revisa) => { setPorCalificar(null); setAviso(t(revisa ? 'cal_revisamos' : 'gracias_resena')); await cargarDatos() }} />}
       <Dock activo={enDilo ? '' : tab}
-        accion={<>{pista && tab === 'inicio' && !enDilo && !salonId && <button type="button" className="dock-pista" onClick={quitarPista}>{t('dilo_pista')}</button>}
+        accion={diloOpciones ? null : <>{pista && tab === 'inicio' && !enDilo && !salonId && <button type="button" className="dock-pista" onClick={quitarPista}>{t('dilo_pista')}</button>}
           <button type="button" className={`dock-accion ${enDilo ? 'activo' : ''} ${enDilo && oyendo ? 'oyendo' : ''}`} aria-label={t(enDilo && oyendo ? 'dilo_parar' : 'dilo_nombre')} aria-current={enDilo ? 'page' : undefined} onClick={tocarDilo}><Icono n="micro" size={26} /><span aria-hidden="true">{t(enDilo && oyendo ? 'dilo_parar' : 'dilo')}</span></button></>}
         items={[['inicio', 'inicio', 'inicio'], ['citas', 'citas', 'menu_citas'], ['promos', 'promos', 'promociones']].map(([k, ic, lbl]) => ({ k, txt: t(lbl), ico: <Icono n={ic} />, aviso: k === 'citas' ? novedades.length : 0 }))}
         onElegir={tocarPestana} />
