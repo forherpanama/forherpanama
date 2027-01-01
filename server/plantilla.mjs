@@ -1,5 +1,5 @@
 // Plantilla única de los correos de For Her, For Her Pro y el salón. Sigue el manual de marca:
-// logo horizontal oficial según el fondo, Ubuntu, escala de texto 24/20/16/14/12, botón con 12 px de radio y los mismos bloques en el mismo orden.
+// logo horizontal oficial según el fondo, Ubuntu, escala de texto 32/24/20/16/14/12, botón con 12 px de radio y los mismos bloques en el mismo orden.
 // Bloques: logo y destinatario, estado, título, mensaje, código o fecha, datos, botón, nota y pie. El que no tiene contenido no sale.
 const LETRA = "Ubuntu, 'Trebuchet MS', Helvetica, Arial, sans-serif"
 const CIRUELA = '#2B1B2E', GRIS = '#6B5D6E', FONDO = '#FFF8FB', LINEA = '#EFE3EA'
@@ -21,13 +21,14 @@ const letra = (px, alto, color, peso = 400) => `font-family:${LETRA};font-size:$
 
 export const escapar = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
-// «3:00 p. m.» se parte y se lee peor que «3:00 p.m.»
-export const juntarHora = (t) => String(t).replace(/([ap])\.\s+m\./g, '$1.m.')
+// «8 de enero, 3:00 p. m.» se lee mejor «8 de enero · 3:00 p.m.»: un punto separa el día de la hora en todos los correos
+export const puntoHora = (t) => String(t).replace(/([ap])\.\s+m\./g, '$1.m.').replace(/(?:,| at| às)\s+(?=\d{1,2}:\d\d)/g, ' · ')
 const LOCALES = { es: 'es-PA', en: 'en-US', pt: 'pt-BR' }, ZONA = { timeZone: 'America/Panama' }
-/** Partes de la fecha para la hoja de calendario: mes y día en la hoja; día de la semana y hora en una sola línea. */
+/** Partes de la fecha: mes y día en la hoja de calendario; día de la semana · hora en una sola línea, con «p.m.» más pequeño. */
 export function partesFecha(inicio, lang) {
   const d = new Date(inicio), l = LOCALES[lang] ?? LOCALES.es, x = (o) => d.toLocaleString(l, { ...ZONA, ...o })
-  return { mes: x({ month: 'short' }).replace('.', '').slice(0, 3).toUpperCase(), dia: x({ day: 'numeric' }), linea: juntarHora(`${x({ weekday: 'long' }).replace(/^./, (y) => y.toUpperCase())}, ${x({ hour: 'numeric', minute: '2-digit' })}`) }
+  const [hora, ampm = ''] = puntoHora(x({ hour: 'numeric', minute: '2-digit' })).split(/\s+/)
+  return { mes: x({ month: 'short' }).replace('.', '').slice(0, 3).toUpperCase(), dia: x({ day: 'numeric' }), semana: x({ weekday: 'long' }).replace(/^./, (y) => y.toUpperCase()), horaSola: hora, ampm }
 }
 
 /** Enlace dentro del texto, con el color de la marca. */
@@ -49,7 +50,7 @@ export function plantilla({ marca = 'forher', banda = true, lang = 'es', sitio =
 <meta name="supported-color-schemes" content="light">
 <title>For Her</title>
 <meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
-<style>a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important}@media (max-width:480px){.lado{padding-left:24px!important;padding-right:24px!important}.nombre{font-size:16px!important;line-height:20px!important}.cuando{font-size:20px!important;line-height:28px!important;padding-left:12px!important}.boton{width:100%!important}.boton a{display:block!important}}@media (max-width:350px){.cuando{font-size:18px!important}.lado{padding-left:16px!important;padding-right:16px!important}}</style>
+<style>a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important}@media (max-width:480px){.lado{padding-left:24px!important;padding-right:24px!important}.nombre{font-size:16px!important;line-height:20px!important}.hoja{width:52px!important}.cuando{font-size:24px!important;line-height:32px!important;padding-left:10px!important}.punto{padding:0 5px!important}.ampm{font-size:14px!important}.boton{width:100%!important}.boton a{display:block!important}}@media (max-width:350px){.cuando{font-size:20px!important}.lado{padding-left:16px!important;padding-right:16px!important}}</style>
 </head>
 <body style="margin:0;padding:0;background:${FONDO}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${previa}</div>
@@ -63,7 +64,7 @@ ${estado ? `<p style="margin:0 0 12px"><span style="display:inline-block;padding
 <h1 style="margin:0 0 8px;${letra(24, 32, CIRUELA, 500)}">${titulo}</h1>
 ${texto ? `<p style="margin:0 0 24px;${letra(16, 24, CIRUELA)}">${texto}</p>` : '<div style="height:16px"></div>'}
 ${codigo ? `<p style="margin:0 0 16px;padding:20px 12px;border-radius:12px;background:${m.suave};text-align:center;${letra(32, 40, CIRUELA, 500)};letter-spacing:8px">${codigo}</p>` : ''}
-${cuando ? `<table ${tabla} style="margin:0 0 16px"><tr><td bgcolor="${m.suave}" style="border-radius:12px;padding:12px"><table ${tabla}><tr><td width="56" align="center" bgcolor="${m.boton}" style="border-radius:8px;padding:6px 0 8px;${letra(12, 16, '#ffffff', 500)}">${cuando.mes}<br><span style="${letra(24, 28, '#ffffff', 500)}">${cuando.dia}</span></td><td class="cuando" valign="middle" style="padding-left:16px;white-space:nowrap;${letra(24, 32, m.enlace, 500)}">${cuando.linea}</td></tr></table></td></tr></table>` : ''}
+${cuando ? `<table ${tabla} style="margin:0 0 16px"><tr><td bgcolor="${m.suave}" style="border-radius:12px;padding:10px"><table ${tabla}><tr><td class="hoja" width="64" align="center" bgcolor="${m.boton}" style="border-radius:8px;padding:8px 0 10px;${letra(12, 16, '#ffffff', 500)}">${cuando.mes}<br><span style="${letra(24, 28, '#ffffff', 500)}">${cuando.dia}</span></td><td class="cuando" valign="middle" style="padding-left:20px;white-space:nowrap;${letra(32, 40, m.enlace, 500)}">${cuando.semana}<span class="punto" style="padding:0 12px">·</span>${cuando.horaSola}<span class="ampm" style="font-size:20px"> ${cuando.ampm}</span></td></tr></table></td></tr></table>` : ''}
 ${filas.length ? `<table ${tabla} style="margin:0 0 24px">${filas.map(fila).join('')}</table>` : ''}
 ${boton ? `<table class="boton" role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto"><tr><td align="center" bgcolor="${m.boton}" style="border-radius:12px"><a href="${boton[1]}" style="display:inline-block;padding:12px 40px;${letra(16, 24, '#ffffff', 500)};text-decoration:none">${boton[0]}</a></td></tr></table>` : ''}
 ${boton ? '<div style="clear:both;font-size:0;line-height:0">&nbsp;</div>' : ''}
