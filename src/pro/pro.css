@@ -408,20 +408,20 @@ a.pro-opcion { color: inherit; text-decoration: none; } .alta .nota a { color: #
 .pro-por-cerrar { background: #fff; border: 1px solid var(--borde); border-radius: 12px; margin-bottom: 12px; padding-bottom: 10px; } .pro-por-cerrar .pro-cita { border: 0; margin: 0; } .pro-por-cerrar .pro-responder, .pro-detalle .pro-responder { margin: 0; } .pro-por-cerrar .pro-responder { padding: 0 10px; } .pro-por-cerrar .pro-responder .boton:only-child { grid-column: 1 / -1; }
 
 /* Servicios: nombre y duración en dos líneas, barra, estado y precio del alto de las dos líneas. Las mismas columnas en todas las filas */
-.pro-servicios, .pro-servicios li { --precio: clamp(20px, calc(120px / var(--n)), 30px); }
-.pro-servicios { --col: calc(var(--precio) * var(--n) * .58); } /* la columna la fija el precio más largo; cada precio se agranda según sus cifras */
+/* Nombre, barra y estado forman un solo bloque a la izquierda: --nom es el texto más largo (duración con sus cuatro escudos) y es igual en todas las filas; --hueco es el mismo aire a los dos lados de la barra. El precio queda solo a la derecha, del alto de las dos líneas; baja solo si sus cifras no caben en lo que sobra */
+.pro-servicios li { --nom: 140px; --est: 86px; --hueco: clamp(9px, calc(9px + (100vw - 390px) * .1), 13px); --lado: 14px; container-type: inline-size; }
+.pro-servicios li:has(.pro-sw) { --est: 50px; } /* el interruptor ocupa menos que «Subir certificado» */
 .pro-servicios li { position: relative; padding-right: 0; }
-/* El nombre ocupa lo justo, el estado se queda con lo que sobra y así el precio respira. --parte, --hueco y --lado los usa también el interruptor */
-.pro-servicios li { --parte: .45; --hueco: 10px; --lado: 14px; --barra: 10px; }
-.pro-servicios .pro-fila-cuerpo { display: grid; grid-template-columns: calc(100% * var(--parte)) minmax(0, 1fr) var(--col); align-items: center; gap: var(--hueco); padding: 18px var(--lado); }
+.pro-servicios .pro-fila-cuerpo { --precio: clamp(15px, calc((100cqw - 2 * var(--lado) - var(--nom) - var(--est) - 3 * var(--hueco) - 2px) / (var(--n) * .55)), 38px); display: grid; grid-template-columns: var(--nom) minmax(0, 1fr) auto; align-items: center; gap: var(--hueco); padding: 18px var(--lado); }
 .pro-servicios .pro-precio { font-size: var(--precio); line-height: 1; letter-spacing: -.02em; text-align: right; font-variant-numeric: tabular-nums; color: var(--ciruela); }
-.pro-serv-estado { align-self: stretch; display: flex; align-items: center; min-height: 36px; padding-left: var(--barra); border-left: 1.5px solid #DCCFDD; font-style: normal; }
+.pro-serv-estado { align-self: stretch; display: flex; align-items: center; min-height: 36px; padding-left: var(--hueco); border-left: 1.5px solid #DCCFDD; font-style: normal; }
 .pro-serv-estado .pro-revision { display: flex; align-items: center; gap: 4px; margin: 0; padding: 4px 7px; font-size: 11px; line-height: 1.2; text-align: left; } .pro-serv-estado svg { flex: none; width: 14px; height: 14px; }
 .pro-serv-estado .pro-revision { white-space: nowrap; } .pro-serv-estado .subir, .pro-serv-estado .mal { white-space: normal; width: min-content; padding: 4px 7px 4px 5px; }
-.pro-servicios .pro-sw { position: absolute; top: 50%; margin-top: -14px; left: calc(var(--lado) + (100% - 2 * var(--lado)) * var(--parte) + var(--hueco) + var(--barra) + 1.5px); }
-@media (max-width: 379px) { .pro-servicios, .pro-servicios li { --precio: clamp(18px, calc(102px / var(--n)), 27px); } .pro-servicios li { --hueco: 8px; --lado: 12px; --barra: 7px; --parte: .41; } .pro-servicios .pro-fila-cuerpo > span b { font-size: 14px; } }
+.pro-servicios .pro-sw { position: absolute; top: 50%; margin-top: -14px; left: calc(var(--lado) + var(--nom) + 2 * var(--hueco) + 1.5px); }
 /* La duración y, al lado, los escudos del nivel (src/niveles.css) */
 .pro-serv-dato { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; }
 @media (max-width: 379px) { .pro-serv-dato { column-gap: 5px; } }
-@media (max-width: 339px) { .pro-serv-estado svg { display: none; } .pro-serv-estado .subir, .pro-serv-estado .mal { padding: 4px 6px; } }
-@media (min-width: 480px) { .pro-servicios, .pro-servicios li { --precio: clamp(24px, calc(190px / var(--n)), 30px); } }
+@media (max-width: 479px) { .pro-servicios .pro-fila-cuerpo > span b { font-size: 14.5px; } .pro-servicios .niveles { gap: 3.5px; padding: 2px 0 2px 1px; } .pro-servicios .niveles .escudo { width: 11px; height: 11px; } }
+@media (max-width: 379px) { .pro-servicios li { --nom: 132px; --hueco: 7px; --lado: 12px; } .pro-servicios .pro-fila-cuerpo > span b { font-size: 14px; } }
+@media (min-width: 480px) { .pro-servicios li { --nom: 148px; --hueco: 20px; } }
+@media (max-width: 339px) { .pro-servicios li { --nom: 120px; } .pro-servicios li:not(:has(.pro-sw)) { --est: 70px; } .pro-serv-estado svg { display: none; } .pro-serv-estado .subir, .pro-serv-estado .mal { padding: 4px 6px; } }

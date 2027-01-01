@@ -49,8 +49,6 @@ export function Servicios({ api, d, salon, cargar, setAviso }) {
   const zonaDe = (k) => d.catalogo.find((c) => c.clave === k)?.zona
   const faltan = d.catalogo.filter((c) => !d.servicios.some((s) => s.servicio_clave === c.clave))
   const entregado = (s) => d.certificados.some((c) => c.servicio_clave === s.servicio_clave)
-  // El precio más largo fija el ancho de la columna en todas las filas
-  const largo = Math.max(3, ...d.servicios.map((s) => precioServ(s.precio_centavos).length))
 
   async function alternar(s) {
     vibrar()
@@ -76,7 +74,7 @@ export function Servicios({ api, d, salon, cargar, setAviso }) {
         return (
           <div key={z}>
             <h2 className="pro-sub con-zona"><IconoZona zona={z} size={26} />{nombre}</h2>
-            <ul className="pro-filas pro-servicios" style={{ '--n': largo }}>{lista.map((s) => (
+            <ul className="pro-filas pro-servicios">{lista.map((s) => (
               <li key={s.servicio_clave} style={{ '--n': Math.max(3, precioServ(s.precio_centavos).length) }} className={s.activo || s.revision === 'rechazado' || sinPrecio(s) ? '' : 'apagado'}>
                 <button className="pro-fila-cuerpo" onClick={() => setHoja(s)}>
                   <span><b>{nombreServ(s.servicio_clave)}</b><small className="pro-serv-dato">{duracion(s.duracion_min)}<Niveles n={nivelDe(s, entregado(s))} /></small></span>
