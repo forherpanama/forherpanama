@@ -5,5 +5,5 @@
 .niveles .escudo { flex: none; overflow: visible; margin: 0; }
 /* El mismo gris a la vista en los cuatro */
 .niveles i:nth-child(-n+2):not(.si) { opacity: .8; }
-.niveles i:nth-child(3):not(.si) { opacity: .34; }
+.niveles i:nth-child(n+3):not(.si) { opacity: .34; }
 @media (max-width: 379px) { .niveles { gap: 3.5px; padding: 2px 0 2px 1px; } .niveles .escudo { width: 11px; height: 11px; } }
