@@ -413,6 +413,23 @@ const ini = await esti.from('citas').update({ estado: 'en_curso' }).eq('id', cit
 check('La estilista inicia su cita', ini.data?.[0]?.estado === 'en_curso', ini.error?.message)
 const fin = await esti.from('citas').update({ estado: 'completada' }).eq('id', citaP.data.id).select()
 check('La estilista termina su cita', fin.data?.[0]?.estado === 'completada', fin.error?.message)
+{ // Avisos del equipo: a quien recibe la cita, a quien la suelta y si se cancela
+  let par = null
+  for (const x of precios.filter((y) => y.salon_id === casa.id)) { const { data: q } = await anon.rpc('equipo_que_hace', { p_salon: casa.id, p_servicios: [x.servicio_clave] }); const otra = q?.find((id) => id !== ficha.id); if (!par && otra && q.includes(ficha.id)) par = { clave: x.servicio_clave, otra } }
+  const c = par && await u.laura.c.from('citas').insert({ salon_id: casa.id, servicio_clave: par.clave, inicio: aMediodia(600 + Math.floor(Math.random() * 60)), profesional_id: ficha.id, metodo_preferido: 'efectivo', clienta_nombre: u.laura.nombre }).select().single()
+  check('Cita para probar los avisos del equipo', !!c?.data, c?.error?.message ?? 'sin servicio compartido')
+  const id = c?.data?.id, pasar = (a) => duena.rpc('asignar_cita', { p_cita: id, p_reparto: { [par.clave]: a } })
+  const tipos = async () => ((await esti.from('notificaciones').select('tipo').eq('cita_id', id)).data ?? []).map((n) => n.tipo).sort().join()
+  await duena.from('citas').update({ estado: 'aceptada' }).eq('id', id)
+  check('Al confirmar, la estilista recibe su aviso', await tipos() === 'cita_asignada', await tipos())
+  const delSalon = (await duena.from('notificaciones').select('tipo, leida_en').eq('cita_id', id).eq('tipo', 'cita_agendada')).data
+  check('El salón también recibe «Cita agendada»', delSalon?.length === 1 && !!delSalon[0].leida_en, JSON.stringify(delSalon))
+  const p1 = await pasar(par.otra); check('Si la cita pasa a otra persona, quien la tenía recibe su aviso', !p1.error && await tipos() === 'cita_reasignada', p1.error?.message ?? await tipos())
+  const p2 = await pasar(ficha.id); check('Si se la devuelven, le llega otra vez', !p2.error && await tipos() === 'cita_asignada', p2.error?.message ?? await tipos())
+  await u.laura.c.from('citas').update({ estado: 'cancelada' }).eq('id', id)
+  check('Si se cancela, la estilista recibe su aviso', await tipos() === 'cita_asignada,cita_cancelada', await tipos())
+  check('Nadie puede pedir los avisos internos del equipo', !!(await esti.rpc('equipo_de_cita', { p_cita: id })).error && !!(await esti.rpc('avisar_equipo_quitado', { p_cita: id, p_antes: [] })).error)
+}
 const { data: vinDuena } = await duena.from('vinculos_pro').select('usuario_id').eq('equipo_id', ficha.id)
 check('La dueña ve el vínculo en Equipo', vinDuena?.[0]?.usuario_id === idEsti)
 await duena.from('vinculos_pro').delete().eq('equipo_id', ficha.id)
@@ -598,7 +615,6 @@ console.log('\nNotificaciones a los negocios')
   }
   await laura.c.from('citas').update({ estado: 'cancelada' }).eq('id', c.data?.id)
   n = (await suyas()).data
-  check('Un salón no recibe el correo de «Cita agendada»: es de For Her Pro', !n?.some((x) => x.tipo === 'cita_agendada'))
   // La profesional independiente: constancia al aceptar y correo en su idioma
   const val = u['duena-domicilio'], { data: suyo } = await val.c.from('servicios_salon').select('servicio_clave').eq('salon_id', valeria.id).eq('activo', true).eq('revision', 'aprobado').limit(1).single()
   const pedir1 = async (mas = {}) => (await laura.c.from('citas').insert({ salon_id: valeria.id, servicio_clave: suyo?.servicio_clave, inicio: aMediodia(360 + Math.floor(Math.random() * 200)), modalidad: 'domicilio', direccion_servicio: 'Obarrio, calle 50, casa 1', metodo_preferido: 'efectivo', clienta_nombre: laura.nombre, ...mas }).select().single())

@@ -70,7 +70,7 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
       const r = await empujar(bd, n.usuario_id, (app) => ({ titulo, texto, boton, enlace: enlaceAviso(n, app), etiqueta: `fh-${n.evento_id ? 'e' + n.evento_id : n.cita_id ? 'c' + n.cita_id : n.tipo}`, urgente: URGENTES.includes(n.tipo) }))
       if (r.reintentar && !r.enviados) pendiente = true; else canales.push = r.enviados
     }
-    if (!canales.correo && aj?.correo !== false && llevaCorreo(n, app)) {
+    if (!canales.correo && aj?.correo !== false && llevaCorreo(n)) {
       try {
         const para = await correoDe(n.usuario_id)
         if (!para) canales.correo = 'cuenta_de_prueba'

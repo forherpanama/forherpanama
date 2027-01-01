@@ -1100,6 +1100,7 @@ export default {
   'Texto copiado para compartir': 'Texto copiado para compartilhar',
   'Tienes 1 solicitud por responder. ¡No la dejes ir!': 'Você tem 1 pedido a responder. Não deixe passar!',
   'Tienes derecho a ver, corregir y borrar tus datos (Ley 81 de Panamá).': 'Você tem direito de ver, corrigir e apagar seus dados (Lei 81 do Panamá).',
+  'Otra persona atenderá una de tus citas': 'Outra pessoa vai atender um dos seus agendamentos',
   'Tienes una cita nueva': 'Você tem um novo agendamento',
   'Tienes {0} solicitudes por responder. ¡No las dejes ir!': 'Você tem {0} pedidos a responder. Não deixe passar!',
   'Tipo': 'Tipo',
