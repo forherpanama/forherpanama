@@ -873,7 +873,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
         <p><b>{fechaLarga(diaDe(c.inicio))}</b> · {horaDe(c.inicio)}{c.fin ? `${tx(' a ')}${horaDe(c.fin)}` : ''}</p>
         <p>{c.clienta_nombre || tx('Clienta')} · {c.modalidad === 'domicilio' ? tx('A domicilio') : tx('En salón')}</p>
         {c.modalidad === 'domicilio' && <p>{verDireccion ? (c.direccion_servicio || tx('Dirección por confirmar')) : tx('{0} · verás la dirección exacta al aceptar.', c.direccion_servicio || tx('A domicilio'))}</p>}
-        {c.nota && <p className="nota">{tx('Nota: ')}{c.nota}</p>}
+        {c.nota && <p className="nota"><b>{tx('Detalles de la clienta')}:</b> {c.nota}</p>}
         {/* Al cobrar, el total va grande junto al botón: aquí solo queda el descuento, si hubo */}
         {(indep || c.precio_centavos != null) && (!cobrando || c.descuento_centavos > 0) && (
           <div className="pro-total-det">

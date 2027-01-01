@@ -1,23 +1,10 @@
 // «Dilo en una frase»: convierte lo que escribe o dicta la clienta en un pedido (servicios, lugar, día, hora, precio…).
 // Funciona dentro del teléfono, en español, inglés y portugués: la frase no se envía ni se guarda.
 import { sinTildes } from './buscar.js'
+import { serviciosDe } from './diccionario.js'
+import { detallesDe } from './detalles.js'
 import { SUGERIDOS } from './eventos.js'
 
-const SERVICIOS = [
-  ['unas_acrilicas', /acrilic|acrylic/], ['diseno_unas', /disenos? (de|en|para) (las )?unas|nail art|unas decoradas|unhas decoradas/],
-  ['pedicura', /pedicur|\b(los|mis|os|my) (pies|pes|feet)\b|manos y pies|maos e pes|hands and feet/],
-  ['manicura', /manicur|manos y pies|maos e pes|hands and feet|\b(unas|unhas|nails)\b(?! acril)/],
-  ['corte', /\bcort(e|ar|arme|armelo|ado|es)\b|haircut|\btrim\b|cut my hair/], ['secado', /blower|brushing|cepillado|\bsecado\b|escova|blow ?out|blow ?dry|plancha/],
-  ['tinte', /\btint|\btenir|\bmechas|rayitos|balayage|highlight|coloracao|iluminacion|\bcanas\b|\bcolor (de|en|para)|hair color|\bdye\b/],
-  ['tratamiento', /keratin|queratin|alisad|hidratacion|hidratacao|tratamiento (capilar|para el (pelo|cabello))|hair treatment|straighten/],
-  ['peinado', /peinad|peinar|penteado|hair ?style|updo|\bondas\b|trenza|braid/], ['maquillaje', /maquill|make ?up|maquiag/],
-  ['cejas', /\bceja|\bbrows?\b|eyebrow|sobrancelha/], ['pestanas', /pestana|\blash|eyelash|cilios/], ['limpieza_facial', /facial|limpieza de cutis|limpeza de pele/],
-  ['depilacion_rostro', /\bbozo\b|bigote|\bbuco\b|upper lip|(depil|cera|wax)\w*( \w+){0,2} (rostro|cara|face)|face wax/],
-  ['depilacion_piernas', /(depil|cera|wax)\w*( \w+){0,3} (piernas?|legs?|pernas?)|leg wax/], ['depilacion_axilas', /(depil|cera|wax)\w*( \w+){0,4} (axilas?|underarms?|armpits?)|underarm wax/],
-  ['masaje', /masaje|massage|massagem|relajar|relajante|\brelax|descontractur/], ['exfoliacion', /exfolia|esfolia|scrub/],
-]
-// Nombra una zona, pero no el servicio: la app pregunta cuál
-const DUDAS = [['cabello', /\b(pelo|cabello|hair|cabelo)\b/], ['cuerpo', /depila|\bwax|\bcera\b|\bspa\b|\bcuerpo\b|\bcorpo\b/], ['rostro', /\b(rostro|cara|face|rosto)\b/]]
 const NUM = { un: 1, una: 1, uno: 1, um: 1, uma: 1, one: 1, dos: 2, two: 2, dois: 2, duas: 2, tres: 3, three: 3, cuatro: 4, four: 4, quatro: 4, cinco: 5, five: 5, seis: 6, six: 6, siete: 7, seven: 7, sete: 7, ocho: 8, eight: 8, oito: 8, nueve: 9, nine: 9, nove: 9, diez: 10, ten: 10, dez: 10 }
 const N = `(\\d{1,2}|${Object.keys(NUM).join('|')})`
 const num = (x) => NUM[x] ?? Number(x)
@@ -32,9 +19,10 @@ const hhmm = (h, m = 0) => `${String(Math.min(23, h)).padStart(2, '0')}:${String
 
 const EN_NUMERO = { una: 1, one: 1, uma: 1, dos: 2, two: 2, duas: 2, tres: 3, three: 3, cuatro: 4, four: 4, quatro: 4, cinco: 5, five: 5, seis: 6, six: 6, siete: 7, seven: 7, sete: 7, ocho: 8, eight: 8, oito: 8, nueve: 9, nine: 9, nove: 9, diez: 10, ten: 10, dez: 10, once: 11, eleven: 11, onze: 11, doce: 12, twelve: 12, doze: 12 }
 export function entender(frase, { hoy }) {
-  let q = ` ${sinTildes(frase).replace(/[¿?¡!;,"“”()]/g, ' ').replace(/([a-z])\.(?=\s|$)/g, '$1').replace(/\ba\.? m\b/g, 'am').replace(/\bp\.? m\b/g, 'pm').replace(/\s+/g, ' ')} `
+  let q = ` ${sinTildes(String(frase).replace(/uñ/gi, 'unh')/* «uñas» no es «unas» */).replace(/[¿?¡!;,"“”()]/g, ' ').replace(/([a-z])\.(?=\s|$)/g, '$1').replace(/\ba\.? m\b/g, 'am').replace(/\bp\.? m\b/g, 'pm').replace(/\s+/g, ' ')} `
+  const limpia = q.trim()
   const quita = (re) => { const m = q.match(re); if (m) q = q.replace(re, ' ~ '); return m }
-  const r = { servicios: [], duda: '', modalidad: '', dias: [], franja: '', desde: '', hasta: '', hora: '', presupuesto: 0, orden: '', habla: '', oferta: false, sorpresa: false, pronto: false, evento: null }
+  const r = { servicios: [], sugiere: [], detalles: {}, modalidad: '', dias: [], franja: '', desde: '', hasta: '', hora: '', presupuesto: 0, orden: '', habla: '', oferta: false, sorpresa: false, pronto: false, evento: null }
 
   // Precio: antes que la hora, para no confundir «$20» con una hora
   const p = quita(/\$ ?(\d{1,4})(?:[.,]\d\d)?/) || quita(/(\d{1,4}) ?(?:dolares|dolar|dollars|usd|balboas|bucks)\b/) || quita(/(?:menos de|no mas de|maximo|max|hasta|under|less than|up to|no maximo|menos que|ate) (\d{1,4})\b(?! ?(?:am|pm|h\b|:|de |personas|people))/)
@@ -92,9 +80,9 @@ export function entender(frase, { hoy }) {
   if (r.dias[0] && Number.isNaN(Date.parse(r.dias[0]))) r.dias = []
   if (/\bahora\b|\bya\b|urgente|cuanto antes|lo (mas )?(pronto|antes)|mas pronto|\bnow\b|\basap\b|right away|soonest|\bagora\b|o quanto antes|mais cedo|mais rapido/.test(q)) r.pronto = true
 
-  for (const [k, re] of SERVICIOS) if (re.test(q)) r.servicios.push(k)
-  if (r.servicios.includes('unas_acrilicas') || r.servicios.includes('diseno_unas')) if (!/manicur/.test(q)) r.servicios = r.servicios.filter((k) => k !== 'manicura')
-  if (!r.servicios.length) r.duda = DUDAS.find(([, re]) => re.test(q))?.[0] ?? ''
+  // Con la frase original: «en la mañana» o «$20» ya salieron de `q`, pero ninguna palabra de servicio se pierde
+  Object.assign(r, serviciosDe(limpia))
+  r.detalles = detallesDe(limpia, r.servicios)
 
   // Evento: varias personas que deben quedar listas. Ir como invitada a una boda es una cita normal
   const ev = EVENTOS.find(([, re]) => re.test(q)), invitada = /invitada a|\b(voy|vou|ir) a (un|una|uma)\b|going to a|guest at|convidada/.test(q)
@@ -114,7 +102,7 @@ export function entender(frase, { hoy }) {
   return r
 }
 
-export const vacio = (r) => !r.servicios.length && !r.duda && !r.evento && !r.sorpresa && !r.oferta
+export const vacio = (r) => !r.servicios.length && !r.sugiere.length && !r.evento && !r.sorpresa && !r.oferta
 
 // Rango de horas del pedido
 const FRANJA = { manana: ['05:00', '12:00'], mediodia: ['11:00', '14:00'], tarde: ['12:00', '18:30'], noche: ['18:00', '23:30'] }

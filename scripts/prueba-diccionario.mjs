@@ -1,0 +1,66 @@
+// Antes de compilar: lo que entiende «Dilo» y lo que pregunta. Sin navegador ni base de datos.
+//   node scripts/prueba-diccionario.mjs
+// Para sumar una forma de pedir: agrégala en src/diccionario.js y pon aquí una frase de ejemplo.
+import { entender } from '../src/entender.js'
+import { DETALLES, faltaDe, notaDe, textoDetalles } from '../src/detalles.js'
+import { SERVICIOS_NOMBRE } from '../src/i18n.js'
+
+const HOY = '2027-01-01', ver = (x) => entender(x, { hoy: HOY }), mal = []
+let bien = 0
+const igual = (que, sale, espera) => { if (JSON.stringify(sale) === JSON.stringify(espera)) bien++; else mal.push(`${que}: salió ${JSON.stringify(sale)}, se esperaba ${JSON.stringify(espera)}`) }
+
+// Lo que pide → servicio que se elige solo
+const PIDE = {
+  tinte: ['quiero pintarme el pelo', 'pintarse el cabello', 'que me pinten el pelo', 'teñirme de rubio', 'taparme las canas', 'quiero unas mechas', 'balayage', 'aclararme el cabello', 'retoque de raíz', 'un cambio de color de pelo', 'dye my hair', 'I want to color my hair', 'my hair dyed', 'highlights', 'pintar o cabelo', 'fazer luzes', 'tingir o cabelo'],
+  corte: ['un corte de cabello', 'cortarme el pelo', 'cortarse las puntas', 'quiero cortarme', 'que me corten el flequillo', 'despuntarme el cabello', 'haircut', 'trim my hair', 'cortar o cabelo'],
+  secado: ['un blower', 'lavarme el pelo', 'plancharme el cabello', 'blowout', 'fazer escova'],
+  tratamiento: ['hidratarme el cabello', 'keratina', 'tengo el pelo maltratado', 'hair treatment', 'escova progressiva'],
+  peinado: ['peinarme para mañana', 'un recogido', 'rizarme el pelo', 'trenzas', 'an updo', 'fazer um penteado'],
+  manicura: ['limpiarme las uñas', 'pintarme las uñas', 'hacerme las uñas', 'cortarme las uñas', 'arreglarme las manos', 'esmalte semipermanente', 'uñas color rojo', 'paint my nails', 'fazer as unhas', 'MANICURE', 'manicur'],
+  pedicura: ['pintarme las uñas de los pies', 'arreglarme los pies', 'tengo callos', 'pelicure', 'paint my toenails', 'fazer as unhas dos pés'],
+  unas_acrilicas: ['uñas acrílicas', 'ponerme uñas postizas', 'acrylic nails', 'alongamento de unhas'], diseno_unas: ['uñas decoradas', 'nail art'],
+  maquillaje: ['maquillarme', 'pintarme la cara', 'pintarme los labios', 'do my makeup', 'maquiagem'],
+  cejas: ['depilarme las cejas', 'arreglarme las cejas', 'tinte de cejas', 'eyebrows', 'fazer a sobrancelha'], pestanas: ['extensiones de pestañas', 'lash lift', 'cílios'],
+  limpieza_facial: ['limpiarme la cara', 'una limpieza de cutis', 'tengo espinillas', 'hidratarme la piel', 'a facial', 'limpeza de pele'],
+  depilacion_rostro: ['quitarme el bigote', 'el bozo', 'depilarme la cara', 'upper lip'], depilacion_piernas: ['cera en las piernas', 'rasurarme las piernas', 'wax my legs'], depilacion_axilas: ['depilarme las axilas', 'underarm wax'],
+  masaje: ['me duele la espalda', 'quiero relajarme', 'un masaje en los pies', 'back pain', 'massagem'], exfoliacion: ['exfoliarme el cuerpo', 'body scrub'],
+}
+for (const [clave, frases] of Object.entries(PIDE)) for (const x of frases) igual(`«${x}»`, ver(x).servicios, [clave])
+igual('Todos los servicios tienen sus frases de prueba', Object.keys(SERVICIOS_NOMBRE).filter((k) => !PIDE[k]), [])
+// Varios a la vez
+for (const [x, claves] of [['pintarme el pelo y las uñas', ['tinte', 'manicura']], ['corte y uñas', ['corte', 'manicura']], ['manos y pies', ['manicura', 'pedicura']], ['uñas de las manos y los pies', ['manicura', 'pedicura']], ['cera en piernas y axilas', ['depilacion_piernas', 'depilacion_axilas']], ['un corte y que me arreglen las cejas', ['corte', 'cejas']]]) igual(`«${x}»`, ver(x).servicios.toSorted(), claves.toSorted())
+// No queda claro: se sugieren los más parecidos, en orden
+for (const [x, primero] of [['arreglarme el pelo', 'peinado'], ['quiero pintarme', 'tinte'], ['un cambio de look', 'corte'], ['arreglarme para una fiesta', 'maquillaje'], ['un día de spa', 'masaje'], ['algo para la cara', 'limpieza_facial'], ['depilarme', 'depilacion_piernas']]) { const r = ver(x); igual(`«${x}» no elige`, r.servicios, []); igual(`«${x}» sugiere`, r.sugiere[0], primero) }
+// No son un servicio
+for (const x of ['quiero una cita', 'algo bonito', 'en boca la caja', 'no muy cara']) igual(`«${x}» no es un servicio`, [ver(x).servicios, ver(x).sugiere], [[], []])
+igual('«no quiero corte, quiero tinte»', ver('no quiero corte, quiero tinte').servicios, ['tinte'])
+
+// La frase de la prueba de Norelis, completa
+const n = ver('Quiero pintarme el pelo mañana a las 5:00 de la tarde en un salón cerca de casa')
+igual('Frase completa', [n.servicios, n.modalidad, n.dias, n.hora, n.orden], [['tinte'], 'salon', ['2027-01-02'], '17:00', 'distancia'])
+
+// Qué se pregunta, y en qué orden
+const pide = (r, o) => { const x = faltaDe(r, o); return x && (x.clave ?? x.tipo) }
+const orden = (r) => { const xs = []; for (let x; (x = pide(r)) && xs.length < 9;) { xs.push(x); r = x === 'servicio' ? { ...r, servicios: ['tinte'], sugiere: [] } : x === 'lugar' ? { ...r, modalidad: 'salon' } : x === 'dia' ? { ...r, dias: [HOY] } : x === 'hora' ? { ...r, franja: 'tarde' } : { ...r, ok: { ...r.ok, [x]: true } } } return xs }
+igual('Pedido vago: pregunta todo, una cosa a la vez', orden(ver('quiero algo')), ['servicio', 'lugar', 'dia', 'hora', 'tinte.tipo', 'largo'])
+igual('«Pintarme el pelo»: lugar, día, hora y detalles', orden(ver('pintarme el pelo')), ['lugar', 'dia', 'hora', 'tinte.tipo', 'largo'])
+igual('Frase completa: solo los detalles', orden(n), ['tinte.tipo', 'largo'])
+igual('Ya dijo el detalle: no se repite', orden(ver('balayage para pelo largo mañana a las 3 pm en un salón')), [])
+igual('Lo más pronto: no pregunta día ni hora', orden({ ...ver('pintarme el pelo'), pronto: true }), ['lugar', 'tinte.tipo', 'largo'])
+igual('Sorpréndeme sin servicio: solo lugar y día', orden({ ...ver(''), sorpresa: true }), ['lugar', 'dia'])
+igual('Sorpréndeme con servicio: también hora y detalles', orden({ ...ver('un corte'), sorpresa: true }), ['lugar', 'dia', 'hora', 'corte.tipo'])
+igual('Mejor oferta con una frase a medias pregunta el servicio', pide({ ...ver('arreglarme el pelo'), oferta: true }), 'servicio')
+igual('Si solo se ofrece en un lugar, no lo pregunta', pide(ver('pintarme el pelo'), { lugares: ['salon'] }), 'dia')
+igual('«Ver opciones ya» salta lo demás', pide({ ...ver('un corte'), listo: true }), null)
+igual('Sin servicio no se salta', pide({ ...ver('algo'), listo: true }), 'servicio')
+igual('Un evento no pregunta', pide(ver('tengo una boda y necesito maquillaje para 4 damas')), null)
+
+// Detalles: la nota para el negocio va en español y solo con lo de esta cita
+const det = { 'tinte.tipo': 'mechas', largo: 'largo', 'corte.tipo': 'puntas' }
+igual('Nota en español', notaDe(det, ['tinte'], ' sin amoníaco '), 'Mechas o balayage · Cabello largo · sin amoníaco')
+igual('En pantalla, en su idioma', textoDetalles(det, ['tinte'], 'en'), ['Highlights or balayage', 'Long hair'])
+igual('Sin detalles no hay nota', notaDe({}, ['tinte'], ''), null)
+for (const [s, grupos] of Object.entries(DETALLES)) for (const [g, pregunta, opciones] of grupos) for (const x of [pregunta, ...opciones.map((o) => o[1])]) igual(`Detalle de ${s} (${g}) en 3 idiomas`, ['es', 'en', 'pt'].filter((l) => !x[l]), [])
+
+if (mal.length) { console.error(`«Dilo» no entiende como debe:\n- ${mal.join('\n- ')}`); process.exit(1) }
+console.log(`«Dilo»: ${bien} comprobaciones del diccionario y de las preguntas`)

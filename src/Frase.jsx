@@ -2,8 +2,9 @@
 // La frase se entiende dentro del teléfono (entender.js): no se envía ni se guarda.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { entender, vacio, horasDe, mejorHora } from './entender.js'
+import { detallesDe, faltaDe, textoDetalles } from './detalles.js'
 import { medirVoz, puedeMedir } from './finDeVoz.js'
-import { buscarNegocios } from './buscar.js'
+import { buscarNegocios, sinTildes } from './buscar.js'
 import { servicioNombre } from './i18n.js'
 import { dinero, fechaHora, hora12, hoyPanamaISO, instantePanama, partesDia } from './util.js'
 import { FotoPerfil } from './Fotos.jsx'
@@ -20,6 +21,7 @@ const T = {
     sin_voz: 'No pudimos oírte. Revisa el permiso del micrófono o escribe tu frase.', voz_nota: 'Al hablar, tu navegador convierte la voz en texto. For Her no guarda el audio ni la frase.',
     sorpresa: 'Sorpréndeme', oferta: 'Mejor oferta', pronto: 'Lo más pronto', evento: 'Cotizar un evento', prueba: 'Prueba con una de estas',
     ej: ['Quiero que vengan a mi casa a hacerme las uñas mañana', 'Blower y maquillaje el sábado por menos de $60', 'Tengo una boda y necesito maquillaje para 4 damas'],
+    lugar_q: '¿Dónde lo quieres?', dia_q: '¿Para qué día?', hora_q: '¿A qué hora te queda mejor?', igual: 'Me da igual', otro_dia: 'Otro día', finde: 'Fin de semana', ya: 'Ver opciones ya', parecido: '¿Cuál se parece más a lo que buscas?', otro_serv: 'Otro servicio', tu_hora: 'Elige tu hora',
     entendi: 'Entendí', cual: '¿Qué te gustaría hacerte?', no: 'Cuéntame qué servicio quieres, por ejemplo manicure o corte.', libre: 'Libre', cerca: 'La hora más cercana', reservar: 'Reservar', perfil: 'Ver perfil', con_desc: 'con {c}',
     salon: 'En salón', domicilio: 'A domicilio', cualquiera: 'Salón o a domicilio', hasta: 'hasta {x}', nadie: 'No encontramos una hora libre con todo eso.', nadie_pres: 'Nadie lo ofrece por ese precio. Desde {x}.', quitar_pres: 'Ver sin límite de precio', quitar_hora: 'Ver a cualquier hora', quitar_lugar: 'Ver también {x}', lejos: 'Por ahora puedes reservar hasta 28 días antes. Para esa fecha pide una cotización.',
     n1: 'Encontramos 1 opción', nn: 'Encontramos {n} opciones', otra: 'Otra sorpresa', sorp_t: 'Tu sorpresa', sin_oferta: 'No hay una promoción para eso ahora. Estas son las opciones, de menor a mayor precio:', ev_t: 'Esto es para varias personas', ev_txt: 'Recibe cotizaciones de varios salones y profesionales, y elige la que prefieras.', ev_btn: 'Pedir cotizaciones', hoy: 'Hoy', manana: 'Mañana', nuevo: 'Nuevo', ejemplo: 'Ejemplo', antes: 'antes', todos: 'Ver más opciones', volver: 'Volver', quitar: 'Quitar',
@@ -30,6 +32,7 @@ const T = {
     sin_voz: 'We could not hear you. Check the microphone permission or type your sentence.', voz_nota: 'When you speak, your browser turns your voice into text. For Her does not store the audio or the sentence.',
     sorpresa: 'Surprise me', oferta: 'Best deal', pronto: 'As soon as possible', evento: 'Quote an event', prueba: 'Try one of these',
     ej: ['I want my nails done at home tomorrow', 'Blowout and makeup on Saturday under $60', 'I have a wedding and need makeup for 4 bridesmaids'],
+    lugar_q: 'Where would you like it?', dia_q: 'Which day?', hora_q: 'What time works best?', igual: 'No preference', otro_dia: 'Another day', finde: 'Weekend', ya: 'See options now', parecido: 'Which is closest to what you want?', otro_serv: 'Another service', tu_hora: 'Choose your time',
     entendi: 'Got it', cual: 'What would you like to have done?', no: 'Tell me which service you want, for example a manicure or a haircut.', libre: 'Available', cerca: 'Closest time', reservar: 'Book', perfil: 'View profile', con_desc: 'with {c}',
     salon: 'At a salon', domicilio: 'At home', cualquiera: 'Salon or at home', hasta: 'up to {x}', nadie: 'We found no open time with all of that.', nadie_pres: 'No one offers it at that price. From {x}.', quitar_pres: 'See without a price limit', quitar_hora: 'See any time', quitar_lugar: 'Also see {x}', lejos: 'You can book up to 28 days ahead for now. For that date, request a quote.',
     n1: 'We found 1 option', nn: 'We found {n} options', otra: 'Another surprise', sorp_t: 'Your surprise', sin_oferta: 'There is no promotion for that right now. Here are the options, lowest price first:', ev_t: 'This is for several people', ev_txt: 'Get quotes from several salons and professionals and pick the one you prefer.', ev_btn: 'Request quotes', hoy: 'Today', manana: 'Tomorrow', nuevo: 'New', ejemplo: 'Sample', antes: 'was', todos: 'See more options', volver: 'Back', quitar: 'Remove',
@@ -40,6 +43,7 @@ const T = {
     sin_voz: 'Não conseguimos ouvir você. Confira a permissão do microfone ou escreva sua frase.', voz_nota: 'Ao falar, seu navegador transforma a voz em texto. O For Her não guarda o áudio nem a frase.',
     sorpresa: 'Me surpreenda', oferta: 'Melhor oferta', pronto: 'O mais rápido', evento: 'Orçar um evento', prueba: 'Experimente uma destas',
     ej: ['Quero fazer as unhas em casa amanhã', 'Escova e maquiagem no sábado até $60', 'Tenho um casamento e preciso de maquiagem para 4 madrinhas'],
+    lugar_q: 'Onde você prefere?', dia_q: 'Para qual dia?', hora_q: 'Qual horário é melhor para você?', igual: 'Tanto faz', otro_dia: 'Outro dia', finde: 'Fim de semana', ya: 'Ver opções agora', parecido: 'Qual se parece mais com o que você procura?', otro_serv: 'Outro serviço', tu_hora: 'Escolha seu horário',
     entendi: 'Entendi', cual: 'O que você gostaria de fazer?', no: 'Conte qual serviço você quer, por exemplo manicure ou corte.', libre: 'Livre', cerca: 'O horário mais próximo', reservar: 'Reservar', perfil: 'Ver perfil', con_desc: 'com {c}',
     salon: 'No salão', domicilio: 'Em casa', cualquiera: 'Salão ou em casa', hasta: 'até {x}', nadie: 'Não encontramos horário livre com tudo isso.', nadie_pres: 'Ninguém oferece por esse preço. A partir de {x}.', quitar_pres: 'Ver sem limite de preço', quitar_hora: 'Ver em qualquer horário', quitar_lugar: 'Ver também {x}', lejos: 'Por enquanto você pode reservar com até 28 dias. Para essa data, peça um orçamento.',
     n1: 'Encontramos 1 opção', nn: 'Encontramos {n} opções', otra: 'Outra surpresa', sorp_t: 'Sua surpresa', sin_oferta: 'Não há promoção para isso agora. Estas são as opções, do menor ao maior preço:', ev_t: 'Isto é para várias pessoas', ev_txt: 'Receba orçamentos de vários salões e profissionais e escolha o que preferir.', ev_btn: 'Pedir orçamentos', hoy: 'Hoje', manana: 'Amanhã', nuevo: 'Novo', ejemplo: 'Exemplo', antes: 'antes', todos: 'Ver mais opções', volver: 'Voltar', quitar: 'Tirar',
@@ -47,6 +51,8 @@ const T = {
   },
 }
 const textos = (lang) => (k, v = {}) => { const x = T[lang]?.[k] ?? T.es[k]; return typeof x === 'string' ? Object.entries(v).reduce((s, [a, b]) => s.replace(`{${a}}`, b), x) : x }
+
+const mayuscula = (x) => x[0].toUpperCase() + x.slice(1)
 
 const ICO = {
   frase: 'M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-8L7 21v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5zM12 8.2l1 2.3 2.3 1-2.3 1-1 2.3-1-2.3-2.3-1 2.3-1z',
@@ -56,6 +62,13 @@ const ICO = {
 const I = ({ n, s = 20 }) => <svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICO[n]} /></svg>
 
 const SORPRESAS = ['manicura', 'pedicura', 'masaje', 'limpieza_facial', 'secado', 'peinado', 'exfoliacion']
+// Si dijo algo que no quedó claro («arreglarme el pelo»), la sorpresa sale de ahí. Primero los servicios que todavía no le salieron
+const sorpresas = (r, vistas) => {
+  const todas = r.sugiere.length ? r.sugiere : SORPRESAS, nuevas = todas.filter((k) => !vistas.some((v) => v.endsWith(`-${k}`)))
+  return [...(nuevas.length ? nuevas : todas)].sort(() => Math.random() - 0.5).slice(0, 4)
+}
+// Las promociones de servicios distintos se turnan: si no, el descuento más alto llena toda la lista con el mismo servicio
+const turnar = (xs) => { const n = {}; return xs.map((c) => { const k = c.servicios.join(); n[k] = (n[k] ?? -1) + 1; return [n[k], c] }).sort((a, b) => a[0] - b[0]).map(([, c]) => c) }
 const Voz = typeof window !== 'undefined' ? window.SpeechRecognition ?? window.webkitSpeechRecognition : null
 // Mientras la frase sigue abierta, el navegador puede tardar más de 1 segundo en entregar la palabra siguiente: no bajar de 2 segundos
 const SILENCIO = 2000
@@ -87,7 +100,7 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar, 
   if (!dias.length) return { lejos: true, lista: [] }
   let promos = []
   if (r.oferta) { const { data } = await api.from('promociones').select('*'); promos = (data ?? []).filter((p) => p.tipo !== 'tarjeta_regalo' && p.activa && p.publica) }
-  const conjuntos = r.servicios.length ? [r.servicios] : r.oferta ? [...new Set(promos.filter((p) => p.salon_id).flatMap((p) => p.servicios))].map((k) => [k]) : [...SORPRESAS].sort(() => Math.random() - 0.5).slice(0, 4).map((k) => [k])
+  const conjuntos = r.servicios.length ? [r.servicios] : r.oferta ? [...new Set(promos.filter((p) => p.salon_id).flatMap((p) => p.servicios))].map((k) => [k]) : sorpresas(r, evitar).map((k) => [k])
   const cand = []
   for (const servicios of conjuntos) for (const modalidad of r.modalidad ? [r.modalidad] : ['salon', 'domicilio']) {
     for (const x of buscarNegocios({ datos, modalidad, servicio: servicios, ubic, orden: r.orden || 'disponibilidad', habla: r.habla, lang }).completos) {
@@ -103,7 +116,7 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar, 
   // «Mejor oferta» con el servicio ya dicho: entran todas y manda lo que se paga al final, con la promoción aplicada o sin ella
   const final = (c) => c.total - (c.rebaja ?? 0), porPrecio = r.oferta && r.servicios.length > 0
   if (porPrecio) quedan = quedan.map((c) => ({ ...c, promos: promoDe(c) })).sort((a, b) => (a.total - (a.promos[0] ? descuentoAprox(a.promos[0], a.total) : 0)) - (b.total - (b.promos[0] ? descuentoAprox(b.promos[0], b.total) : 0)))
-  else if (r.oferta) quedan = quedan.map((c) => ({ ...c, promos: promoDe(c) })).filter((c) => c.promos.length).sort((a, b) => descuentoAprox(b.promos[0], b.total) / b.total - descuentoAprox(a.promos[0], a.total) / a.total)
+  else if (r.oferta) quedan = turnar(quedan.map((c) => ({ ...c, promos: promoDe(c) })).filter((c) => c.promos.length).sort((a, b) => descuentoAprox(b.promos[0], b.total) / b.total - descuentoAprox(a.promos[0], a.total) / a.total))
   else if (r.sorpresa) quedan = quedan.filter((c) => !evitar.includes(`${c.salon.id}-${c.servicios}`)).sort((a, b) => (b.prom ?? 4) - (a.prom ?? 4) + (Math.random() - 0.5))
   else quedan.sort(POR[r.orden || 'distancia'])
   const [da, ha] = horasDe(r)
@@ -128,10 +141,10 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar, 
     }
     return null
   }))
-  const buenas = lista.filter(Boolean)
+  let buenas = lista.filter(Boolean)
   if (r.elegido) buenas.sort(POR[r.orden])
   else if (porPrecio) buenas.sort((a, b) => final(a) - final(b) || Number(a.cerca) - Number(b.cerca))
-  else if (r.oferta) buenas.sort((a, b) => b.rebaja / b.total - a.rebaja / a.total)
+  else if (r.oferta) buenas = turnar(buenas.sort((a, b) => b.rebaja / b.total - a.rebaja / a.total))
   else if (r.pronto) buenas.sort((a, b) => `${a.dia}${a.hora}`.localeCompare(`${b.dia}${b.hora}`))
   else if (!r.orden && (r.dias.length || r.hora)) buenas.sort((a, b) => Number(a.cerca) - Number(b.cerca))
   return { lista: buenas.slice(0, r.sorpresa ? 1 : 5), minimo, rango: [da, ha] }
@@ -151,20 +164,40 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
   useEffect(() => { onMemoria({ texto, r, res }) }, [texto, r, res]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => voz.current?.abort?.(), [])
 
+  // Lo primero que falta saber. No pregunta el lugar si solo se ofrece en uno, ni nada más si es para una fecha que todavía no se puede reservar
+  const falta = useCallback((p) => (p?.servicios.length && p.dias.length && p.dias.every((d) => d > hoyPanamaISO(27)) ? null : faltaDe(p, { lugares: ['salon', 'domicilio'].filter((m) => buscarNegocios({ datos, modalidad: m, servicio: p?.servicios ?? [], ubic }).completos.length) })), [datos, ubic])
   // `quieto`: solo cambió el orden o el idioma; la lista y el mapa siguen a la vista hasta tener la nueva
   const buscar = useCallback(async (p, quieto = false) => {
     const mio = ++turno.current
     setR(p); if (!quieto) { setRes(null); setSel(null) }
-    if (vacio(p) || p.evento || (p.duda && !p.servicios.length)) { setRes({ lista: [] }); return }
+    if (p.evento || falta(p)) { setRes({ lista: [] }); return }
     let x = await buscarOpciones({ api, datos, ubic, lang, r: p, horasLibres, evitar: vistas.current, mias: misCitas }).catch(() => ({ lista: [] }))
     if (p.oferta && p.servicios.length && x.lista.length && !x.lista.some((c) => c.rebaja)) x = { ...x, sinOferta: true }
     if (p.sorpresa && !x.lista.length && vistas.current.length) { vistas.current = []; x = await buscarOpciones({ api, datos, ubic, lang, r: p, horasLibres, evitar: [], mias: misCitas }).catch(() => ({ lista: [] })) }
     if (mio !== turno.current) return
     if (p.sorpresa) x.lista.forEach((c) => vistas.current.push(`${c.salon.id}-${c.servicios}`))
     mover(quieto ? 'orden' : 'fundido', () => { setSel(null); setRes(x) }, quieto ? { clave: 'orden' } : {})
-  }, [api, datos, ubic, lang, horasLibres, misCitas])
-  const lanzar = (frase, extra = {}) => { voz.current?.abort(); vibrar(); setFalla(''); caja.current?.blur(); if (!frase.trim() && !Object.keys(extra).length) return; setTexto(frase); setBuscado(frase); buscar({ ...entender(frase, { hoy: hoyPanamaISO() }), ...extra }) }
+  }, [api, datos, ubic, lang, horasLibres, misCitas, falta])
+  // Las opciones rápidas se suman a lo que ya pidió: «Sorpréndeme» después de «un corte» busca un corte
+  const lanzar = (frase, extra = null) => {
+    voz.current?.abort(); vibrar(); setFalla(''); caja.current?.blur()
+    if (!frase.trim() && !extra) return
+    const nueva = entender(frase, { hoy: hoyPanamaISO() }), igual = r && frase === buscado
+    let p = extra && igual ? r : nueva
+    // Contestó hablando o escribiendo lo que se le preguntó («mañana en la tarde», «me da igual»): se suma al pedido abierto
+    const pedia = !extra && r && !igual ? falta(r) : null
+    if (pedia && !nueva.evento && (pedia.tipo === 'servicio' ? nueva.servicios.length : vacio(nueva))) {
+      const dicho = Object.fromEntries(Object.entries(nueva).filter(([k, v]) => !['servicios', 'sugiere', 'detalles', 'evento'].includes(k) && (Array.isArray(v) ? v.length : v)))
+      const servicios = nueva.servicios.length ? nueva.servicios : r.servicios, detalles = { ...r.detalles, ...detallesDe(sinTildes(frase), servicios) }
+      const daIgual = !nueva.servicios.length && /\b(igual|lo mismo|cualquier\w*|no preference|any|anytime|whatever|tanto faz|qualquer)\b/.test(sinTildes(frase))
+      if (nueva.servicios.length || daIgual || Object.keys(dicho).length || Object.keys(detalles).length > Object.keys(r.detalles).length) p = { ...r, ...dicho, servicios, sugiere: [], detalles, ...(daIgual ? { ok: { ...r.ok, [pedia.clave ?? pedia.tipo]: true } } : {}) }
+    }
+    setTexto(frase); setBuscado(frase); buscar({ ...p, ...extra })
+  }
   const cambiar = (c) => { vibrar(5); buscar({ ...r, ...c }) }
+  // Quitar algo o dejarlo a «Me da igual» cuenta como respuesta: no se vuelve a preguntar
+  const sin = (que, c = {}) => cambiar({ ...c, ok: { ...r.ok, [que]: true } })
+  const SERV = (k) => ({ servicios: [k], sugiere: [], detalles: { ...r.detalles, ...detallesDe(sinTildes(texto), [k]) } })
   const filtrar = (c) => { vibrar(5); buscar({ ...r, ...c }, true) }
   // Igual que en Resultados: lo marcado sube al primer lugar, y al tocar una tarjeta se vuelve al mapa
   const idDe = (c) => `${c.salon.id}-${c.servicios}`
@@ -211,15 +244,34 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
   const enDia = (d) => (d === hoyPanamaISO() ? f('hoy') : d === hoyPanamaISO(1) ? f('manana') : d <= hoyPanamaISO(6) ? partesDia(d, lang).join(' ') : new Date(`${d}T12:00:00-05:00`).toLocaleDateString({ es: 'es-PA', en: 'en-US', pt: 'pt-BR' }[lang] ?? 'es-PA', { timeZone: 'America/Panama', weekday: 'short', day: 'numeric', month: 'short' }))
   const chips = r && !r.evento ? [
     ...r.servicios.map((k) => [servicioNombre(k, lang), () => cambiar({ servicios: r.servicios.filter((x) => x !== k) })]),
-    r.modalidad && [f(r.modalidad), () => cambiar({ modalidad: '' })],
-    r.dias.length > 0 && [r.dias.length > 1 ? `${enDia(r.dias[0])} – ${enDia(r.dias.at(-1))}` : enDia(r.dias[0]), () => cambiar({ dias: [] })],
-    r.hora ? [enHora(r.hora), () => cambiar({ hora: '' })] : r.desde || r.hasta ? [[r.desde && f('desde_h', { x: enHora(r.desde) }), r.hasta && f('hasta_h', { x: enHora(r.hasta) })].filter(Boolean).join(' '), () => cambiar({ desde: '', hasta: '' })] : r.franja && [f('franja')[r.franja], () => cambiar({ franja: '' })],
+    r.modalidad && [f(r.modalidad), () => sin('lugar', { modalidad: '' })],
+    r.dias.length > 0 && [r.dias.length > 1 ? `${enDia(r.dias[0])} – ${enDia(r.dias.at(-1))}` : enDia(r.dias[0]), () => sin('dia', { dias: [] })],
+    r.hora ? [enHora(r.hora), () => sin('hora', { hora: '' })] : r.desde || r.hasta ? [[r.desde && f('desde_h', { x: enHora(r.desde) }), r.hasta && f('hasta_h', { x: enHora(r.hasta) })].filter(Boolean).join(' '), () => sin('hora', { desde: '', hasta: '' })] : r.franja && [f('franja')[r.franja], () => sin('hora', { franja: '' })],
     r.presupuesto > 0 && [f('hasta', { x: dinero(r.presupuesto) }), () => cambiar({ presupuesto: 0 })],
     r.habla && [f('habla', { x: f('idioma')[r.habla] }), () => cambiar({ habla: '' })],
+    ...Object.keys(r.detalles ?? {}).flatMap((k) => textoDetalles({ [k]: r.detalles[k] }, r.servicios, lang).map((x) => [x, () => { const { [k]: _, ...detalles } = r.detalles; sin(k, { detalles }) }])),
+    r.sorpresa && r.servicios.length > 0 && [f('sorpresa'), () => cambiar({ sorpresa: false })],
     r.oferta && [f('oferta'), () => cambiar({ oferta: false })], r.pronto && [f('pronto'), () => cambiar({ pronto: false })],
   ].filter(Boolean) : []
-  const preguntar = r && res && !r.evento && !r.servicios.length && !r.sorpresa && !r.oferta
-  const sugeridos = preguntar ? datos.servicios.filter((s) => (r.duda ? s.zona === r.duda : ['manicura', 'pedicura', 'corte', 'secado', 'maquillaje', 'cejas', 'masaje', 'limpieza_facial'].includes(s.clave))) : []
+  // Si no dijo nada del horario, la hora la elige ella en la agenda. Una promoción por horas sí lleva la suya
+  const conHora = (c) => (r.hora || r.franja || r.desde || r.hasta || r.pronto || c.promo ? c : { ...c, hora: '' })
+  const pide = r && res ? falta(r) : null, preguntar = !!pide
+  const hoy = hoyPanamaISO(), ahora = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Panama', hour: 'numeric', hourCycle: 'h23' }))
+  const dias = (xs) => xs.filter((d) => d >= hoy)
+  // La pregunta que toca: título y respuestas de un toque
+  const COMUNES = ['manicura', 'pedicura', 'corte', 'secado', 'tinte', 'maquillaje', 'cejas', 'masaje']
+  const otros = () => cambiar({ sugiere: [], todos: true })
+  const pregunta = {
+    servicio: () => [f(r.sugiere.length ? 'parecido' : vacio(r) && !r.todos ? 'no' : 'cual'), [
+      ...(r.sugiere.length ? r.sugiere : r.todos ? datos.servicios.map((s) => s.clave) : COMUNES).filter((k) => datos.servicios.some((s) => s.clave === k)).map((k) => [servicioNombre(k, lang), () => cambiar(SERV(k))]),
+      !r.todos && [f('otro_serv'), otros]]],
+    lugar: () => [f('lugar_q'), [...['salon', 'domicilio'].map((m) => [f(m), () => cambiar({ modalidad: m })]), [f('igual'), () => sin('lugar')]]],
+    dia: () => [f('dia_q'), [ahora < 19 && [f('hoy'), () => cambiar({ dias: [hoy] })], [f('manana'), () => cambiar({ dias: [hoyPanamaISO(1)] })],
+      [f('finde'), () => cambiar({ dias: dias(entender('fin de semana', { hoy }).dias) })], [f('otro_dia'), null, 'fecha'], [f('igual'), () => sin('dia')]]],
+    hora: () => [f('hora_q'), [...[['manana', 11], ['mediodia', 13], ['tarde', 17], ['noche', 22]].filter(([, fin]) => !(r.dias.length === 1 && r.dias[0] === hoy) || ahora < fin).map(([k]) => [mayuscula(f('franja')[k]), () => cambiar({ franja: k })]), [f('igual'), () => sin('hora')]]],
+    detalle: () => [pide.pregunta[lang] ?? pide.pregunta.es, [...pide.opciones.map(([k, x]) => [x[lang] ?? x.es, () => cambiar({ detalles: { ...r.detalles, [pide.clave]: k } })]), [f('igual'), () => sin(pide.clave)]], servicioNombre(pide.servicio, lang)],
+  }
+  const [titulo, respuestas, sobre] = pide ? pregunta[pide.tipo]() : []
 
   return (
     <section className={`fr ${r ? '' : 'fr-inicio'}`}>
@@ -238,9 +290,9 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
       </form>
       {falla && <p className="error" role="alert">{falla}</p>}
       <div className="fr-rapidas">
-        <button aria-pressed={!!r?.sorpresa} onClick={() => lanzar('', { sorpresa: true })}><I n="sorpresa" s={18} />{f('sorpresa')}</button>
-        <button aria-pressed={!!r?.oferta} onClick={() => lanzar(texto, { oferta: true, sorpresa: false, evento: null })}><I n="oferta" s={18} />{f('oferta')}</button>
-        <button aria-pressed={!!r?.pronto} onClick={() => lanzar(texto, { pronto: true, sorpresa: false, evento: null, dias: [], hora: '', franja: '', desde: '', hasta: '' })}><I n="pronto" s={18} />{f('pronto')}</button>
+        <button aria-pressed={!!r?.sorpresa} onClick={() => lanzar(texto, { sorpresa: true, oferta: false, pronto: false, evento: null, elegido: false })}><I n="sorpresa" s={18} />{f('sorpresa')}</button>
+        <button aria-pressed={!!r?.oferta} onClick={() => lanzar(texto, { oferta: true, sorpresa: false, pronto: false, evento: null, elegido: false })}><I n="oferta" s={18} />{f('oferta')}</button>
+        <button aria-pressed={!!r?.pronto} onClick={() => lanzar(texto, { pronto: true, oferta: false, sorpresa: false, evento: null, elegido: false, dias: [], hora: '', franja: '', desde: '', hasta: '' })}><I n="pronto" s={18} />{f('pronto')}</button>
         <button onClick={() => { vibrar(); onEvento(null) }}><I n="evento" s={18} />{f('evento')}</button>
       </div>
 
@@ -260,14 +312,20 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
           <button className="btn primario" onClick={() => onEvento({ tipo: r.evento.tipo, grupos: r.evento.grupos, fecha: r.dias[0] ?? '', hora: r.hora, lugar: r.modalidad || 'salon', presupuesto: r.presupuesto ? String(r.presupuesto / 100) : '' })}>{f('ev_btn')}</button>
         </div>
       )}
-      {preguntar && <div className="fr-pregunta"><b>{f(vacio(r) ? 'no' : 'cual')}</b><div>{sugeridos.map((s) => <button key={s.clave} className="chip-claro" onClick={() => cambiar({ servicios: [s.clave], duda: '' })}>{servicioNombre(s.clave, lang)}</button>)}</div></div>}
+      {preguntar && <div className="fr-pregunta" role="group" aria-labelledby="fr-pide" data-pide={pide.clave ?? pide.tipo}>
+        {sobre && <small>{sobre}</small>}<b id="fr-pide" aria-live="polite">{titulo}</b>
+        <div>{respuestas.filter(Boolean).map(([x, elegir, tipo]) => (tipo === 'fecha'
+          ? <label key={x} className="chip-claro fr-fecha">{x}<input type="date" aria-label={x} min={hoy} max={hoyPanamaISO(27)} onClick={(ev) => { try { ev.currentTarget.showPicker?.() } catch { /* se abre al tocar el ícono */ } }} onChange={(ev) => { const d = ev.target.value; if (d >= hoy && d <= hoyPanamaISO(27)) cambiar({ dias: [d] }) }} /></label>
+          : <button key={x} className="chip-claro" onClick={elegir}>{x}</button>))}</div>
+        {pide.tipo !== 'servicio' && <button className="btn link mini" onClick={() => cambiar({ listo: true })}>{f('ya')}</button>}
+      </div>}
 
       {res && r && !preguntar && !r.evento && !res.lista.length && (
         <div className="fr-nada" role="status">
           <p>{res.lejos ? f('lejos') : r.presupuesto && res.minimo > r.presupuesto ? f('nadie_pres', { x: dinero(res.minimo) }) : f('nadie')}</p>
           {r.presupuesto > 0 && res.minimo > r.presupuesto && <button className="btn secundario" onClick={() => cambiar({ presupuesto: 0 })}>{f('quitar_pres')}</button>}
-          {(r.hora || r.franja || r.desde || r.hasta) && <button className="btn secundario" onClick={() => cambiar({ hora: '', franja: '', desde: '', hasta: '' })}>{f('quitar_hora')}</button>}
-          {r.modalidad && <button className="btn secundario" onClick={() => cambiar({ modalidad: '' })}>{f('quitar_lugar', { x: f(r.modalidad === 'salon' ? 'domicilio' : 'salon').toLowerCase() })}</button>}
+          {(r.hora || r.franja || r.desde || r.hasta) && <button className="btn secundario" onClick={() => sin('hora', { hora: '', franja: '', desde: '', hasta: '' })}>{f('quitar_hora')}</button>}
+          {r.modalidad && <button className="btn secundario" onClick={() => sin('lugar', { modalidad: '' })}>{f('quitar_lugar', { x: f(r.modalidad === 'salon' ? 'domicilio' : 'salon').toLowerCase() })}</button>}
           {res.lejos && <button className="btn primario" onClick={() => onEvento({ tipo: 'otro', grupos: [{ rol: 'invitada', cantidad: 1, servicios: r.servicios }], fecha: r.dias[0], hora: r.hora, lugar: r.modalidad || 'salon' })}>{f('ev_btn')}</button>}
         </div>
       )}
@@ -287,8 +345,8 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
               </button>
               {c.promo && <p className="fr-promo"><I n={c.relampago ? 'pronto' : 'oferta'} s={14} />{c.promo.titulo ?? c.promo.codigo}</p>}
               <div className="fr-accion">
-                <button className="btn secundario" onClick={() => onAbrir(c, false)}>{f('perfil')}</button>
-                <button className="btn primario" onClick={() => onAbrir(c, true)}><span>{f('reservar')}<small>{c.cerca ? `${f('cerca')}: ` : ''}{enDia(c.dia)}, {enHora(c.hora)}</small></span></button>
+                <button className="btn secundario" onClick={() => onAbrir(conHora(c), false, r.detalles)}>{f('perfil')}</button>
+                <button className="btn primario" onClick={() => onAbrir(conHora(c), true, r.detalles)}><span>{f('reservar')}<small>{conHora(c).hora ? <>{c.cerca ? `${f('cerca')}: ` : ''}{enDia(c.dia)}, {enHora(c.hora)}</> : f('tu_hora')}</small></span></button>
               </div>
             </li>
           ))}
