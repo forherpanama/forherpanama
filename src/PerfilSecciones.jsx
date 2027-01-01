@@ -4,6 +4,7 @@ import { FotoPerfil } from './Fotos.jsx'
 import { direccionClara } from './negocio.js'
 import { MapaPunto, direccionDelPunto } from './Mapa.jsx'
 import { PANAMA_CENTRO } from './util.js'
+import { enPanama } from './zonas.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { localePerfil, textoPerfil } from './perfilTexto.js'
 import { ruta } from './legal.js'
@@ -126,18 +127,19 @@ export function MisDirecciones({ api, lang, sesion, onVolver, setAviso, pedirLog
   }
   function abrirForm(f) { propuesta.current = ''; ultimoPunto.current++; setForm(f) }
   function ubicar() {
-    navigator.geolocation?.getCurrentPosition((p) => { ponerPunto({ lat: p.coords.latitude, lng: p.coords.longitude }); setAviso(tp('Ubicación agregada')) }, () => setAviso(tp('No se pudo obtener tu ubicación')))
+    navigator.geolocation?.getCurrentPosition((p) => { const x = { lat: p.coords.latitude, lng: p.coords.longitude }; if (!enPanama(x)) { setAviso(tp('Tu ubicación está fuera de Panamá. Marca el lugar en el mapa.')); return } ponerPunto(x); setAviso(tp('Ubicación agregada')) }, () => setAviso(tp('No se pudo obtener tu ubicación')))
   }
   if (form) return (
     <section className="pantalla-perfil">
       <Cab lang={lang} titulo={form.id ? tp('Editar dirección') : tp('Nueva dirección')} onVolver={() => setForm(null)} />
       <form className="form-perfil" onSubmit={guardar}>
         <div className="chips">{['Casa', 'Oficina', 'Otra'].map((x) => <button type="button" key={x} className={`chip ${form.etiqueta === x ? 'sel' : ''}`} aria-pressed={form.etiqueta === x} onClick={() => setForm({ ...form, etiqueta: x })}>{tp(x)}</button>)}</div>
-        <label>{tp('Dirección')}<input value={form.direccion} onChange={(e) => setForm({ ...form, direccion: e.target.value })} maxLength={160} placeholder={tp('Barrio, calle, edificio')} autoFocus /></label>
+        <button type="button" className="btn secundario lugar-aqui" onClick={ubicar}><Ic n="pin" />{form.lat ? tp('Ubicación guardada ✓') : tp('Usar mi ubicación actual')}</button>
+        <MapaPunto punto={form.lat == null ? null : { lat: form.lat, lng: form.lng }} centro={PANAMA_CENTRO} nombre={tp('Punto de esta dirección en el mapa')} onPunto={ponerPunto} />
+        <p className="lugar-o">{tp('O escribe la dirección')}</p>
+        <label>{tp('Dirección')}<input value={form.direccion} onChange={(e) => setForm({ ...form, direccion: e.target.value })} maxLength={160} placeholder={tp('Barrio, calle, edificio')} /></label>
         <label>{tp('Apartamento, piso o casa')}<input value={form.detalle} onChange={(e) => setForm({ ...form, detalle: e.target.value })} maxLength={80} /></label>
         <label>{tp('Indicaciones para la profesional')}<textarea rows={2} value={form.indicaciones} onChange={(e) => setForm({ ...form, indicaciones: e.target.value })} maxLength={200} placeholder={tp('Ej. portón negro, timbre 2')} /></label>
-        <MapaPunto punto={form.lat == null ? null : { lat: form.lat, lng: form.lng }} centro={PANAMA_CENTRO} nombre={tp('Punto de esta dirección en el mapa')} onPunto={ponerPunto} />
-        <button type="button" className="btn secundario" onClick={ubicar}><Ic n="pin" />{form.lat ? tp('Ubicación guardada ✓') : tp('Usar mi ubicación actual')}</button>
         <label className="check"><input type="checkbox" checked={form.principal} onChange={(e) => setForm({ ...form, principal: e.target.checked })} />{tp('Usar como dirección principal')}</label>
         <p className="nota">{tp('La dirección y las indicaciones solo las ve la profesional cuando acepta tu cita a domicilio.')}</p>
         <button className="btn primario">{tp('Guardar dirección')}</button>
