@@ -3,6 +3,7 @@ import { METODOS } from '../negocio.js'
 import { useState } from 'react'
 import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, motivoError, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
 import { avisarConfirmacion, avisarCancelacion } from '../backend.js'
+import { entregarAvisos } from '../avisosCliente.js'
 import { DEMO } from '../demo.js'
 import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
 import { ContactoClienta } from '../ContactoClienta.jsx'
@@ -72,6 +73,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
   async function guardarReparto() {
     setOcupado(true); const error = await repartir(); setOcupado(false)
     if (error) { setAviso(motivoError(error, NO_PUEDE) || tx('No se pudo asignar')); return }
+    if (!DEMO) entregarAvisos(api)   // quien la recibe y quien la suelta se enteran al momento
     setCambio({}); setAviso(tx('Asignación guardada')); await recargar(); if (!inline) onCerrar()
   }
   async function cambiar(cambios, ok) {

@@ -9,6 +9,7 @@ import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { createServerAdmin } from '@aws-amplifygen3/auth-js/server'
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import { correoCita, SITIO } from './correo.mjs'
+import { correoQueToca } from './correoQueToca.mjs'
 import { crearAvisos } from './avisos.mjs'
 import { crearCodigo } from './codigo.mjs'
 import { PUBLICO, contactos, conContacto } from '../src/negocio.js'
@@ -108,13 +109,6 @@ async function revision(req) {
       text: [asunto, s.zona_texto, '', `Revísalo aquí: ${SITIO}/admin/#${motivo === 'certificado' ? 'certificados' : 'altas'}`].join('\n') })
     return [200, 'enviado']
   } catch (e) { console.error('revision', id, e.code); await servicio.from('avisos_equipo').delete().eq('salon_id', id).eq('motivo', motivo); return [502, 'envio'] }
-}
-
-// Qué correo le toca a la clienta según cómo quedó la cita, estuviera confirmada o no.
-export function correoQueToca(c) {
-  if (c.estado === 'cancelada') return c.cancelada_por === 'negocio' ? 'cancelada' : 'cancelada_clienta'
-  if (c.estado === 'rechazada') return c.cambio_de_agendada ? 'cambio_rechazado' : 'rechazada'
-  return c.estado === 'solicitada' && c.reprogramada_de ? 'reprogramada' : null
 }
 
 async function correoDeCita(req, ruta) {
