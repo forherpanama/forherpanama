@@ -28,7 +28,9 @@
 .fr-accion { display: grid; grid-template-columns: auto 1fr; gap: 8px; } .fr-accion .btn { padding: 6px 16px; font-size: 14px; } .fr-accion .primario span { display: flex; flex-direction: column; line-height: 1.2; } .fr-accion .primario small { color: #fff; font-weight: 500; font-size: 12.5px; }
 .fr-nada, .fr-evento, .fr-pregunta { border-radius: 18px; background: var(--fucsia-claro); padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; } .fr-nada p, .fr-evento p { margin: 0; }
 .fr-evento ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; } .fr-evento li small { display: block; } .fr-evento > b, .fr-pregunta > b { font-size: 15px; }
-.fr-pregunta div { display: flex; flex-wrap: wrap; gap: 8px; } .fr-pregunta .chip-claro { font-size: 13px; padding: 8px 13px; }
+.fr-pregunta div { display: flex; flex-wrap: wrap; gap: 8px; } .fr-pregunta .chip-claro { min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; padding: 8px 15px; } .fr-pregunta > small { margin-bottom: -6px; font-size: 12.5px; color: var(--gris); } .fr-pregunta > .btn.link.mini { margin: 0; align-self: flex-start; min-height: 44px; padding: 4px 2px; border: 0; font-size: 14px; text-decoration: underline; }
+.fr-fecha { position: relative; cursor: pointer; } .fr-fecha input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .fr-fecha:focus-within { outline: 3px solid var(--fucsia); outline-offset: 2px; }
+.detalles-cita { display: flex; flex-direction: column; gap: 6px; } .detalles-cita > p { margin: 0; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .fr-gran { animation: none !important; } }
 
 /* Resultados: la tarjeta dice que se abre */
