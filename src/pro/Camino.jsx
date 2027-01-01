@@ -1,5 +1,5 @@
 // El camino a una cita a domicilio: a qué hora salir, si alcanza y un solo botón para avisarle a la clienta.
-// Los minutos los estima la base: migrations/20270215090000_traslado_entre_citas.sql
+// Los minutos los estima la base: migrations/20270216090000_traslado_entre_citas.sql
 import { useEffect, useState } from 'react'
 import { horaDe, diaDe, hoyISO } from '../salon/comun.jsx'
 import { avisarRetraso } from '../backend.js'
