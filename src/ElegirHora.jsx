@@ -13,7 +13,7 @@ export default function ElegirHora(p) {
   const espera = slots.length > 0 && !hora // resaltada hasta que elija: no se propone una hora, para que nadie reserve una sin querer
   return (
     <div className={`elige-hora ${espera ? 'espera' : ''} ${falta ? 'pide' : ''}`}>
-      <div className="fila-titulo elegir-hora"><b>{t(espera ? 'elige_tu_hora' : 'hora')}</b>{slots.length > 0 && <small>{slots.length === 1 ? t('hora_libre') : t('horas_libres').replace('{n}', slots.length)}</small>}</div>
+      <div className="fila-titulo elegir-hora"><b>{t(espera ? 'elige_tu_hora' : 'hora')}</b>{slots.length > 0 && <small>{hora && hora === slots.at(-1) && slots.length > 1 ? t('ultima_hora') : slots.length === 1 ? t('hora_libre') : t('horas_libres').replace('{n}', slots.length)}</small>}</div>
       {falta && slots.length > 0 && <p className="error" role="alert">{t('falta_hora')}</p>}
       {slots.length ? <LineaDia {...p} /> : <p className="nota">{t('sin_horarios')}</p>}
     </div>
@@ -46,7 +46,6 @@ function LineaDia({ t, lang, salon, minutos, varios, fecha, slots, ocupados, hor
   const enHora = (m) => hora12(hhmm(Math.ceil(m)), lang).join(' ')
   const marcas = [], salto = [180, 240, 360].find((x) => largo % x === 0 && largo / x <= 5) ?? 240 // etiquetas que no se encimen
   for (let m = ini; m <= tope; m += salto) marcas.push(m)
-  const ultima = min(slots.at(-1)), alFinal = ultima + minutos + 30 > cierra // la última hora la fija el cierre, no otra cita
   const [hh, ap] = hora ? hora12(hora, lang) : ['', '']
   const tecla = (e) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); poner(slots[i < 0 ? 0 : i + d]) } }
   return (
@@ -66,15 +65,14 @@ function LineaDia({ t, lang, salon, minutos, varios, fecha, slots, ocupados, hor
         {hora && <span className="linea-turno" style={{ left: `min(${pct(min(hora))}, 100% - 20px)` }}><u /></span>}
       </div>
       <div className="linea-marcas" aria-hidden="true">{marcas.map((m) => <span key={m} className={m === ini ? 'izq' : m === tope ? 'der' : undefined} style={{ left: pct(m) }}>{lang === 'pt' ? `${m / 60}h` : hora12(hhmm(m), lang).join(' ').replace(':00', '')}</span>)}</div>
-      <p className="linea-leyenda">
+      {(tapado.length > 0 || cortos.length > 0) && <p className="linea-leyenda">
         {hora && <span><i className="linea-dura" />{t('tu_cita')}</span>}
         {tapado.some((x) => !x[2]) && <span><i className="linea-ocupado" />{t('ocupado')}</span>}
         {tapado.some((x) => x[2]) && <span><i className="linea-mia" />{t('tu_otra_cita')}</span>}
         {cortos.length > 0 && <span><i className="linea-corto" />{t('no_cabe')}</span>}
         {cerrado.length > 0 && <span><i className="linea-cerrado" />{t(ya > abre ? 'cerrado_paso' : 'cerrado')}</span>}
-      </p>
-      {alFinal && <p className="linea-porque">{t('ultima_hora').replace('{h}', enHora(ultima)).replace('{n}', dura(minutos)).replace('{c}', enHora(cierra))}</p>}
-      {cortos.length > 0 && <p className="linea-porque">{cortos.slice(0, 2).map(([a, b]) => t('hueco_corto').replace('{a}', enHora(a)).replace('{b}', enHora(b)).replace('{libre}', dura(Math.floor(b - a)))).join(' ')} {t('cita_dura').replace('{n}', dura(minutos))} {t(varios ? 'corto_varios' : 'corto_dia')}</p>}
+      </p>}
+      {cortos.length > 0 && <p className="linea-porque linea-huecos">{cortos.slice(0, 2).map(([a, b]) => t('hueco_corto').replace('{a}', enHora(a)).replace('{b}', enHora(b)).replace('{libre}', dura(Math.floor(b - a)))).join(' ')} {t('cita_dura').replace('{n}', dura(minutos))} {t(varios ? 'corto_varios' : 'corto_dia')}</p>}
     </div>
   )
 }

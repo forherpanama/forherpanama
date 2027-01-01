@@ -133,6 +133,8 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   if (!reservar.dirs && cual) { // con una guardada no hay que escribir ni mover el mapa: viene elegida la principal
     reservar.dirs = true; await C.locator('.lugar-dirs button').first().waitFor()
     check('Al reservar salen sus direcciones, con la principal ya elegida', await C.locator('.lugar-dirs button').first().getAttribute('aria-checked') === 'true' && await C.locator('.lugar-barrio').count() === 0)
+    const antes = C.viewportSize(); await C.setViewportSize({ width: 390, height: 844 })
+    check('«Elige fecha y hora» cabe completa en un teléfono, sin barra', await C.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight)); await C.setViewportSize(antes)
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/mis-direcciones.png`, fullPage: true })
   }
   // La primera vez se escribe y queda guardada como Casa; la segunda se reserva con esa
@@ -142,7 +144,7 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
     reservar.celular = true
     const arriba = async (x) => (await C.locator(x).first().boundingBox()).y
     check('«Usar mi ubicación actual» va antes de los campos de la dirección', await arriba('.lugar-aqui') < await arriba('.lugar-barrio'))
-    await campo.waitFor(); await C.locator('.confirma').click(); await C.locator('.cierre .error').waitFor()
+    await campo.waitFor(); check('El resumen no tapa el celular', await arriba('.cierre') >= await campo.evaluate((x) => x.getBoundingClientRect().bottom)); await C.locator('.confirma').click(); await C.locator('.cierre .error').waitFor()
     check('Sin celular en la cuenta se pide ahí mismo y no deja seguir', /celular/.test(await C.locator('.cierre .error').innerText()) && await C.locator('.medios').count() === 0)
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/datos-para-reservar.png`, fullPage: true })
     await campo.fill('6000-0000'); await C.locator('.confirma').click(); await C.locator('.medios').waitFor()
