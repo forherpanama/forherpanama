@@ -9,6 +9,7 @@ import './passkeys.css'
 import './movimiento.css'
 import './respuesta.css'
 import './inicio.css'
+import './agenda.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -1286,7 +1286,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
 
   // I6 · Agenda y confirmación
   if (paso === 'agenda') return (
-    <section className="paso">
+    <section className={`paso agenda ${modo === 'domicilio' ? 'en-casa' : ''}`}>
       <Cabecera titulo={t('elige_fecha_hora')} onVolver={() => (directo ? onVolver() : setPaso('perfil'))} />
       {reprogramar && <p className="cita-actual" role="note"><Icono n="citas" size={20} /><span><b>{t('cita_actual').replace('{f}', fechaHora(reprogramar.inicio, lang))}</b>{t('cita_actual_txt')}</span></p>}
       <div className="fila-titulo">
@@ -1309,7 +1309,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       </Deslizante>
       {!buscaDia && <ElegirHora {...{ t, lang, salon, minutos, fecha, slots, hora }} falta={faltaHora && !hora} varios={elegidos.length > 1} key={fecha} ocupados={[...(reprogramar ? ocupados.filter((o) => !o.propia) : ocupados), ...mias]} onHora={setHora} />}
       {modo === 'domicilio' && (
-        <div className="lugar-servicio" role="group" aria-label={t('direccion_servicio')}>
+        <div className={`lugar-servicio ${guardada && !conMapa ? 'lugar-listo' : ''}`} role="group" aria-label={t('direccion_servicio')}>
           {dirs.length > 0 && <>
             <b className="lugar-o">{t('mis_dirs')}</b>
             <div className="lugar-dirs" role="radiogroup" aria-label={t('mis_dirs')}>
