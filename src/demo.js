@@ -133,6 +133,7 @@ export const apiDemo = {
       datos().sillas_equipo = p.p_sillas.flatMap((s, i) => s.equipo.map((e) => ({ equipo_id: e, silla_id: datos().sillas[i].id, salon_id: 1 })))
       return { data: null, error: null }
     }
+    if (nombre === 'celular_de_cita') return { data: '6000-0000', error: null }
     if (nombre !== 'validar_codigo') return noDisponible()
     const x = datos().promociones.find((r) => r.codigo === String(p.p_codigo).toUpperCase() && r.activa)
     return { data: x ? { valido: true, titulo: x.titulo, salon: datos().salones[0].nombre, saldo_centavos: x.saldo_centavos, valida_hasta: x.valida_hasta } : { valido: false, motivo: tx('Ese código no existe en la demostración') }, error: null }

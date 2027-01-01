@@ -5,6 +5,7 @@ import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe
 import { avisarConfirmacion, avisarCancelacion } from '../backend.js'
 import { DEMO } from '../demo.js'
 import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
+import { ContactoClienta } from '../ContactoClienta.jsx'
 import { tx } from '../idiomaPro.js'
 
 const NO_PUEDE = tx('Esa persona no está libre a esa hora o no hace ese servicio.')
@@ -112,6 +113,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
           {cita.llego_tarde_min != null && <tr><th>{tx('Llegó tarde')}</th><td>{cita.llego_tarde_min}{tx(' min')}</td></tr>}
         </tbody>
       </table>
+      <ContactoClienta {...{ api, cita }} />
 
       {ACTIVAS.includes(cita.estado) && salon.tipo === 'salon' && (
         <div className="bloque">
