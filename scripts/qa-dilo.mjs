@@ -41,8 +41,8 @@ const marcado = (p) => p.evaluate(() => [...document.querySelectorAll('.fr-pregu
 const escribir = async (p) => { await p.waitForTimeout(100); if (!await p.locator('.fr-linea textarea').count()) { await p.locator('.fr-pedido button').click(); await p.locator('.fr-linea textarea').waitFor() } }
 // El servicio de cada opción, sin el precio
 const servicios = (p) => p.evaluate(() => [...document.querySelectorAll('.fr-lista .fr-serv')].map((x) => x.textContent.split(' · ')[0]))
-// Cada opción se reserva con una sola casilla, y la información ocupa al menos el 70 % de la tarjeta
-const tarjetas = (p) => p.evaluate(() => [...document.querySelectorAll('.fr-lista .i4-tarjeta')].map((x) => ({ reservar: x.querySelectorAll('.fr-casilla').length, botones: x.querySelectorAll('button').length, info: x.querySelector('.i4-marcar').offsetWidth / x.offsetWidth })))
+// Cada opción se reserva con un solo botón, y la información ocupa al menos el 70 % de la tarjeta
+const tarjetas = (p) => p.evaluate(() => [...document.querySelectorAll('.fr-lista .i4-tarjeta')].map((x) => ({ reservar: x.querySelectorAll('.n-reservar').length, botones: x.querySelectorAll('button').length, info: x.querySelector('.i4-marcar').offsetWidth / x.offsetWidth })))
 const nombres = (p) => p.evaluate(() => [...document.querySelectorAll('.fr-lista .i4-txt > b')].map((x) => x.textContent).join())
 const cabe = (p) => p.evaluate(() => { scrollTo(0, 0); const d = document.querySelector('.dock')?.getBoundingClientRect().top ?? innerHeight, b = document.querySelector('.fr-preguntas > .btn').getBoundingClientRect().bottom; return Math.round(d - b) })
 const todas = (xs, k) => xs.length > 0 && xs.every((x) => x === k)
@@ -91,19 +91,19 @@ await paso('4 · La frase de la prueba: pintarme el pelo', async () => {
   await di(A, 'quiero corte de cabello para el lunes a las 5 de la tarde'); check('Si solo falta el lugar, solo pregunta eso', await pide(A) === 'lugar', await pide(A)); await foto(A, '3-lugar')
   await responde(A, 'Salón'); check('Y con un toque salen las opciones', todas(await servicios(A), 'Corte'))
 })
-await paso('4b · Una casilla que reserva, y volver a la lista', async () => {
+await paso('4b · Un botón que reserva, y volver a la lista', async () => {
   await di(A, 'un corte mañana en la tarde en un salón'); await verOpciones(A); await foto(A, '4-opciones')
-  const t = await tarjetas(A), antes = await nombres(A); check('Una sola casilla por tarjeta', t.length > 0 && t.every((x) => x.reservar === 1 && x.botones === 2), JSON.stringify(t[0]))
+  const t = await tarjetas(A), antes = await nombres(A); check('Un solo botón «Reservar» por tarjeta', t.length > 0 && t.every((x) => x.reservar === 1 && x.botones === 2), JSON.stringify(t[0]))
   check('La información ocupa 70 % o más', t.every((x) => x.info >= 0.68), t[0]?.info)
-  check('La casilla no lleva texto y el lector de pantalla dice qué hace', await A.evaluate(() => [...document.querySelectorAll('.fr-casilla')].every((x) => !x.innerText.trim() && /^Reservar: ./.test(x.ariaLabel))))
+  check('Cada tarjeta dice «Reservar» y el lector de pantalla dice dónde', await A.evaluate(() => [...document.querySelectorAll('.n-reservar')].every((x) => x.innerText.trim() === 'Reservar' && /^Reservar: ./.test(x.ariaLabel))))
   check('Con opciones a la vista, la barra muestra las 4 opciones', await A.locator('.dock-accion').count() === 1 && await A.locator('.dock button').count() === 3)
   const igual = async (n) => { await A.locator('.fr-lista li').first().waitFor(); check(n, (await nombres(A)).split(',').sort().join() === antes.split(',').sort().join() && !(await A.locator('.filas-servicio').count()), await nombres(A)) }
-  await A.locator('.fr-lista .fr-casilla').first().click(); await A.locator('.dias').waitFor(); check('Marcar la casilla abre directo la fecha y la hora', await A.locator('.filas-servicio').count() === 0); check('Con la hora de la tarde ya puesta', /(12|[1-6]):\d\d\s*p/.test(await A.locator('.cuando').innerText()), await A.locator('.cuando').innerText()); await foto(A, '5-agenda')
+  await A.locator('.fr-lista .n-reservar').first().click(); await A.locator('.dias').waitFor(); check('«Reservar» abre directo la fecha y la hora', await A.locator('.filas-servicio').count() === 0); check('Con la hora de la tarde ya puesta', /(12|[1-6]):\d\d\s*p/.test(await A.locator('.cuando').innerText()), await A.locator('.cuando').innerText()); await foto(A, '5-agenda')
   await A.locator('main button[aria-label=Volver], button[aria-label=Volver]').first().click(); await igual('La flecha regresa a la misma lista de salones')
-  await A.locator('.fr-lista .fr-casilla').first().click(); await A.locator('.dias').waitFor(); await A.goBack(); await igual('El botón atrás del teléfono, también')
+  await A.locator('.fr-lista .n-reservar').first().click(); await A.locator('.dias').waitFor(); await A.goBack(); await igual('El botón atrás del teléfono, también')
   await A.locator('.fr-lista .i4-marcar').nth(1).click(); await A.locator('.fr-previa img').first().waitFor(); await A.waitForTimeout(600); await foto(A, '7-ampliado')
   const amp = await A.evaluate(() => { const t = document.querySelector('.abierta').getBoundingClientRect(); return { fotos: document.querySelectorAll('.fr-previa img').length, abiertas: document.querySelectorAll('.abierta').length, sitio: [...document.querySelectorAll('.fr-lista .i4-tarjeta')].findIndex((x) => x.matches('.abierta')), bajo: Math.round(document.querySelector('.dock').getBoundingClientRect().top - t.bottom) } })
-  check('Tocar la información sube el salón al primer lugar y lo amplía, con 2 a 4 fotos', amp.fotos >= 2 && amp.fotos <= 4 && amp.abiertas === 1 && amp.sitio === 0, JSON.stringify(amp)); check('Ampliado no lleva enlaces que compitan con la casilla', !(await A.locator('.fr-previa').innerText()).trim()); check('La casilla mide lo mismo que el logo', await A.evaluate(() => Math.abs(document.querySelector('.fr-casilla > span').offsetHeight - document.querySelector('.fr-lista .i4-ico').offsetHeight) <= 2)); check('Ampliado se ve completo', amp.bajo >= 0, amp.bajo)
+  check('Tocar la información sube el salón al primer lugar y lo amplía, con 2 a 4 fotos', amp.fotos >= 2 && amp.fotos <= 4 && amp.abiertas === 1 && amp.sitio === 0, JSON.stringify(amp)); check('Ampliado no lleva enlaces que compitan con la casilla', !(await A.locator('.fr-previa').innerText()).trim()); check('«Reservar» mide 48 de alto, cabe entero y resalta en la ampliada', await A.evaluate(() => { const b = [...document.querySelectorAll('.n-reservar > span')], c = (x) => getComputedStyle(x).backgroundColor; return b.every((x) => x.offsetHeight >= 48 && x.scrollWidth <= x.clientWidth) && c(b[0]) !== c(b[1]) })); check('Ampliado se ve completo', amp.bajo >= 0, amp.bajo)
   await A.locator('.fr-lista .i4-marcar').nth(2).click(); await A.waitForTimeout(500); check('Al tocar otro, sube ese y se cierra el anterior', await A.locator('.abierta').count() === 1 && await A.locator('.fr-lista li').first().locator('.abierta').count() === 1)
   await A.locator('.fr-lista .i4-marcar').first().click(); await A.waitForTimeout(500); check('Tocarlo otra vez lo cierra', await A.locator('.abierta').count() === 0)
   await A.locator('.fr-lista .i4-marcar').first().click(); await A.locator('.fr-previa').click(); await A.locator('.filas-servicio').waitFor(); check('Las fotos llevan al perfil', true)
@@ -132,7 +132,7 @@ await paso('5 · Contestar escribiendo, y el servicio marcado en la ficha', asyn
   await di(A, 'me da igual'); check('«Me da igual», escrito, también contesta', await pide(A) === '', await pide(A))
   await di(A, 'quiero algo para el pelo mañana en un salón'); await di(A, 'tinte'); const d = [...await entendido(A), ...await marcado(A)]
   check('Decir el servicio conserva el día y el lugar', ['Tinte', 'En salón', 'Mañana'].every((x) => d.includes(x)), d.join(' | '))
-  await verOpciones(A); await A.getByRole('button', { name: 'Ver más opciones' }).click(); await A.locator('.fr-casilla').first().click(); await A.locator('.dias [aria-selected=true] b').waitFor()
+  await verOpciones(A); await A.getByRole('button', { name: 'Ver más opciones' }).click(); await A.locator('.n-reservar').first().click(); await A.locator('.dias [aria-selected=true] b').waitFor()
   const manana = Number(new Date(Date.now() + 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }).slice(8))
   check('«Ver más opciones» conserva el día y el servicio', Number(await A.locator('.dias [aria-selected=true] b').innerText()) === manana && /Tinte/.test(await A.locator('.resumen').innerText()))
   await dilo(A); await di(A, 'solo cortarme las puntas mañana en la mañana en un salón'); await verOpciones(A); await A.locator('.fr-lista .i4-marcar').first().click(); await A.locator('.fr-previa').click(); await A.locator('.filas-servicio').waitFor()
@@ -142,7 +142,7 @@ await paso('5 · Contestar escribiendo, y el servicio marcado en la ficha', asyn
 })
 await paso('6 · Sin decir la hora, la elige ella', async () => {
   await dilo(A); await di(A, 'masaje'); await verOpciones(A)
-  await A.locator('.fr-lista .fr-casilla').first().click(); await A.locator('.elige-hora').waitFor()
+  await A.locator('.fr-lista .n-reservar').first().click(); await A.locator('.elige-hora').waitFor()
   check('La agenda abre sin hora puesta', await A.locator('.cuando.falta').count() === 1)
 })
 await paso('7 · Inglés y portugués', async () => {
@@ -174,7 +174,7 @@ await paso('7b · La primera pantalla: micrófono, tres opciones y el permiso', 
   const una = []; for (const w of [390, 360, 320]) { await S.setViewportSize({ width: w, height: 700 }); una.push(await enUnaLinea(S, '.fr-privada')) } check('El aviso de la voz cabe en una sola línea', una.every(Boolean), una.join())
   const choca = await S.evaluate(() => document.querySelector('.dock').getBoundingClientRect().top - document.querySelector('.fr-privada').getBoundingClientRect().bottom); check('Todo se ve sin bajar en un teléfono pequeño', choca >= 0, Math.round(choca))
   await S.locator('.fr-rapidas button', { hasText: 'Sorpréndeme' }).click(); await quieto(S); check('Un toque en «Sorpréndeme» ya responde', true)
-  await verOpciones(S); await S.locator('.fr-lista .fr-casilla').first().waitFor(); await S.locator('.dock-accion').click(); await S.getByText('Te escucho').waitFor(); check('«Dilo» desde los resultados vuelve al micrófono grande y escucha', await S.locator('.fr-inicio .fr-gran[aria-pressed=true]').count() === 1 && await S.locator('.dock-accion').count() === 0)
+  await verOpciones(S); await S.locator('.fr-lista .n-reservar').first().waitFor(); await S.locator('.dock-accion').click(); await S.getByText('Te escucho').waitFor(); check('«Dilo» desde los resultados vuelve al micrófono grande y escucha', await S.locator('.fr-inicio .fr-gran[aria-pressed=true]').count() === 1 && await S.locator('.dock-accion').count() === 0)
   for (const p of [M, N, S]) await p.context().close()
 })
 if (!SIN_CUENTA) await paso('8 · Reservar: los detalles llegan al negocio', async () => {
@@ -191,7 +191,7 @@ if (!SIN_CUENTA) await paso('8 · Reservar: los detalles llegan al negocio', asy
   await p.getByRole('button', { name: 'Empezar' }).click(); await p.locator('.i2a, .i2b').first().waitFor()
   await dilo(p); await di(p, 'tapar las canas pasado mañana en la tarde en un salón')
   const suya = p.locator('.fr-lista li', { hasText: casa.nombre }); check('El salón de prueba sale entre las opciones', await suya.count() === 1)
-  await suya.locator('.fr-casilla').click(); await p.locator('.detalles-cita').waitFor()
+  await suya.locator('.n-reservar').click(); await p.locator('.detalles-cita').waitFor()
   check('La agenda muestra el detalle que dijo', /Cubrir canas/.test(await p.locator('.detalles-cita').innerText())); await p.locator('.detalles-cita input').fill('Sin amoníaco, por favor'); await foto(p, '8-agenda')
   await p.locator('.confirma').click(); await p.locator('.medios').waitFor(); await p.locator('.medios button').first().click(); await p.locator('.confirma').click(); await p.locator('.cita-lista').waitFor()
   const { data: [c] } = await due.from('citas').select('servicios, modalidad, nota').eq('salon_id', casa.id).eq('clienta_id', cli.uid).eq('estado', 'solicitada').order('id', { ascending: false }).limit(1)

@@ -18,7 +18,7 @@ import { listaIdiomas } from './Idiomas.jsx'
 import { anchoTexto } from './anchotexto.js'
 import { BandejaClienta, tituloCampana, useAvisosClienta } from './AvisosClienta.jsx'
 import { Filtrar } from './Filtrar.jsx'
-import { Casilla, GuiaCasilla, Previa, useCasilla } from './Casilla.jsx'
+import { BotonReservar, GuiaReservar, Previa, useReservar } from './TarjetaNegocio.jsx'
 import Frase from './Frase.jsx'
 import { NOTA_MAX, notaDe, textoDetalles } from './detalles.js'
 import { ChipsTema, TEMAS, prefijo } from './temas.jsx'
@@ -799,13 +799,13 @@ function Resultados({ t, lang, api, datos, modalidad, setModalidad, modoElegido,
   const lista = elegido ? [elegido, ...items.filter((it) => it !== elegido)] : items
   const reordenar = (cambio) => mover('orden', () => { setReordenada(true); cambio() }, { clave: 'orden' })
   const elegirEnMapa = (id) => { if (id === sel) return; vibrar(); reordenar(() => setSel(id)) }
-  // Tocar la tarjeta la amplía con sus fotos en el primer lugar, junto al mapa; otra vez, la cierra. La casilla va directo a la fecha y la hora si ofrece todo lo elegido
-  const [casilla, marcar] = useCasilla()
+  // Tocar la tarjeta la amplía con sus fotos en el primer lugar, junto al mapa; otra vez, la cierra. «Reservar» va directo a la fecha y la hora si ofrece todo lo elegido
+  const [tocado, tocar] = useReservar()
   const cajaMapa = useRef(null)
   const alMapa = () => (cajaMapa.current ? Math.max(0, cajaMapa.current.getBoundingClientRect().top + window.scrollY - (document.querySelector('.i4 .i3-cab')?.offsetHeight ?? 0)) : 0) // bajo la barra de arriba, deja a la vista el mapa y la tarjeta marcada
   const elegirEnLista = (id) => { vibrar(); mover('orden', () => { setReordenada(true); setSel(id === sel ? null : id) }, { clave: 'orden', scroll: id === sel || buscando ? null : alMapa() }) }
   const abrir = (it, agenda) => { marcado.current = it.salon.id; if (it.aparte === 'modalidad') setModalidad(otra); onAbrir(it.salon.id, alMapa(), agenda) }
-  const reservar = (it) => marcar(it.salon.id, () => abrir(it, servicio.length > 0 && !it.faltan.length && it.aparte !== 'modalidad'))
+  const reservar = (it) => tocar(it.salon.id, () => abrir(it, servicio.length > 0 && !it.faltan.length && it.aparte !== 'modalidad'))
 
   const nombres = (cs) => cs.map((c) => servicioNombre(c, lang)).join(' + ')
   const MUESTRA = 5, visibles = buscando || todos || lista.length <= MUESTRA + 1 ? lista : lista.slice(0, MUESTRA)
@@ -854,7 +854,7 @@ function Resultados({ t, lang, api, datos, modalidad, setModalidad, modoElegido,
           {plan?.sinNadie.length > 0 && !enOtra && servicio.length > 1 && <p>{t('reparto_nadie').replace('{x}', nombres(plan.sinNadie))}</p>}
         </div>
       )}
-      {lista.length > 0 && <GuiaCasilla lang={lang} domicilio={modalidad === 'domicilio'} />}
+      {lista.length > 0 && <GuiaReservar lang={lang} domicilio={modalidad === 'domicilio'} />}
       <ul className={`i4-lista ${reordenada ? '' : 'entra'}`} data-grupo>
         {visibles.map((it) => (
           <li key={it.salon.id} data-vt={`orden|fila-${it.salon.id}`}>
@@ -865,12 +865,12 @@ function Resultados({ t, lang, api, datos, modalidad, setModalidad, modoElegido,
                 <b data-vt={`salon-${it.salon.id}|titulo`}>{it.salon.nombre}{it.salon.es_demo && <i className="ejemplo">{t('ejemplo')}</i>}</b>
                 {it.persona && <small>{t('con')} <b>{it.persona}</b></small>}
                 {it.aparte && <span className="i4-falta">{it.aparte === 'lejos' ? t('fuera_zona') : t(modalidad === 'domicilio' ? 'solo_salon' : 'solo_domicilio')}</span>}
-                <small>{it.distancia.toFixed(1)} {t('km')} · {it.prom ? `${it.prom.toFixed(1)} ★` : t('nuevo')} · {servicio.length > 1 && !it.faltan.length ? `${t('total')} ${dinero(it.precioDesde)}` : `${t('desde')} ${dinero(it.precioDesde)}`}</small>
+                <small>{it.distancia.toFixed(1)} {t('km')} · {it.prom ? `${it.prom.toFixed(1)} ★` : t('nuevo_corto')} · {servicio.length > 1 && !it.faltan.length ? `${t('total')}\u00a0${dinero(it.precioDesde)}` : `${t('desde')}\u00a0${dinero(it.precioDesde)}`}</small>
                 {it.faltan.length > 0 && <span className="i4-falta">{servicio.length > 1 && <b>{t('n_de_m').replace('{n}', servicio.length - it.faltan.length).replace('{m}', servicio.length)}</b>}{servicio.length > 1 && ' · '}{t('falta')} {it.faltan.map((c) => servicioNombre(c, lang)).join(', ')}</span>}
                 <span>{t('abierto')} · {hhmm(it.salon.hora_apertura)}–{hhmm(it.salon.hora_cierre)}</span>
               </span>
               </button>
-              <Casilla lang={lang} nombre={it.salon.nombre} puesta={casilla === it.salon.id} onMarcar={() => reservar(it)} />
+              <BotonReservar lang={lang} nombre={it.salon.nombre} puesta={tocado === it.salon.id} onReservar={() => reservar(it)} />
               {it === elegido && <Previa lang={lang} api={api} salon={it.salon} onPerfil={() => abrir(it, false)} />}
             </div>
           </li>

@@ -102,26 +102,26 @@ async function buscar() {
     const lista = C.locator('.filtrar select'), filas = C.locator('.i4-lista .i4-tarjeta'), puesto = () => C.locator('.filtrar .orden > span').innerText(), todas = await filas.count(), antes = await puesto()
     await lista.selectOption('h:en'); await C.waitForTimeout(600); const enIngles = await filas.count(), con = await puesto()
     // Los idiomas ya no salen en la tarjeta ni bajo la foto: se comprueban donde quedaron, en «Info»
-    const tarjeta = await filas.first().innerText(), botones = await C.locator('.i4-lista .fr-casilla').evaluateAll((x) => x.map((b) => `${b.innerText.trim()}|${b.ariaLabel}`))
+    const tarjeta = await filas.first().innerText(), botones = await C.locator('.i4-lista .n-reservar').evaluateAll((x) => x.map((b) => `${b.innerText.trim()}|${b.ariaLabel}`))
     // Tocar la tarjeta la sube y la amplía, igual que en «Dilo»; las fotos abren el perfil y otro toque la cierra
     const ultima4 = filas.nth(Math.min(enIngles, 4) - 1), nombre4 = await ultima4.locator('.i4-txt > b').innerText()
     await ultima4.locator('.i4-marcar').click(); await C.waitForTimeout(1200)
-    const sube = await C.evaluate(() => { const a = document.querySelector('.i4-lista .abierta'), c = a?.getBoundingClientRect(), cabe = (x) => x.top >= 0 && x.bottom <= document.querySelector('.dock').getBoundingClientRect().top + 1; return { n: document.querySelectorAll('.abierta').length, previa: !!a?.querySelector('.fr-previa'), casilla: !!a?.querySelector('.fr-casilla'), cabe: !!c && cabe(c) } })
-    check('Tocar un negocio lo sube al primer lugar y lo amplía, con su casilla y entero a la vista', sube.n === 1 && sube.previa && sube.casilla && sube.cabe && await filas.first().locator('.i4-txt > b').innerText() === nombre4, JSON.stringify(sube))
+    const sube = await C.evaluate(() => { const a = document.querySelector('.i4-lista .abierta'), c = a?.getBoundingClientRect(), cabe = (x) => x.top >= 0 && x.bottom <= document.querySelector('.dock').getBoundingClientRect().top + 1; return { n: document.querySelectorAll('.abierta').length, previa: !!a?.querySelector('.fr-previa'), boton: !!a?.querySelector('.n-reservar'), cabe: !!c && cabe(c) } })
+    check('Tocar un negocio lo sube al primer lugar y lo amplía, con «Reservar» y entero a la vista', sube.n === 1 && sube.previa && sube.boton && sube.cabe && await filas.first().locator('.i4-txt > b').innerText() === nombre4, JSON.stringify(sube))
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/lista-ampliada.png` })
     await filas.first().locator('.i4-marcar').click(); await C.waitForTimeout(600); check('Tocarlo otra vez lo cierra', await C.locator('.abierta').count() === 0)
     await filas.first().locator('.i4-marcar').click(); await C.locator('.fr-previa').click(); await C.locator('.filas-servicio').waitFor(); await C.waitForTimeout(600)
     const arriba = await C.locator('.perfil-salon').innerText(), servicioY = (await C.locator('.filas-servicio li').first().boundingBox()).y, barraY = (await C.locator('.barra-total').boundingBox()).y
     await C.getByRole('tab', { name: 'info' }).click(); await C.locator('.info-salon').waitFor(); const info = await C.locator('.info-salon').innerText()
     await C.locator('.volver-portada').click(); await C.locator('.i4-lista').waitFor(); await C.waitForTimeout(600)
-    check('Todas las tarjetas llevan la casilla de reservar y no muestran idiomas', botones.length === enIngles && botones.every((x) => /^\|Reservar: ./.test(x)) && !/Habla/.test(tarjeta), JSON.stringify([botones, tarjeta]))
+    check('Todas las tarjetas dicen «Reservar» y no muestran idiomas', botones.length === enIngles && botones.every((x) => /^Reservar\|Reservar: ./.test(x)) && !/Habla/.test(tarjeta), JSON.stringify([botones, tarjeta]))
     check('Al abrir un negocio, los servicios se ven sin bajar y los idiomas están en Info', servicioY + 50 < barraY && !/Habla/.test(arriba) && /Habla/.test(info), JSON.stringify([servicioY, barraY, info]))
     await lista.selectOption('h:'); await C.waitForTimeout(600)
     check('Filtrar por idioma deja solo a quien lo habla, y «Todos» los devuelve', antes === 'Filtrar' && con === 'English' && enIngles > 0 && enIngles <= todas && /English/.test(info) && await puesto() === 'Filtrar' && await filas.count() === todas, JSON.stringify([antes, con, todas, enIngles, info, await filas.count()]))
   }
 }
 async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
-  await buscar(); await C.locator('.i4-lista .i4-tarjeta', { hasText: NOMBRE }).first().locator('.fr-casilla').click()
+  await buscar(); await C.locator('.i4-lista .i4-tarjeta', { hasText: NOMBRE }).first().locator('.n-reservar').click()
   await C.locator('.linea-pista').waitFor()
   if (!reservar.vista) check('Sin hora elegida, la barra sale resaltada y con la guía', await C.locator('.elige-hora.espera .linea-guia').count() === 1 && await C.locator('.linea-turno').count() === 0)
   if (!reservar.vista && process.env.PRUEBA_CAPTURAS) { await C.waitForTimeout(500); await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/elegir-hora.png` }) }
@@ -133,10 +133,9 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   if (!reservar.dirs && cual) { // con una guardada no hay que escribir ni mover el mapa: viene elegida la principal
     reservar.dirs = true; await C.locator('.lugar-dirs button').first().waitFor()
     check('Al reservar salen sus direcciones, con la principal ya elegida', await C.locator('.lugar-dirs button').first().getAttribute('aria-checked') === 'true' && await C.locator('.lugar-barrio').count() === 0)
-    const antes = C.viewportSize(); await C.setViewportSize({ width: 390, height: 844 })
-    await C.waitForTimeout(400); const alto = await C.evaluate(() => [document.scrollingElement.scrollHeight, innerHeight])
-    if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/agenda-entera.png` })
-    check('«Elige fecha y hora» cabe completa en un teléfono, sin barra', alto[0] <= alto[1], alto.join('/')); await C.setViewportSize(antes)
+    const antes = C.viewportSize(); await C.setViewportSize({ width: 390, height: 844 }); await C.waitForTimeout(400)
+    const alto = await C.evaluate(() => document.scrollingElement.scrollHeight - innerHeight); if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/agenda-telefono.png` })
+    check('«Elige fecha y hora» cabe completa en un teléfono, sin barra', alto <= 0, alto); await C.setViewportSize(antes)
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/mis-direcciones.png`, fullPage: true })
   }
   // La primera vez se escribe y queda guardada como Casa; la segunda se reserva con esa
@@ -511,7 +510,7 @@ await paso('Capturas', async () => { const { revisarCapturas } = await import('.
 console.log('\n10 · La sesión se cierra en otra pestaña')
 await paso('Sesión en otra pestaña', async () => {
   await C.goto(`${SITIO}/`); const empezar = C.getByRole('button', { name: 'Empezar' }); await empezar.or(C.locator('.dock')).first().waitFor(); if (await empezar.count()) await empezar.click()
-  await buscar(); await C.locator('.i4-lista .i4-tarjeta', { hasText: NOMBRE }).first().locator('.fr-casilla').click(); await C.locator('.linea-pista').waitFor()
+  await buscar(); await C.locator('.i4-lista .i4-tarjeta', { hasText: NOMBRE }).first().locator('.n-reservar').click(); await C.locator('.linea-pista').waitFor()
   const antes = (await ultima())?.id
   // La otra pestaña cierra la sesión de verdad (For Her Pro usa la misma del navegador)
   const p = await C.context().newPage(); p.setDefaultTimeout(15000); await p.goto(`${SITIO}/pro/`); await p.getByRole('button', { name: /Cerrar sesión|Salir/ }).first().click()
