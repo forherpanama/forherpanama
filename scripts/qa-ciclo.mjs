@@ -133,9 +133,10 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   if (!reservar.dirs && cual) { // con una guardada no hay que escribir ni mover el mapa: viene elegida la principal
     reservar.dirs = true; await C.locator('.lugar-dirs button').first().waitFor()
     check('Al reservar salen sus direcciones, con la principal ya elegida', await C.locator('.lugar-dirs button').first().getAttribute('aria-checked') === 'true' && await C.locator('.lugar-barrio').count() === 0)
-    const antes = C.viewportSize(); await C.setViewportSize({ width: 390, height: 844 }); await C.waitForTimeout(400)
-    const alto = await C.evaluate(() => document.scrollingElement.scrollHeight - innerHeight); if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/agenda-telefono.png` })
-    check('«Elige fecha y hora» cabe completa en un teléfono, sin barra', alto <= 0, alto); await C.setViewportSize(antes)
+    const antes = C.viewportSize(); await C.setViewportSize({ width: 390, height: 844 })
+    await C.waitForTimeout(400); const alto = await C.evaluate(() => [document.scrollingElement.scrollHeight, innerHeight])
+    if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/agenda-entera.png` })
+    check('«Elige fecha y hora» cabe completa en un teléfono, sin barra', alto[0] <= alto[1], alto.join('/')); await C.setViewportSize(antes)
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/mis-direcciones.png`, fullPage: true })
   }
   // La primera vez se escribe y queda guardada como Casa; la segunda se reserva con esa
