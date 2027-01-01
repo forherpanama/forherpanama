@@ -8,7 +8,7 @@ import { buscarNegocios, sinTildes } from './buscar.js'
 import { servicioNombre } from './i18n.js'
 import { dinero, fechaHora, hora12, hoyPanamaISO, instantePanama, partesDia } from './util.js'
 import { FotoPerfil } from './Fotos.jsx'
-import { Casilla, GuiaCasilla, Previa, useCasilla } from './Casilla.jsx'
+import { BotonReservar, GuiaReservar, Previa, useReservar } from './TarjetaNegocio.jsx'
 import { Filtrar } from './Filtrar.jsx'
 import Mapa from './Mapa.jsx'
 import { CabezaMarca } from './Cabeza.jsx'
@@ -172,7 +172,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
   const [permiso, setPermiso] = useState('') // '' mientras no se sabe; 'pide' si falta aceptarlo; 'no' si está bloqueado; 'si'
   const [sel, setSel] = useState(memoria?.sel ?? null) // la opción abierta en la lista y marcada en el mapa
   const [arriba, setArriba] = useState(memoria?.arriba ?? null) // la última que tocó: va en el primer lugar, junto al mapa
-  const [casilla, marcar] = useCasilla()
+  const [tocado, tocar] = useReservar()
   const voz = useRef(null), caja = useRef(null), vistas = useRef([]), turno = useRef(0)
   useEffect(() => { onMemoria({ texto, r, res, sel, arriba }) }, [texto, r, res, sel, arriba]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => voz.current?.abort?.(), [])
@@ -303,7 +303,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
   const pedido = !r || r.evento || r.editar ? '' : entendido || (conOpciones ? f(['sorpresa', 'oferta', 'pronto'].find((k) => r[k]) ?? 'todos_serv') : '')
   // Si no dijo nada del horario, la hora la elige ella en la agenda. Una promoción por horas sí lleva la suya
   const conHora = (c) => (r.hora || r.franja || r.desde || r.hasta || r.pronto || c.promo ? c : { ...c, hora: '' })
-  const reservar = (c) => marcar(idDe(c), () => onAbrir(conHora(c), true, r.detalles))
+  const reservar = (c) => tocar(idDe(c), () => onAbrir(conHora(c), true, r.detalles))
   const hoy = hoyPanamaISO(), ahora = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Panama', hour: 'numeric', hourCycle: 'h23' }))
   // Cada respuesta marca su botón; tocarlo otra vez lo desmarca. Al contestar la última, muestra las opciones sin otro toque
   const marca = (c) => { vibrar(5); if (r.editar) { setR({ ...r, ...c }); return } const p = { ...r, ...c }; if (falta(p).length) setR(p); else buscar(p) }
@@ -398,8 +398,8 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
         {/* Cuántas hay lo dicen el mapa y la lista; en voz alta sí se anuncia. Solo se escribe si aclara algo */}
         <p className={res.sinOferta && !r.elegido ? 'fr-hallados' : 'solo-voz'} role="status">{res.sinOferta && !r.elegido ? f('sin_oferta') : r.sorpresa ? f('sorp_t') : res.lista.length === 1 ? f('n1') : f('nn', { n: res.lista.length })}</p>
         <div className="i4-mapa fr-mapa" ref={cajaMapa}><Mapa lang={lang} centro={ubic} radioKm={0} items={pines} seleccionado={abierta?.salon.id} onSelect={(id) => abrir(res.lista.find((c) => c.salon.id === id), true)} /></div>
-        {/* La información amplía el salón con sus fotos (tocarlas abre el perfil, sin un enlace que compita con la casilla); marcar la casilla va directo a reservar, sin otro botón */}
-        <GuiaCasilla lang={lang} />
+        {/* La información amplía el salón con sus fotos (tocarlas abre el perfil, sin un enlace que compita con «Reservar»); el botón va directo a la fecha y la hora */}
+        <GuiaReservar lang={lang} />
         <ul className="fr-lista i4-lista">
           {lista.map((c) => (
             <li key={idDe(c)} data-vt={`orden|fila-${c.salon.id}`}>
@@ -411,7 +411,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
                     <small>{c.distancia.toFixed(1)} km · {c.prom ? `${c.prom.toFixed(1)} ★` : f('nuevo')} · {f(c.modalidad)}</small>
                     {c.promo && <span className="fr-promo"><I n={c.relampago ? 'pronto' : 'oferta'} s={14} />{c.promo.titulo ?? c.promo.codigo}</span>}</span>
                 </button>
-                <Casilla lang={lang} nombre={c.salon.nombre} puesta={casilla === idDe(c)} onMarcar={() => reservar(c)} />
+                <BotonReservar lang={lang} nombre={c.salon.nombre} puesta={tocado === idDe(c)} onReservar={() => reservar(c)} />
                 {c === abierta && <Previa lang={lang} api={api} salon={c.salon} onPerfil={() => onAbrir(conHora(c), false, r.detalles)} />}
               </div>
             </li>
