@@ -1,4 +1,4 @@
-// Lo que falta en un pedido de «Dilo» y cómo se pregunta: una pregunta corta a la vez, y solo lo que la clienta no dijo.
+// Lo que falta en un pedido de «Dilo» y cómo se pregunta: todo en una sola pantalla, una línea por pregunta, y solo lo que la clienta no dijo.
 // Los detalles le sirven al negocio para prepararse. Se guardan en español, que es como los lee, junto con lo que ella escriba.
 const LARGO = ['largo', { es: '¿Qué largo tiene tu cabello?', en: 'How long is your hair?', pt: 'Qual é o comprimento do seu cabelo?' }, [
   ['corto', { es: 'Cabello corto', en: 'Short hair', pt: 'Cabelo curto' }, /(pelo|cabello|cabelo) (muy )?(corto|curto)|short hair/],
@@ -62,23 +62,36 @@ export const NOTA_MAX = 200
 /** La nota de la cita: lo elegido, en español, y lo que ella escribió */
 export const notaDe = (detalles, servicios, escrito = '') => [...textoDetalles(detalles, servicios), escrito.trim().slice(0, 2 * NOTA_MAX)].filter(Boolean).join(' · ') || null
 
+const contestada = (r, clave) => (clave === 'servicio' ? r.servicios.length > 0 : clave === 'lugar' ? !!r.modalidad : clave === 'dia' ? r.dias.length > 0 || r.pronto
+  : clave === 'hora' ? !!(r.hora || r.franja || r.desde || r.hasta || r.pronto) : !!r.detalles?.[clave])
+const MAX_DETALLES = 2 // para que todo quepa en una pantalla de teléfono
+function filas(r, lugares) {
+  const atajo = !r.editar && (r.sorpresa || r.oferta) && !r.servicios.length, grupos = gruposDe(r.servicios)
+  // Con varios servicios, primero una pregunta de cada uno
+  const primeros = grupos.filter((g, i) => grupos.findIndex((x) => x.servicio === g.servicio) === i)
+  return [
+    // «Mejor oferta» con una frase a medias también pregunta: si no, ofrecería cualquier servicio
+    (r.editar || !(r.sorpresa || (r.oferta && !r.sugiere.length))) && { clave: 'servicio' },
+    lugares.length > 1 && { clave: 'lugar' }, { clave: 'dia' }, !atajo && { clave: 'hora' },
+    ...[...primeros, ...grupos.filter((g) => !primeros.includes(g))],
+  ].filter(Boolean)
+}
+/** Lo que ya dijo antes de ver las preguntas: eso no se pregunta */
+export const sabidoDe = (r, lugares) => filas(r, lugares).map((x) => x.clave).filter((k) => contestada(r, k))
 /**
- * Lo primero que falta saber antes de mostrar opciones, o null si ya está todo.
- * Orden: servicio, lugar, día, parte del día y detalles. `r.ok` guarda lo que ella dejó a «Me da igual».
- * lugares: dónde se ofrece lo que pidió
+ * Las preguntas de la pantalla, en orden: servicio, lugar, día, parte del día y detalles. Vacía si ya se pueden mostrar opciones.
+ * Lo que no conteste vale como «me da igual»; solo el servicio hace falta. `r.sabido` se fija al entender la frase, para que una
+ * pregunta contestada siga a la vista. `r.listo`: ya pidió ver opciones.
+ * `r.editar`: tocó «Cambiar»; salen todas, con lo que ya dijo marcado. lugares: dónde se ofrece lo que pidió
  */
-export function faltaDe(r, { lugares = ['salon', 'domicilio'] } = {}) {
-  if (!r || r.evento) return null
-  const ok = r.ok ?? {}, atajo = r.sorpresa || r.oferta
-  // «Mejor oferta» con una frase a medias también pregunta: si no, ofrecería cualquier servicio
-  if (!r.servicios.length && !r.sorpresa && (!r.oferta || r.sugiere.length)) return { tipo: 'servicio' }
-  if (r.listo) return null
-  if (!r.modalidad && !ok.lugar && lugares.length > 1) return { tipo: 'lugar' }
-  const conHora = r.hora || r.franja || r.desde || r.hasta
-  if (!r.pronto) {
-    if (!r.dias.length && !ok.dia) return { tipo: 'dia' }
-    if (!conHora && !ok.hora && !(atajo && !r.servicios.length)) return { tipo: 'hora' }
-  }
-  const g = gruposDe(r.servicios).find((x) => !r.detalles?.[x.clave] && !ok[x.clave])
-  return g ? { tipo: 'detalle', ...g } : null
+export function preguntasDe(r, { lugares = ['salon', 'domicilio'] } = {}) {
+  if (!r || r.evento) return []
+  // Si quitó el servicio que había dicho, se vuelve a preguntar
+  const sabido = r.editar ? [] : (r.sabido ?? sabidoDe(r, lugares)).filter((k) => k !== 'servicio' || r.servicios.length)
+  let n = 0
+  const todas = filas(r, lugares).filter((x) => !sabido.includes(x.clave) && (!x.opciones || ++n <= MAX_DETALLES)).map((x) => ({ ...x, lista: contestada(r, x.clave) }))
+  if (r.editar) return todas
+  const servicio = todas.filter((x) => x.clave === 'servicio')
+  if (r.listo) return servicio.some((x) => !x.lista) ? servicio : []
+  return todas.every((x) => x.lista) ? [] : todas
 }

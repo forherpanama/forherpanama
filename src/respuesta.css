@@ -1,8 +1,8 @@
 /* Cómo responden los botones al ratón y al toque, en las cuatro plataformas */
 :root { --resorte-boton: cubic-bezier(.34, 1.4, .5, 1); }
 /* Con ratón o lápiz, los botones responden antes de tocarlos. En pantallas táctiles :hover se queda pegado: ahí responde el toque */
-.btn.mini:active:not(:disabled), .c1-ir a:active, .fr-rapidas button:active, .fr-accion button:active, .falta-pago button:active, .medios button:active, .lateral nav a:active, .icono:active { transform: scale(.94); transition-duration: .07s; }
-.c1-ir a, .fr-rapidas button, .fr-accion button, .falta-pago button, .medios button, .lateral nav a, .icono, .confirma, .dock-accion, .ev-lista button, .lista-bandeja button, .tarjeta-evento, .pro-sol-no, .pro-sol-si { transition: transform .22s var(--resorte-boton), background-color .2s, border-color .2s, box-shadow .2s, opacity .2s; }
+.btn.mini:active:not(:disabled), .c1-ir a:active, .fr-rapidas button:active, .falta-pago button:active, .medios button:active, .lateral nav a:active, .icono:active { transform: scale(.94); transition-duration: .07s; }
+.c1-ir a, .fr-rapidas button, .falta-pago button, .medios button, .lateral nav a, .icono, .confirma, .dock-accion, .ev-lista button, .lista-bandeja button, .tarjeta-evento, .pro-sol-no, .pro-sol-si { transition: transform .22s var(--resorte-boton), background-color .2s, border-color .2s, box-shadow .2s, opacity .2s; }
 @media (hover: hover) and (pointer: fine) {
   :is(.btn, .boton):not(:disabled):not(.link):not(.texto):hover:not(:active) { transform: scale(1.04); box-shadow: 0 6px 16px -6px rgba(43, 27, 46, .32); }
   /* Botones que llenan una fila: crecen poco para no montarse en el vecino ni en el borde de la tarjeta */

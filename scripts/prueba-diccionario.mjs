@@ -2,7 +2,7 @@
 //   node scripts/prueba-diccionario.mjs
 // Para sumar una forma de pedir: agrégala en src/diccionario.js y pon aquí una frase de ejemplo.
 import { entender } from '../src/entender.js'
-import { DETALLES, faltaDe, notaDe, textoDetalles } from '../src/detalles.js'
+import { DETALLES, notaDe, preguntasDe, sabidoDe, textoDetalles } from '../src/detalles.js'
 import { SERVICIOS_NOMBRE } from '../src/i18n.js'
 
 const HOY = '2027-01-01', ver = (x) => entender(x, { hoy: HOY }), mal = []
@@ -39,21 +39,29 @@ igual('«no quiero corte, quiero tinte»', ver('no quiero corte, quiero tinte').
 const n = ver('Quiero pintarme el pelo mañana a las 5:00 de la tarde en un salón cerca de casa')
 igual('Frase completa', [n.servicios, n.modalidad, n.dias, n.hora, n.orden], [['tinte'], 'salon', ['2027-01-02'], '17:00', 'distancia'])
 
-// Qué se pregunta, y en qué orden
-const pide = (r, o) => { const x = faltaDe(r, o); return x && (x.clave ?? x.tipo) }
-const orden = (r) => { const xs = []; for (let x; (x = pide(r)) && xs.length < 9;) { xs.push(x); r = x === 'servicio' ? { ...r, servicios: ['tinte'], sugiere: [] } : x === 'lugar' ? { ...r, modalidad: 'salon' } : x === 'dia' ? { ...r, dias: [HOY] } : x === 'hora' ? { ...r, franja: 'tarde' } : { ...r, ok: { ...r.ok, [x]: true } } } return xs }
-igual('Pedido vago: pregunta todo, una cosa a la vez', orden(ver('quiero algo')), ['servicio', 'lugar', 'dia', 'hora', 'tinte.tipo', 'largo'])
-igual('«Pintarme el pelo»: lugar, día, hora y detalles', orden(ver('pintarme el pelo')), ['lugar', 'dia', 'hora', 'tinte.tipo', 'largo'])
-igual('Frase completa: solo los detalles', orden(n), ['tinte.tipo', 'largo'])
-igual('Ya dijo el detalle: no se repite', orden(ver('balayage para pelo largo mañana a las 3 pm en un salón')), [])
-igual('Lo más pronto: no pregunta día ni hora', orden({ ...ver('pintarme el pelo'), pronto: true }), ['lugar', 'tinte.tipo', 'largo'])
-igual('Sorpréndeme sin servicio: solo lugar y día', orden({ ...ver(''), sorpresa: true }), ['lugar', 'dia'])
-igual('Sorpréndeme con servicio: también hora y detalles', orden({ ...ver('un corte'), sorpresa: true }), ['lugar', 'dia', 'hora', 'corte.tipo'])
-igual('Mejor oferta con una frase a medias pregunta el servicio', pide({ ...ver('arreglarme el pelo'), oferta: true }), 'servicio')
-igual('Si solo se ofrece en un lugar, no lo pregunta', pide(ver('pintarme el pelo'), { lugares: ['salon'] }), 'dia')
-igual('«Ver opciones ya» salta lo demás', pide({ ...ver('un corte'), listo: true }), null)
-igual('Sin servicio no se salta', pide({ ...ver('algo'), listo: true }), 'servicio')
-igual('Un evento no pregunta', pide(ver('tengo una boda y necesito maquillaje para 4 damas')), null)
+// Qué se pregunta: todo junto, en orden, y solo lo que no dijo
+const LUGARES = ['salon', 'domicilio'], pide = (r, o) => preguntasDe(r, o).map((x) => x.clave)
+const fijo = (r) => ({ ...r, sabido: sabidoDe(r, LUGARES) })
+igual('Pedido vago: servicio, lugar, día y hora juntos', pide(ver('quiero algo')), ['servicio', 'lugar', 'dia', 'hora'])
+igual('«Pintarme el pelo»: lugar, día, hora y detalles juntos', pide(ver('pintarme el pelo')), ['lugar', 'dia', 'hora', 'tinte.tipo', 'largo'])
+igual('Frase completa: solo los detalles', pide(n), ['tinte.tipo', 'largo'])
+igual('Ya dijo el detalle: no se repite', pide(ver('balayage para pelo largo mañana a las 3 pm en un salón')), [])
+igual('Lo más pronto: no pregunta día ni hora', pide({ ...ver('pintarme el pelo'), pronto: true }), ['lugar', 'tinte.tipo', 'largo'])
+igual('Sorpréndeme sin servicio: solo lugar y día', pide({ ...ver(''), sorpresa: true }), ['lugar', 'dia'])
+igual('Sorpréndeme con servicio: también hora y detalles', pide({ ...ver('un corte'), sorpresa: true }), ['lugar', 'dia', 'hora', 'corte.tipo'])
+igual('Mejor oferta con una frase a medias pregunta el servicio', pide({ ...ver('arreglarme el pelo'), oferta: true })[0], 'servicio')
+igual('Si solo se ofrece en un lugar, no lo pregunta', pide(ver('pintarme el pelo'), { lugares: ['salon'] })[0], 'dia')
+igual('«Ver opciones» salta lo demás', pide({ ...ver('un corte'), listo: true }), [])
+igual('Sin servicio no se salta', pide({ ...ver('algo'), listo: true }), ['servicio'])
+igual('Un evento no pregunta', pide(ver('tengo una boda y necesito maquillaje para 4 damas')), [])
+const medio = { ...fijo(ver('pintarme el pelo')), modalidad: 'salon' }
+igual('Lo contestado sigue a la vista, marcado', preguntasDe(medio).map((x) => x.lista), [true, false, false, false, false])
+igual('Con la última respuesta ya no pregunta', pide({ ...medio, dias: [HOY], franja: 'tarde', detalles: { 'tinte.tipo': 'canas', largo: 'corto' } }), [])
+igual('Quitar el servicio lo vuelve a preguntar', pide({ ...fijo(ver('un corte')), servicios: [], listo: true }), ['servicio'])
+// Cabe en una pantalla: con cualquier servicio o pareja de servicios, seis preguntas como mucho y dos de detalle
+const claves = Object.keys(SERVICIOS_NOMBRE), largas = []
+for (const a of claves) for (const b of claves) { const q = preguntasDe({ ...ver(''), sabido: [], servicios: a === b ? [a] : [a, b] }); if (q.length > 6 || q.filter((x) => x.opciones).length > 2 || q.some((x) => x.opciones?.length > 4)) largas.push(`${a}+${b}`) }
+igual('Ningún servicio pasa de una pantalla', largas, [])
 
 // Detalles: la nota para el negocio va en español y solo con lo de esta cita
 const det = { 'tinte.tipo': 'mechas', largo: 'largo', 'corte.tipo': 'puntas' }
