@@ -11,6 +11,7 @@ import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import { correoCita, SITIO } from './correo.mjs'
 import { correoQueToca } from './correoQueToca.mjs'
 import { crearAvisos } from './avisos.mjs'
+import { plantilla, escapar } from './plantilla.mjs'
 import { crearCodigo } from './codigo.mjs'
 import { PUBLICO, contactos, conContacto } from '../src/negocio.js'
 import { VERSION } from '../src/version.js'
@@ -104,9 +105,11 @@ async function revision(req) {
   const { error: ya } = await servicio.from('avisos_equipo').insert({ salon_id: id, motivo })
   if (ya) return [200, 'ya_enviado']
   const asunto = `${motivo === 'negocio' ? (s.tipo === 'salon' ? 'Salón nuevo' : 'Profesional nueva') : motivo === 'documentos' ? 'Documentos por revisar' : 'Certificado por revisar'}: ${s.nombre}`.replace(/[\r\n]+/g, ' ')
+  const url = `${SITIO}/admin/#${motivo === 'certificado' ? 'certificados' : 'altas'}`
   try {
     await correo().sendMail({ from: process.env.CITAS_DE, to: process.env.CITAS_RESPONDER || 'info@forherpanama.com', subject: asunto,
-      text: [asunto, s.zona_texto, '', `Revísalo aquí: ${SITIO}/admin/#${motivo === 'certificado' ? 'certificados' : 'altas'}`].join('\n') })
+      text: [asunto, s.zona_texto, '', `Revísalo aquí: ${url}`].join('\n'),
+      html: plantilla({ sitio: SITIO, destinatario: 'Administración', estado: ['espera', 'Por revisar'], titulo: escapar(asunto), texto: 'Espera tu revisión para seguir adelante.', filas: [['Nombre', s.nombre], ['Zona', s.zona_texto]].filter(([, v]) => v).map(([k, v]) => [k, escapar(v)]), boton: ['Revisar', url], porque: 'Recibes este correo porque administras For Her.' }) })
     return [200, 'enviado']
   } catch (e) { console.error('revision', id, e.code); await servicio.from('avisos_equipo').delete().eq('salon_id', id).eq('motivo', motivo); return [502, 'envio'] }
 }

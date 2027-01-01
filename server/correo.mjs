@@ -1,9 +1,9 @@
 // Arma los correos de la cita con los datos reales de la cita.
 import { CITA_CONFIRMADA, CITA_CANCELADA, CAMBIOS } from './plantillas.mjs'
+import { escapar, juntarHora, partesFecha, SITIO_PUBLICO } from './plantilla.mjs'
 import { servicioNombre, makeT } from '../src/i18n.js'
 
 const LOCALES = { es: 'es-PA', en: 'en-US', pt: 'pt-BR' }
-const escapar = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 const mayus = (x) => x.charAt(0).toUpperCase() + x.slice(1)
 const dinero = (c) => `$${(c / 100).toFixed(2)}`
 // Fuera de producción los correos abren el sitio de pruebas: la cita de una prueba no existe en producción
@@ -13,11 +13,13 @@ export const SITIO = (SITIO_URL || (ENTORNO && ENTORNO !== 'production' ? 'https
 export function correoCita(cita, salon, tipo = 'confirmada', antes = null) {
   const lang = LOCALES[cita.idioma] ? cita.idioma : 'es'
   const d = new Date(cita.inicio), zona = { timeZone: 'America/Panama' }
-  const dia = (x) => mayus(x.toLocaleDateString(LOCALES[lang], { ...zona, weekday: 'long', day: 'numeric', month: 'long' })), hora = (x) => x.toLocaleTimeString(LOCALES[lang], { ...zona, hour: 'numeric', minute: '2-digit' })
+  const dia = (x) => mayus(x.toLocaleDateString(LOCALES[lang], { ...zona, weekday: 'long', day: 'numeric', month: 'long' })), hora = (x) => juntarHora(x.toLocaleTimeString(LOCALES[lang], { ...zona, hour: 'numeric', minute: '2-digit' }))
   const domicilio = cita.modalidad === 'domicilio'
   const lugar = domicilio ? cita.direccion_servicio : [salon.nombre, salon.direccion, salon.zona_texto].filter(Boolean).join(', ')
   const datos = {
     nombre: (cita.clienta_nombre || '').trim().split(/\s+/)[0] || { es: 'Hola', en: 'Hello', pt: 'Olá' }[lang],
+    anio: new Date().getFullYear(),
+    ...partesFecha(d, lang),
     fecha: dia(d),
     hora: hora(d),
     antes: antes ? `${dia(new Date(antes))}, ${hora(new Date(antes))}` : '',
@@ -40,7 +42,7 @@ export function correoCita(cita, salon, tipo = 'confirmada', antes = null) {
       : [poner(asunto, String), datos.negocio, datos.servicios, tipo === 'cambio_rechazado' && datos.razon, tipo === 'reprogramada' ? datos.urlCita : datos.urlInicio]).filter(Boolean).join('\n')
   return {
     subject: poner(asunto, (v) => String(v).replace(/[\r\n]+/g, ' ')),
-    html: poner(resto.join('\n'), escapar),
+    html: poner(resto.join('\n').replaceAll(SITIO_PUBLICO, SITIO), escapar),
     text: texto,
   }
 }
