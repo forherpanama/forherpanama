@@ -13,6 +13,7 @@ Correos en español, inglés y portugués, con el mismo diseño de marca.
 | Recordatorio el día antes | `correos/cita-recordatorio.*.html` | Servidor de la app |
 
 - Remitente: `citas@` del dominio, con el nombre «For Her Panamá».
-- Para cambiar un texto o el diseño, edita `correos/generar.py` y corre `python3 correos/generar.py`. No edites los `.html` a mano: se vuelven a crear.
+- Todos los correos, también los del salón, For Her Pro y administración, usan el mismo diseño: `server/plantilla.mjs`.
+- Para cambiar un texto edita `correos/textos.mjs`; para el diseño, `server/plantilla.mjs`. Después corre `node correos/generar.mjs`. No edites los `.html` a mano: se vuelven a crear.
 - La primera línea de cada archivo es el asunto.
 - Datos de la cita: `{{nombre}} {{fecha}} {{hora}} {{negocio}} {{servicios}} {{lugar}} {{total}} {{politica}} {{urlCita}} {{urlMapa}}`.

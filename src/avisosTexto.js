@@ -48,8 +48,26 @@ export function datosAviso(n, lang, total) {
   const tx = traductor(lang), d = n.datos ?? {}
   if (!n.cita_id || !d.inicio) return []
   const momento = (x) => new Date(x).toLocaleString(localeDe(lang), { ...Z, weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).replace(/^./, (y) => y.toUpperCase())
-  return [[tx('Servicio'), (d.servicios ?? []).map((k) => servicioNombre(k, lang)).join(' + ')], [tx('Fecha y hora'), momento(d.inicio)], [tx('Antes'), d.antes && momento(d.antes)],
-    [tx('Clienta'), d.nombre], [tx('Lugar'), d.modalidad === 'domicilio' ? tx('A domicilio') : tx('En el local')], [tx('Total'), total]].filter(([, v]) => v)
+  return [['clienta', tx('Clienta'), d.nombre], ['servicio', tx('Servicio'), (d.servicios ?? []).map((k) => servicioNombre(k, lang)).join(' + ')], ['inicio', tx('Fecha y hora'), momento(d.inicio)], ['antes', tx('Antes'), d.antes && momento(d.antes)],
+    ['lugar', tx('Lugar'), d.modalidad === 'domicilio' ? tx('A domicilio') : tx('En el local')], ['total', tx('Total'), total]].filter(([, , v]) => v)
+}
+
+// Estado que encabeza el correo y una frase que dice qué pasó o qué sigue
+export function estadoAviso(n, lang) {
+  const tx = traductor(lang), libre = tx('Esa hora quedó libre en tu agenda.')
+  switch (n.tipo) {
+    case 'solicitud': case 'recordatorio': return [['espera', tx('Por responder')], n.datos?.antes ? tx('Te pide este horario nuevo. Respóndele para confirmarlo.') : tx('Respóndele para que sepa si cuenta con su cita.')]
+    case 'cita_agendada': return [['bien', tx('Confirmada')], tx('Ya está en tu agenda. Te avisaremos si hay algún cambio.')]
+    case 'cita_asignada': return [['bien', tx('Confirmada')], tx('Tu salón te la asignó y ya está en tu agenda.')]
+    case 'cancelo_clienta': return [['mal', tx('Cancelada')], libre]
+    case 'cita_cancelada': return [n.datos?.cambio ? ['aviso', tx('Cambio')] : ['mal', tx('Cancelada')], libre]
+    case 'cita_reasignada': return [['aviso', tx('Cambio')], libre]
+    case 'evento_nuevo': return [['espera', tx('Por responder')]]
+    case 'evento_elegido': case 'alta_aprobada': case 'servicio_aprobado': return [['bien', tx('Buena noticia')]]
+    case 'evento_cancelado': return [['mal', tx('Cancelado')]]
+    case 'servicio_rechazado': case 'documento_rechazado': return [['espera', tx('Por corregir')]]
+    default: return []
+  }
 }
 
 export const porqueAviso = (lang) => { const tx = traductor(lang); return tx('Recibes este correo porque atiendes con For Her. Puedes apagarlo en Notificaciones.') }

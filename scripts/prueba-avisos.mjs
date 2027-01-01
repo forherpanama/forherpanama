@@ -1,6 +1,7 @@
 // Antes de compilar: los correos al salón y a la profesional, en los tres idiomas y con la marca de cada app.
 import assert from 'node:assert/strict'
 import { correoAviso } from '../server/avisos.mjs'
+import { correoCita } from '../server/correo.mjs'
 import { correoQueToca } from '../server/correoQueToca.mjs'
 import { llevaCorreo, textoAviso } from '../src/avisosTexto.js'
 
@@ -11,14 +12,20 @@ for (const [lang, titulo, boton] of [['es', 'Cita agendada con', 'Ver la cita'],
   const c = pro(n('cita_agendada'), lang)
   assert.ok(c.subject.startsWith(titulo), c.subject)
   assert.ok(c.text.includes('$12.00') && c.text.includes('https://app.example.com/pro/?cita=5'), c.text)
-  assert.ok(c.html.includes('#4C2478') && !c.html.includes('#D9047F') && c.html.includes('logo-pro.png'), 'For Her Pro va en morado')
+  assert.ok(c.html.includes('#4C2478') && !c.html.includes('#D9047F') && c.html.includes('/pro-oscuro.png'), 'For Her Pro va en morado')
   assert.ok(!c.html.includes('<b>'), 'los datos de la clienta van escapados')
   assert.ok(c.text.includes(boton), c.text)
 }
 const cambio = pro(n('solicitud', { antes: '2027-01-07T15:00:00Z' }), 'es')
 assert.ok(/quiere cambiar su cita/.test(cambio.subject) && /Antes: Jueves, 7 de enero/.test(cambio.text), cambio.text)
 const salon = correoAviso(n('solicitud'), 'Casa Lirio', 'salon', 'https://app.example.com')
-assert.ok(salon.html.includes('#D9047F') && !salon.html.includes('#4C2478') && salon.html.includes('/salon/#solicitudes'))
+assert.ok(salon.html.includes('#D9047F') && !salon.html.includes('#4C2478') && salon.html.includes('/salon/#solicitudes') && salon.html.includes('/forher-blanco.png'))
+
+// Todos los correos salen de la misma plantilla: mismas letras, medidas y orden; solo cambian los colores de la marca
+const tamanos = (h) => [...new Set(h.match(/font-size:\d+px;line-height:\d+px/g))].sort()
+const clienta = correoCita({ inicio: '2027-01-08T20:00:00Z', idioma: 'es', estado: 'solicitada', modalidad: 'salon', servicio_clave: 'manicura', clienta_nombre: 'Laura <b>' }, { nombre: 'Casa Lirio', lat: 9, lng: -79 }, 'solicitada')
+for (const h of [pro(n('solicitud'), 'es').html, salon.html]) assert.deepEqual(tamanos(h), tamanos(clienta.html))
+assert.ok(!clienta.html.includes('<b>') && clienta.html.includes('/forher-blanco.png') && !/\{\{|undefined/.test(clienta.html))
 
 // Todo lo que cambia una cita lleva correo, también al salón; una reseña, no
 for (const x of ['solicitud', 'cita_agendada', 'cita_asignada', 'cita_cancelada', 'cita_reasignada', 'cancelo_clienta']) assert.ok(llevaCorreo(n(x, { agendada: false })) && textoAviso(n(x)).titulo !== 'For Her', x)
