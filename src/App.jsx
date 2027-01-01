@@ -938,9 +938,11 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     return () => clearTimeout(id)
   }, [paso, faltan.length, eligeCalendario])
   // «Atrás» del teléfono o del navegador: del pago a la hora, de la hora a la ficha y de la ficha a la lista
-  const nPaso = paso === 'pago' ? (reprogramar ? 1 : 2) : paso === 'agenda' && !reprogramar ? 1 : 0
+  // Si entró directo a la agenda («Reservar» en la lista, o al reprogramar), volver regresa a donde estaba y no a la ficha
+  const [directo] = useState(paso === 'agenda')
+  const nPaso = paso === 'pago' ? (directo ? 1 : 2) : paso === 'agenda' && !directo ? 1 : 0
   useEffect(() => { onPaso?.(nPaso); return () => onPaso?.(0) }, [nPaso]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (atrasRef) atrasRef.current = () => { if (enviando) return; if (paso === 'pago') { setError(''); setPaso('agenda') } else if (paso === 'agenda' && !reprogramar) setPaso('perfil'); else if (paso === 'listo') onReservado?.(faltan); else onVolver() } })
+  useEffect(() => { if (atrasRef) atrasRef.current = () => { if (enviando) return; if (paso === 'pago') { setError(''); setPaso('agenda') } else if (paso === 'agenda' && !directo) setPaso('perfil'); else if (paso === 'listo') onReservado?.(faltan); else onVolver() } })
   // Una dueña no se reserva a sí misma: lo que anota a mano va en su agenda
   const [esMio, setEsMio] = useState(false)
   useEffect(() => {
@@ -1278,7 +1280,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   // I6 · Agenda y confirmación
   if (paso === 'agenda') return (
     <section className="paso">
-      <Cabecera titulo={t('elige_fecha_hora')} onVolver={() => (reprogramar ? onVolver() : setPaso('perfil'))} />
+      <Cabecera titulo={t('elige_fecha_hora')} onVolver={() => (directo ? onVolver() : setPaso('perfil'))} />
       {reprogramar && <p className="cita-actual" role="note"><Icono n="citas" size={20} /><span><b>{t('cita_actual').replace('{f}', fechaHora(reprogramar.inicio, lang))}</b>{t('cita_actual_txt')}</span></p>}
       <div className="fila-titulo">
         <b>{t('fecha')}</b>

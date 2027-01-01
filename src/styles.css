@@ -281,7 +281,7 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 .i4-mapa .mapa { height: 200px; border-radius: 0; border: 0; border-top: 2px solid var(--borde); border-bottom: 2px solid var(--borde); }
 .i4-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .i4-tarjeta { display: flex; align-items: stretch; border: 2px solid var(--borde); border-radius: 14px; background: #fff; color: var(--ciruela); }
-.i4-tarjeta.sel, .i4-tarjeta:hover { border-color: var(--ciruela); }
+.i4-tarjeta.sel { border-color: var(--ciruela); } @media (hover: hover) { .i4-tarjeta:hover { border-color: var(--ciruela); } }
 .i4-marcar { flex: 1; min-width: 0; display: flex; gap: 10px; align-items: center; border: 0; border-radius: 12px; padding: 7px 0 7px 8px; background: none; color: inherit; text-align: left; }
 .i4-marcar:focus-visible, .i4-ver:focus-visible { outline: 3px solid var(--fucsia); outline-offset: -1px; }
 .i4-ico { width: 52px; height: 52px; border-radius: 12px; background: var(--fucsia-claro); color: var(--fucsia); flex: none; display: grid; place-items: center; }
