@@ -11,12 +11,19 @@
 .agenda .celular-cita { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 10px; }
 .agenda .celular-cita small { grid-column: 1 / -1; }
 .agenda :is(input, button) { scroll-margin-block: 80px 96px; }
-/* Con una dirección guardada ya elegida, las otras dos opciones van en una sola línea */
-.agenda .lugar-listo { flex-flow: row wrap; align-items: center; }
-.agenda .lugar-listo > * { flex: 1 0 100%; }
-.agenda .lugar-listo .lugar-o { margin-top: 0; }
-.agenda .lugar-listo .lugar-aqui { flex: 1 1 0; width: auto; padding-inline: 8px; }
-.agenda .lugar-listo .lugar-otra { flex: none; width: auto; min-height: 44px; margin: 0; padding-inline: 8px; }
+/* Tres bloques separados: fecha y hora, dónde, y tus datos */
+.agenda .lugar-servicio, .agenda .tus-datos { margin-top: clamp(2px, 1.4svh, 14px); }
+.agenda .tus-datos { display: flex; flex-direction: column; gap: 6px; }
+.lugar-elegido { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 4px 0 12px; border-radius: 14px; background: var(--fondo); font-size: 14px; }
+.lugar-elegido svg { flex: none; color: var(--fucsia-osc); }
+.lugar-elegido span { flex: 1; min-width: 0; line-height: 1.3; padding: 4px 0; overflow-wrap: anywhere; }
+.lugar-elegido button, .agrega-detalle { flex: none; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--fucsia-osc); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.agrega-detalle { align-self: flex-start; padding-left: 0; }
+.agenda .lugar-dirs [role=radiogroup] { display: grid; gap: 6px; }
+.agenda .lugar-dirs > button { min-height: 48px; }
+.agenda .lugar-dirs small:empty { display: none; }
+.agenda .lugar-guardadas { align-self: flex-start; min-height: 40px; }
+.en-casa.agenda .lugar-servicio, .en-casa.agenda .tus-datos { margin-top: 6px; }
 /* A domicilio hay más que mostrar: el aire se aprieta antes */
 @media (max-height: 960px) {
   .en-casa.agenda .elige-hora { gap: 4px; padding-block: 4px; }
@@ -30,6 +37,7 @@
 }
 /* Teléfonos: primero se aprieta el aire y el texto de apoyo; los botones conservan su tamaño de toque */
 @media (max-height: 860px) {
+  .agenda .cierre.suelto .confirma-aro { width: 46px; height: 46px; border-width: 2.5px; }
   .contenido > section.agenda { gap: 6px; }
   .agenda .cabecera { min-height: 56px; padding-block: calc(6px + env(safe-area-inset-top)) 6px; }
   .agenda .dias button { min-height: 52px; padding: 4px 0; }
@@ -43,6 +51,9 @@
   .agenda .cierre-total { padding-top: 2px; }
 }
 @media (max-height: 800px) {
+  .agenda .lugar-servicio, .agenda .tus-datos { margin-top: 2px; }
+  .agenda .tus-datos { gap: 4px; }
+  .agenda .agrega-detalle { margin-block: -8px; }
   .agenda .detalles-cita > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-height: 720px) {

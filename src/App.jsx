@@ -978,6 +978,8 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const [guardarDir, setGuardarDir] = useState(false)
   const [etiquetaDir, setEtiquetaDir] = useState('') // con qué nombre se guarda la nueva; vacío = el propuesto
   const [todasDirs, setTodasDirs] = useState(false)
+  const [cambiaDir, setCambiaDir] = useState(false) // tocó «Cambiar»: salen las demás opciones de lugar
+  const [abreNota, setAbreNota] = useState(false) // tocó «Agregar un detalle»
   const [nota, setNota] = useState(reprogramar?.nota ?? '') // lo que quiere contarle al negocio
   const dichos = (en) => textoDetalles(detalles, elegidos, en)
   const [metodo, setMetodo] = useState(reprogramar?.metodo_preferido ?? '')
@@ -1100,11 +1102,13 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   }
   // La calle sola no basta para llegar: falta la casa o el edificio
   const soloCalle = !guardada && !propuesta.current.numero && casa.trim() !== '' && casa.trim() === propuesta.current.calle
+  // Al elegir un lugar se cierran las opciones y queda a la vista solo el elegido
+  const usarDir = (id) => { setError(''); setLugarAviso(''); setCambiaDir(false); setDirId(id) }
   // Donde está ahora es una dirección nueva: no mueve el punto de una guardada
   const puntoAqui = () => {
     if (!navigator.geolocation) { setLugarAviso('sin_ubicacion'); return }
     setLugarAviso('ubicando')
-    navigator.geolocation.getCurrentPosition((p) => { setDirId('nueva'); ponerPunto({ lat: p.coords.latitude, lng: p.coords.longitude }, 'nueva') }, () => setLugarAviso('sin_ubicacion'), { enableHighAccuracy: true, timeout: 8000 })
+    navigator.geolocation.getCurrentPosition((p) => { usarDir('nueva'); ponerPunto({ lat: p.coords.latitude, lng: p.coords.longitude }, 'nueva') }, () => setLugarAviso('sin_ubicacion'), { enableHighAccuracy: true, timeout: 8000 })
   }
   // Una guardada con su punto ya está completa: el mapa solo sale si falta marcarlo o si la dirección es nueva
   const conMapa = hayMapa && !(guardada && guardada.lat != null && guardada.lng != null)
@@ -1286,7 +1290,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
 
   // I6 · Agenda y confirmación
   if (paso === 'agenda') return (
-    <section className={`paso agenda ${modo === 'domicilio' ? 'en-casa' : ''}`}>
+    <section className={`paso agenda ${modo === 'domicilio' && (!guardada || conMapa || cambiaDir) ? 'en-casa' : ''}`}>
       <Cabecera titulo={t('elige_fecha_hora')} onVolver={() => (directo ? onVolver() : setPaso('perfil'))} />
       {reprogramar && <p className="cita-actual" role="note"><Icono n="citas" size={20} /><span><b>{t('cita_actual').replace('{f}', fechaHora(reprogramar.inicio, lang))}</b>{t('cita_actual_txt')}</span></p>}
       <div className="fila-titulo">
@@ -1309,23 +1313,34 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       </Deslizante>
       {!buscaDia && <ElegirHora {...{ t, lang, salon, minutos, fecha, slots, hora }} falta={faltaHora && !hora} varios={elegidos.length > 1} key={fecha} ocupados={[...(reprogramar ? ocupados.filter((o) => !o.propia) : ocupados), ...mias]} onHora={setHora} />}
       {modo === 'domicilio' && (
-        <div className={`lugar-servicio ${guardada && !conMapa ? 'lugar-listo' : ''}`} role="group" aria-label={t('direccion_servicio')}>
-          {dirs.length > 0 && <>
-            <b className="lugar-o">{t('mis_dirs')}</b>
-            <div className="lugar-dirs" role="radiogroup" aria-label={t('mis_dirs')}>
-              {dirsVistas.map((d) => (
-                <button key={d.id} type="button" role="radio" aria-checked={dirId === d.id} className={dirId === d.id ? 'sel' : ''} onClick={() => { vibrar(5); setError(''); setLugarAviso(''); setDirId(d.id) }}>
-                  <Icono n={dirId === d.id ? 'check' : 'ubicacion'} size={20} /><span><b>{nombreDir(d.etiqueta)}</b><small>{[d.direccion, d.detalle].filter(Boolean).join(' · ')}</small></span>
-                </button>
-              ))}
+        <div className="lugar-servicio" role="group" aria-label={t('direccion_servicio')}>
+          {guardada && !cambiaDir && (
+            <div className="lugar-elegido"><Icono n="ubicacion" size={20} /><span>{lugarServicio}</span>
+              <button type="button" onClick={() => { vibrar(5); setCambiaDir(true) }} aria-label={`${t('cambiar')}: ${t('direccion_servicio')}`}>{t('cambiar')}</button></div>
+          )}
+          {guardada && cambiaDir && (
+            <div className="lugar-dirs">
+              <button type="button" className="lugar-aqui-lista" disabled={lugarAviso === 'ubicando'} onClick={puntoAqui}><Icono n="ubicacion" size={20} /><span><b>{t(lugarAviso === 'ubicando' ? 'ubicando' : 'usar_aqui')}</b></span></button>
+              <div role="radiogroup" aria-label={t('mis_dirs')}>
+                {dirsVistas.map((d) => {
+                  const suya = d.etiqueta !== 'Otra' // «Otra» no dice nada: se lee la dirección
+                  return (
+                    <button key={d.id} type="button" role="radio" aria-checked={dirId === d.id} className={dirId === d.id ? 'sel' : ''} onClick={() => { vibrar(5); usarDir(d.id) }}>
+                      <Icono n={dirId === d.id ? 'check' : 'ubicacion'} size={20} /><span><b>{suya ? nombreDir(d.etiqueta) : d.direccion}</b><small>{[suya && d.direccion, d.detalle].filter(Boolean).join(' · ')}</small></span>
+                    </button>
+                  )
+                })}
+              </div>
+              {dirsVistas.length < dirs.length && <button type="button" onClick={() => setTodasDirs(true)}><span><b>{t('ver_dirs').replace('{n}', dirs.length)}</b></span></button>}
+              <button type="button" className="lugar-otra" onClick={() => { vibrar(5); usarDir('nueva') }}><span><b>{t('dir_otra')}</b></span></button>
             </div>
-            {dirsVistas.length < dirs.length && <button type="button" className="btn link mini" onClick={() => setTodasDirs(true)}>{t('ver_dirs').replace('{n}', dirs.length)}</button>}
-          </>}
-          <button type="button" className="btn secundario lugar-aqui" disabled={lugarAviso === 'ubicando'} onClick={puntoAqui}><Icono n="ubicacion" size={20} />{t(lugarAviso === 'ubicando' ? 'ubicando' : 'usar_aqui')}</button>
+          )}
+          {!guardada && dirs.length > 0 && <button type="button" className="btn link mini lugar-guardadas" onClick={() => { vibrar(5); usarDir(dirs[0].id); setCambiaDir(true) }}>{t('mis_dirs')}</button>}
+          {!guardada && <button type="button" className="btn secundario lugar-aqui" disabled={lugarAviso === 'ubicando'} onClick={puntoAqui}><Icono n="ubicacion" size={20} />{t(lugarAviso === 'ubicando' ? 'ubicando' : 'usar_aqui')}</button>}
           {conMapa && <MapaPunto key={clavePunto} {...{ lang, punto }} centro={ubic} nombre={t('punto_mapa')} onPunto={(p) => ponerPunto(p)} onSinMapa={() => setHayMapa(false)} />}
           {lugarAviso && lugarAviso !== 'ubicando' ? <p className="error" role="alert">{t(lugarAviso)}</p>
             : conMapa && <p className="lugar-punto">{t(!punto ? 'falta_punto' : propuso && !guardada ? 'punto_revisa' : 'punto_ayuda')}</p>}
-          {guardada ? <button type="button" className="btn link mini lugar-otra" onClick={() => { vibrar(5); setError(''); setLugarAviso(''); setDirId('nueva') }}>{t('dir_otra')}</button> : <>
+          {!guardada && <>
             <p className="lugar-o">{t('dir_a_mano')}</p>
             <input className="caja-input lugar-barrio" value={barrio} maxLength={60} onChange={(e) => { setError(''); setBarrio(e.target.value) }} placeholder={t('dir_barrio')} aria-label={t('dir_barrio')} autoComplete="address-level3" />
             <input className="caja-input lugar-casa" value={casa} maxLength={98} onChange={(e) => { setError(''); setCasa(e.target.value) }} placeholder={t('dir_casa')} aria-label={t('dir_casa')} autoComplete="street-address" />
@@ -1338,15 +1353,19 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           </>}
         </div>
       )}
-      <label className="detalles-cita"><b>{t('detalles_cita')}</b>
-        {dichos(lang).length > 0 && <p>{dichos(lang).join(' · ')}</p>}
-        <input className="caja-input" value={nota} maxLength={NOTA_MAX} onChange={(e) => setNota(e.target.value)} placeholder={t('detalles_ph')} autoComplete="off" /></label>
-      {uid && celular !== null && (
-        <label className="celular-cita"><b>{t('tu_celular')}</b>
-          <input className="caja-input" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="6000-0000" value={celular} onChange={(e) => { setError(''); setCelular(e.target.value) }} />
-          <small>{t('celular_nota')}</small>
-        </label>
-      )}
+      <div className="tus-datos">
+        {uid && celular !== null && (
+          <label className="celular-cita"><b>{t('tu_celular')}</b>
+            <input className="caja-input" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="6000-0000" value={celular} onChange={(e) => { setError(''); setCelular(e.target.value) }} />
+            <small>{t('celular_nota')}</small>
+          </label>
+        )}
+        {abreNota || nota || dichos(lang).length > 0 ? (
+          <label className="detalles-cita"><b>{t('detalles_cita')}</b>
+            {dichos(lang).length > 0 && <p>{dichos(lang).join(' · ')}</p>}
+            <input className="caja-input" value={nota} maxLength={NOTA_MAX} autoFocus={abreNota} onChange={(e) => { setAbreNota(true); setNota(e.target.value) }} placeholder={t('detalles_ph')} autoComplete="off" /></label>
+        ) : <button type="button" className="agrega-detalle" onClick={() => { vibrar(5); setAbreNota(true) }}>{t('mas_detalle')}</button>}
+      </div>
       <div className={`cierre ${modo === 'domicilio' ? 'suelto' : ''}`}>
         {avisoChoca}
         {error && <p className="error" role="alert">{error}</p>}

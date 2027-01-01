@@ -131,16 +131,19 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   if (!reservar.vista) { reservar.vista = true; check('Al elegir la hora se quita el resaltado', !!hora && await C.locator('.elige-hora.espera, .linea-guia').count() === 0 && await C.locator('.linea-turno').count() === 1) }
   const otra = C.locator('.lugar-otra')
   if (!reservar.dirs && cual) { // con una guardada no hay que escribir ni mover el mapa: viene elegida la principal
-    reservar.dirs = true; await C.locator('.lugar-dirs button').first().waitFor()
-    check('Al reservar salen sus direcciones, con la principal ya elegida', await C.locator('.lugar-dirs button').first().getAttribute('aria-checked') === 'true' && await C.locator('.lugar-barrio').count() === 0)
+    reservar.dirs = true; await C.locator('.lugar-elegido').waitFor()
+    check('Al reservar sale su dirección principal en una línea, sin más botones', /Costa del Este/.test(await C.locator('.lugar-elegido').innerText()) && await C.locator('.lugar-barrio, .lugar-dirs, .lugar-aqui, .detalles-cita').count() === 0)
     const antes = C.viewportSize(); await C.setViewportSize({ width: 390, height: 844 })
     await C.waitForTimeout(400); const alto = await C.evaluate(() => [document.scrollingElement.scrollHeight, innerHeight])
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/agenda-entera.png` })
     check('«Elige fecha y hora» cabe completa en un teléfono, sin barra', alto[0] <= alto[1], alto.join('/')); await C.setViewportSize(antes)
+    await C.locator('.lugar-elegido button').click()
+    check('«Cambiar» muestra primero la ubicación actual, luego las guardadas y otra dirección', await C.locator('.lugar-dirs button').first().evaluate((x) => x.className === 'lugar-aqui-lista') && await C.locator('.lugar-dirs [role=radio]').first().getAttribute('aria-checked') === 'true' && await otra.count() === 1)
+    await C.locator('.lugar-dirs [role=radio]').first().click(); check('Al elegir una, vuelve a quedar en una línea', await C.locator('.lugar-elegido').count() === 1 && await C.locator('.lugar-dirs').count() === 0)
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/mis-direcciones.png`, fullPage: true })
   }
   // La primera vez se escribe y queda guardada como Casa; la segunda se reserva con esa
-  if (!cual) { if (await otra.count()) await otra.click(); await C.locator('.lugar-barrio').fill('Costa del Este'); await C.locator('.lugar-casa').fill('PH de prueba, apto 4B') }
+  if (!cual) { if (await C.locator('.lugar-elegido').count()) { await C.locator('.lugar-elegido button').click(); await otra.click() } await C.locator('.lugar-barrio').fill('Costa del Este'); await C.locator('.lugar-casa').fill('PH de prueba, apto 4B') }
   const campo = C.locator('.celular-cita input')
   if (!reservar.celular) {
     reservar.celular = true
