@@ -36,6 +36,7 @@ const { data: [casa] } = await due.from('salones').select(PUBLICO).eq('owner_id'
 const NOMBRE = val.nombre
 // Como una cuenta recién creada: el registro no pide el celular y la primera reserva sí
 await cli.from('perfiles').upsert({ usuario_id: cli.uid, telefono: '' }, { onConflict: 'usuario_id' })
+await cli.from('direcciones').delete().eq('usuario_id', cli.uid)
 // Punto de partida limpio: sin citas de prueba abiertas y con la profesional disponible
 for (const e of ['solicitada', 'aceptada']) await cli.from('citas').update({ estado: 'cancelada' }).eq('clienta_id', cli.uid).eq('estado', e)
 for (const c of (await pro.from('citas').select('id').eq('salon_id', val.id).eq('estado', 'en_curso')).data) await pro.from('citas').update({ estado: 'completada', pagada: true, metodo_pago: 'efectivo' }).eq('id', c.id)
@@ -121,8 +122,14 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   if (cual) { const r = await C.locator('.linea-pista').boundingBox(); await C.locator('.linea-pista').click({ position: { x: r.width - 3, y: 20 } }) } else await C.locator('.linea-mando button').last().click()
   const hora = await C.locator('.cierre .cuando').getAttribute('data-hora')
   if (!reservar.vista) { reservar.vista = true; check('Al elegir la hora se quita el resaltado', !!hora && await C.locator('.elige-hora.espera, .linea-guia').count() === 0 && await C.locator('.linea-turno').count() === 1) }
-  const nueva = C.locator('.lugar-chips button').last(); if (await nueva.count()) await nueva.click()
-  await C.locator('.lugar-barrio').fill('Costa del Este'); await C.locator('.lugar-casa').fill('PH de prueba, apto 4B')
+  const otra = C.locator('.lugar-otra')
+  if (!reservar.dirs && cual) { // con una guardada no hay que escribir ni mover el mapa: viene elegida la principal
+    reservar.dirs = true; await C.locator('.lugar-dirs button').first().waitFor()
+    check('Al reservar salen sus direcciones, con la principal ya elegida', await C.locator('.lugar-dirs button').first().getAttribute('aria-checked') === 'true' && await C.locator('.lugar-barrio').count() === 0)
+    if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/mis-direcciones.png`, fullPage: true })
+  }
+  // La primera vez se escribe y queda guardada como Casa; la segunda se reserva con esa
+  if (!cual) { if (await otra.count()) await otra.click(); await C.locator('.lugar-barrio').fill('Costa del Este'); await C.locator('.lugar-casa').fill('PH de prueba, apto 4B') }
   const campo = C.locator('.celular-cita input')
   if (!reservar.celular) {
     reservar.celular = true
@@ -343,7 +350,7 @@ await paso('Reprogramar y cancelar', async () => {
   await C.locator('.confirma').click(); await C.locator('.medios').waitFor(); await C.waitForTimeout(500)
   check('Hasta confirmar, la cita anterior sigue igual', (await cita(x.id)).estado === 'aceptada')
   await C.locator('.confirma').click(); await C.locator('.exito').waitFor()
-  await C.getByRole('button', { name: 'Agregar a mi calendario' }).click(); await C.waitForTimeout(9000)
+  await C.getByRole('button', { name: 'Agregar a mi calendario' }).click(); await C.waitForTimeout(11500)
   check('«Tu cita está lista» espera mientras la clienta elige su calendario', await C.locator('.cita-lista').count() === 1 && await C.locator('.hoja-mapa').count() === 1)
   await C.locator('.hoja-mapa').getByRole('button', { name: 'Cerrar' }).click()
   const y = await ultima()
