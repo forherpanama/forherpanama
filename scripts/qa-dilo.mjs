@@ -59,9 +59,9 @@ await paso('1 · Las opciones rápidas respetan lo que ya pidió', async () => {
   }
   // Tocar la rápida sin haber buscado todavía
   await escribir(A); await A.locator('.fr-linea textarea').fill('balayage'); await A.keyboard.press('Enter'); await quieto(A); await rapida(A, 'Sorpréndeme'); await verOpciones(A)
-  check('También con una palabra suelta', todas(await servicios(A), 'Tinte'))
+  check('También con una palabra suelta', todas(await servicios(A), 'Mechas'))
   for (let i = 0; i < 3; i++) { await A.getByRole('button', { name: 'Otra sorpresa' }).click(); await quieto(A) }
-  check('«Otra sorpresa» sigue con el mismo servicio', todas(await servicios(A), 'Tinte'))
+  check('«Otra sorpresa» sigue con el mismo servicio', todas(await servicios(A), 'Mechas'))
 })
 await paso('2 · Sin servicio, las rápidas no repiten siempre pedicure', async () => {
   await dilo(A); await A.locator('.dock button').first().click(); await A.locator('.fr-inicio').waitFor({ state: 'detached' }); await dilo(A)
