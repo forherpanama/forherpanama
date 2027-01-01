@@ -22,14 +22,14 @@
 .fr-nada, .fr-evento { border-radius: 18px; background: var(--fucsia-claro); padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; } .fr-nada p, .fr-evento p { margin: 0; }
 .fr-evento ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; } .fr-evento li small { display: block; } .fr-evento > b { font-size: 15px; }
 .solo-voz { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* Casilla para reservar: se toca en todo el alto de la tarjeta */
-.fr-casilla { flex: 0 0 68px; display: grid; place-items: center; min-height: 48px; border: 0; border-radius: 12px; background: none; }
-.fr-casilla > span { display: grid; place-items: center; width: 34px; height: 34px; box-sizing: border-box; border: 2.5px solid var(--fucsia); border-radius: 50%; color: transparent; background: #fff; transition: background-color .15s, color .15s, transform .15s; }
-.fr-casilla.puesta > span, .fr-casilla:active > span { background: var(--fucsia); color: #fff; } .fr-casilla.puesta > span { transform: scale(1.12); }
+/* Casilla para reservar: mide lo mismo que el logo, lleva el check en marca de agua y se toca en todo el alto de la tarjeta */
+.fr-casilla { flex: 0 0 76px; display: grid; place-items: center; min-height: 48px; border: 0; border-radius: 12px; background: none; }
+.fr-casilla > span { display: grid; place-items: center; width: 52px; height: 52px; box-sizing: border-box; border: 2.5px solid var(--fucsia); border-radius: 50%; color: #F3BFDB; background: #fff; transition: background-color .15s, color .15s, transform .15s; }
+.fr-casilla.puesta > span, .fr-casilla:active > span { background: var(--fucsia); color: #fff; } .fr-casilla.puesta > span { transform: scale(1.06); }
 .fr-casilla:focus-visible { outline: 3px solid var(--fucsia); outline-offset: -1px; } @media (hover: hover) { .fr-casilla:hover > span { background: var(--fucsia-claro); color: var(--fucsia); } .fr-casilla.puesta:hover > span { background: var(--fucsia); color: #fff; } }
 /* Salón ampliado: las fotos van debajo de sus tres líneas, dentro de la misma tarjeta */
 .fr-lista .abierta { flex-wrap: wrap; scroll-margin: 12px 0 96px; } .fr-lista .abierta .i4-marcar { flex: 1 1 0; }
-.fr-previa { flex: 0 0 100%; display: grid; gap: 2px; border: 0; padding: 0 10px 4px; background: none; font: inherit; text-align: left; color: var(--fucsia-osc); } .fr-previa > span:last-child { display: grid; place-items: center; min-height: 40px; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.fr-previa { flex: 0 0 100%; display: grid; gap: 2px; border: 0; padding: 0 10px 10px; background: none; font: inherit; text-align: left; color: var(--fucsia-osc); }
 .fr-previa:focus-visible { outline: 3px solid var(--fucsia); outline-offset: -2px; border-radius: 12px; }
 /* Lo que entendió: una sola caja de texto, igual que en Resultados */
 .fr-pedido { margin: 0; } .fr-pedido small { color: var(--gris); } .fr-caja:empty { display: none; }
