@@ -736,7 +736,10 @@ html { scroll-padding-top: 78px; }
 .hoja-mapa > p { margin: 0; color: var(--gris); font-size: 15px; } .hoja-mapa > p b { display: block; color: var(--ciruela); }
 .hoja-mapa ul { list-style: none; margin: 0; padding: 0 0 max(8px, env(safe-area-inset-bottom)); }
 .hoja-mapa li + li { border-top: 1px solid var(--borde); }
-.hoja-mapa li a { display: flex; align-items: center; gap: 14px; min-height: 60px; font-size: 16px; font-weight: 500; color: var(--ciruela); text-decoration: none; }
+/* Agregar la cita al calendario: mismo botón en «Tu cita está lista» y en Mis citas */
+.al-calendario { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; } .c1 .al-calendario.btn.mini { min-height: 48px; margin-top: 4px; border-radius: 10px; font-size: 14.5px; }
+.hoja-mapa li button { width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.hoja-mapa li :is(a, button) { display: flex; align-items: center; gap: 14px; min-height: 60px; font-size: 16px; font-weight: 500; color: var(--ciruela); text-decoration: none; }
 .hoja-mapa li i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--fucsia-claro); color: var(--fucsia-osc); }
 
 /* Inicio por zonas: los cuatro botones llenan el espacio entre la pregunta y «Ver salones», con la misma separación hacia los lados y hacia abajo en cualquier pantalla */
