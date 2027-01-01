@@ -1,6 +1,6 @@
 // For Her Pro · lo que la profesional independiente maneja sola: servicios, promociones y su perfil.
 // Usa las mismas tablas y reglas que el panel web del salón.
-import { Escudo } from '../Escudo.jsx'
+import { Niveles } from '../Niveles.jsx'
 import { useEffect, useState } from 'react'
 import { mover, vibrar } from '../movimiento.jsx'
 import { Ico, itemsServ, TODOS, ZONAS, DIAS, dinero, nombreServ, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
@@ -29,12 +29,8 @@ function Cuantos({ n, uno, varios }) {
   return <h2 className="pro-cuantos"><b>{n}</b> <span>{a} <br />{b}</span></h2>
 }
 
-// Los tres escudos de For Her por servicio: a color los alcanzados, en gris los que faltan.
-// El primero se enciende con el certificado de ese servicio aprobado. Cómo se alcanzan el segundo y el tercero está por definir.
+// Asociada se alcanza con el certificado de ese servicio aprobado
 const nivelDe = (s, entregado) => (entregado && (s.revision ?? 'aprobado') === 'aprobado' ? 1 : 0)
-function Niveles({ n }) {
-  return <span className="pro-niveles" role="img" aria-label={n ? tx('Certificación: {0} de 3 niveles', n) : tx('Sin certificar todavía')}>{[1, 2, 3].map((k) => <i key={k} className={k <= n ? 'si' : ''}><Escudo n={k} s={15} /></i>)}</span>
-}
 
 // A la derecha de la barra: qué le falta al servicio para activarse. Si ya está aprobado, ahí va su interruptor
 const Subir = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15.5V4.5M7.5 9L12 4.5 16.5 9M4.5 15.5v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.5" /></svg>

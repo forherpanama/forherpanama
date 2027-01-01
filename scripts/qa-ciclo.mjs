@@ -133,9 +133,10 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   if (!reservar.dirs && cual) { // con una guardada no hay que escribir ni mover el mapa: viene elegida la principal
     reservar.dirs = true; await C.locator('.lugar-dirs button').first().waitFor()
     check('Al reservar salen sus direcciones, con la principal ya elegida', await C.locator('.lugar-dirs button').first().getAttribute('aria-checked') === 'true' && await C.locator('.lugar-barrio').count() === 0)
-    const antes = C.viewportSize(); await C.setViewportSize({ width: 390, height: 844 }); await C.waitForTimeout(400)
-    const alto = await C.evaluate(() => document.scrollingElement.scrollHeight - innerHeight); if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/agenda-telefono.png` })
-    check('«Elige fecha y hora» cabe completa en un teléfono, sin barra', alto <= 0, alto); await C.setViewportSize(antes)
+    const antes = C.viewportSize(); await C.setViewportSize({ width: 390, height: 844 })
+    await C.waitForTimeout(400); const alto = await C.evaluate(() => [document.scrollingElement.scrollHeight, innerHeight])
+    if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/agenda-entera.png` })
+    check('«Elige fecha y hora» cabe completa en un teléfono, sin barra', alto[0] <= alto[1], alto.join('/')); await C.setViewportSize(antes)
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/mis-direcciones.png`, fullPage: true })
   }
   // La primera vez se escribe y queda guardada como Casa; la segunda se reserva con esa
@@ -397,12 +398,12 @@ await paso('Certificado', async () => {
   if (process.env.PRUEBA_CAPTURAS) { await P.waitForTimeout(400); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/certificado-hoja.png` }) }
   await hoja.getByRole('button', { name: 'Enviar a revisión' }).click(); await hoja.waitFor({ state: 'detached' })
   check('El certificado llega a For Her y la lista pasa a «En revisión»', await espera(async () => (await pro.from('certificados').select('servicio_clave').eq('salon_id', val.id).eq('servicio_clave', clave)).data.length === 1 && await falta.count() === 0) > 0)
-  // Los tres escudos: en gris hasta que se aprueba el certificado de ese servicio; entonces se enciende solo el primero
+  // Los cuatro escudos: en gris hasta que se aprueba el certificado de ese servicio; entonces se enciende solo Asociada
   const conEscudos = P.locator('.pro-servicios li').filter({ has: P.locator('.pro-revision') }).first()
-  check('En revisión, los tres escudos siguen en gris', await conEscudos.locator('.pro-niveles i').count() === 3 && await conEscudos.locator('.pro-niveles i.si').count() === 0)
+  check('En revisión, los cuatro escudos siguen en gris', await conEscudos.locator('.niveles i').count() === 4 && await conEscudos.locator('.niveles i.si').count() === 0)
   consultar(`update public.servicios_salon set revision = 'aprobado' where salon_id = ${val.id} and servicio_clave = '${clave}'`, true)
-  await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').first().waitFor(); await menu(P, 'Servicios'); await P.locator('.pro-niveles').first().waitFor()
-  check('Con el certificado aprobado se enciende solo el primer escudo', await P.locator('.pro-niveles[aria-label="Certificación: 1 de 3 niveles"]').count() === 1 && await P.locator('.pro-niveles i.si').count() === 1)
+  await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').first().waitFor(); await menu(P, 'Servicios'); await P.locator('.niveles').first().waitFor()
+  check('Con el certificado aprobado se enciende solo el escudo de Asociada', await P.locator('.niveles[aria-label="Nivel Asociada: 1 de 4"]').count() === 1 && await P.locator('.niveles i.si').count() === 1)
   consultar(`update public.servicios_salon set revision = 'en_revision' where salon_id = ${val.id} and servicio_clave = '${clave}'`, true)
   // El mismo certificado desde Perfil › Verificación y certificados: una fila por servicio, con estado como los documentos
   await pro.from('certificados').delete().eq('salon_id', val.id).eq('servicio_clave', clave)

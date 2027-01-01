@@ -1892,6 +1892,11 @@ export default {
   'La atendí': 'Done',
   'Subir certificado': 'Upload certificate',
   'Corregir certificado': 'Fix certificate',
-  'Certificación: {0} de 3 niveles': 'Certification: {0} of 3 levels',
-  'Sin certificar todavía': 'Not certified yet',
+  'Nivel {0}: {1} de 4': '{0} level: {1} of 4',
+  'Sin nivel todavía': 'No level yet',
+  'Asociada': 'Associate',
+  'Certificada': 'Certified',
+  'Experta': 'Expert',
+  'Maestra': 'Master',
+  'Nivel': 'Level',
 }

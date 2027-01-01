@@ -1,4 +1,5 @@
-// Niveles de certificación For Her. Mismo escudo y mismo diámetro en los tres: línea fina, línea gruesa y puntas doradas.
+// Niveles de certificación For Her: 0 Asociada, 1 Certificada, 2 Experta, 3 Maestra. Mismo escudo, mismo check y mismo diámetro
+// en los cuatro: solo línea, línea fina con rosado, línea gruesa y puntas doradas.
 // Nunca estrellas: esas son de las reseñas. El sitio web usa los mismos dibujos en public/web/img/nivel-N.svg
 import { useId } from 'react'
 
@@ -8,10 +9,21 @@ const CHECK = 'M14.47 26.23L14.85 26.62 15.24 27.02 15.62 27.42 16.01 27.83 16.3
 const TONOS = { 1: ['#FDE3F0', '#F9C9E1', '#F4B0D3', '#FBD8E9'], 2: ['#F0349B', '#D9047F', '#A8035F', '#D9047F'], 3: ['#F6DF9A', '#D9AC45', '#C08F2A', '#EBCB78'] }
 // El escudo ocupa lo mismo en los tres. El 2 se reduce un poco más porque su borde blanco queda por fuera
 const TALLA = { 1: .935, 2: .877, 3: .935 }
+const POSE = 'translate(24.1 23) scale(.84) translate(-24.25 -24.5)'
 const dentro = (k) => `translate(24 23.6) scale(${k}) translate(-24 -23.6)`
 
 export function Escudo({ n, s = 46 }) {
-  const id = useId(), relleno = `url(#${id})`
+  const id = useId()
+  if (!n) return (
+    <svg className="escudo" viewBox="0 0 48 48" width={s} height={s} aria-hidden="true">
+      <circle cx="24" cy="23.6" r="30" fill="#fff" stroke="#EE86BC" strokeWidth="1.6" />
+      <g transform={dentro(.935)}>
+        <path d={FORMA} fill="#fff" stroke="#D9047F" strokeWidth="2" strokeLinejoin="round" />
+        <path d={CHECK} fill="#D9047F" transform={POSE} />
+      </g>
+    </svg>
+  )
+  const relleno = `url(#${id})`
   return (
     <svg className="escudo" viewBox="0 0 48 48" width={s} height={s} aria-hidden="true">
       <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1">{[0, .38, .62, 1].map((o, i) => <stop key={o} offset={o} stopColor={TONOS[n][i]} />)}</linearGradient></defs>
@@ -21,7 +33,7 @@ export function Escudo({ n, s = 46 }) {
       <path d={FORMA} fill="#fff" stroke="#fff" strokeWidth="2.4" strokeLinejoin="round" />
       {n !== 2 && <path d={FORMA} fill={n === 1 ? '#D9047F' : '#2B1B2E'} />}
       {n === 3 ? <path d={FORMA} fill="none" stroke="#E9C46A" strokeWidth="2.1" strokeLinejoin="round" transform={dentro(.8)} /> : <path d={FORMA} fill={n === 1 ? '#fff' : '#D9047F'} transform={dentro(n === 1 ? .84 : .82)} />}
-      <path d={CHECK} fill={n === 1 ? '#D9047F' : '#fff'} transform="translate(24.1 23) scale(.84) translate(-24.25 -24.5)" />
+      <path d={CHECK} fill={n === 1 ? '#D9047F' : '#fff'} transform={POSE} />
       </g>
     </svg>
   )
