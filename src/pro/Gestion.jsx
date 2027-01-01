@@ -39,7 +39,7 @@ const sinPrecio = (s) => !s.precio_centavos && (s.revision ?? 'aprobado') === 'a
 function EstadoServicio({ s, entregado }) {
   const mal = s.revision === 'rechazado'
   if (sinPrecio(s)) return <i className="pro-serv-estado"><em className="pro-revision subir"><span>{tx('Poner precio')}</span></em></i>
-  if ((s.revision ?? 'aprobado') === 'aprobado') return <i className="pro-serv-estado" />
+  if ((s.revision ?? 'aprobado') === 'aprobado') return <i className="pro-serv-estado"><small>{s.activo ? tx('Activo') : tx('Inactivo')}</small></i>
   if (!mal && entregado) return <i className="pro-serv-estado"><em className="pro-revision">{tx('En revisión')}</em></i>
   return <i className="pro-serv-estado"><em className={`pro-revision ${mal ? 'mal' : 'subir'}`}><Subir /><span>{mal ? tx('Corregir certificado') : tx('Subir certificado')}</span></em></i>
 }
@@ -49,8 +49,6 @@ export function Servicios({ api, d, salon, cargar, setAviso }) {
   const zonaDe = (k) => d.catalogo.find((c) => c.clave === k)?.zona
   const faltan = d.catalogo.filter((c) => !d.servicios.some((s) => s.servicio_clave === c.clave))
   const entregado = (s) => d.certificados.some((c) => c.servicio_clave === s.servicio_clave)
-  // El precio más largo fija el ancho de la columna en todas las filas
-  const largo = Math.max(3, ...d.servicios.map((s) => precioServ(s.precio_centavos).length))
 
   async function alternar(s) {
     vibrar()
@@ -76,10 +74,10 @@ export function Servicios({ api, d, salon, cargar, setAviso }) {
         return (
           <div key={z}>
             <h2 className="pro-sub con-zona"><IconoZona zona={z} size={26} />{nombre}</h2>
-            <ul className="pro-filas pro-servicios" style={{ '--n': largo }}>{lista.map((s) => (
+            <ul className="pro-filas pro-servicios">{lista.map((s) => (
               <li key={s.servicio_clave} style={{ '--n': Math.max(3, precioServ(s.precio_centavos).length) }} className={s.activo || s.revision === 'rechazado' || sinPrecio(s) ? '' : 'apagado'}>
                 <button className="pro-fila-cuerpo" onClick={() => setHoja(s)}>
-                  <span><b>{nombreServ(s.servicio_clave)}</b><small className="pro-serv-dato">{duracion(s.duracion_min)}<Niveles n={nivelDe(s, entregado(s))} /></small></span>
+                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)}</small><Niveles n={nivelDe(s, entregado(s))} /></span>
                   <EstadoServicio s={s} entregado={entregado(s)} />
                   <b className="pro-precio">{s.precio_centavos ? precioServ(s.precio_centavos) : ''}</b>
                 </button>
