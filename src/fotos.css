@@ -33,3 +33,7 @@ picture { display: contents; } picture source { display: none; }
 .fotos-galeria button { border: 0; background: none; padding: 6px 0; font: inherit; color: var(--fucsia-osc, #A8035F); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .fotos-mas label { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 2; border: 2px dashed #CDBAC5; border-radius: 12px; font-weight: 700; color: var(--fucsia-osc, #A8035F); margin: 0; }
 .fotos-mas label:focus-within, .fotos-perfil label:focus-within { outline: 3px solid var(--fucsia, #D9047F); outline-offset: 2px; }
+
+/* Vista rápida en la lista: dos filas de dos; con una o tres, la primera ocupa todo el ancho */
+.fotos-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .fotos-mini picture, .fotos-mini i { display: block; height: 96px; border-radius: 10px; overflow: hidden; background: var(--fucsia-claro); }
+.fotos-mini img { width: 100%; height: 100%; object-fit: cover; display: block; } .fotos-mini[data-n="1"] > :first-child, .fotos-mini[data-n="3"] > :first-child { grid-column: 1 / -1; }

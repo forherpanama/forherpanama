@@ -29,6 +29,13 @@ export function useGaleria(api, salonId) {
   return fotos
 }
 
+// Vista rápida dentro de una lista: hasta cuatro fotos pequeñas. El espacio se reserva mientras cargan, para que nada salte.
+export function FotosPequenas({ api, salonId }) {
+  const fotos = useGaleria(api, salonId), cuatro = fotos?.slice(0, 4)
+  if (fotos && !fotos.length) return null
+  return <span className="fotos-mini" data-n={cuatro?.length ?? 4}>{(cuatro ?? [1, 2, 3, 4]).map((f) => (f.id ? <Foto key={f.id} src={f.archivo} alt="" draggable="false" /> : <i key={f} />))}</span>
+}
+
 // Carrusel deslizable: con el dedo en el teléfono, con flechas en la computadora.
 export function Carrusel({ fotos, nombre }) {
   const pista = useRef(null)
