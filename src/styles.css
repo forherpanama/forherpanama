@@ -224,7 +224,7 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 .i2a-opcion:hover { background: var(--fucsia-claro); }
 .i2a-o { display: flex; align-items: center; gap: 10px; padding: 0 24px; font-size: 13px; color: var(--gris); }
 .i2a-o span { flex: 1; height: 2px; background: var(--borde); }
-.i2a-ocasion { flex: none; align-self: center; display: flex; align-items: center; gap: 7px; min-height: 44px; margin: 16px 16px 18px; padding: 0 18px 0 24px; border: 0; border-radius: 999px; background: #F7EFF4; color: var(--ciruela); font-size: 15px; font-weight: 700; }
+.i2a-ocasion { flex: none; align-self: center; display: flex; align-items: center; gap: 7px; min-height: 44px; margin: 16px 16px 18px; padding: 0 18px 0 24px; border: 0; border-radius: 999px; background: var(--fucsia-claro); color: var(--fucsia-osc); font-size: 15px; font-weight: 700; }
 
 /* I2B · Inicio con citas activas */
 .contenido > section.i2b { min-height: calc(100svh - 112px); gap: 14px; }
@@ -796,7 +796,8 @@ html { scroll-padding-top: 78px; }
 .choca.con-boton { display: grid; gap: 10px; margin: 0; padding: 12px 14px; font-size: 15px; } .choca.con-boton p { margin: 0; } .choca.con-boton .btn { justify-self: start; }
 
 /* Botón Eventos dentro del inicio con citas activas */
-.i2b-agendar .i2a-ocasion { margin: 0; }
+.i2b-agendar .i2a-ocasion { margin: 10px 0 8px; }
+@media (max-height: 700px) { .i2b-agendar .i2a-ocasion { margin: 4px 0 0; } }
 
 /* Entrada de las apps: logo oficial de AWS al pie, separado del de For Her */
 .bienvenida::before { content: ''; flex: 1; }
