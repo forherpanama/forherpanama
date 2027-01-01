@@ -389,7 +389,7 @@ await paso('Reprogramar y cancelar', async () => {
 console.log('\n6d · Subir el certificado de un servicio nuevo')
 await paso('Certificado', async () => {
   const { data: cat } = await pro.from('servicios').select('clave'), { data: mios } = await pro.from('servicios_salon').select('servicio_clave').eq('salon_id', val.id)
-  const clave = cat.find((x) => !mios.some((y) => y.servicio_clave === x.clave)).clave
+  const clave = cat.find((x) => !/^depilacion_/.test(x.clave) && !mios.some((y) => y.servicio_clave === x.clave)).clave
   await pro.from('servicios_salon').insert({ salon_id: val.id, servicio_clave: clave, precio_centavos: 2000, duracion_min: 45, a_domicilio: true, en_salon: false })
   await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').waitFor(); await menu(P, 'Servicios')
   const falta = P.locator('.pro-filas li', { has: P.locator('.pro-revision.subir') }); await falta.first().waitFor()

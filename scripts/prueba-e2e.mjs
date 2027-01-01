@@ -297,6 +297,7 @@ const servEv = precios.filter((p) => p.salon_id === casa.id)[0].servicio_clave
 const otro = abiertos.find((x) => x.id !== casa.id && precios.some((p) => p.salon_id === x.id && p.servicio_clave === servEv))
 const pedido = { tipo: 'boda', titulo: 'Evento (prueba)', fecha: fechaEv, hora: '16:00', lugar: 'salon', grupos: [{ rol: 'novia', cantidad: 1, servicios: [servEv] }, { rol: 'dama', cantidad: 3, servicios: [servEv] }], contacto: '6000-0000', contacto_nombre: 'Sofía (prueba)', idioma: 'es' }
 const sol = await u.sofia.c.rpc('pedir_cotizaciones', { p_evento: pedido, p_negocios: [casa.id, otro.id] })
+check('Lo que es solo para mayores de edad no entra en un evento', /Revisa las personas/.test((await u.sofia.c.rpc('pedir_cotizaciones', { p_evento: { ...pedido, grupos: [{ rol: 'invitada', cantidad: 1, servicios: ['depilacion_intima'] }] }, p_negocios: [casa.id] })).error?.message ?? ''))
 check('Una clienta pide cotización de un evento a dos negocios', !sol.error && sol.data > 0, sol.error?.message)
 check('No se puede pedir un evento para hoy', !!(await u.sofia.c.rpc('pedir_cotizaciones', { p_evento: { ...pedido, fecha: new Date().toISOString().slice(0, 10) }, p_negocios: [casa.id] })).error)
 check('La clienta no lee la tabla interna de los negocios', !((await u.sofia.c.from('eventos').select('id, notas').eq('solicitud_id', sol.data)).data?.length))
@@ -448,7 +449,7 @@ console.log('\n12 · Certificados: un servicio nuevo de una independiente queda 
 const vc = u['duena-domicilio'].c
 const { data: catal } = await anon.from('servicios').select('clave')
 const { data: deVal } = await vc.from('servicios_salon').select('servicio_clave').eq('salon_id', valeria.id)
-const libre = catal.find((x) => !deVal.some((y) => y.servicio_clave === x.clave))?.clave
+const libre = catal.find((x) => !/^depilacion_/.test(x.clave) && !deVal.some((y) => y.servicio_clave === x.clave))?.clave
 const nv = await vc.from('servicios_salon').insert({ salon_id: valeria.id, servicio_clave: libre, precio_centavos: 2000, duracion_min: 45, a_domicilio: true, en_salon: false, revision: 'aprobado' }).select().single()
 check('Nace "en revisión" aunque la app mande otra cosa', nv.data?.revision === 'en_revision', nv.error?.message)
 const auto = await vc.from('servicios_salon').update({ revision: 'aprobado' }).eq('salon_id', valeria.id).eq('servicio_clave', libre).select()

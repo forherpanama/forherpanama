@@ -1,4 +1,5 @@
 // Mi cuenta en For Her Pro: se abre desde el círculo de la cabecera (independiente) o desde Perfil (estilista de salón).
+import { conCertificado } from '../documentos.js'
 import { linkYappy, linkYappyValido } from '../negocio.js'
 import { useCallback, useEffect, useState } from 'react'
 import { ElegirIdiomas, listaIdiomas } from '../Idiomas.jsx'
@@ -22,7 +23,7 @@ export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto
   const [sub, ponerSub] = useState(seccion ?? null)
   const abrir = (k) => { vibrar(5); mover(k ? 'adelante' : 'atras', () => ponerSub(k), { scroll: 0 }) }
   const nombre = sesion.user.name || sesion.user.email
-  const enRevision = d.servicios.filter((s) => s.revision === 'en_revision' && d.certificados.some((c) => c.servicio_clave === s.servicio_clave)).length
+  const enRevision = d.servicios.filter((s) => s.revision === 'en_revision' && conCertificado(d.certificados, s.servicio_clave, d.servicios)).length
   const Fila = ({ k, ico, sub: nota, onClick, children }) => <li><button onClick={onClick ?? (() => abrir(k))}><Ico n={ico} size={22} /><span><b>{children ?? TITULOS[k]}</b><small>{nota}</small></span><Ico n="der" /></button></li>
   if (sub) {
     const comun = { api, sesion, salon, d, indep, foto, cargar, setAviso, avisos, verAviso, volver: () => abrir(null) }

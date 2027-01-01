@@ -130,7 +130,7 @@ export default function App() {
   const setVerCupones = (v) => setSeccionPerfil(v ? 'cupones' : null)
   const [salonId, setSalonId] = useState(null)
   const [ubic, setUbic] = useState({ ...PANAMA_CENTRO, aprox: true })
-  const [datos, setDatos] = useState({ salones: [], servicios: [], precios: [], equipo: [], resenas: [], cargado: false })
+  const [datos, setDatos] = useState({ salones: [], servicios: [], catalogo: [], precios: [], equipo: [], resenas: [], cargado: false })
   const [aviso, setAviso] = useState('')
   const [verZonas, setVerZonas] = useState(false) // true: inicio por zonas (I3A/I3B)
   const [nuevaCita, setNuevaCita] = useState(false) // true: «Agendar nueva cita» abre salón / domicilio / ocasiones aunque haya citas activas
@@ -214,7 +214,10 @@ export default function App() {
       api.from('fotos_salon').select('salon_id, archivo').eq('uso', 'perfil'),
     ])
     const perfil = Object.fromEntries((fo.data ?? []).map((f) => [f.salon_id, f.archivo]))
+    const ofrecidos = new Set((p.data ?? []).map((x) => x.servicio_clave))
     setDatos({
+      // Para elegir solo salen los servicios que algún negocio tiene prendidos; «servicios» los trae todos, para las citas que ya existen
+      catalogo: (sv.data ?? []).filter((x) => p.error || ofrecidos.has(x.clave)),
       salones: conContacto((s.data ?? []).map((x) => ({ ...x, foto: perfil[x.id] })), contacto.current), servicios: sv.data ?? [], precios: p.data ?? [], equipo: e.data ?? [], resenas: r.data ?? [],
       cargado: true, error: s.error || sv.error,
     })
@@ -672,6 +675,7 @@ function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onE
 
 /* ---------------------------------------------------------------- inicio */
 // Con la modalidad ya elegida, solo cuentan los precios de esa modalidad
+const soloAdultas = (datos, clave) => !!datos.servicios.find((s) => s.clave === clave)?.solo_adultas
 function preciosDesde(datos, clave, modo) {
   const ps = datos.precios.filter((p) => p.servicio_clave === clave && (!modo || ofreceEn(p, modo))).map((p) => p.precio_centavos)
   return ps.length ? Math.min(...ps) : null
@@ -697,7 +701,7 @@ function PestanasModalidad({ t, modalidad, setModalidad }) {
 function Inicio({ t, lang, datos, modalidad, setModalidad, modoElegido, elegidos, setElegidos, onVolver, onVer }) {
   const [zona, setZona] = useState(null)
   const ver = (m) => { vibrar(); setModalidad(m); onVer() }
-  const serviciosZona = datos.servicios.filter((s) => s.zona === zona)
+  const serviciosZona = datos.catalogo.filter((s) => s.zona === zona)
   const alternar = (c) => { vibrar(); setElegidos((xs) => (xs.includes(c) ? xs.filter((x) => x !== c) : [...xs, c])) }
   const abrirZona = (e, z) => { vibrar(); enfocar(e, () => mover('zona', () => setZona(z), { clave: ['hoja', `zona-${z}`] })) }
   const cerrarZona = () => mover('hoja', () => setZona(null), { clave: ['hoja', `zona-${zona}`] })
@@ -742,7 +746,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, modoElegido, elegidos
                 return (
                   <li key={s.clave}>
                     <button className={on ? 'sel' : ''} aria-pressed={on} onClick={() => alternar(s.clave)}>
-                      <span><b>{servicioNombre(s.clave, lang)}</b><small>{s.duracion_min} {t('min')}</small></span>
+                      <span><b>{servicioNombre(s.clave, lang)}</b><small>{s.duracion_min} {t('min')}{s.solo_adultas && ` · ${t('solo_adultas')}`}</small></span>
                       <span className="desde">{desde != null && `${t('desde')} ${precioServ(desde)}`}</span>
                       <span className="marca">{on && <Icono n="check" size={16} />}</span>
                     </button>
@@ -1232,6 +1236,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
         {descuento > 0 && <li className="rebaja"><span>{promo.codigo}</span><span>−{dinero(descuento)}</span></li>}
       </ul>
       <b data-hora={hora} className={hora ? 'cuando' : 'cuando falta'}>{partesDia(fecha, lang).join(' ')} · {hora ? rango : t('elige_hora')}{estilista ? ` · ${estilista.nombre}` : ''}</b>
+      {elegidos.some((c) => soloAdultas(datos, c)) && <small className="otra-cita">{t('solo_adultas')}</small>}
       {faltan.length > 0 && <small className="otra-cita">{t('en_otra_cita')} {nombres(faltan)}</small>}
     </>
   )
@@ -1432,7 +1437,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
             const on = elegidos.includes(p.servicio_clave)
             return (
               <li key={p.servicio_clave}>
-                <span><b>{servicioNombre(p.servicio_clave, lang)}</b><small>{p.duracion_min} {t('min')}</small></span>
+                <span><b>{servicioNombre(p.servicio_clave, lang)}</b><small>{p.duracion_min} {t('min')}{soloAdultas(datos, p.servicio_clave) && ` · ${t('solo_adultas')}`}</small></span>
                 <span className="precio-mas">
                   <b>{precioServ(p.precio_centavos)}</b>
                   <button className={`mas ${on ? 'sel' : ''}`} aria-pressed={on} aria-label={`${on ? t('quitar') : t('agregar')} ${servicioNombre(p.servicio_clave, lang)}`} onClick={() => alternar(p.servicio_clave)}>

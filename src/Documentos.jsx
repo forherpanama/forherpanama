@@ -1,7 +1,7 @@
 // La dueña entrega aquí los documentos que For Her revisa antes de activar su cuenta (For Her Pro y panel del salón).
 import { useCallback, useEffect, useState } from 'react'
 import { avisarEquipo } from './alta/Alta.jsx'
-import { DOCUMENTOS, documentosDe, leerArchivo, porEntregar } from './documentos.js'
+import { conCertificado, DOCUMENTOS, documentosDe, leerArchivo, porEntregar } from './documentos.js'
 import { tx } from './idiomaPro.js'
 import { EstadoDocumento } from './EstadoDocumento.jsx'
 
@@ -40,7 +40,7 @@ export function CertificadosPro({ api, salon, d, cargar, setAviso, nombreServ })
   return <div className="docs">
     <p className="nota">{salon.alta === 'en_revision' ? tx('Con uno aprobado ya podemos activar tu cuenta. Cada servicio aparece en la app cuando aprobamos el suyo.') : tx('Cada servicio aparece en la app cuando aprobamos su certificado.')}</p>
     <ul>{d.servicios.map((s) => {
-      const clave = s.servicio_clave, nombre = nombreServ(clave), tiene = d.certificados.some((c) => c.servicio_clave === clave), estado = (s.revision ?? 'aprobado') === 'en_revision' && !tiene ? null : s.revision ?? 'aprobado'
+      const clave = s.servicio_clave, nombre = nombreServ(clave), tiene = conCertificado(d.certificados, clave, d.servicios), estado = (s.revision ?? 'aprobado') === 'en_revision' && !tiene ? null : s.revision ?? 'aprobado'
       return <li key={clave}>
         <div><b>{nombre}</b><small>{estado ? <><EstadoDocumento estado={estado}>{ESTADO[estado]}</EstadoDocumento>{s.revision_nota && ` ${s.revision_nota}`}</> : tx('Falta su certificado')}</small>
           {mal[clave] && <small className="error" role="alert">{mal[clave]}</small>}</div>

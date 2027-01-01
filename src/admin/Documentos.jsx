@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { entregarAvisos } from '../avisosCliente.js'
 import { nombreServ } from '../salon/comun.jsx'
-import { DOCUMENTOS, documentosDe } from '../documentos.js'
+import { conCertificado, DOCUMENTOS, documentosDe } from '../documentos.js'
 import { EstadoDocumento } from '../EstadoDocumento.jsx'
 import { fecha, verArchivo } from './comun.jsx'
 import { tx } from '../idiomaPro.js'
@@ -23,11 +23,13 @@ export function DocumentosNegocio({ api, setAviso, negocio, alCambiar }) {
 
 // Certificados de una profesional: uno por servicio. Los que no ha subido van juntos en una línea.
 export function CertificadosNegocio({ api, setAviso, negocio, servicios, alCambiar }) {
-  const sin = servicios.filter((s) => s.revision === 'en_revision' && !s.certificado), con = servicios.filter((s) => !sin.includes(s))
+  const propios = servicios.filter((s) => s.certificado && s.revision === 'en_revision').map((s) => ({ servicio_clave: s.clave })), espera = servicios.filter((s) => s.revision === 'en_revision' && !s.certificado)
+  const cubiertos = espera.filter((s) => conCertificado(propios, s.clave)), sin = espera.filter((s) => !cubiertos.includes(s)), con = servicios.filter((s) => !espera.includes(s))
   return <>
     {con.length > 0 && <ul className="adm-docs">{con.map((s) => <Fila key={`${s.clave}-${s.revision}-${s.certificado}`} {...{ api, setAviso, alCambiar }} titulo={nombreServ(s.clave)} de={negocio.nombre} estado={s.revision} conCopia={s.certificado} detalle={s.nota}
       abrir={async () => { const { data, error } = await api.from('certificados').select('archivo').eq('salon_id', negocio.id).eq('servicio_clave', s.clave).maybeSingle(); return { archivo: data?.archivo, error } }}
       decidir={(aprobar, nota) => api.rpc('revisar_servicio', { p_salon: negocio.id, p_servicio: s.clave, p_aprobar: aprobar, p_nota: nota })} />)}</ul>}
+    {cubiertos.length > 0 && <p className="nota"><b>{tx('Se aprueban con el mismo certificado: ')}</b>{cubiertos.map((s) => nombreServ(s.clave)).join(', ')}</p>}
     {sin.length > 0 && <p className="nota"><b>{tx('Sin certificado todavía: ')}</b>{sin.map((s) => nombreServ(s.clave)).join(', ')}{tx('. La profesional lo sube en For Her Pro, en Verificación y certificados.')}</p>}
   </>
 }
