@@ -1,7 +1,7 @@
 // Idioma de For Her Pro, del panel del salón y de administración: español, inglés o portugués de Brasil.
 // El texto en español del código es la clave; idiomaPro.en.js e idiomaPro.pt.js traen su traducción. Si falta una, se ve el español.
 // El idioma se fija antes de abrir la app (arranque) y al cambiarlo se recarga la página.
-// La app de clientas usa i18n.js. Allí y en el servidor, tx devuelve el español tal cual.
+// La app de clientas usa i18n.js: allí tx devuelve el español tal cual. El servidor usa traductor() con el idioma de cada cuenta.
 const CLAVE = 'fh_lang_negocio'
 export const IDIOMAS_PRO = [['es', 'Español'], ['en', 'English'], ['pt', 'Português']]
 const valido = (x) => IDIOMAS_PRO.some(([k]) => k === x)
@@ -17,19 +17,24 @@ function elegido() {
 }
 
 export const LANG = elegido()
-export const LOCALE = { en: 'en-US', pt: 'pt-BR' }[LANG] ?? 'es-PA'
-let textos = new Map()
+export const localeDe = (lang) => ({ en: 'en-US', pt: 'pt-BR' })[lang] ?? 'es-PA'
+export const LOCALE = localeDe(LANG)
+const mapas = new Map()
+export const registrarTextos = (lang, textos) => mapas.set(lang, new Map(Object.entries(textos)))
 
 export async function prepararIdioma() {
   const modulo = LANG === 'en' ? await import('./idiomaPro.en.js') : LANG === 'pt' ? await import('./idiomaPro.pt.js') : null
-  if (modulo) textos = new Map(Object.entries(modulo.default))
+  if (modulo) registrarTextos(LANG, modulo.default)
   document.documentElement.lang = LANG
   document.title = tx(document.title)
 }
 
 // tx('Hoy: {0} citas', n). Los espacios de los extremos se conservan: hay frases partidas alrededor de un dato
-export function tx(es, ...datos) {
-  const limpio = es.trim(), traducido = textos.get(limpio)
+export const tx = (es, ...datos) => traducir(LANG, es, datos)
+// El servidor escribe a cada persona en su idioma, no en el de la pantalla
+export const traductor = (lang) => (es, ...datos) => traducir(lang, es, datos)
+function traducir(lang, es, datos) {
+  const limpio = es.trim(), traducido = mapas.get(lang)?.get(limpio)
   const texto = traducido === undefined ? es : es.replace(limpio, () => traducido)
   return datos.length ? texto.replace(/\{(\d+)\}/g, (_, i) => String(datos[i])) : texto
 }

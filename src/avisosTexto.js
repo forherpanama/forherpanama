@@ -1,31 +1,34 @@
 // Texto de cada aviso. Lo usan la app, el panel, el push y el correo, para que digan lo mismo.
 import { servicioNombre } from './i18n.js'
-import { tx, LANG, LOCALE } from './idiomaPro.js'
+import { traductor, localeDe, LANG } from './idiomaPro.js'
 import { DOCUMENTOS } from './documentos.js'
 
 const Z = { timeZone: 'America/Panama' }
-const EVENTOS = { boda: tx('boda'), quince: tx('15 años'), comunion: tx('comunión'), graduacion: tx('graduación'), cumple: tx('cumpleaños'), cumpleanos: tx('cumpleaños') }
-export const CON_CORREO = ['solicitud', 'cancelo_clienta', 'cita_cancelada', 'evento_nuevo', 'evento_elegido', 'evento_cancelado', 'alta_aprobada', 'servicio_aprobado', 'servicio_rechazado', 'documento_rechazado']
-// Si la clienta retira una solicitud que nadie había confirmado, basta el aviso en la app
-export const llevaCorreo = (n) => CON_CORREO.includes(n.tipo) && !(n.tipo === 'cancelo_clienta' && n.datos?.agendada === false)
+const eventos = (tx) => ({ boda: tx('boda'), quince: tx('15 años'), comunion: tx('comunión'), graduacion: tx('graduación'), cumple: tx('cumpleaños'), cumpleanos: tx('cumpleaños') })
+export const CON_CORREO = ['solicitud', 'cancelo_clienta', 'cita_asignada', 'cita_agendada', 'cita_cancelada', 'evento_nuevo', 'evento_elegido', 'evento_cancelado', 'alta_aprobada', 'servicio_aprobado', 'servicio_rechazado', 'documento_rechazado']
+// Si la clienta retira una solicitud sin confirmar, al salón le basta el aviso en su panel. En For Her Pro va también por correo:
+// la profesional ya recibió el de la solicitud y podría estar guardando esa hora
+export const llevaCorreo = (n, app) => CON_CORREO.includes(n.tipo) && !(app === 'salon' && n.tipo === 'cancelo_clienta' && n.datos?.agendada === false)
 export const URGENTES = ['solicitud', 'recordatorio', 'evento_nuevo']
 
-export function textoAviso(n) {
+export function textoAviso(n, lang = LANG) {
+  const tx = traductor(lang), LOCALE = localeDe(lang)
   const d = n.datos ?? {}, quien = d.nombre || tx('Una clienta')
-  const servicios = (d.servicios ?? []).map((k) => servicioNombre(k, LANG)).join(' + ')
+  const servicios = (d.servicios ?? []).map((k) => servicioNombre(k, lang)).join(' + ')
   const lugar = d.modalidad === 'domicilio' ? tx('A domicilio') : tx('En el local')
   const momento = (x) => new Date(x).toLocaleString(LOCALE, { ...Z, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
   const cuando = d.inicio
     ? momento(d.inicio)
     : d.fecha ? new Date(`${d.fecha}T12:00:00-05:00`).toLocaleDateString(LOCALE, { ...Z, weekday: 'short', day: 'numeric', month: 'short' }) : ''
   const cita = [servicios, cuando, lugar].filter(Boolean).join(' · ')
-  const evento = [d.titulo || EVENTOS[d.evento] || tx('Evento especial'), cuando, d.personas ? `${d.personas} ${d.personas === 1 ? tx('persona') : tx('personas')}` : ''].filter(Boolean).join(' · ')
+  const evento = [d.titulo || eventos(tx)[d.evento] || tx('Evento especial'), cuando, d.personas ? `${d.personas} ${d.personas === 1 ? tx('persona') : tx('personas')}` : ''].filter(Boolean).join(' · ')
   switch (n.tipo) {
     case 'solicitud': if (d.antes) return { titulo: tx('{0} quiere cambiar su cita', quien), texto: tx('Nuevo: {0}. Antes: {1}', cita, momento(d.antes)), boton: tx('Ver y responder') }
       return { titulo: tx('Solicitud nueva de {0}', quien), texto: cita, boton: tx('Ver y responder') }
     case 'recordatorio': return { titulo: tx('{0} espera tu respuesta', quien), texto: cita, boton: tx('Ver y responder') }
     case 'cancelo_clienta': return { titulo: tx('{0} canceló su cita', quien), texto: cita, boton: tx('Ver mi agenda') }
     case 'cita_asignada': return { titulo: tx('Tienes una cita nueva'), texto: cita, boton: tx('Ver la cita') }
+    case 'cita_agendada': return { titulo: d.antes ? tx('Cambio confirmado: cita con {0}', quien) : tx('Cita agendada con {0}', quien), texto: cita, boton: tx('Ver la cita') }
     case 'cita_cancelada': return { titulo: d.cambio ? tx('La clienta cambió el horario de tu cita') : tx('Se canceló una de tus citas'), texto: d.cambio ? tx('Quedó libre: {0}', cita) : cita, boton: tx('Ver mi agenda') }
     case 'evento_nuevo': return { titulo: tx('Te piden cotizar un evento'), texto: evento, boton: tx('Ver y cotizar') }
     case 'evento_elegido': return { titulo: tx('¡Te eligieron para un evento!'), texto: evento, boton: tx('Ver el evento') }
@@ -34,11 +37,22 @@ export function textoAviso(n) {
     case 'alta_aprobada': return { titulo: tx('¡Ya apareces en For Her!'), texto: tx('{0} está publicado. Las clientas ya pueden pedirte citas.', d.negocio || tx('Tu negocio')), boton: tx('Abrir mi agenda') }
     case 'servicio_aprobado': return { titulo: tx('Aprobado: {0}', servicios), texto: tx('Las clientas ya pueden reservarlo.'), boton: tx('Ver mis servicios') }
     case 'servicio_rechazado': return { titulo: tx('Falta corregir: {0}', servicios), texto: d.nota || tx('Revisa el certificado y súbelo otra vez.'), boton: tx('Corregirlo') }
-    case 'documento_rechazado': return { titulo: tx('Falta corregir: {0}', DOCUMENTOS[d.documento] ?? tx('Documentos')), texto: d.nota || tx('Sube el documento otra vez.'), boton: tx('Corregirlo') }
+    case 'documento_rechazado': return { titulo: tx('Falta corregir: {0}', tx(DOCUMENTOS[d.documento] ?? 'Documentos')), texto: d.nota || tx('Sube el documento otra vez.'), boton: tx('Corregirlo') }
     case 'sigue_ocupada': return { titulo: tx('Sigues como «Ocupada»'), texto: tx('Las clientas no te ven. Si ya puedes atender, ponte «Disponible».'), boton: tx('Abrir mi agenda') }
     default: return { titulo: 'For Her', texto: '', boton: tx('Abrir') }
   }
 }
+
+// Lo mismo, dato por dato, para leerlo de un vistazo en el correo. Sin dirección ni teléfono: esos se ven al abrir la cita
+export function datosAviso(n, lang, total) {
+  const tx = traductor(lang), d = n.datos ?? {}
+  if (!n.cita_id || !d.inicio) return []
+  const momento = (x) => new Date(x).toLocaleString(localeDe(lang), { ...Z, weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).replace(/^./, (y) => y.toUpperCase())
+  return [[tx('Servicio'), (d.servicios ?? []).map((k) => servicioNombre(k, lang)).join(' + ')], [tx('Fecha y hora'), momento(d.inicio)], [tx('Antes'), d.antes && momento(d.antes)],
+    [tx('Clienta'), d.nombre], [tx('Lugar'), d.modalidad === 'domicilio' ? tx('A domicilio') : tx('En el local')], [tx('Total'), total]].filter(([, v]) => v)
+}
+
+export const porqueAviso = (lang) => { const tx = traductor(lang); return tx('Recibes este correo porque atiendes con For Her. Puedes apagarlo en Notificaciones.') }
 
 // A dónde lleva el aviso en cada aplicación
 export function enlaceAviso(n, app) {
