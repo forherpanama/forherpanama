@@ -110,6 +110,7 @@ await paso('4b · Una casilla que reserva, y volver a la lista', async () => {
   await A.locator('main button[aria-label=Volver], button[aria-label=Volver]').first().click(); await igual('Y del perfil también se vuelve a la lista')
 })
 await paso('4c · Resultados: una caja de texto, el filtro y el mapa arriba', async () => {
+  if (await A.locator('.abierta').count()) { await A.locator('.abierta .i4-marcar').click(); await A.waitForTimeout(500) } // el que quedó ampliado al volver
   const u = await A.evaluate(() => { scrollTo(0, 0); const q = (x) => document.querySelector(x); return { mapa: Math.round(q('.fr-mapa').getBoundingClientRect().top - q('.cabecera, header').getBoundingClientRect().top), rapidas: document.querySelectorAll('.fr-rapidas, .fr-linea, .fr-entendi').length, botones: q('.fr-pedido').querySelectorAll('button').length, tarjeta: Math.round(q('.fr-lista li').getBoundingClientRect().bottom - q('.dock').getBoundingClientRect().top) } })
   check('El mapa queda arriba (a 260 puntos o menos)', u.mapa <= 260, u.mapa); check('Sin botones de más antes del mapa', u.rapidas === 0 && u.botones === 1, JSON.stringify(u)); check('La primera opción se ve sin desplazarse', u.tarjeta <= 0, u.tarjeta)
   check('Lo que entendió va en una línea con comas', (await entendido(A)).slice(0, 4).join() === 'Corte,En salón,Mañana,En la tarde', (await entendido(A)).join())
