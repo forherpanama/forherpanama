@@ -23,13 +23,14 @@ import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCanc
 import { useCuentaAlDia } from './cuentaAlDia.js'
 import { registrar } from './claveSegura.js'
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio, hora12 } from './util.js'
+import { enPanama } from './zonas.js'
 import Mapa, { MapaPunto, direccionDelPunto, mapaDisponible } from './Mapa.jsx'
 import ElegirHora from './ElegirHora.jsx'
 import { useAtras, useCapa } from './atras.js'
 import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
 import { PedirEvento, ListaEventos, DetalleEvento, BarrasEventos, useEventos, eventoVivo } from './Eventos.jsx'
 import { IconoPago } from './MedioPago.jsx'
-import { PUBLICO, contactos, conContacto, direccionCompleta, direccionClara, barrioYCasa, linkYappyValido, mediosDe } from './negocio.js'
+import { PUBLICO, contactos, conContacto, direccionCompleta, direccionClara, barrioYCasa, celularValido, linkYappyValido, mediosDe } from './negocio.js'
 import './eventos.css'
 import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
 import { ruta } from './legal.js'
@@ -1027,7 +1028,20 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     return () => { vivo = false }
   }, [api, salonId, elegidos])
   const uid = sesion?.user?.id
-  const dirPropuesta = useRef(false)
+  const dirPropuesta = useRef(false), guardarPropuesto = useRef(false)
+  // El registro no pide el celular: si falta en su cuenta, se pide aquí una sola vez. null = no hay nada que pedir
+  const [celular, setCelular] = useState(null)
+  const perfilNuevo = useRef(false)
+  useEffect(() => {
+    if (!api || !uid || paso !== 'agenda') return
+    let vivo = true
+    api.from('perfiles').select('telefono').eq('usuario_id', uid).maybeSingle().then(({ data, error: e }) => {
+      if (!vivo || e) return
+      perfilNuevo.current = !data
+      setCelular((x) => (celularValido(data?.telefono) ? null : x ?? data?.telefono ?? ''))
+    })
+    return () => { vivo = false }
+  }, [api, uid, paso])
   useEffect(() => {
     if (!api || !uid || paso !== 'agenda') return
     let vivo = true
@@ -1035,6 +1049,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       if (!vivo) return
       const lista = data ?? [], antes = reprogramar?.modalidad === 'domicilio' ? reprogramar.direccion_servicio ?? '' : ''
       setDirs(lista)
+      if (!lista.length && !guardarPropuesto.current) { guardarPropuesto.current = true; setGuardarDir(true) } // la primera queda guardada, salvo que quite la marca
       // Se propone la principal; al reprogramar, la misma de la cita. Lo que ya escribió no se toca
       if (direccion || dirPropuesta.current) return
       dirPropuesta.current = true
@@ -1048,15 +1063,18 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const guardada = dirs.find((d) => d.id === dirId)
   // El punto: el que marcó; si no, el de la dirección guardada o, en una nueva, donde está ahora
   const clavePunto = guardada?.id ?? 'nueva'
-  const punto = puntos[clavePunto] ?? (guardada ? (guardada.lat != null && guardada.lng != null ? { lat: guardada.lat, lng: guardada.lng } : null) : ubic.aprox ? null : { lat: ubic.lat, lng: ubic.lng })
+  const punto = puntos[clavePunto] ?? (guardada ? (guardada.lat != null && guardada.lng != null ? { lat: guardada.lat, lng: guardada.lng } : null) : ubic.aprox || !enPanama(ubic) ? null : { lat: ubic.lat, lng: ubic.lng })
   // Al marcar el punto se proponen barrio y calle. Lo que escribió la clienta no se toca: solo se llena lo vacío o lo propuesto antes
   const propuesta = useRef({ barrio: '', calle: '', numero: '' })
   const ultimoPunto = useRef(0)
   const [propuso, setPropuso] = useState(false)
-  async function ponerPunto(p) {
-    vibrar(5); setError(''); setPuntos((x) => ({ ...x, [clavePunto]: p }))
+  const [lugarAviso, setLugarAviso] = useState('') // '' | 'ubicando' | por qué no se pudo
+  async function ponerPunto(p, clave = clavePunto) {
+    vibrar(5); setError('')
+    if (!enPanama(p)) { setLugarAviso('fuera_panama'); return }
+    setLugarAviso(''); setPuntos((x) => ({ ...x, [clave]: p }))
     const turno = ++ultimoPunto.current
-    if (guardada) return
+    if (clave !== 'nueva') return
     const d = await direccionDelPunto(p, lang)
     if (turno !== ultimoPunto.current) return // ya marcó otro punto
     const antes = propuesta.current
@@ -1068,7 +1086,12 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   }
   // La calle sola no basta para llegar: falta la casa o el edificio
   const soloCalle = !guardada && !propuesta.current.numero && casa.trim() !== '' && casa.trim() === propuesta.current.calle
-  const puntoAqui = () => navigator.geolocation?.getCurrentPosition((p) => ponerPunto({ lat: p.coords.latitude, lng: p.coords.longitude }), () => setError(t('falta_punto')), { enableHighAccuracy: true, timeout: 8000 })
+  // Donde está ahora es una dirección nueva: no mueve el punto de una guardada
+  const puntoAqui = () => {
+    if (!navigator.geolocation) { setLugarAviso('sin_ubicacion'); return }
+    setLugarAviso('ubicando')
+    navigator.geolocation.getCurrentPosition((p) => { setDirId('nueva'); ponerPunto({ lat: p.coords.latitude, lng: p.coords.longitude }, 'nueva') }, () => setLugarAviso('sin_ubicacion'), { enableHighAccuracy: true, timeout: 8000 })
+  }
   const lugarServicio = guardada ? direccionCompleta(guardada) : direccion
   const nombres = (cs) => cs.map((c) => servicioNombre(c, lang)).join(' + ')
   const lineas = elegidos.map((c) => precios.find((p) => p.servicio_clave === c)).filter(Boolean)
@@ -1109,7 +1132,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       zona?.querySelector('[role="slider"]')?.focus({ preventScroll: true })
     })
   }
-  function continuar() {
+  async function continuar() {
     setError('')
     if (esMio) { setError(t('es_tuyo')); return }
     if (codigoTxt.trim() && !promo) { setCodigo(codigoTxt.trim().toUpperCase()); return } // primero se revisa el código, para que vea el total correcto
@@ -1120,6 +1143,14 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       setError(t(soloCalle ? 'falta_casa' : 'falta_direccion')); return
     }
     if (modo === 'domicilio' && hayMapa && !punto) { setError(t('falta_punto')); return }
+    if (celular !== null) {
+      if (!celularValido(celular)) { setError(t('falta_celular')); document.querySelector('.celular-cita input')?.focus(); return }
+      setEnviando(true)
+      const { error: e } = await api.from('perfiles').upsert({ usuario_id: uid, telefono: celular.trim(), ...(perfilNuevo.current ? { nombre: (sesion.user.name ?? '').slice(0, 60) } : {}) }, { onConflict: 'usuario_id' })
+      setEnviando(false)
+      if (e) { setError(t('err_general')); return }
+      setCelular(null)
+    }
     setPaso('pago')
   }
   // La cita se crea una sola vez, al final y con su medio de pago
@@ -1144,6 +1175,8 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     if (e && /recibiendo solicitudes/i.test(e.message ?? '')) { setEnviando(false); setError(t('no_recibe')); cargarDatos(); return }
     if (e && /no hace ese servicio/i.test(e.message ?? '')) { setEnviando(false); setPro(''); setError(t('ella_no_lo_hace')); setPaso('agenda'); return }
     if (e && /no ofrece/i.test(e.message ?? '')) { setEnviando(false); setError(t('ya_no_ofrece')); cargarDatos(); return }
+    if (e && /falta tu celular/i.test(e.message ?? '')) { setEnviando(false); setCelular(''); setPaso('agenda'); setError(t('falta_celular')); return }
+    if (e && /falta la dirección/i.test(e.message ?? '')) { setEnviando(false); setPaso('agenda'); setError(t('falta_direccion')); return }
     if (e && /medio de pago/i.test(e.message ?? '')) { setEnviando(false); setMetodo(''); setError(t('elige_pago')); cargarDatos(); return }
     if (e && !(await api.auth.getSession().catch(() => null))?.data?.session) { setEnviando(false); sesionCerrada(); return }
     if (e) { setEnviando(false); const ocupado = e.code === 'WRITE_CONFLICT' || /ocupado/i.test(e.message ?? ''); setError(ocupado ? t('horario_ocupado') : /código/i.test(e.message ?? '') ? e.message.replace(/^.*Código no válido: /, '') : t('err_general')); if (ocupado) { setHora(''); setPaso('agenda') } return }
@@ -1263,20 +1296,27 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
               <button role="radio" aria-checked={!guardada} className={!guardada ? 'sel' : ''} onClick={() => { vibrar(5); setError(''); setDirId('nueva') }}>{t('dir_nueva')}</button>
             </div>
           )}
+          <button type="button" className="btn secundario lugar-aqui" disabled={lugarAviso === 'ubicando'} onClick={puntoAqui}><Icono n="ubicacion" size={20} />{t(lugarAviso === 'ubicando' ? 'ubicando' : 'usar_aqui')}</button>
+          {hayMapa && <MapaPunto key={clavePunto} {...{ lang, punto }} centro={ubic} nombre={t('punto_mapa')} onPunto={(p) => ponerPunto(p)} onSinMapa={() => setHayMapa(false)} />}
+          {lugarAviso && lugarAviso !== 'ubicando' ? <p className="error" role="alert">{t(lugarAviso)}</p>
+            : hayMapa && <p className="lugar-punto">{t(!punto ? 'falta_punto' : propuso && !guardada ? 'punto_revisa' : 'punto_ayuda')}</p>}
           {guardada ? <p className="lugar-texto">{[guardada.direccion, guardada.detalle].filter(Boolean).join(' · ')}</p> : <>
+            <p className="lugar-o">{t('dir_a_mano')}</p>
             <input className="caja-input lugar-barrio" value={barrio} maxLength={60} onChange={(e) => { setError(''); setBarrio(e.target.value) }} placeholder={t('dir_barrio')} aria-label={t('dir_barrio')} autoComplete="address-level3" />
             <input className="caja-input lugar-casa" value={casa} maxLength={98} onChange={(e) => { setError(''); setCasa(e.target.value) }} placeholder={t('dir_casa')} aria-label={t('dir_casa')} autoComplete="street-address" />
             {uid && barrioYCasa(barrio, casa) && !soloCalle && <label className="lugar-guardar"><input type="checkbox" checked={guardarDir} onChange={(e) => setGuardarDir(e.target.checked)} />{t('dir_guardar')}</label>}
-          </>}
-          {hayMapa && <>
-            <MapaPunto key={clavePunto} {...{ lang, punto }} centro={ubic} nombre={t('punto_mapa')} onPunto={ponerPunto} onSinMapa={() => setHayMapa(false)} />
-            <p className="lugar-punto"><span>{t(!punto ? 'falta_punto' : propuso && !guardada ? 'punto_revisa' : 'punto_ayuda')}</span><button type="button" className="btn link mini" onClick={puntoAqui}>{t('usar_ubicacion')}</button></p>
           </>}
         </div>
       )}
       <label className="detalles-cita"><b>{t('detalles_cita')}</b>
         {dichos(lang).length > 0 && <p>{dichos(lang).join(' · ')}</p>}
         <input className="caja-input" value={nota} maxLength={NOTA_MAX} onChange={(e) => setNota(e.target.value)} placeholder={t('detalles_ph')} autoComplete="off" /></label>
+      {uid && celular !== null && (
+        <label className="celular-cita"><b>{t('tu_celular')}</b>
+          <input className="caja-input" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="6000-0000" value={celular} onChange={(e) => { setError(''); setCelular(e.target.value) }} />
+          <small>{t('celular_nota')}</small>
+        </label>
+      )}
       <div className={`cierre ${modo === 'domicilio' ? 'suelto' : ''}`}>
         {avisoChoca}
         {error && <p className="error" role="alert">{error}</p>}

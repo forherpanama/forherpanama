@@ -32,7 +32,7 @@ for (const [k, correo] of Object.entries(NEG)) {
   const c = await api(`${correo}@example.com`); const { data: [s] } = await c.from('salones').select(PUBLICO).eq('owner_id', c.uid)
   await acepta(c, [{ documento: 'terminos' }, { documento: 'privacidad' }, { documento: s.tipo === 'salon' ? 'contrato-salon' : 'contrato-profesional', salon_id: s.id }]); n[k] = { c, s }
 }
-for (const k of new Set(PLAN.map((x) => x.clienta))) { cl[k] = await api(`clienta-${k}@example.com`); await acepta(cl[k], [{ documento: 'terminos' }, { documento: 'privacidad' }]) }
+for (const k of new Set(PLAN.map((x) => x.clienta))) { cl[k] = await api(`clienta-${k}@example.com`); await acepta(cl[k], [{ documento: 'terminos' }, { documento: 'privacidad' }]); await cl[k].from('perfiles').upsert({ usuario_id: cl[k].uid, telefono: '6000-0000' }, { onConflict: 'usuario_id' }) }
 
 console.log('\n1 · Doce citas atendidas: seis clientas, dos salones y dos profesionales')
 for (const x of PLAN) await paso(`${x.clienta} con ${x.negocio}`, async () => {
