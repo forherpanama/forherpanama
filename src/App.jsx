@@ -3,7 +3,8 @@ import './listaservicios.css'
 import { ComoLlegar } from './ComoLlegar.jsx'
 import { AgregarCalendario } from './AgregarCalendario.jsx'
 import { eventoDeCita } from './calendario.js'
-import { entregarAvisos } from './avisosCliente.js'
+import { citasAlDia, entregarAvisos } from './avisosCliente.js'
+import { porCerrar, vencida } from './citaVencida.js'
 import { ComentarioOpcional, EstrellasTocar, PedirRevision } from './Calificacion.jsx'
 import { buscarNegocios, buscarPorNombre, repartir, modoDe, ofreceEn } from './buscar.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -224,7 +225,7 @@ export default function App() {
     const { data } = await api.from('citas').select('*').eq('clienta_id', sesion.user.id).eq('origen', 'app')
       .in('estado', ['solicitada', 'aceptada', 'en_curso']).order('inicio', { ascending: true })
     // La dirección exacta la guarda la base aparte: aquí la ve solo su dueña, la clienta
-    const suyas = await conDireccion(api, data ?? [])
+    const suyas = await conDireccion(api, citasAlDia(api, data ?? []).filter((c) => ['solicitada', 'aceptada', 'en_curso'].includes(c.estado) && !porCerrar(c)))
     setCitasActivas(suyas)
     contacto.current = await contactos(api)
     if (contacto.current.size) setDatos((d) => ({ ...d, salones: conContacto(d.salones, contacto.current) }))
@@ -1472,7 +1473,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
   const cargar = useCallback(async () => {
     if (!api || !sesion) { setCitas([]); return }
     const { data } = await api.from('citas').select('*').eq('clienta_id', sesion.user.id).eq('origen', 'app').order('inicio', { ascending: false })
-    setCitas(await conDireccion(api, data ?? [])); setCompleto(true)
+    setCitas(await conDireccion(api, citasAlDia(api, data ?? []))); setCompleto(true)
   }, [api, sesion])
   useEffect(() => { cargar(); return cadaTanto(cargar, 25000) }, [cargar])
   useRefrescar(cargar)
@@ -1500,7 +1501,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
 
   // Si el negocio rechaza o cancela una cita que venía, se queda en Próximas para que la clienta la vea y busque otra
   const avisada = (c) => (c.estado === 'rechazada' || (c.estado === 'cancelada' && c.cancelada_por === 'negocio')) && new Date(c.inicio) > new Date()
-  const esProxima = (c) => activas.includes(c.estado) || avisada(c)
+  const esProxima = (c) => (activas.includes(c.estado) && !porCerrar(c)) || avisada(c)
   const lista = (citas ?? []).filter((c) => (pestana === 'proximas') === esProxima(c))
   // Al bajar, siempre en orden: Próximas de la más cercana a la más lejana; Pasadas de la más reciente a la más antigua
   const tiempo = (c) => new Date(c.inicio).getTime()
@@ -1548,7 +1549,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
             <li key={c.id} data-vt={`cita-${c.id}|tarjeta`} className={`c1-cita ${proxima && i === 0 ? 'destacada' : ''} ${nueva === c.id ? 'nueva' : ''}`}>
               <div className="c1-fecha">
                 <b>{etiquetaCita(c, lang, t)}</b>
-                <span className={`chip-estado e-${c.estado}`}>{t(`est_${c.estado}`)}</span>
+                <span className={`chip-estado e-${porCerrar(c) ? 'no_show' : c.estado}`}>{t(`est_${vencida(c) ?? c.estado}`)}</span>
               </div>
               <p className="c1-lugar">{s?.nombre}{c.modalidad === 'domicilio' ? ` · ${t('lugar_dom')}${c.direccion_servicio ? `: ${c.direccion_servicio}` : ''}` : ` · ${t('en_salon')}`}{pro ? ` · ${pro.nombre}` : ''}</p>
               {proxima && s && c.modalidad !== 'domicilio' && (s.tipo !== 'independiente' ? activas.includes(c.estado) : ['aceptada', 'en_curso'].includes(c.estado)) && <div className="c1-ir"><span>{s.direccion || s.zona_texto}</span><ComoLlegar t={t} salon={s} /></div>}
@@ -1556,6 +1557,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
               {proxima && ['aceptada', 'en_curso'].includes(c.estado) && (s?.telefono || s?.yappy) && <p className="c1-contacto">{s.telefono && <a href={`https://wa.me/${paraWa(s.telefono)}`} target="_blank" rel="noreferrer">WhatsApp {s.telefono}</a>}{s.yappy && <span>Yappy {s.yappy}</span>}</p>}
               {s && <div className="c1-estrellas">{prom ? <><Estrellas valor={prom} size={15} /><span>{prom.toFixed(1)} · {notas.length} {t('resenas')}</span></> : <span>{t('nuevo')}</span>}</div>}
               {c.estado === 'cancelada' && c.cancelada_por === 'negocio' && <p className="i4-aviso" role="status">{t(`cancelo_${['imprevisto', 'no_llego', 'agenda'].includes(c.motivo_cancelacion) ? c.motivo_cancelacion : 'negocio'}`).replace('{n}', s?.nombre ?? '')}</p>}
+              {vencida(c) && <p className="i4-aviso" role="status">{t(porCerrar(c) ? 'nota_por_cerrar' : `cancelo_${c.motivo_cancelacion}`).replace('{n}', s?.nombre ?? '')}</p>}
               {c.estado === 'rechazada' && <p className="i4-aviso" role="status">{t(`rechazo_${c.motivo_cancelacion ?? 'otro'}`).replace('{n}', s?.nombre ?? '')}</p>}
               {!c.pagada && c.metodo_preferido === 'yappy' && ['aceptada', 'en_curso', 'completada'].includes(c.estado) && s && <PagarYappy {...{ t, s, setAviso }} total={c.precio_centavos} />}
               {proxima && s && !avisada(c) && c.modalidad !== 'domicilio' && (
@@ -1571,22 +1573,22 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
                 {c.descuento_centavos > 0 && <ul className="lineas descuento"><li><span>{t('promo_aplicada')} · {c.codigo_promocion}</span><span>−{dinero(c.descuento_centavos)}</span></li></ul>}
                 <div className="fila-total"><span>{t('total')}</span><span>{dinero(c.precio_centavos)}</span></div>
                 {c.nota && <small>{t('detalles_cita')}: {c.nota}</small>}
-                <small>{c.pagada ? t('pagada') : c.metodo_preferido && activas.includes(c.estado) ? t('pagaras_con').replace('{m}', t(`mp_${c.metodo_preferido}`)) : t('pendiente_pago')}</small>
+                {!['cancelada', 'rechazada', 'no_show'].includes(c.estado) || c.pagada ? <small>{c.pagada ? t('pagada') : c.metodo_preferido && activas.includes(c.estado) ? t('pagaras_con').replace('{m}', t(`mp_${c.metodo_preferido}`)) : t('pendiente_pago')}</small> : null}
               </div>
-              {!c.pagada && !c.metodo_preferido && activas.includes(c.estado) && s && (
+              {!c.pagada && !c.metodo_preferido && activas.includes(c.estado) && !porCerrar(c) && s && (
                 <div className="falta-pago" role="group" aria-label={t('como_pagar')}><b>{t('falta_pago')}</b>
                   <div>{mediosDe(s).map((k) => <button key={k} onClick={() => elegirPago(c, k)}><IconoPago n={k} />{t(`mp_${k}`)}</button>)}</div></div>
               )}
               {s && ['solicitada', 'aceptada'].includes(c.estado) && new Date(c.inicio) > new Date() && <AgregarCalendario t={t} evento={eventoDeCita({ t, salon: s, servicios: serviciosDe(c).map((k) => servicioNombre(k, lang)).join(' + '), inicio: c.inicio, fin: c.fin, modalidad: c.modalidad, direccion: c.direccion_servicio ?? '', estado: c.estado, sitio: window.location.origin })} />}
               <div className="c1-acciones">
-                {['solicitada', 'aceptada'].includes(c.estado) && <>
+                {['solicitada', 'aceptada'].includes(c.estado) && !porCerrar(c) && <>
                   <button className="btn mini suave" onClick={() => onReprogramar(c)}>{t('reprogramar')}</button>
                   <button className="btn mini cancela" onClick={() => setPorCancelar(c)}>{t('cancelar_cita')}</button>
                 </>}
                 {c.estado === 'completada' && !calificadas.has(c.id) && <button className="btn mini primario" onClick={() => setCalificando(c)}>{t('calificar')}</button>}
                 {c.estado === 'completada' && calificadas.has(c.id) && <span className="chip">{t('ya_calificada')}</span>}
                 {avisada(c) && <button className="btn mini primario" onClick={onAgendar}>{t('buscar_otra')}</button>}
-                {!activas.includes(c.estado) && <button className="btn mini secundario" onClick={() => onRepetir(c)}>{t('repetir')}</button>}
+                {(!activas.includes(c.estado) || porCerrar(c)) && <button className="btn mini secundario" onClick={() => onRepetir(c)}>{t('repetir')}</button>}
               </div>
             </li>
           )

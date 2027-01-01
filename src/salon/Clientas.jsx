@@ -75,7 +75,7 @@ export default function Clientas(ctx) {
           <table className="tabla filas-clic">
             <thead><tr><th>{tx('Fecha')}</th><th>{tx('Servicios')}</th><th>{tx('Total')}</th><th>{tx('Estado')}</th></tr></thead>
             <tbody>{[...actual.citas].sort((a, b) => b.inicio.localeCompare(a.inicio)).map((c) => (
-              <tr key={c.id} onClick={() => setCita(c)}><td>{fechaCorta(c.inicio)} {horaDe(c.inicio)}</td><td>{nombresCita(c)}</td><td>{dinero(c.precio_centavos)}</td><td><Estado e={c.estado} /></td></tr>
+              <tr key={c.id} onClick={() => setCita(c)}><td>{fechaCorta(c.inicio)} {horaDe(c.inicio)}</td><td>{nombresCita(c)}</td><td>{dinero(c.precio_centavos)}</td><td><Estado e={c.estado} c={c} /></td></tr>
             ))}</tbody>
           </table>
           <p className="nota">{tx('Los datos de contacto llegan cuando la clienta los comparte con el salón.')}</p>

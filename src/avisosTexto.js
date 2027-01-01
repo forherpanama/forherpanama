@@ -5,7 +5,7 @@ import { DOCUMENTOS } from './documentos.js'
 
 const Z = { timeZone: 'America/Panama' }
 const eventos = (tx) => ({ boda: tx('boda'), quince: tx('15 años'), comunion: tx('comunión'), graduacion: tx('graduación'), cumple: tx('cumpleaños'), cumpleanos: tx('cumpleaños') })
-export const CON_CORREO = ['solicitud', 'cancelo_clienta', 'cita_asignada', 'cita_agendada', 'cita_cancelada', 'cita_reasignada', 'evento_nuevo', 'evento_elegido', 'evento_cancelado', 'alta_aprobada', 'servicio_aprobado', 'servicio_rechazado', 'documento_rechazado']
+export const CON_CORREO = ['solicitud', 'cancelo_clienta', 'cita_asignada', 'cita_agendada', 'cita_cancelada', 'cita_reasignada', 'cita_por_cerrar', 'cita_sin_respuesta', 'cita_sin_cierre', 'evento_nuevo', 'evento_elegido', 'evento_cancelado', 'alta_aprobada', 'servicio_aprobado', 'servicio_rechazado', 'documento_rechazado']
 // También cuando la clienta retira una solicitud sin confirmar: el negocio ya recibió el correo de la solicitud y podría estar guardando esa hora
 export const llevaCorreo = (n) => CON_CORREO.includes(n.tipo)
 export const URGENTES = ['solicitud', 'recordatorio', 'evento_nuevo']
@@ -30,6 +30,9 @@ export function textoAviso(n, lang = LANG) {
     case 'cita_agendada': return { titulo: d.antes ? tx('Cambio confirmado: cita con {0}', quien) : tx('Cita agendada con {0}', quien), texto: cita, boton: tx('Ver la cita') }
     case 'cita_cancelada': return { titulo: d.cambio ? tx('La clienta cambió el horario de tu cita') : tx('Se canceló una de tus citas'), texto: d.cambio ? tx('Quedó libre: {0}', cita) : cita, boton: tx('Ver mi agenda') }
     case 'cita_reasignada': return { titulo: tx('Otra persona atenderá una de tus citas'), texto: tx('Quedó libre: {0}', cita), boton: tx('Ver mi agenda') }
+    case 'cita_por_cerrar': return { titulo: tx('¿Atendiste a {0}?', quien), texto: tx('Ciérrala en las próximas 24 horas o se cancelará sola: {0}', cita), boton: tx('Cerrar la cita') }
+    case 'cita_sin_respuesta': return { titulo: tx('Venció la solicitud de {0}', quien), texto: tx('Pasó su hora sin respuesta: {0}', cita), boton: tx('Ver mi agenda') }
+    case 'cita_sin_cierre': return { titulo: tx('Se canceló la cita de {0}', quien), texto: tx('Pasaron 24 horas sin cerrarla: {0}', cita), boton: tx('Ver mi agenda') }
     case 'evento_nuevo': return { titulo: tx('Te piden cotizar un evento'), texto: evento, boton: tx('Ver y cotizar') }
     case 'evento_elegido': return { titulo: tx('¡Te eligieron para un evento!'), texto: evento, boton: tx('Ver el evento') }
     case 'evento_cancelado': return { titulo: tx('La clienta canceló el evento'), texto: evento, boton: tx('Ver eventos') }
@@ -62,6 +65,9 @@ export function estadoAviso(n, lang) {
     case 'cancelo_clienta': return [['mal', tx('Cancelada')], libre]
     case 'cita_cancelada': return [n.datos?.cambio ? ['aviso', tx('Cambio')] : ['mal', tx('Cancelada')], libre]
     case 'cita_reasignada': return [['aviso', tx('Cambio')], libre]
+    case 'cita_por_cerrar': return [['espera', tx('Por cerrar')], tx('Dinos si la atendiste o si no llegó. Si no la cierras en 24 horas, se cancelará sola.')]
+    case 'cita_sin_respuesta': return [['mal', tx('Sin respuesta')], tx('Pasó la hora sin que respondieras y la cita se canceló sola.')]
+    case 'cita_sin_cierre': return [['mal', tx('Sin cerrar')], tx('Pasaron 24 horas sin cerrarla y se canceló sola.')]
     case 'evento_nuevo': return [['espera', tx('Por responder')]]
     case 'evento_elegido': case 'alta_aprobada': case 'servicio_aprobado': return [['bien', tx('Buena noticia')]]
     case 'evento_cancelado': return [['mal', tx('Cancelado')]]

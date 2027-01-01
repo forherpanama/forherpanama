@@ -7,8 +7,14 @@ import { entregarAvisos } from '../avisosCliente.js'
 import { DEMO } from '../demo.js'
 import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
 import { ContactoClienta } from '../ContactoClienta.jsx'
+import { porCerrar, vencida } from '../citaVencida.js'
 import { tx } from '../idiomaPro.js'
 
+const NOTA_VENCIDA = {
+  por_cerrar: tx('Esta cita ya pasó. Dinos si la atendiste o si la clienta no llegó: 24 horas después de terminar se cierra sola.'),
+  sin_respuesta: tx('Pasó la hora sin que respondieras y la cita se canceló sola.'),
+  sin_cierre: tx('Pasaron 24 horas sin cerrarla y se canceló sola.'),
+}
 const NO_PUEDE = tx('Esa persona no está libre a esa hora o no hace ese servicio.')
 
 // Quién hace un servicio: las marcadas en el servicio; si no hay, las que lo tienen en su ficha; una ficha vacía hace de todo
@@ -98,8 +104,9 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
           <b>{cita.clienta_nombre || tx('Clienta')}</b>
           <small>{hist.nueva ? tx('Clienta nueva') : tx('Recurrente · {0} visitas', hist.atendidas)} · {hist.noShows}{tx(' no show')}{hist.noShows === 1 ? '' : 's'}</small>
         </div>
-        <Estado e={cita.estado} />
+        <Estado e={cita.estado} c={cita} />
       </div>
+      {vencida(cita) && <p className="nota">{NOTA_VENCIDA[vencida(cita)]}</p>}
       <table className="tabla datos">
         <tbody>
           <tr><th>{tx('Fecha y hora')}</th><td>{fechaCorta(cita.inicio)} · {horaDe(cita.inicio)}–{horaDe(cita.fin ?? cita.inicio)}</td></tr>
@@ -146,9 +153,9 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
         {['aceptada', 'en_curso'].includes(cita.estado) && sinGuardar && (
           <button className="boton" disabled={ocupado} onClick={guardarReparto}>{tx('Guardar asignación')}</button>
         )}
-        {cita.estado === 'aceptada' && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'en_curso' }, cita.modalidad === 'domicilio' ? tx('Marcada en camino') : tx('Cita en curso'))}>{cita.modalidad === 'domicilio' ? tx('En camino') : tx('Iniciar')}</button>}
+        {cita.estado === 'aceptada' && !porCerrar(cita) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'en_curso' }, cita.modalidad === 'domicilio' ? tx('Marcada en camino') : tx('Cita en curso'))}>{cita.modalidad === 'domicilio' ? tx('En camino') : tx('Iniciar')}</button>}
         {['aceptada', 'en_curso'].includes(cita.estado) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'completada' }, tx('Cita atendida'))}>{tx('Marcar atendida')}</button>}
-        {cita.estado === 'aceptada' && <button className="boton texto" disabled={ocupado} onClick={() => cambiar({ estado: 'cancelada' }, tx('Cita cancelada'))}>{tx('Cancelar cita')}</button>}
+        {cita.estado === 'aceptada' && !porCerrar(cita) && <button className="boton texto" disabled={ocupado} onClick={() => cambiar({ estado: 'cancelada' }, tx('Cita cancelada'))}>{tx('Cancelar cita')}</button>}
       </div>
 
       {rechazando && cita.estado === 'solicitada' && (

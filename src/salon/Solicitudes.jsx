@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Ico, Estado, nombresCita, horaDe, diaDe, fechaCorta, hoyISO, sumarDias, TIPOS_EVENTO } from './comun.jsx'
 import CitaDetalle, { historialClienta, tareasDe } from './Cita.jsx'
+import { porCerrar } from '../citaVencida.js'
 import { tx } from '../idiomaPro.js'
 
 export default function Solicitudes(ctx) {
@@ -14,9 +15,9 @@ export default function Solicitudes(ctx) {
 
   const ahora = Date.now()
   const nuevas = d.citas.filter((c) => c.estado === 'solicitada')
-  const cambios = d.citas.filter((c) => c.estado === 'cancelada' && c.origen !== 'manual' && new Date(c.inicio).getTime() > ahora - 86400000)
-  const eventos = d.eventos.filter((e) => e.estado === 'nueva')
-  const porRevisar = d.citas.filter((c) => c.estado === 'aceptada' && (
+  const cambios = d.citas.filter((c) => c.estado === 'cancelada' && c.cancelada_por !== 'sistema' && c.origen !== 'manual' && new Date(c.inicio).getTime() > ahora - 86400000)
+  const eventos = d.eventos.filter((e) => e.estado === 'nueva' && e.fecha >= hoyISO())
+  const porRevisar = d.citas.filter((c) => c.estado === 'aceptada' && !porCerrar(c) && (
     tareasDe(d, c).some((t) => !t.equipo_id) || historialClienta(d, c).noShows >= 2 || (new Date(c.inicio).getTime() - ahora < 2 * 3600000 && new Date(c.inicio).getTime() > ahora - 3600000)))
   const motivo = (c) => (tareasDe(d, c).some((t) => !t.equipo_id) ? tx('Confirmada con un servicio por asignar') : historialClienta(d, c).noShows >= 2 ? tx('Clienta con varios no shows · riesgo') : tx('Empieza pronto · confirma que la clienta viene'))
 

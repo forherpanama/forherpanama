@@ -1,6 +1,6 @@
 // Citas de todo For Her. Sin nombre ni dirección de la clienta: para operar basta con el negocio, el servicio y los pasos.
 import { useEffect, useState } from 'react'
-import { ESTADOS, Estado, MOTIVOS_RECHAZO, Modal, dinero, nombreServ } from '../salon/comun.jsx'
+import { ESTADOS, Estado, VENCIDAS, MOTIVOS_RECHAZO, Modal, dinero, nombreServ } from '../salon/comun.jsx'
 import { Buscar, Cabecera, Cargando, METODOS, Periodo, cuando, useDatos } from './comun.jsx'
 import { tx } from '../idiomaPro.js'
 
@@ -36,7 +36,7 @@ export function TablaCitas({ api, args, sinNegocio }) {
         <td><button className="enlace" aria-label={tx('Ver la cita {0}', x.id)}>n.º {x.id}</button><small>{cuando(x.inicio)}</small></td>
         {!sinNegocio && <td>{x.negocio}<small>{x.modalidad === 'domicilio' ? tx('A domicilio') : tx('En salón')}</small></td>}
         <td>{x.servicios.map(nombreServ).join(' + ')}</td>
-        <td><Estado e={x.estado} />{x.vencida && <small>{tx('Sin respuesta')}</small>}{x.estado === 'rechazada' && x.motivo_cancelacion && <small>{MOTIVOS_RECHAZO[x.motivo_cancelacion]}</small>}</td>
+        <td><Estado e={x.estado} />{(x.vencida || x.cancelada_por === 'sistema') && <small>{VENCIDAS[x.vencida ? 'sin_respuesta' : x.motivo_cancelacion]}</small>}{x.estado === 'rechazada' && x.motivo_cancelacion && <small>{MOTIVOS_RECHAZO[x.motivo_cancelacion]}</small>}</td>
         <td className="num">{dinero(x.precio_centavos)}</td><td>{x.pagada ? METODOS[x.metodo_pago] : x.estado === 'completada' ? tx('Sin registrar') : '—'}</td></tr>)}
     </tbody></table></div>
     {citas.length === 200 && <p className="nota">{tx('Se muestran las 200 más recientes. Usa los filtros para acotar.')}</p>}
