@@ -29,9 +29,9 @@ function Cuantos({ n, uno, varios }) {
   return <h2 className="pro-cuantos"><b>{n}</b> <span>{a} <br />{b}</span></h2>
 }
 
-// Los tres escudos de For Her por servicio: a color los alcanzados, en gris los que faltan.
-// El primero se enciende con el certificado de ese servicio aprobado. Cómo se alcanzan el segundo y el tercero está por definir.
-const nivelDe = (s, entregado) => (entregado && (s.revision ?? 'aprobado') === 'aprobado' ? 1 : 0)
+// Los escudos de For Her por servicio: a color los alcanzados, en gris los que faltan (n: cuántos tiene).
+// El certificado aprobado NO da «Certificada»: eso exige una evaluación que aún no se registra, así que hoy todos van en gris.
+// La fila deja sitio para cuatro escudos.
 function Niveles({ n }) {
   return <span className="pro-niveles" role="img" aria-label={n ? tx('Certificación: {0} de 3 niveles', n) : tx('Sin certificar todavía')}>{[1, 2, 3].map((k) => <i key={k} className={k <= n ? 'si' : ''}><Escudo n={k} s={15} /></i>)}</span>
 }
@@ -80,7 +80,7 @@ export function Servicios({ api, d, salon, cargar, setAviso }) {
             <ul className="pro-filas pro-servicios" style={{ '--n': largo }}>{lista.map((s) => (
               <li key={s.servicio_clave} style={{ '--n': Math.max(3, dinero(s.precio_centavos).length) }} className={s.activo || s.revision === 'rechazado' ? '' : 'apagado'}>
                 <button className="pro-fila-cuerpo" onClick={() => setHoja(s)}>
-                  <span><b>{nombreServ(s.servicio_clave)}</b><small className="pro-serv-dato">{duracion(s.duracion_min)}<Niveles n={nivelDe(s, entregado(s))} /></small></span>
+                  <span><b>{nombreServ(s.servicio_clave)}</b><small className="pro-serv-dato">{duracion(s.duracion_min)}<Niveles n={0} /></small></span>
                   <EstadoServicio s={s} entregado={entregado(s)} />
                   <b className="pro-precio">{dinero(s.precio_centavos)}</b>
                 </button>
