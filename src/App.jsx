@@ -1239,7 +1239,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
 
   // I7 · Pago: último paso antes de reservar
   if (paso === 'pago') return (
-    <section className="paso">
+    <section className="paso reservando">
       <Cabecera titulo={t('como_pagar')} onVolver={() => { setError(''); setPaso('agenda') }} />
       <p className="pago-guia">{t('pago_guia')}</p>
       <Deslizante className="medios" role="radiogroup" aria-label={t('como_pagar')} style={{ '--n': medios.length }}>
@@ -1290,7 +1290,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
 
   // I6 · Agenda y confirmación
   if (paso === 'agenda') return (
-    <section className={`paso agenda ${modo === 'domicilio' && (!guardada || conMapa || cambiaDir) ? 'en-casa' : ''}`}>
+    <section className={`paso reservando agenda ${modo === 'domicilio' && (!guardada || conMapa || cambiaDir) ? 'en-casa' : ''}`}>
       <Cabecera titulo={t('elige_fecha_hora')} onVolver={() => (directo ? onVolver() : setPaso('perfil'))} />
       {reprogramar && <p className="cita-actual" role="note"><Icono n="citas" size={20} /><span><b>{t('cita_actual').replace('{f}', fechaHora(reprogramar.inicio, lang))}</b>{t('cita_actual_txt')}</span></p>}
       <div className="fila-titulo">

@@ -160,9 +160,11 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   if (!cual) { // sin medio de pago no hay cita, y salir por la barra de abajo avisa
     const antes = (await ultima())?.id
     check('Sin elegir el pago no se puede confirmar', await C.locator('.confirma').isDisabled())
-    await C.locator('.dock button, nav button').first().click(); await C.locator('.caja-aviso').waitFor()
-    check('Salir por el menú avisa que la cita no está reservada', (await ultima())?.id === antes)
-    await C.locator('.caja-aviso .btn.primario').click()
+    check('De la hora a confirmar no hay barra de abajo ni Dilo', await C.locator('.dock:visible, .dock-accion:visible').count() === 0)
+    const pagoAbajo = await C.evaluate(() => innerHeight - document.querySelector('.cierre').getBoundingClientRect().bottom); check('El resumen del pago queda abajo, a la vista', pagoAbajo >= 0 && pagoAbajo < 40, pagoAbajo)
+    await C.locator('.cabecera .icon-btn').first().click(); await C.locator('.linea-pista').waitFor()
+    check('La flecha vuelve a la hora sin perder lo elegido ni reservar', await C.locator('.cierre .cuando').getAttribute('data-hora') === hora && (await ultima())?.id === antes)
+    await C.waitForTimeout(500); await C.locator('.confirma').click(); await C.locator('.medios').waitFor()
   }
   await C.locator('.medios button').last().click(); await C.locator('.confirma').click(); await C.locator('.exito').waitFor()
   // El resaltado dura 6 segundos: se espera desde ya, para que una consulta lenta no lo deje pasar
