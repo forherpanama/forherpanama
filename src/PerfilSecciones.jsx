@@ -295,7 +295,7 @@ export function Avisos({ api, lang, sesion, onVolver, setAviso, pedirLogin }) {
       <h2 className="sub-perfil">{tp('Citas')}</h2>
       <Interruptor label={tp('Confirmación y cambios')} sub={tp('Siempre activo: es parte de tu reserva')} on bloqueado />
       <Interruptor label={tp('Recordatorio el día antes')} on={!!a.recordatorio_24h} onChange={cambiar('recordatorio_24h')} />
-      <p className="nota">{tp('Por correo te enviamos la confirmación de tu cita, un recordatorio el día antes y, si ya estaba confirmada, su cancelación o cambio de horario. Todo queda también en la campana de la app.')}</p>
+      <p className="nota">{tp('Por correo te avisamos cuando pides una cita, cuando la confirman y cuando se cancela o cambia de horario, más un recordatorio el día antes. Lo que responde el negocio queda también en la campana de la app.')}</p>
       <h2 className="sub-perfil">{tp('Promociones')}</h2>
       {!perfil.perm_promociones && <p className="nota">{tp('Para recibir promociones activa el permiso en Mis datos y privacidad.')}</p>}
       <Interruptor label={tp('Ofertas de mis favoritos')} on={!!a.ofertas_favoritos && perfil.perm_promociones} bloqueado={!perfil.perm_promociones} onChange={cambiar('ofertas_favoritos')} />

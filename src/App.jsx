@@ -19,7 +19,7 @@ import Frase from './Frase.jsx'
 import { NOTA_MAX, notaDe, textoDetalles } from './detalles.js'
 import { ChipsTema, TEMAS, prefijo } from './temas.jsx'
 import { LineaFicha, ResumenResenas, Certificacion, InfoFicha, textoFicha } from './FichaPerfil.jsx'
-import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from './backend.js'
+import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion, avisarSolicitud } from './backend.js'
 import { useCuentaAlDia } from './cuentaAlDia.js'
 import { registrar } from './claveSegura.js'
 import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio, hora12 } from './util.js'
@@ -1183,7 +1183,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     if (reprogramar) {
       const { error: e2 } = await api.from('citas').update({ estado: 'cancelada' }).eq('id', reprogramar.id)
       if (e2) setAviso(t('no_reprogramada')); else if (creada) avisarCancelacion(api, creada.id)
-    }
+    } else if (creada) avisarSolicitud(api, creada.id)
     if (modo === 'domicilio' && !guardada && guardarDir) {
       const { error: e3 } = await api.from('direcciones').insert({ etiqueta: 'Otra', direccion: lugarServicio, lat: punto?.lat ?? null, lng: punto?.lng ?? null, principal: !dirs.length })
       if (e3) setAviso(t('dir_no_guardada'))
