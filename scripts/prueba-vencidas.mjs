@@ -23,7 +23,7 @@ async function cita(horas, estado, mas = {}) {
   const { data, error } = await cli.from('citas').insert({ salon_id: casa.id, servicio_clave: 'manicura', inicio: new Date(`${dia}T12:00:00-05:00`).toISOString(), metodo_preferido: 'efectivo', clienta_nombre: 'Vencida (prueba)', idioma: 'es' }).select().single()
   if (error) throw new Error(`No se creó la cita: ${error.message}`)
   if (estado !== 'solicitada') await duena.from('citas').update({ estado: 'aceptada' }).eq('id', data.id)
-  if (estado === 'en_curso') await duena.from('citas').update({ estado }).eq('id', data.id)
+  if (estado === 'en_curso') await duena.rpc('atender_ahora', { p_cita: data.id })
   if (mas.pagada) await duena.from('citas').update({ pagada: true, metodo_pago: 'efectivo' }).eq('id', data.id)
   sql(`begin; select set_config('forher.mantenimiento', 'si', true); update public.citas set inicio = now() - interval '${horas} hours', fin = now() - interval '${horas - 1} hours' where id = ${data.id}; commit;`)
   return data.id

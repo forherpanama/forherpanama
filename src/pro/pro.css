@@ -325,7 +325,6 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 .pro-desliza[aria-busy="true"] .pro-desliza-tecla svg { animation: pro-latido .5s ease-in-out infinite alternate; }
 @keyframes pro-pide { 0%, 60%, 100% { transform: none; } 30% { transform: translateX(4px); } }
 .pro-desliza:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.pro-despues { margin: 0; height: 70px; display: grid; place-items: center; border: 1px dashed rgb(255 255 255 / .4); border-radius: 6px; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .pro-desliza-tecla { transition: none; } .pro-desliza-tecla svg { animation: none; } }
 @media (max-width: 379px) { .pro-encendido { width: 142px; grid-template-columns: 58px 1fr; } .pro-placa { font-size: 14px; } .pro-cabeza { gap: 8px; } }
 
@@ -426,3 +425,8 @@ a.pro-opcion { color: inherit; text-decoration: none; } .alta .nota a { color: #
 @media (max-width: 379px) { .pro-servicios li { --nom: 132px; --hueco: 7px; --lado: 12px; } .pro-servicios .pro-fila-cuerpo > span b { font-size: 14px; } }
 @media (min-width: 480px) { .pro-servicios li { --nom: 148px; --hueco: 20px; } }
 @media (max-width: 339px) { .pro-servicios li { --nom: 120px; } .pro-servicios li:not(:has(.pro-sw)) { --est: 70px; } .pro-serv-estado svg { display: none; } .pro-serv-estado .subir, .pro-serv-estado .mal { padding: 4px 6px; } }
+
+/* Atender antes de la hora: el cruce con otra cita se ve antes de decidir */
+.adelantar { display: grid; gap: 12px; margin-top: 12px; }
+.adelantar p { margin: 0; }
+.adelantar-cruce { background: #FDECEC; color: #A3200D; border-radius: 10px; padding: 10px 12px; font-weight: 600; }
