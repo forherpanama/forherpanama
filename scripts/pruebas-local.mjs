@@ -16,7 +16,7 @@ const CARPETA = resolve('node_modules/.cache/backend-pruebas')
 const CUENTAS = ['laura', 'sofia', 'mariana', 'duena-salon', 'duena-domicilio', 'estilista'].map((x) => `prueba-${x}@example.com`).concat('success@simulator.amazonses.com')
 const clave = randomBytes(18).toString('base64url')
 const soloE2e = process.argv.includes('e2e')
-const TODAS = ['prueba-e2e.mjs', 'prueba-vencidas.mjs', 'prueba-traslado.mjs', 'prueba-catalogo.mjs', 'prueba-admin-codigo.mjs', ...(soloE2e ? [] : ['qa-dilo.mjs', 'qa-ciclo.mjs'])]
+const TODAS = ['prueba-e2e.mjs', 'prueba-vencidas.mjs', 'prueba-traslado.mjs', 'prueba-adelantar.mjs', 'prueba-catalogo.mjs', 'prueba-admin-codigo.mjs', ...(soloE2e ? [] : ['qa-dilo.mjs', 'qa-ciclo.mjs'])]
 const una = TODAS.filter((x) => !soloE2e && process.argv.slice(2).some((a) => x === `prueba-${a}.mjs`))
 
 function correr(orden, args, { mensaje, ...opciones } = {}) {

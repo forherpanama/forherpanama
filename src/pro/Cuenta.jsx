@@ -1,4 +1,5 @@
 // Mi cuenta en For Her Pro: se abre desde el círculo de la cabecera (independiente) o desde Perfil (estilista de salón).
+import { MEDIOS_TRASLADO } from './Camino.jsx'
 import { conCertificado } from '../documentos.js'
 import { linkYappy, linkYappyValido } from '../negocio.js'
 import { useCallback, useEffect, useState } from 'react'
@@ -97,12 +98,15 @@ function Fotos({ api, salon, setAviso, cargar }) {
 }
 function Atencion(p) {
   const s = p.salon
-  const { f, set, guardar, ...x } = useNegocio(p, { zona_texto: s.zona_texto ?? '', radio_km: String(s.radio_km ?? 5), hora_apertura: hhmm(s.hora_apertura, '09:00'), hora_cierre: hhmm(s.hora_cierre, '18:00') })
+  const { f, set, guardar, ...x } = useNegocio(p, { zona_texto: s.zona_texto ?? '', radio_km: String(s.radio_km ?? 5), hora_apertura: hhmm(s.hora_apertura, '09:00'), hora_cierre: hhmm(s.hora_cierre, '18:00'), transporte: s.transporte ?? 'carro', traslado_extra_min: s.traslado_extra_min ?? 0 })
   const km = Number(String(f.radio_km).replace(',', '.'))
   return <form className="pro-form-hoja" onSubmit={(e) => guardar(e, () => (!(km >= 1 && km <= 60) ? tx('Escribe hasta cuántos kilómetros llegas (de 1 a 60).') : f.hora_cierre <= f.hora_apertura ? tx('La hora de cierre debe ser después de la de inicio.') : ''), { ...f, radio_km: km, zona_texto: f.zona_texto.trim(), ...(f.zona_texto !== s.zona_texto ? lugar(f.zona_texto) ?? {} : {}) })}>
     <p className="nota">{tx('Como profesional vas siempre a donde la clienta.')} {tx('¿Tienes un local?')} <a href="/salon/">{tx('Regístralo como salón')}</a></p>
     <ElegirLugar valor={f.zona_texto} onCambio={(v) => set('zona_texto', v)} />
     <label>{tx('Voy hasta (km)')}<input inputMode="decimal" value={f.radio_km} onChange={(e) => set('radio_km', e.target.value)} /></label>
+    <fieldset><legend>{tx('Cómo te mueves')}</legend><div className="pro-chips" role="radiogroup" aria-label={tx('Cómo te mueves')}>{MEDIOS_TRASLADO.map(([k, x]) => <button type="button" role="radio" key={k} aria-checked={f.transporte === k} className={`chip ${f.transporte === k ? 'sel' : ''}`} onClick={() => { vibrar(5); set('transporte', k) }}>{x}</button>)}</div>
+      <small>{tx('Dejamos tiempo de camino entre tus citas, según la distancia y la hora.')}</small></fieldset>
+    <label>{tx('Tiempo extra entre citas')}<select value={f.traslado_extra_min} onChange={(e) => set('traslado_extra_min', Number(e.target.value))}><option value={0}>{tx('Sin tiempo extra')}</option><option value={15}>15 min</option><option value={30}>30 min</option></select></label>
     <div className="dos"><label>{tx('Empiezas')}<input type="time" value={f.hora_apertura} onChange={(e) => set('hora_apertura', e.target.value)} /></label><label>{tx('Terminas')}<input type="time" value={f.hora_cierre} onChange={(e) => set('hora_cierre', e.target.value)} /></label></div>
     <p className="nota">{tx('Es el mismo horario todos los días. Para un descanso o un día libre, usa Inicio › Bloquear.')}</p>
     <Pie {...x} /></form>

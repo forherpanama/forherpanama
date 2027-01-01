@@ -8,7 +8,7 @@ const eventos = (tx) => ({ boda: tx('boda'), quince: tx('15 años'), comunion: t
 export const CON_CORREO = ['solicitud', 'cancelo_clienta', 'cita_asignada', 'cita_agendada', 'cita_cancelada', 'cita_reasignada', 'cita_por_cerrar', 'cita_sin_respuesta', 'cita_sin_cierre', 'evento_nuevo', 'evento_elegido', 'evento_cancelado', 'alta_aprobada', 'servicio_aprobado', 'servicio_rechazado', 'documento_rechazado']
 // También cuando la clienta retira una solicitud sin confirmar: el negocio ya recibió el correo de la solicitud y podría estar guardando esa hora
 export const llevaCorreo = (n) => CON_CORREO.includes(n.tipo)
-export const URGENTES = ['solicitud', 'recordatorio', 'evento_nuevo']
+export const URGENTES = ['solicitud', 'recordatorio', 'evento_nuevo', 'cita_salir']
 
 export function textoAviso(n, lang = LANG) {
   const tx = traductor(lang), LOCALE = localeDe(lang)
@@ -41,6 +41,7 @@ export function textoAviso(n, lang = LANG) {
     case 'servicio_aprobado': return { titulo: tx('Aprobado: {0}', servicios), texto: tx('Las clientas ya pueden reservarlo.'), boton: tx('Ver mis servicios') }
     case 'servicio_rechazado': return { titulo: tx('Falta corregir: {0}', servicios), texto: d.nota || tx('Revisa el certificado y súbelo otra vez.'), boton: tx('Corregirlo') }
     case 'documento_rechazado': return { titulo: tx('Falta corregir: {0}', tx(DOCUMENTOS[d.documento] ?? 'Documentos')), texto: d.nota || tx('Sube el documento otra vez.'), boton: tx('Corregirlo') }
+    case 'cita_salir': return { titulo: tx('Es hora de salir'), texto: tx('Unos {0} min de camino: {1}', d.minutos, cita), boton: tx('Ver la cita') }
     case 'sigue_ocupada': return { titulo: tx('Sigues como «Ocupada»'), texto: tx('Las clientas no te ven. Si ya puedes atender, ponte «Disponible».'), boton: tx('Abrir mi agenda') }
     default: return { titulo: 'For Her', texto: '', boton: tx('Abrir') }
   }

@@ -260,14 +260,20 @@ await paso('Prender', async () => {
 
 console.log('\n5 · Iniciar, terminar y cobrar')
 await paso('Cobrar', async () => {
-  // «Iniciar» solo sale el mismo día. De noche la cita cae mañana, y la base no deja moverle la hora: esta parte se corre de día.
+  // Las comprobaciones que siguen miran lo de hoy: de noche la cita cae mañana, así que esta parte se corre de día.
   if (new Date(a.c.inicio).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) !== hoy) throw new Error('la cita quedó para mañana; repetir la prueba antes de las 10 p. m.')
   const desliza = P.locator('.pro-desliza'), estadoAhora = async () => (await cita(a.c.id)).estado
   await desliza.scrollIntoViewIfNeeded(); const caja = await desliza.boundingBox(), mitad = caja.y + caja.height / 2
   const arrastrar = async (hasta) => { await P.mouse.move(caja.x + 24, mitad); await P.mouse.down(); await P.mouse.move(caja.x + hasta, mitad, { steps: 8 }); await P.mouse.up(); await P.waitForTimeout(700) }
   await arrastrar(caja.width * .4); check('Deslizar a medias no inicia la cita', await estadoAhora() === 'aceptada')
   await arrastrar(caja.width - 6)
+  if (new Date(a.c.inicio) > Date.now() + 31 * 6e4) {
+    const pregunta = P.getByRole('dialog', { name: '¿La atiendes ahora?' }); await pregunta.waitFor()
+    check('Antes de su hora, pregunta y todavía no inicia', /Esta cita es hoy a las \d\d:\d\d/.test(await pregunta.innerText()) && await estadoAhora() === 'aceptada', await pregunta.innerText())
+    await pregunta.getByRole('button', { name: 'Atender ahora' }).click()
+  }
   check('Iniciar guarda «en curso»', await espera(async () => (await cita(a.c.id)).estado === 'en_curso', 9000) > 0)
+  a.c = await cita(a.c.id)   // si se atendió antes, su hora ya es la de ahora
   const fin = P.locator('.pro-proxima').getByRole('button', { name: 'Finalizar servicio' }); await fin.waitFor()
   const col = await fin.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color].join('|')); check('«Finalizar servicio» se lee justo después de iniciar', col === 'rgb(255, 255, 255)|rgb(55, 23, 89)', col)
   const curso = await P.locator('.pro-curso').innerText(); check('En curso muestra servicios, total y hora de fin', /Termina \d\d:\d\d/.test(curso) && /\$\d/.test(curso) && await P.locator('.pro-curso-lista > span').count() > 0, curso)

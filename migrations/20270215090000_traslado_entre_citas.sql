@@ -13,6 +13,14 @@ alter table public.salones
 comment on column public.salones.transporte is 'Cómo se mueve la independiente entre citas. «transporte» = bus, metro o taxi.';
 grant update (transporte, traslado_extra_min) on public.salones to authenticated;
 
+-- Solo la dueña lee cómo se mueve
+create function public.como_me_muevo(p_salon bigint) returns table (transporte text, traslado_extra_min int)
+language sql stable security definer set search_path = '' as $$
+  select s.transporte, s.traslado_extra_min from public.salones s where s.id = p_salon and s.owner_id = auth.uid()
+$$;
+revoke all on function public.como_me_muevo(bigint) from public, anon;
+grant execute on function public.como_me_muevo(bigint) to authenticated;
+
 -- Minutos de puerta a puerta, de 5 en 5. p_km va en línea recta; por calle se cuenta 40 % más.
 create function public.traslado_min(p_km double precision, p_salida timestamptz, p_transporte text, p_extra int default 0) returns int
 language plpgsql stable set search_path = '' as $$
@@ -202,10 +210,10 @@ alter table public.notificaciones add constraint notificaciones_tipo_check check
   'solicitud', 'recordatorio', 'cancelo_clienta', 'cita_asignada', 'cita_agendada', 'cita_cancelada', 'evento_nuevo', 'evento_elegido', 'evento_cancelado', 'resena',
   'alta_aprobada', 'servicio_aprobado', 'servicio_rechazado', 'documento_rechazado',
   'cita_confirmada', 'cita_rechazada', 'cita_completada', 'cotizacion', 'cita_recordatorio', 'sigue_ocupada', 'cita_reasignada',
-  'cita_por_cerrar', 'cita_sin_respuesta', 'cita_sin_cierre', 'cita_salir', 'cita_en_camino', 'cita_tarde'));
+  'cita_por_cerrar', 'cita_sin_respuesta', 'cita_sin_cierre', 'cita_adelantada', 'cita_salir', 'cita_en_camino', 'cita_tarde'));
 alter table public.correos_cita drop constraint correos_cita_tipo_check;
 alter table public.correos_cita add constraint correos_cita_tipo_check
-  check (tipo in ('confirmada', 'cancelada', 'cancelada_clienta', 'reprogramada', 'cambio_rechazado', 'recordatorio', 'solicitada', 'rechazada', 'tarde'));
+  check (tipo in ('confirmada', 'cancelada', 'cancelada_clienta', 'reprogramada', 'cambio_rechazado', 'recordatorio', 'solicitada', 'rechazada', 'adelantada', 'tarde'));
 
 -- p_tarde: minutos después de la hora de la cita; 0 = llega a tiempo
 create function public.avisar_llegada(p_cita bigint, p_tarde int default 0) returns void

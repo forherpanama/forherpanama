@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { entender, vacio, horasDe, mejorHora } from './entender.js'
 import { detallesDe, preguntasDe, sabidoDe, textoDetalles } from './detalles.js'
 import { medirVoz, puedeMedir } from './finDeVoz.js'
+import { enPanama } from './zonas.js'
 import { buscarNegocios, sinTildes } from './buscar.js'
 import { servicioNombre } from './i18n.js'
 import { dinero, fechaHora, hora12, hoyPanamaISO, instantePanama, partesDia } from './util.js'
@@ -136,7 +137,7 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar, 
     if (intentos.length) for (const dia of dias) {
       if (!mejorHora(horasLibres(c.salon, c.minutos, dia, mias, false), r)) continue
       if (++consultas > 3) break
-      const { data, error } = await api.rpc('horas_tomadas', { p_salon: c.salon.id, p_dia: dia, p_servicios: c.servicios })
+      const { data, error } = await api.rpc('horas_tomadas', { p_salon: c.salon.id, p_dia: dia, p_servicios: c.servicios, ...(c.modalidad === 'domicilio' && !ubic.aprox && enPanama(ubic) && { p_lat: ubic.lat, p_lng: ubic.lng }) })
       if (error) return null
       let libres = horasLibres(c.salon, c.minutos, dia, [...(data ?? []), ...mias], false)
       for (const promo of intentos) {

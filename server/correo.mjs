@@ -23,6 +23,7 @@ export function correoCita(cita, salon, tipo = 'confirmada', antes = null) {
     fecha: dia(d),
     hora: hora(d),
     antes: antes ? `${dia(new Date(antes))} · ${hora(new Date(antes))}` : '',
+    llega: cita.llega_en ? hora(new Date(cita.llega_en)) : '',
     negocio: salon.nombre,
     servicios: (cita.servicios?.length ? cita.servicios : [cita.servicio_clave]).map((k) => servicioNombre(k, lang)).join(' + '),
     lugar: lugar || salon.nombre,
@@ -39,7 +40,7 @@ export function correoCita(cita, salon, tipo = 'confirmada', antes = null) {
   // Versión sin diseño, para los buzones que no muestran HTML
   const texto = (['cancelada', 'rechazada'].includes(tipo) ? [datos.razon, cuando, datos.servicios, datos.urlInicio]
     : sinConfirmar || tipo === 'recordatorio' || !CAMBIOS[tipo] ? [sinConfirmar && poner(asunto, String), sinConfirmar && makeT(lang)(domicilio ? 'pro_confirmara' : 'salon_confirmara'), cuando, datos.negocio, datos.servicios, datos.lugar, datos.total, datos.urlCita, !sinConfirmar && datos.politica]
-      : [poner(asunto, String), datos.negocio, datos.servicios, tipo === 'cambio_rechazado' && datos.razon, tipo === 'reprogramada' ? datos.urlCita : datos.urlInicio]).filter(Boolean).join('\n')
+      : [poner(asunto, String), datos.llega, datos.negocio, datos.servicios, tipo === 'cambio_rechazado' && datos.razon, tipo === 'reprogramada' ? datos.urlCita : datos.urlInicio]).filter(Boolean).join('\n')
   return {
     subject: poner(asunto, (v) => String(v).replace(/[\r\n]+/g, ' ')),
     html: poner(resto.join('\n').replaceAll(SITIO_PUBLICO, SITIO), escapar),
