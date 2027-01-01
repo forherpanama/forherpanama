@@ -81,7 +81,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
     setOcupado(false)
     if (error) { setAviso(tx('No se pudo guardar: ') + motivoError(error, tx('revisa la cita e intenta otra vez.'))); return }
     if (cambios.estado === 'aceptada') avisarConfirmacion(api, cita.id)
-    if ((cambios.estado === 'cancelada' && cita.estado === 'aceptada') || (cambios.estado === 'rechazada' && cita.cambio_de_agendada)) avisarCancelacion(api, cita.id)
+    if (['cancelada', 'rechazada'].includes(cambios.estado) && cita.origen !== 'manual') avisarCancelacion(api, cita.id)
     setAviso(ok); await recargar(); if (!inline) onCerrar()
   }
 

@@ -449,6 +449,9 @@ if (SITIO) {
     return `${r.status} ${(await r.json().catch(() => ({}))).resultado}`
   }
   const x = async (n, esperado, valor) => check(n, valor === esperado, valor)
+  await x('El negocio NO dispara el correo de la solicitud', '403 no_es_tuya', await avisar(duena, cb.data.id, 'cita-solicitada'))
+  await x('Al pedir la cita, el correo se envía', '200 enviado', await avisar(buzon, cb.data.id, 'cita-solicitada'))
+  await x('El correo de la solicitud no se envía dos veces', '200 ya_enviado', await avisar(buzon, cb.data.id, 'cita-solicitada'))
   await x('Sin aceptar todavía no se envía', '200 no_aplica', await avisar(duena, cb.data.id))
   await duena.from('citas').update({ estado: 'aceptada' }).eq('id', cb.data.id)
   await x('La clienta NO puede disparar el correo', '403 no_es_tuya', await avisar(buzon, cb.data.id))
@@ -461,12 +464,13 @@ if (SITIO) {
   check('El salón cancela con motivo', cn.data?.cancelada_por === 'negocio' && cn.data?.motivo_cancelacion === 'imprevisto', cn.error?.message)
   await x('La clienta NO puede disparar el correo de cancelación', '403 no_es_tuya', await avisar(buzon, cb.data.id, 'cita-cancelada'))
   await x('Al cancelar el negocio, el correo se envía', '200 enviado', await avisar(duena, cb.data.id, 'cita-cancelada'))
-  // Cambios sobre una cita ya agendada: correo. Rechazo de una solicitud nueva: solo en la app.
+  // Todo cambio de la cita lleva correo, estuviera confirmada o no
   const otra = async (dias, mas = {}) => (await buzon.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: aMediodia(dias + Math.floor(Math.random() * 20)), metodo_preferido: 'efectivo', clienta_nombre: 'Buzón (prueba)', idioma: 'es', ...mas }).select().single()).data
   const poner = (c, id, cambios) => c.from('citas').update(cambios).eq('id', id).select().single()
   const s1 = await otra(400)
   await poner(duena, s1.id, { estado: 'rechazada', motivo_cancelacion: 'ocupada' })
-  await x('Rechazar una solicitud nueva NO envía correo', '200 no_aplica', await avisar(duena, s1.id, 'cita-cancelada'))
+  await x('La clienta NO dispara el correo del rechazo', '403 no_es_tuya', await avisar(buzon, s1.id, 'cita-cancelada'))
+  await x('Rechazar una solicitud nueva envía correo', '200 enviado', await avisar(duena, s1.id, 'cita-cancelada'))
   const s2 = await otra(425); await poner(duena, s2.id, { estado: 'aceptada' })
   const s3 = await otra(450, { reprogramada_de: s2.id }); await poner(buzon, s2.id, { estado: 'cancelada' })
   check('El cambio de horario queda ligado a la cita agendada', s3?.reprogramada_de === s2.id && s3.cambio_de_agendada === true)
@@ -480,7 +484,12 @@ if (SITIO) {
   const s4 = await otra(475); await poner(duena, s4.id, { estado: 'aceptada' }); await poner(buzon, s4.id, { estado: 'cancelada' })
   await x('Si la clienta cancela una cita agendada, recibe su correo', '200 enviado', await avisar(buzon, s4.id, 'cita-cancelada'))
   const s5 = await otra(500); await poner(buzon, s5.id, { estado: 'cancelada' })
-  await x('Retirar una solicitud sin confirmar NO envía correo', '200 no_aplica', await avisar(buzon, s5.id, 'cita-cancelada'))
+  await x('Cancelar una solicitud sin confirmar envía correo', '200 enviado', await avisar(buzon, s5.id, 'cita-cancelada'))
+  await x('Una cita cancelada ya no lleva correo de solicitud', '200 no_aplica', await avisar(buzon, s5.id, 'cita-solicitada'))
+  const s7 = await otra(550), s8 = await otra(575, { reprogramada_de: s7.id }); await poner(buzon, s7.id, { estado: 'cancelada' })
+  await x('Cambiar la hora de una solicitud sin confirmar envía correo', '200 enviado', await avisar(buzon, s8.id, 'cita-cancelada'))
+  await x('El cambio de hora no manda además el de solicitud', '200 no_aplica', await avisar(buzon, s8.id, 'cita-solicitada'))
+  await poner(buzon, s8.id, { estado: 'cancelada' })
   const s6 = await otra(525, { reprogramada_de: cb.data.id })
   check('No se puede ligar a una cita que ya no está abierta', s6?.reprogramada_de === null && s6.cambio_de_agendada === false)
   await poner(buzon, s6.id, { estado: 'cancelada' })

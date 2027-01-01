@@ -1,4 +1,4 @@
-// Arma el correo de cita confirmada con los datos reales de la cita.
+// Arma los correos de la cita con los datos reales de la cita.
 import { CITA_CONFIRMADA, CITA_CANCELADA, CAMBIOS } from './plantillas.mjs'
 import { servicioNombre, makeT } from '../src/i18n.js'
 
@@ -6,7 +6,9 @@ const LOCALES = { es: 'es-PA', en: 'en-US', pt: 'pt-BR' }
 const escapar = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 const mayus = (x) => x.charAt(0).toUpperCase() + x.slice(1)
 const dinero = (c) => `$${(c / 100).toFixed(2)}`
-export const SITIO = (process.env.SITIO_URL || 'https://app.forherpanama.com').replace(/\/$/, '')
+// Fuera de producción los correos abren el sitio de pruebas: la cita de una prueba no existe en producción
+const { SITIO_URL, AMPLIFY_ENVIRONMENT_NAME: ENTORNO } = process.env
+export const SITIO = (SITIO_URL || (ENTORNO && ENTORNO !== 'production' ? 'https://preview-he5c--forherpanama.amplify.app' : 'https://app.forherpanama.com')).replace(/\/$/, '')
 
 export function correoCita(cita, salon, tipo = 'confirmada', antes = null) {
   const lang = LOCALES[cita.idioma] ? cita.idioma : 'es'
@@ -31,9 +33,14 @@ export function correoCita(cita, salon, tipo = 'confirmada', antes = null) {
   }
   const poner = (t, f) => t.replace(/\{\{(\w+)\}\}/g, (_, k) => { if (!(k in datos)) throw new Error(`Dato sin valor: ${k}`); return f(datos[k]) })
   const [primera, ...resto] = (CAMBIOS[tipo] ?? (tipo === 'cancelada' ? CITA_CANCELADA : CITA_CONFIRMADA))[lang].split('\n')
+  const asunto = primera.replace(/^\{\{!subject: |\}\}$/g, ''), cuando = `${datos.fecha}, ${datos.hora}`, sinConfirmar = tipo === 'solicitada'
+  // Versión sin diseño, para los buzones que no muestran HTML
+  const texto = (['cancelada', 'rechazada'].includes(tipo) ? [datos.razon, cuando, datos.servicios, datos.urlInicio]
+    : sinConfirmar || tipo === 'recordatorio' || !CAMBIOS[tipo] ? [sinConfirmar && poner(asunto, String), sinConfirmar && makeT(lang)(domicilio ? 'pro_confirmara' : 'salon_confirmara'), cuando, datos.negocio, datos.servicios, datos.lugar, datos.total, datos.urlCita, !sinConfirmar && datos.politica]
+      : [poner(asunto, String), datos.negocio, datos.servicios, tipo === 'cambio_rechazado' && datos.razon, tipo === 'reprogramada' ? datos.urlCita : datos.urlInicio]).filter(Boolean).join('\n')
   return {
-    subject: poner(primera.replace(/^\{\{!subject: |\}\}$/g, ''), (v) => String(v).replace(/[\r\n]+/g, ' ')),
+    subject: poner(asunto, (v) => String(v).replace(/[\r\n]+/g, ' ')),
     html: poner(resto.join('\n'), escapar),
-    text: CAMBIOS[tipo] && tipo !== 'recordatorio' ? [poner(primera.replace(/^\{\{!subject: |\}\}$/g, ''), String), datos.negocio, datos.servicios, tipo === 'cambio_rechazado' ? datos.razon : '', tipo === 'reprogramada' ? datos.urlCita : datos.urlInicio].filter(Boolean).join('\n') : tipo === 'cancelada' ? [datos.razon, `${datos.fecha}, ${datos.hora}`, datos.servicios, datos.urlInicio].join('\n') : Object.values({ a: `${datos.fecha}, ${datos.hora}`, b: datos.negocio, c: datos.servicios, d: datos.lugar, e: datos.total, f: datos.urlCita, g: datos.politica }).join('\n'),
+    text: texto,
   }
 }

@@ -1,8 +1,8 @@
-// Servidor de For Her (/api): correo de cita confirmada y reseñas para el sitio web.
+// Servidor de For Her (/api): correos de las citas y reseñas para el sitio web.
 //   GET /api/resenas   Reseñas públicas de negocios reales (nunca de los salones de ejemplo).
-//   POST /api/cita-confirmada y /api/cita-cancelada  { cita_id }   Authorization: Bearer <sesión de la dueña>
-// Lo llama la app cuando el salón o la profesional acepta la cita. El servidor vuelve a revisar todo:
-// que quien llama sea la dueña, que la cita esté aceptada y que no se haya enviado antes.
+//   POST /api/cita-solicitada, /api/cita-confirmada y /api/cita-cancelada  { cita_id }   Authorization: Bearer <sesión>
+// Los llama la app de quien hizo el cambio. El servidor vuelve a revisar todo:
+// que le toque a quien llama, cómo quedó la cita y que no se haya enviado antes.
 import { createServer } from 'node:http'
 import nodemailer from 'nodemailer'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
@@ -110,11 +110,11 @@ async function revision(req) {
   } catch (e) { console.error('revision', id, e.code); await servicio.from('avisos_equipo').delete().eq('salon_id', id).eq('motivo', motivo); return [502, 'envio'] }
 }
 
-// Qué correo le toca a la clienta según cómo quedó la cita. Rechazar una solicitud nueva no lleva correo: se avisa en la app.
+// Qué correo le toca a la clienta según cómo quedó la cita, estuviera confirmada o no.
 export function correoQueToca(c) {
-  if (c.estado === 'cancelada' && c.estaba_agendada) return c.cancelada_por === 'negocio' ? 'cancelada' : 'cancelada_clienta'
-  if (c.cambio_de_agendada) return { solicitada: 'reprogramada', rechazada: 'cambio_rechazado' }[c.estado] ?? null
-  return null
+  if (c.estado === 'cancelada') return c.cancelada_por === 'negocio' ? 'cancelada' : 'cancelada_clienta'
+  if (c.estado === 'rechazada') return c.cambio_de_agendada ? 'cambio_rechazado' : 'rechazada'
+  return c.estado === 'solicitada' && c.reprogramada_de ? 'reprogramada' : null
 }
 
 async function correoDeCita(req, ruta) {
@@ -134,9 +134,9 @@ async function correoDeCita(req, ruta) {
   // La base ya validó la firma del token en las dos lecturas de arriba.
   const yo = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).sub
   if (!salon || !yo) return [403, 'no_es_tuya']
-  const tipo = ruta === 'cancelada' ? correoQueToca(cita) : cita.estado === 'aceptada' ? 'confirmada' : null
+  const tipo = ruta === 'solicitada' ? (cita.estado === 'solicitada' && !cita.reprogramada_de ? 'solicitada' : null) : ruta === 'cancelada' ? correoQueToca(cita) : cita.estado === 'aceptada' ? 'confirmada' : null
   // Lo que hace el negocio lo avisa el negocio; lo que hace la clienta, la clienta
-  if ((['cancelada_clienta', 'reprogramada'].includes(tipo) ? cita.clienta_id : salon.owner_id) !== yo) return tipo || ![cita.clienta_id, salon.owner_id].includes(yo) ? [403, 'no_es_tuya'] : [200, 'no_aplica']
+  if ((['solicitada', 'cancelada_clienta', 'reprogramada'].includes(tipo) ? cita.clienta_id : salon.owner_id) !== yo) return tipo || ![cita.clienta_id, salon.owner_id].includes(yo) ? [403, 'no_es_tuya'] : [200, 'no_aplica']
   let antes = null
   if (cita.reprogramada_de) {
     const { data: anterior } = await suya.from('citas').select('inicio, estado').eq('id', cita.reprogramada_de).maybeSingle()
@@ -206,6 +206,7 @@ const servidor = createServer(async (req, res) => {
   }
   try {
     const ruta = req.url.split('?')[0]
+    if (ruta === '/api/cita-solicitada') r = req.method === 'POST' ? await correoDeCita(req, 'solicitada') : [405, 'metodo']
     if (ruta === '/api/cita-confirmada') r = req.method === 'POST' ? await correoDeCita(req, 'confirmada') : [405, 'metodo']
     if (ruta === '/api/cita-cancelada') r = req.method === 'POST' ? await correoDeCita(req, 'cancelada') : [405, 'metodo']
     if (ruta === '/api/revision') r = req.method === 'POST' ? await revision(req) : [405, 'metodo']
