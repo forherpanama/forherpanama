@@ -1,0 +1,58 @@
+/* «Elige fecha y hora»: cabe completa, sin barra. Si la pantalla es muy baja, se desplaza y nada queda tapado. */
+.contenido:has(> section.agenda) { display: flex; flex-direction: column; padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+.franja-prueba ~ .app:has(section.agenda) { min-height: calc(100svh - 34px); }
+.contenido > section.agenda { flex: 1; min-height: 0; gap: 8px; }
+.agenda .cierre { position: static; padding-top: 4px; gap: 0; }
+.agenda .elige-hora { gap: 8px; padding-block: 8px; }
+.agenda .linea-mando { margin-bottom: 8px; }
+.agenda .linea-marcas { margin-top: 6px; }
+.agenda .celular-cita { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 10px; }
+.agenda .celular-cita small { grid-column: 1 / -1; }
+.agenda :is(input, button) { scroll-margin-block: 80px 96px; }
+/* Con una dirección guardada ya elegida, las otras dos opciones van en una sola línea */
+.agenda .lugar-listo { flex-flow: row wrap; align-items: center; }
+.agenda .lugar-listo > * { flex: 1 0 100%; }
+.agenda .lugar-listo .lugar-o { margin-top: 0; }
+.agenda .lugar-listo .lugar-aqui { flex: 1 1 0; width: auto; padding-inline: 8px; }
+.agenda .lugar-listo .lugar-otra { flex: none; width: auto; min-height: 44px; margin: 0; padding-inline: 8px; }
+/* A domicilio hay más que mostrar: el aire se aprieta antes */
+@media (max-height: 960px) {
+  .en-casa.agenda .elige-hora { gap: 4px; padding-block: 4px; }
+  .en-casa.agenda .linea-mando { margin-bottom: 4px; }
+  .en-casa.agenda .linea-pista { height: 48px; }
+  .en-casa.agenda .linea-marcas { margin-top: 4px; }
+  .en-casa.agenda .confirma-aro { width: 46px; height: 46px; border-width: 2.5px; }
+  .en-casa.agenda .linea-huecos { display: none; }
+  .en-casa.agenda .detalles-cita > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .en-casa.agenda .cierre .caja.resumen { padding: 8px 12px; gap: 3px; }
+}
+/* Teléfonos: primero se aprieta el aire y el texto de apoyo; los botones conservan su tamaño de toque */
+@media (max-height: 860px) {
+  .contenido > section.agenda { gap: 6px; }
+  .agenda .cabecera { min-height: 56px; padding-block: calc(6px + env(safe-area-inset-top)) 6px; }
+  .agenda .dias button { min-height: 52px; padding: 4px 0; }
+  .agenda .elige-hora { gap: 4px; padding-block: 4px; }
+  .agenda .linea-mando { margin-bottom: 4px; }
+  .agenda .linea-pista { height: 48px; }
+  .agenda .linea-marcas { margin-top: 4px; }
+  .agenda .linea-huecos { display: none; }
+  .agenda .detalles-cita .caja-input { padding-block: 10px; }
+  .agenda .cierre .caja.resumen { padding: 8px 12px; gap: 3px; }
+  .agenda .cierre-total { padding-top: 2px; }
+}
+@media (max-height: 800px) {
+  .agenda .detalles-cita > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-height: 720px) {
+  .en-casa.agenda .linea-pista { height: 44px; }
+  .contenido > section.agenda { gap: 4px; }
+  .agenda .cabecera { min-height: 48px; }
+  .agenda .dias button { min-height: 46px; gap: 0; }
+  .agenda .linea-pista { height: 44px; }
+  .agenda .linea-leyenda { margin-top: 2px; }
+  .agenda .cierre .fila-donde { display: none; }
+  .agenda .cierre { padding-top: 0; }
+  .agenda .politica-linea summary { padding: 3px 0; }
+  .agenda .confirma-aro { width: 48px; height: 48px; }
+  .agenda .linea-mando output b { font-size: 30px; }
+}
