@@ -1,6 +1,7 @@
 /* «Elige fecha y hora»: cabe completa, sin barra. Si la pantalla es muy baja, se desplaza y nada queda tapado. */
 .contenido:has(> section.agenda) { display: flex; flex-direction: column; padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
-.franja-prueba ~ .app:has(section.agenda) { min-height: calc(100svh - 34px); }
+#root:has(section.agenda) { display: flex; flex-direction: column; }
+#root > .app:has(> .contenido > section.agenda) { flex: 1; min-height: 0; }
 .contenido > section.agenda { flex: 1; min-height: 0; gap: 8px; }
 .agenda .cierre { position: static; padding-top: 4px; gap: 0; }
 .agenda .elige-hora { gap: 8px; padding-block: 8px; }
