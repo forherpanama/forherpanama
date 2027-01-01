@@ -1,6 +1,7 @@
 // Corre las pruebas completas en esta máquina, sin tocar la vista previa ni producción y sin enviar correos.
 //   npm run pruebas              las dos: base de datos y pantallas
 //   npm run pruebas -- e2e       solo base de datos, permisos y /api
+//   npm run pruebas -- catalogo  solo la prueba de ese nombre
 // Necesita Docker encendido, AWS CLI v2 y psql. Levanta un backend local nuevo con migrations/ y al final lo borra.
 // Con AMPLIFY_BACKEND_URL y PRUEBA_BD_URL ya definidos (los dos locales) usa ese backend y no crea ni borra ninguno.
 import { spawn, spawnSync } from 'node:child_process'
@@ -15,6 +16,8 @@ const CARPETA = resolve('node_modules/.cache/backend-pruebas')
 const CUENTAS = ['laura', 'sofia', 'mariana', 'duena-salon', 'duena-domicilio', 'estilista'].map((x) => `prueba-${x}@example.com`).concat('success@simulator.amazonses.com')
 const clave = randomBytes(18).toString('base64url')
 const soloE2e = process.argv.includes('e2e')
+const TODAS = ['prueba-e2e.mjs', 'prueba-vencidas.mjs', 'prueba-catalogo.mjs', 'prueba-admin-codigo.mjs', ...(soloE2e ? [] : ['qa-dilo.mjs', 'qa-ciclo.mjs'])]
+const una = TODAS.filter((x) => !soloE2e && process.argv.slice(2).some((a) => x === `prueba-${a}.mjs`))
 
 function correr(orden, args, { mensaje, ...opciones } = {}) {
   const r = spawnSync(orden, args, { encoding: 'utf8', maxBuffer: 6e7, ...opciones })
@@ -67,7 +70,7 @@ try {
   correr('npm', ['run', 'build'], { mensaje: 'No compila' })
   sitio = await levantarSitio({ puerto: PUERTO, backend: process.env.AMPLIFY_BACKEND_URL, clave: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY })
   // El ciclo usa las cuentas y los negocios que deja la primera: van en este orden. Aparte y sin bloquear, para que el sitio siga respondiendo.
-  for (const guion of ['prueba-e2e.mjs', 'prueba-vencidas.mjs', 'prueba-catalogo.mjs', 'prueba-admin-codigo.mjs', ...(soloE2e ? [] : ['qa-dilo.mjs', 'qa-ciclo.mjs'])]) {
+  for (const guion of una.length ? una : TODAS) {
     console.log(`\n═══ ${guion}`)
     const estado = await new Promise((ok) => spawn(process.execPath, [`scripts/${guion}`], { stdio: 'inherit' }).on('close', ok))
     if (estado !== 0) fallo = true
