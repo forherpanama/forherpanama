@@ -22,6 +22,7 @@ const CITAS = {
   cancelada: (l) => cancelada(l, T.CANCELADA[l]),
   cancelada_clienta: (l) => cita(l, T.CANCELADA_CLIENTA[l], { cuando: CUANDO, filas: conQuien(T.CANCELADA_CLIENTA[l]), boton: [T.CANCELADA_CLIENTA[l].boton, '{{urlInicio}}'] }),
   reprogramada: (l) => cita(l, T.REPROGRAMADA[l], { cuando: CUANDO, filas: [[T.REPROGRAMADA[l].antes, '{{antes}}'], ...conQuien(T.REPROGRAMADA[l])], boton: [T.REPROGRAMADA[l].boton, '{{urlCita}}'] }),
+  adelantada: (l) => cita(l, T.ADELANTADA[l], { cuando: CUANDO, filas: [[T.ADELANTADA[l].antes, '{{antes}}'], ...conQuien(T.ADELANTADA[l])], boton: [T.ADELANTADA[l].boton, '{{urlCita}}'] }),
   // Sin fecha destacada: la clienta no tiene ninguno de los dos horarios
   cambio_rechazado: (l) => cita(l, T.CAMBIO_RECHAZADO[l], { filas: [[T.CAMBIO_RECHAZADO[l].nuevo, HORARIO], [T.CAMBIO_RECHAZADO[l].antes, '{{antes}}'], ...conQuien(T.CAMBIO_RECHAZADO[l])], boton: [T.CAMBIO_RECHAZADO[l].boton, '{{urlInicio}}'] }),
   recordatorio: (l) => completa(l, T.RECORDATORIO[l]),

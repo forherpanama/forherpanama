@@ -10,7 +10,7 @@ import { OtrasEntradas } from '../social.jsx'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Suspendido } from '../salon/Suspendido.jsx'
-import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from '../backend.js'
+import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion, avisarAdelanto } from '../backend.js'
 import { useCuentaAlDia } from '../cuentaAlDia.js'
 import { registrar } from '../claveSegura.js'
 import { makeT } from '../i18n.js'
@@ -37,6 +37,7 @@ import { useAvisos, Franja, InvitarAvisos, Bandeja, Campanita } from '../Avisos.
 import { FotoPerfil } from '../Fotos.jsx'
 import { citasAlDia, quitarPush } from '../avisosCliente.js'
 import { porCerrar, vencida } from '../citaVencida.js'
+import { PreguntaAdelantar, atenderAhora, esTemprano, seCruza } from '../Adelantar.jsx'
 import { Cotizador, ESTADO_EVENTO, tituloEvento } from '../salon/Cotizador.jsx'
 import { fechaEvento } from '../Eventos.jsx'
 import { motivosRechazo, Ico, Estado, Estrellas, dinero, nombresCita, horaDe, diaDe, hoyISO, sumarDias, fechaLarga, instante, serviciosDe, nombreServ } from '../salon/comun.jsx'
@@ -316,7 +317,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
     if (typeof sa.data?.verificado === 'boolean') { negocio.current.verificado = sa.data.verificado; negocio.current.alta = sa.data.alta }
     // Ve lo que le toca a ella: sus servicios y su hora
     const todas = citasAlDia(api, ci.data ?? [])
-    const citas = indep ? todas : todas.map((c) => { const xs = mias.filter((x) => x.cita_id === c.id); return xs.length ? { ...c, servicios: xs.map((x) => x.servicio_clave), servicio_clave: xs[0].servicio_clave, inicio: xs[0].inicio, fin: xs.at(-1).fin, fin_cita: c.fin } : c }).sort((a, b) => a.inicio.localeCompare(b.inicio))
+    const citas = indep ? todas : todas.map((c) => { const xs = mias.filter((x) => x.cita_id === c.id); return xs.length ? { ...c, servicios: xs.map((x) => x.servicio_clave), servicio_clave: xs[0].servicio_clave, inicio: xs[0].inicio, fin: xs.at(-1).fin, fin_cita: c.fin, inicio_cita: c.inicio } : c }).sort((a, b) => a.inicio.localeCompare(b.inicio))
     const ids = new Set(citas.map((c) => c.id))
     const nuevo = { foto: ft.data?.[0]?.archivo ?? null, eventos: (ev.data ?? []).filter((x) => x.solicitud_id), citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [], certificados: ce.data ?? [], notas: cc.data ?? [], sinEntregar: indep && !salon.es_demo && dc.data ? porEntregar(salon.tipo, dc.data).length : 0 }
     if (animar || primera.current) mover(primera.current ? 'fundido' : 'orden', () => { setD(nuevo); setTocada(null) }, { clave: 'orden' })
@@ -338,13 +339,16 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
 
   // Al terminar la última cita del día la base la vuelve a poner «Disponible»: aquí se le dice y puede seguir ocupada
   const [reactivada, setReactivada] = useState(false)
-  async function cambiar(c, cambios, ok) {
+  const [adelanta, setAdelanta] = useState(null)   // cita que se quiere iniciar antes de su hora: espera el sí
+  async function cambiar(c, cambios, ok, confirmada = false) {
     if (Date.now() - ultimo.current < 700) return false
+    if (cambios.estado === 'en_curso' && !confirmada && esTemprano(c)) { vibrar(); mover('hoja', () => setAdelanta(c.id), { clave: ['hoja'] }); return false }
     vibrar(); setTocada(c.id); const estaba = negocio.current.activo
-    const { error } = await api.from('citas').update(cambios).eq('id', c.id)
+    const { error } = await (confirmada ? atenderAhora(api, c) : api.from('citas').update(cambios).eq('id', c.id))
     if (error) { setTocada(null); setAviso(error.message || tx('No se pudo actualizar')); return false }
     vibrar([10, 40, 16]); if (cambios.estado === 'aceptada') avisarConfirmacion(api, c.id)
     if (['cancelada', 'rechazada'].includes(cambios.estado) && c.origen !== 'manual') avisarCancelacion(api, c.id)
+    if (confirmada && c.origen !== 'manual') avisarAdelanto(api, c.id)
     setAviso(ok); await cargar(true); ultimo.current = Date.now()
     if (indep && !estaba && negocio.current.activo) setReactivada(true)
     return true
@@ -368,7 +372,8 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
         items={PESTANAS[modo.tipo].map(([k, txt, ico]) => ({ k, txt, ico: <Ico n={ico} size={22} />, aviso: k === 'agenda' && indep ? solicitudes : 0 }))} />
       {cancelando && d && <NoPuedo cita={d.citas.find((x) => x.id === cancelando)} cambiar={cambiar} onVolver={() => mover('hoja', () => setCancelando(null), { clave: ['hoja'] })} onListo={() => { setCancelando(null); ponerAbierta(null) }} />}
       {evento && d && d.eventos.some((x) => x.id === evento) && <Hoja titulo={`${tituloEvento(d.eventos.find((x) => x.id === evento))} · ${ESTADO_EVENTO[d.eventos.find((x) => x.id === evento).estado]}`} onCerrar={() => setEvento(null)}><Cotizador key={evento} api={api} salon={salon} ev={d.eventos.find((x) => x.id === evento)} servicios={d.servicios} citas={d.citas} recargar={cargar} setAviso={setAviso} onListo={() => setEvento(null)} /></Hoja>}
-      {abierta && !cancelando && d && <DetalleCita {...ctx} c={d.citas.find((x) => x.id === abierta)} finaliza={finaliza} onCerrar={() => setAbierta(null)} />}
+      {adelanta && d && <Adelantar c={d.citas.find((x) => x.id === adelanta)} citas={d.citas} cambiar={cambiar} onVolver={() => mover('hoja', () => setAdelanta(null), { clave: ['hoja'] })} onListo={() => { setAdelanta(null); ponerAbierta(null) }} />}
+      {abierta && !cancelando && !adelanta && d && <DetalleCita {...ctx} c={d.citas.find((x) => x.id === abierta)} finaliza={finaliza} onCerrar={() => setAbierta(null)} />}
       {bandeja && <Hoja titulo={tx('Notificaciones')} onCerrar={() => setBandeja(false)}><Bandeja api={api} sesion={sesion} avisos={avisos} onVer={verAviso} /></Hoja>}
       <Franja avisos={avisos} onVer={verAviso} />
       {aviso && <div className="toast" role="status">{aviso}</div>}
@@ -530,8 +535,7 @@ function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
         <span>{c.clienta_nombre || tx('Clienta')} · {c.modalidad === 'domicilio' ? (c.direccion_servicio || tx('A domicilio')) : salon.nombre}</span>
       </button>}
       {enCurso ? <div className="pro-principal"><Avanzar visto c={c} indep={indep} cambiar={cambiar} abrir={abrir} /></div>
-        : esHoy ? <Deslizar key={c.id} texto={tx('Desliza para iniciar')} nombre={tx('Deslizar para iniciar')} onListo={() => cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))} />
-          : <p className="pro-despues">{tx('Podrás iniciarla ese día')}</p>}
+        : <Deslizar key={c.id} texto={tx('Desliza para iniciar')} nombre={tx('Deslizar para iniciar')} onListo={() => cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))} />}
       {!enCurso && <div className="pro-secundarias">
         <Ruta {...{ c, salon }} className="boton" />
         {indep && <button className="pro-no-puedo" onClick={() => noPuedo(c.id)}>{tx('No puedo atender')}</button>}
@@ -886,6 +890,18 @@ function NoPuedo({ cita: c, cambiar, onVolver, onListo }) {
   )
 }
 
+// Iniciarla antes de su hora: una sola pregunta. El espacio anterior se libera solo
+function Adelantar({ c, citas, cambiar, onVolver, onListo }) {
+  const [ocupado, setOcupado] = useState(false)
+  if (!c) return null
+  async function si() { setOcupado(true); const bien = await cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'), true); setOcupado(false); if (bien) onListo() }
+  return (
+    <Hoja titulo={tx('¿La atiendes ahora?')} onCerrar={onVolver}>
+      <div className="pro-detalle"><p>{nombresCita(c)} · {c.clienta_nombre || tx('Clienta')}</p><PreguntaAdelantar {...{ c, ocupado }} cruce={seCruza(c, citas)} clase="pro-responder" onSi={si} onNo={onVolver} /></div>
+    </Hoja>
+  )
+}
+
 function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza, api, cargar, setAviso }) {
   // Los medios que ella acepta, más el que pidió la clienta si ya no estuviera en la lista. Sale marcado el que la clienta eligió
   const cobrando = indep && !!c && ((c.estado === 'en_curso' && finaliza) || (c.estado === 'completada' && !c.pagada))
@@ -928,9 +944,8 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
         )}
         {c.cancelada_por === 'sistema' && <p className="nota">{c.motivo_cancelacion === 'sin_respuesta' ? tx('Pasó la hora sin que respondieras y la cita se canceló sola.') : tx('Pasaron 24 horas sin cerrarla y se canceló sola.')}</p>}
         {sinCerrar && <><p className="nota">{tx('Ya pasó su hora. ¿Qué ocurrió? A las 24 horas se cancela sola.')}</p><CerrarCita {...{ c, indep, cambiar }} onListo={onCerrar} /></>}
-        {c.estado === 'aceptada' && diaDe(c.inicio) > hoyISO() && <p className="nota">{tx('Podrás iniciarla ese día')}</p>}
-        {c.estado === 'aceptada' && diaDe(c.inicio) <= hoyISO() && <button className={sinCerrar ? 'boton texto' : 'boton primario grande'} disabled={d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id)} onClick={async () => { if (await cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))) onCerrar() }}>{tx('Iniciar servicio')}</button>}
-        {c.estado === 'aceptada' && diaDe(c.inicio) <= hoyISO() && d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id) && <p className="nota">{tx('Primero termina la cita en curso.')}</p>}
+        {c.estado === 'aceptada' && <button className={sinCerrar ? 'boton texto' : esTemprano(c) ? 'boton grande' : 'boton primario grande'} disabled={d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id)} onClick={async () => { if (await cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))) onCerrar() }}>{tx('Iniciar servicio')}</button>}
+        {c.estado === 'aceptada' && d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id) && <p className="nota">{tx('Primero termina la cita en curso.')}</p>}
         {/* Una sola fila, debajo de lo principal. En curso ya llegó: la ruta y el calendario solo sirven antes de empezar */}
         {['aceptada', 'en_curso'].includes(c.estado) && <div className="pro-acciones">
           <ContactoClienta {...{ api }} cita={c} />
