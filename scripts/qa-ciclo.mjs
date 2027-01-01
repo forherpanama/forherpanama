@@ -336,7 +336,7 @@ await paso('Reprogramar y cancelar', async () => {
   await C.locator('.confirma').click(); await C.locator('.medios').waitFor(); await C.waitForTimeout(500)
   check('Hasta confirmar, la cita anterior sigue igual', (await cita(x.id)).estado === 'aceptada')
   await C.locator('.confirma').click(); await C.locator('.exito').waitFor()
-  await C.getByRole('button', { name: 'Agregar a mi calendario' }).click(); await C.waitForTimeout(9000)
+  await C.getByRole('button', { name: 'Agregar a mi calendario' }).click(); await C.waitForTimeout(11500)
   check('«Tu cita está lista» espera mientras la clienta elige su calendario', await C.locator('.cita-lista').count() === 1 && await C.locator('.hoja-mapa').count() === 1)
   await C.locator('.hoja-mapa').getByRole('button', { name: 'Cerrar' }).click()
   const y = await ultima()
