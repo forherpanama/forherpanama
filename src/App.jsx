@@ -18,6 +18,7 @@ import { listaIdiomas } from './Idiomas.jsx'
 import { anchoTexto } from './anchotexto.js'
 import { BandejaClienta, tituloCampana, useAvisosClienta } from './AvisosClienta.jsx'
 import { Filtrar } from './Filtrar.jsx'
+import { Casilla, GuiaCasilla, Previa, useCasilla } from './Casilla.jsx'
 import Frase from './Frase.jsx'
 import { NOTA_MAX, notaDe, textoDetalles } from './detalles.js'
 import { ChipsTema, TEMAS, prefijo } from './temas.jsx'
@@ -307,7 +308,7 @@ export default function App() {
 
   const elegirModalidad = (m) => { vibrar(); mover('adelante', () => { setModalidad(m); setModoElegido(true); setVerZonas(true); setNuevaCita(false) }, { clave: 'marca', scroll: 0 }); pedirUbicacion() }
   // Abrir un salón: el ícono y el nombre de la tarjeta viajan hasta la portada, y al volver regresan a su sitio
-  const abrirSalon = (id, antes) => { altura.current = window.scrollY; vibrar(); mover('adelante', () => { antes?.(); setSalonId(id) }, { clave: `salon-${id}`, scroll: 0 }) }
+  const abrirSalon = (id, antes) => { altura.current = window.scrollY; vibrar(); mover('adelante', () => { setPedido((p) => (p?.agenda ? { ...p, agenda: false } : p)); antes?.(); setSalonId(id) }, { clave: `salon-${id}`, scroll: 0 }) }
   const abrirSeccion = (k) => mover('adelante', () => setSeccionPerfil(k), { clave: ['cabecera', `sec-${k}`], scroll: 0 })
   const cerrarSeccion = () => mover('atras', () => setSeccionPerfil(null), { clave: ['cabecera', `sec-${seccionPerfil}`], scroll: 0 })
   const luego = reparto && reparto.para === elegidos.join() ? reparto.luego : []
@@ -371,7 +372,7 @@ export default function App() {
   } else if (tab === 'inicio' && verRes) {
     contenido = <Resultados {...ctx} modoElegido={modoElegido} servicio={elegidos} luego={luego} onSinLuego={() => setReparto(null)}
       onRepartir={([uno, ...otros]) => mover('fundido', () => { setElegidos(uno.servicios); setReparto({ para: uno.servicios.join(), luego: otros.flatMap((x) => x.servicios) }); if (!uno[modalidad]) setModalidad(uno.salon ? 'salon' : 'domicilio') }, { scroll: 0 })} onAgregar={() => mover('atras', () => { setVerRes(false); setDesdeFrase(false) }, { scroll: 0 })}
-      onVolver={() => mover('atras', () => { setVerRes(false); if (desdeFrase) { setDesdeFrase(false); setVerZonas(false); setElegidos([]); setFrase(true) } }, { scroll: 0 })} marcado={marcado} onAbrir={(id, y) => { abrirSalon(id); altura.current = y }} />
+      onVolver={() => mover('atras', () => { setVerRes(false); if (desdeFrase) { setDesdeFrase(false); setVerZonas(false); setElegidos([]); setFrase(true) } }, { scroll: 0 })} marcado={marcado} onAbrir={(id, y, agenda) => { abrirSalon(id, () => setPedido((p) => ({ ...p, agenda }))); altura.current = y }} />
   } else if (tab === 'inicio' && !verZonas && !nuevaCita && sesion && (citasActivas.length || eventos?.some(eventoVivo))) {
     contenido = <InicioConCitas {...ctx} nombre={primerNombre} citas={citasActivas} eventos={eventos} onOcasion={cotizar} onEvento={abrirEvento} onElegir={elegirModalidad}
       onVerCitas={(c) => mover('adelante', () => setTab('citas'), { clave: c ? `cita-${c.id}` : [], scroll: 0 })} />
@@ -773,7 +774,7 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, modoElegido, elegidos
 
 /* ---------------------------------------------------------------- resultados */
 // I4A / I4B · Salones o profesionales cerca de ti
-function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic, pedirUbicacion, servicio, onVolver, onAbrir, luego = [], onSinLuego, onRepartir, onAgregar, marcado }) {
+function Resultados({ t, lang, api, datos, modalidad, setModalidad, modoElegido, ubic, pedirUbicacion, servicio, onVolver, onAbrir, luego = [], onSinLuego, onRepartir, onAgregar, marcado }) {
   const [sel, ponerSel] = useState(() => marcado.current)
   const setSel = (id) => { marcado.current = id; ponerSel(id) }
   const [orden, setOrden] = useState('') // vacío: nadie ha filtrado; la lista sale por disponibilidad
@@ -798,11 +799,13 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic
   const lista = elegido ? [elegido, ...items.filter((it) => it !== elegido)] : items
   const reordenar = (cambio) => mover('orden', () => { setReordenada(true); cambio() }, { clave: 'orden' })
   const elegirEnMapa = (id) => { if (id === sel) return; vibrar(); reordenar(() => setSel(id)) }
-  // Tocar la tarjeta la marca y vuelve al mapa; el detalle se abre solo con «Reservar». Al buscar por nombre no hay mapa: la tarjeta abre
+  // Tocar la tarjeta la amplía con sus fotos en el primer lugar, junto al mapa; otra vez, la cierra. La casilla va directo a la fecha y la hora si ofrece todo lo elegido
+  const [casilla, marcar] = useCasilla()
   const cajaMapa = useRef(null)
   const alMapa = () => (cajaMapa.current ? Math.max(0, cajaMapa.current.getBoundingClientRect().top + window.scrollY - (document.querySelector('.i4 .i3-cab')?.offsetHeight ?? 0)) : 0) // bajo la barra de arriba, deja a la vista el mapa y la tarjeta marcada
-  const elegirEnLista = (id) => { vibrar(); mover('orden', () => { setReordenada(true); setSel(id) }, { clave: 'orden', scroll: alMapa() }) }
-  const abrir = (e, it) => enfocar(e, () => { marcado.current = it.salon.id; if (it.aparte === 'modalidad') setModalidad(otra); onAbrir(it.salon.id, alMapa()) })
+  const elegirEnLista = (id) => { vibrar(); mover('orden', () => { setReordenada(true); setSel(id === sel ? null : id) }, { clave: 'orden', scroll: id === sel || buscando ? null : alMapa() }) }
+  const abrir = (it, agenda) => { marcado.current = it.salon.id; if (it.aparte === 'modalidad') setModalidad(otra); onAbrir(it.salon.id, alMapa(), agenda) }
+  const reservar = (it) => marcar(it.salon.id, () => abrir(it, servicio.length > 0 && !it.faltan.length && it.aparte !== 'modalidad'))
 
   const nombres = (cs) => cs.map((c) => servicioNombre(c, lang)).join(' + ')
   const MUESTRA = 5, visibles = buscando || todos || lista.length <= MUESTRA + 1 ? lista : lista.slice(0, MUESTRA)
@@ -851,11 +854,12 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic
           {plan?.sinNadie.length > 0 && !enOtra && servicio.length > 1 && <p>{t('reparto_nadie').replace('{x}', nombres(plan.sinNadie))}</p>}
         </div>
       )}
+      {lista.length > 0 && <GuiaCasilla lang={lang} domicilio={modalidad === 'domicilio'} />}
       <ul className={`i4-lista ${reordenada ? '' : 'entra'}`} data-grupo>
         {visibles.map((it) => (
           <li key={it.salon.id} data-vt={`orden|fila-${it.salon.id}`}>
-            <div className={`i4-tarjeta ${it === elegido ? 'sel' : ''}`}>
-              <button type="button" className="i4-marcar" aria-pressed={buscando ? undefined : it === elegido} onClick={(e) => (buscando ? abrir(e, it) : elegirEnLista(it.salon.id))}>
+            <div className={`i4-tarjeta ${it === elegido ? 'sel abierta' : ''}`}>
+              <button type="button" className="i4-marcar" aria-expanded={it === elegido} onClick={() => elegirEnLista(it.salon.id)}>
               <FotoPerfil src={it.salon.foto} nombre={it.salon.nombre} className="i4-ico" data-vt={`salon-${it.salon.id}|foto`}>{modalidad === 'domicilio' ? <IconoDomicilio alto={24} /> : <IconoSalon ancho={24} alto={24} />}</FotoPerfil>
               <span className="i4-txt">
                 <b data-vt={`salon-${it.salon.id}|titulo`}>{it.salon.nombre}{it.salon.es_demo && <i className="ejemplo">{t('ejemplo')}</i>}</b>
@@ -866,7 +870,8 @@ function Resultados({ t, lang, datos, modalidad, setModalidad, modoElegido, ubic
                 <span>{t('abierto')} · {hhmm(it.salon.hora_apertura)}–{hhmm(it.salon.hora_cierre)}</span>
               </span>
               </button>
-              <button type="button" className="i4-ver" aria-label={`${t('reservar_corto')}: ${it.salon.nombre}`} onClick={(e) => abrir(e, it)}><span>{t('reservar_corto')}</span></button>
+              <Casilla lang={lang} nombre={it.salon.nombre} puesta={casilla === it.salon.id} onMarcar={() => reservar(it)} />
+              {it === elegido && <Previa lang={lang} api={api} salon={it.salon} onPerfil={() => abrir(it, false)} />}
             </div>
           </li>
         ))}

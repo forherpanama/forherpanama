@@ -28,7 +28,7 @@
 .fr-casilla.puesta > span, .fr-casilla:active > span { background: var(--fucsia); color: #fff; } .fr-casilla.puesta > span { transform: scale(1.06); }
 .fr-casilla:focus-visible { outline: 3px solid var(--fucsia); outline-offset: -1px; } @media (hover: hover) { .fr-casilla:hover > span { background: var(--fucsia-claro); color: var(--fucsia); } .fr-casilla.puesta:hover > span { background: var(--fucsia); color: #fff; } }
 /* Salón ampliado: las fotos van debajo de sus tres líneas, dentro de la misma tarjeta */
-.fr-lista .abierta { flex-wrap: wrap; scroll-margin: 12px 0 96px; } .fr-lista .abierta .i4-marcar { flex: 1 1 0; }
+.i4-lista .abierta { flex-wrap: wrap; scroll-margin: 12px 0 96px; } .i4-lista .abierta .i4-marcar { flex: 1 1 0; }
 .fr-previa { flex: 0 0 100%; display: grid; gap: 2px; border: 0; padding: 0 10px 10px; background: none; font: inherit; text-align: left; color: var(--fucsia-osc); }
 .fr-previa:focus-visible { outline: 3px solid var(--fucsia); outline-offset: -2px; border-radius: 12px; }
 /* Lo que entendió: una sola caja de texto, igual que en Resultados */
@@ -46,11 +46,6 @@
 .detalles-cita { display: flex; flex-direction: column; gap: 6px; } .detalles-cita > p { margin: 0; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .fr-gran { animation: none !important; } }
 
-/* Resultados: la tarjeta dice que se abre */
-/* Se toca en todo el alto de la tarjeta; lo que se ve es el botón primario del manual de marca: fucsia, 12 px de radio y 48 px de alto */
-.i4-ver { flex: 0 0 27%; display: grid; align-items: center; min-height: 48px; border: 0; border-radius: 12px; padding: 7px; background: none; }
-.i4-ver > span { display: grid; place-items: center; min-height: 48px; box-sizing: border-box; border-radius: 12px; padding: 6px 4px; font-size: 14px; font-weight: 700; line-height: 1.2; color: #fff; background: var(--fucsia); text-align: center; }
-.i4-ver:hover > span, .i4-ver:focus-visible > span { background: var(--fucsia-osc); }
 .i4-lista .i4-txt { min-width: 0; }
 
 /* Ficha del negocio */
@@ -68,7 +63,6 @@
 .fp-cert ul, .fp-cert ol { list-style: none; margin: 0; padding: 0; } .fp-cert li, .fp-cert section > p { display: flex; gap: 12px; align-items: flex-start; padding: 9px 0; font-size: 14px; } .fp-cert li + li { border-top: 1px solid var(--borde); } .fp-cert li > span:last-child, .fp-cert section > p > span { display: flex; flex-direction: column; gap: 1px; } .fp-cert li small, .fp-cert section > p small { font-size: 12.5px; line-height: 1.35; } .fp-cert svg { flex: none; color: var(--gris); } .fp-si svg { color: var(--verde); }
 .escudo { flex: none; overflow: visible; margin: 7px 9px; }
 .info-salon > p { margin: 0 0 6px; line-height: 1.45; } .info-salon dl { margin: 0 0 12px; } .info-salon dl > div { display: grid; grid-template-columns: 118px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--borde); } .info-salon dt { color: var(--gris); } .info-salon dd { margin: 0; }
-@media (max-width: 350px) { .i4-ver > span { font-size: 12.5px; } }
 @media (max-height: 700px) { .perfil-salon .portada { height: 180px; } }
 
 /* Entrada: solo el botón grande al centro, escribir y cuatro atajos */
