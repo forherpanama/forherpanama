@@ -24,7 +24,7 @@ async function abrir(lang = 'es', guardado = {}) {
   return p
 }
 const foto = async (p, n) => { if (CAPTURAS) { await p.waitForTimeout(700); await p.screenshot({ path: `${CAPTURAS}/dilo-${n}.png` }) } }
-const dilo = async (p) => { await p.locator('.dock button').first().waitFor(); if (await p.locator('.fr-inicio').count()) return; if (!await p.locator('.dock-accion').count()) await p.locator('.fr-pedido button').click(); await p.locator('.dock-accion').click(); await p.locator('.fr-linea textarea').waitFor() }
+const dilo = async (p) => { if (await p.locator('.reservando').count()) { await p.locator('.reservando .cabecera .icon-btn').first().click(); await p.locator('.reservando').waitFor({ state: 'detached' }) } /* reservando no hay barra: se sale con la flecha */ await p.locator('.dock button').first().waitFor(); if (await p.locator('.fr-inicio').count()) return; if (!await p.locator('.dock-accion').count()) await p.locator('.fr-pedido button').click(); await p.locator('.dock-accion').click(); await p.locator('.fr-linea textarea').waitFor() }
 const LISTA = '.fr-lista li, .fr-nada, .fr-preguntas, .fr-evento'
 const quieto = async (p) => { await p.waitForTimeout(250); await p.locator(LISTA).first().waitFor(); await p.waitForTimeout(350) }
 const di = async (p, frase) => { await escribir(p); await p.locator('.fr-linea textarea').fill(frase); await p.keyboard.press('Enter'); await quieto(p) }
