@@ -669,7 +669,7 @@ html { scroll-padding-top: 78px; }
 .cita-lista .fila-total { font-size: 20px; padding: 2px 4px; }
 .cita-lista .pie-paso { margin-top: 6px; }
 .cita-lista-va { margin: 6px 0 0; text-align: center; font-size: 14px; color: var(--gris); }
-.cita-lista-va i { display: block; width: 120px; height: 4px; margin: 10px auto 0; border-radius: 4px; background: linear-gradient(var(--fucsia), var(--fucsia)) 0 0 / 100% 100% no-repeat #F9DCEB; animation: cita-lista-va 7.8s linear; }
+.cita-lista-va i { display: block; width: 120px; height: 4px; margin: 10px auto 0; border-radius: 4px; background: linear-gradient(var(--fucsia), var(--fucsia)) 0 0 / 100% 100% no-repeat #F9DCEB; animation: cita-lista-va 10s linear; }
 @keyframes cita-lista-va { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
 .c1-cita { transition: box-shadow .4s, border-color .4s; } .c1-cita.nueva { border-color: #1E7F4F; box-shadow: 0 0 0 4px #CDEFDC; }
 

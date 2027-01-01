@@ -934,7 +934,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const alReservar = useRef(onReservado); alReservar.current = onReservado
   useEffect(() => {
     if (paso !== 'listo' || faltan.length || eligeCalendario) return
-    const id = setTimeout(() => alReservar.current?.(), 7800)
+    const id = setTimeout(() => alReservar.current?.(), 10000)
     return () => clearTimeout(id)
   }, [paso, faltan.length, eligeCalendario])
   // «Atrás» del teléfono o del navegador: del pago a la hora, de la hora a la ficha y de la ficha a la lista
