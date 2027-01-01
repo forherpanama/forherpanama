@@ -1055,7 +1055,6 @@ export default {
   'Solicitudes nuevas': 'Novos pedidos',
   'Solicitudes por responder': 'Pedidos a responder',
   'Solicitudes y avisos': 'Pedidos e avisos',
-  'Solicitudes, cancelaciones y eventos a {0}': 'Pedidos, cancelamentos e eventos para {0}',
   'Solo lo que ayude a atenderla mejor. Ella puede pedir verla.': 'Só o que ajude a atendê-la melhor. Ela pode pedir para ver.',
   'Solo lo usa For Her para contactarte. El de tu negocio está en Cómo me pagan.': 'Só o For Her usa, para falar com você. O do seu negócio está em Como me pagam.',
   'solo los marcados': 'só os marcados',
@@ -1858,4 +1857,9 @@ export default {
   'reglas': 'regras',
   'listo': 'pronto',
   'listos': 'prontos',
+  'Cambio confirmado: cita con {0}': 'Mudança confirmada: agendamento com {0}',
+  'Cita agendada con {0}': 'Agendamento marcado com {0}',
+  'Antes': 'Antes',
+  'Solicitudes, citas agendadas, cambios y cancelaciones a {0}': 'Pedidos, agendamentos, mudanças e cancelamentos para {0}',
+  'Recibes este correo porque atiendes con For Her. Puedes apagarlo en Notificaciones.': 'Você recebe este e-mail porque atende com o For Her. Pode desativá-lo em Notificações.',
 }

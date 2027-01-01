@@ -598,6 +598,21 @@ console.log('\nNotificaciones a los negocios')
   }
   await laura.c.from('citas').update({ estado: 'cancelada' }).eq('id', c.data?.id)
   n = (await suyas()).data
+  check('Un salón no recibe el correo de «Cita agendada»: es de For Her Pro', !n?.some((x) => x.tipo === 'cita_agendada'))
+  // La profesional independiente: constancia al aceptar y correo en su idioma
+  const val = u['duena-domicilio'], { data: suyo } = await val.c.from('servicios_salon').select('servicio_clave').eq('salon_id', valeria.id).eq('activo', true).eq('revision', 'aprobado').limit(1).single()
+  const pedir1 = async (mas = {}) => (await laura.c.from('citas').insert({ salon_id: valeria.id, servicio_clave: suyo?.servicio_clave, inicio: aMediodia(360 + Math.floor(Math.random() * 200)), modalidad: 'domicilio', direccion_servicio: 'Obarrio, calle 50, casa 1', metodo_preferido: 'efectivo', clienta_nombre: laura.nombre, ...mas }).select().single())
+  const p1 = await pedir1(); check('Solicitud a la profesional', !!p1.data, p1.error?.message)
+  await val.c.from('citas').update({ estado: 'aceptada' }).eq('id', p1.data?.id)
+  const p2 = await pedir1({ reprogramada_de: p1.data?.id }); await laura.c.from('citas').update({ estado: 'cancelada' }).eq('id', p1.data?.id)
+  await val.c.from('citas').update({ estado: 'aceptada' }).eq('id', p2.data?.id)
+  const av = (await val.c.from('notificaciones').select('*').in('cita_id', [p1.data?.id, p2.data?.id])).data ?? [], ag = av.filter((x) => x.tipo === 'cita_agendada')
+  check('Al aceptar, la profesional recibe «Cita agendada», ya leída y sin push', ag.length === 2 && ag.every((x) => x.leida_en && x.canales.push === 0), JSON.stringify(av.map((x) => [x.tipo, x.canales])))
+  check('Al aceptar un cambio, el aviso trae la hora anterior', new Date(ag.find((x) => x.cita_id === p2.data?.id)?.datos.antes).getTime() === new Date(p1.data?.inicio).getTime())
+  check('La cita agendada no lleva dirección ni teléfono', !/direccion|telefono|Obarrio/.test(JSON.stringify(ag)))
+  check('Guarda el idioma de sus correos', !(await val.c.from('ajustes_avisos').upsert({ usuario_id: val.id, idioma: 'pt' }, { onConflict: 'usuario_id' })).error && !!(await val.c.from('ajustes_avisos').upsert({ usuario_id: val.id, idioma: 'fr' }, { onConflict: 'usuario_id' })).error)
+  check('Nadie cambia el idioma de otra cuenta', !!(await laura.c.from('ajustes_avisos').upsert({ usuario_id: val.id, idioma: 'en' }, { onConflict: 'usuario_id' })).error)
+  await val.c.from('ajustes_avisos').update({ idioma: 'es' }).eq('usuario_id', val.id); await laura.c.from('citas').update({ estado: 'cancelada' }).eq('id', p2.data?.id)
   check('Si la clienta cancela, la dueña recibe otro aviso y la solicitud queda leída', n?.length === 2 && n[1].tipo === 'cancelo_clienta' && !!n[0].leida_en, JSON.stringify(n?.map((x) => x.tipo)))
 }
 

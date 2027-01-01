@@ -1056,7 +1056,6 @@ export default {
   'Solicitudes nuevas': 'New requests',
   'Solicitudes por responder': 'Requests to answer',
   'Solicitudes y avisos': 'Requests and alerts',
-  'Solicitudes, cancelaciones y eventos a {0}': 'Requests, cancellations and events to {0}',
   'Solo lo que ayude a atenderla mejor. Ella puede pedir verla.': 'Only what helps you serve her better. She can ask to see it.',
   'Solo lo usa For Her para contactarte. El de tu negocio está en Cómo me pagan.': 'Only For Her uses it, to contact you. Your business number is in How I get paid.',
   'solo los marcados': 'only the selected ones',
@@ -1859,4 +1858,9 @@ export default {
   'reglas': 'rules',
   'listo': 'ready',
   'listos': 'ready',
+  'Cambio confirmado: cita con {0}': 'Change confirmed: appointment with {0}',
+  'Cita agendada con {0}': 'Appointment booked with {0}',
+  'Antes': 'Before',
+  'Solicitudes, citas agendadas, cambios y cancelaciones a {0}': 'Requests, bookings, changes and cancellations to {0}',
+  'Recibes este correo porque atiendes con For Her. Puedes apagarlo en Notificaciones.': 'You get this email because you work with For Her. You can turn it off in Notifications.',
 }
