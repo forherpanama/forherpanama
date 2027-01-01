@@ -17,6 +17,11 @@ export function eventoDeCita({ t, salon, servicios, inicio, fin, modalidad, dire
   }
 }
 
+/** La misma cita, vista por la profesional: con quién es y a dónde va. */
+export const eventoDePro = ({ cita, servicios, clienta, lugar, nota, sitio }) => ({
+  id: `pro-${cita.id}@forherpanama.com`, titulo: `${servicios} · ${clienta}`, inicio: cita.inicio, fin: cita.fin ?? new Date(+new Date(cita.inicio) + 36e5).toISOString(), lugar, nota: `${nota} ${sitio}`,
+})
+
 export const enGoogle = (e) => `https://calendar.google.com/calendar/render?${consulta({ action: 'TEMPLATE', text: e.titulo, dates: `${corta(e.inicio)}/${corta(e.fin)}`, details: e.nota, location: e.lugar })}`
 export const enOutlook = (e) => `https://outlook.live.com/calendar/0/deeplink/compose?${consulta({ path: '/calendar/action/compose', rru: 'addevent', startdt: iso(e.inicio), enddt: iso(e.fin), subject: e.titulo, body: e.nota, location: e.lugar })}`
 

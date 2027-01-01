@@ -9,7 +9,6 @@ import { OfrecerPasskey } from '../passkeys.jsx'
 import { OtrasEntradas } from '../social.jsx'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { listaIdiomas } from '../Idiomas.jsx'
 import { Suspendido } from '../salon/Suspendido.jsx'
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion } from '../backend.js'
 import { useCuentaAlDia } from '../cuentaAlDia.js'
@@ -26,6 +25,8 @@ import { BotonesPago } from '../MedioPago.jsx'
 import { ChipsTema, ResumenTemas } from '../temas.jsx'
 import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
 import { ContactoClienta } from '../ContactoClienta.jsx'
+import { abrirArchivo, deApple } from '../AgregarCalendario.jsx'
+import { enGoogle, enOutlook, eventoDePro } from '../calendario.js'
 import { Servicios, Promociones } from './Gestion.jsx'
 import { PuertaLegal } from '../PuertaLegal.jsx'
 import { Alta, ConfirmaCorreo, TEXTO_CONFIRMA } from '../alta/Alta.jsx'
@@ -69,6 +70,27 @@ function Ruta({ c, salon, className }) {
     </Hoja>, document.body)}
   </>
 }
+
+// La cita en el calendario personal de la profesional. Con la dirección solo cuando ya la puede ver
+function AlCalendario({ c, salon }) {
+  const [abierta, setAbierta] = useState(false)
+  const cerrar = () => setAbierta(false)
+  const evento = eventoDePro({ cita: c, servicios: nombresCita(c), clienta: c.clienta_nombre || tx('Clienta'), lugar: c.modalidad === 'domicilio' ? c.direccion_servicio ?? '' : [salon.nombre, salon.direccion].filter(Boolean).join(', '), nota: tx('Ver la cita en For Her Pro:'), sitio: `${window.location.origin}/pro/?cita=${c.id}` })
+  return <>
+    <button type="button" className="boton" onClick={() => { vibrar(5); setAbierta(true) }}>{tx('Calendario')}</button>
+    {abierta && createPortal(<Hoja titulo={tx('Agregar a mi calendario')} onCerrar={cerrar}>
+      <p className="nota">{tx('Si la cita cambia o se cancela, cámbiala también en tu calendario.')}</p>
+      <div className="pro-rutas">
+        {[['Google Calendar', enGoogle], ['Outlook', enOutlook]].map(([n, enlace]) => <a key={n} className="boton" href={enlace(evento)} target="_blank" rel="noreferrer" onClick={cerrar}>{n}</a>)}
+        <button type="button" className="boton" onClick={() => { abrirArchivo(evento); cerrar() }}>{deApple() ? tx('Calendario de Apple') : tx('Otro calendario')}</button>
+      </div>
+    </Hoja>, document.body)}
+  </>
+}
+
+// Si la solicitud cambia una cita anterior, la profesional ve qué hora tenía antes de responder
+const momento = (x) => `${new Date(x).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Panama' })}, ${horaDe(x)}`
+const antesDe = (c, d) => { const x = c.reprogramada_de && d.citas.find((y) => y.id === c.reprogramada_de); return x ? tx('Cambia su cita del {0}', momento(x.inicio)) : '' }
 
 export default function Pro() {
   const api = useMemo(() => backend(LANG), [])
@@ -614,6 +636,7 @@ function Solicitudes({ d, indep, abrir, cambiar, noPuedo }) {
                     <button className="pro-sol-no" aria-label={tx('Rechazar la solicitud de {0}', quien)} onClick={() => noPuedo(c.id)}><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg></button>
                     <button className="pro-sol-si" aria-label={tx('Aceptar la solicitud de {0}', quien)} onClick={() => cambiar(c, { estado: 'aceptada' }, tx('Cita de {0} confirmada', quien))}><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>
                   </>}
+                  {(antesDe(c, d) || c.nota) && <p className="pro-sol-nota">{antesDe(c, d) && <b>{antesDe(c, d)}</b>}{c.nota && <span>{c.nota}</span>}</p>}
                 </article>
               )
             })}
@@ -743,7 +766,7 @@ function Bloquear({ api, salon, bloqueos, citas, dia, onCerrar, onListo }) {
 }
 
 // P12 · P13 · Mi negocio y reseñas
-function Negocio({ d, indep, salon, api, cargar, setAviso, irA }) {
+function Negocio({ d, indep, api, cargar, setAviso }) {
   const [periodo, ponerPeriodo] = useState(30)
   const setPeriodo = (n) => { vibrar(5); ponerPeriodo(n) }
   const desde = sumarDias(hoyISO(), -periodo)
@@ -767,17 +790,6 @@ function Negocio({ d, indep, salon, api, cargar, setAviso, irA }) {
         {indep && <div><b>{aceptacion == null ? '—' : `${aceptacion}%`}</b><span>{tx('aceptación')}</span></div>}
       </div>
       {top && <p className="nota">{tx('Lo más pedido: ')}<b>{top[0]}</b> ({top[1]})</p>}
-      {indep && <>
-        <div className="pro-fila"><h2 className="pro-sub">{tx('Mi perfil en la app')}</h2><button className="boton chico" onClick={() => irA('perfil')}>{tx('Editar')}</button></div>
-        <ul className="pro-menu">
-          <li><span>{tx('Atiendo')}</span><b>{tx('A domicilio')}</b></li>
-          <li><span>{tx('Zona')}</span><b>{salon.zona_texto || tx('Sin definir')}{salon.ofrece_domicilio && salon.radio_km ? tx(' · {0} km', salon.radio_km) : ''}</b></li>
-          <li><span>{tx('Horario')}</span><b>{String(salon.hora_apertura).slice(0, 5)}{tx(' a ')}{String(salon.hora_cierre).slice(0, 5)}</b></li>
-          <li><span>{tx('Idiomas')}</span><b>{listaIdiomas(salon.idiomas)}</b></li>
-          <li><span>{tx('Yappy')}</span><b>{salon.yappy || tx('Sin configurar')}</b></li>
-          <li><span>{tx('Verificación')}</span><b>{salon.verificado ? tx('Verificada ✓') : salon.alta === 'en_revision' ? tx('En revisión') : tx('Suspendida')}</b></li>
-        </ul>
-      </>}
       <h2 className="pro-sub">{tx('Reseñas')}</h2>
       <ResumenTemas resenas={d.resenas} />
       {d.resenas.map((r) => <Resena key={r.id} r={r} indep={indep} api={api} cargar={cargar} setAviso={setAviso} />)}
@@ -872,7 +884,8 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
       <div className="pro-detalle">
         <EstadoPro e={c.estado} />
         <p><b>{fechaLarga(diaDe(c.inicio))}</b> · {horaDe(c.inicio)}{c.fin ? `${tx(' a ')}${horaDe(c.fin)}` : ''}</p>
-        <p>{c.clienta_nombre || tx('Clienta')} · {c.modalidad === 'domicilio' ? tx('A domicilio') : tx('En salón')}</p>
+        {antesDe(c, d) && <p className="pro-antes">{antesDe(c, d)}</p>}
+        <p>{c.clienta_nombre || tx('Clienta')}{c.modalidad !== 'domicilio' && ` · ${tx('En salón')}`}</p>
         {c.modalidad === 'domicilio' && <p>{verDireccion ? (c.direccion_servicio || tx('Dirección por confirmar')) : tx('{0} · verás la dirección exacta al aceptar.', c.direccion_servicio || tx('A domicilio'))}</p>}
         {c.nota && <p className="nota"><b>{tx('Detalles de la clienta')}:</b> {c.nota}</p>}
         {/* Al cobrar, el total va grande junto al botón: aquí solo queda el descuento, si hubo */}
@@ -882,18 +895,21 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
             {!cobrando && <b>{tx('Total ')}{dinero(c.precio_centavos)}</b>}
           </div>
         )}
+        {!c.pagada && c.metodo_preferido && !cobrando && ['solicitada', 'aceptada', 'en_curso'].includes(c.estado) && <p>{tx('Prefiere pagar con ')}<b>{METODOS[c.metodo_preferido]}</b></p>}
         {indep && c.estado === 'solicitada' && (
           <div className="pro-responder">
             <button className="boton" onClick={() => noPuedo(c.id)}>{tx('Rechazar')}</button>
             <button className="boton primario" onClick={async () => { if (await cambiar(c, { estado: 'aceptada' }, tx('Cita confirmada'))) onCerrar() }}>{tx('Aceptar')}</button>
           </div>
         )}
-        <ContactoClienta {...{ api }} cita={c} />
-        {/* En curso ya llegó: la ruta solo sirve antes de empezar */}
-        {verDireccion && c.estado === 'aceptada' && <Ruta {...{ c, salon }} className="boton pro-ruta" />}
         {c.estado === 'aceptada' && diaDe(c.inicio) > hoyISO() && <p className="nota">{tx('Podrás iniciarla ese día')}</p>}
         {c.estado === 'aceptada' && diaDe(c.inicio) <= hoyISO() && <button className="boton primario grande" disabled={d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id)} onClick={async () => { if (await cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))) onCerrar() }}>{tx('Iniciar servicio')}</button>}
         {c.estado === 'aceptada' && diaDe(c.inicio) <= hoyISO() && d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id) && <p className="nota">{tx('Primero termina la cita en curso.')}</p>}
+        {/* Una sola fila, debajo de lo principal. En curso ya llegó: la ruta y el calendario solo sirven antes de empezar */}
+        {['aceptada', 'en_curso'].includes(c.estado) && <div className="pro-acciones">
+          <ContactoClienta {...{ api }} cita={c} />
+          {verDireccion && c.estado === 'aceptada' && <><Ruta {...{ c, salon }} className="boton" /><AlCalendario {...{ c, salon }} /></>}
+        </div>}
         {indep && c.estado === 'aceptada' && <button className="boton texto" onClick={() => noPuedo(c.id)}>{tx('No puedo atender')}</button>}
         {cobrando && (
           <div className="pro-cobro">
@@ -908,7 +924,6 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
           </div>
         )}
         {c.estado === 'en_curso' && !cobrando && <p className="nota">{tx('Cuando termines, toca «Finalizar servicio» al inicio de tu agenda.')}</p>}
-        {!c.pagada && c.metodo_preferido && !cobrando && ['solicitada', 'aceptada', 'en_curso'].includes(c.estado) && <p>{tx('Prefiere pagar con ')}<b>{METODOS[c.metodo_preferido]}</b></p>}
         {c.pagada && !corrige && <p className="nota">{tx('Pagada · ')}{METODOS[c.metodo_pago] ?? ''}{indep && ['aceptada', 'en_curso', 'completada'].includes(c.estado) && <button className="boton texto editar-pago" onClick={() => setCorrige(true)}>{tx('Editar pago')}</button>}</p>}
         {c.pagada && corrige && (
           <div className="pro-cobro">

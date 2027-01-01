@@ -181,6 +181,13 @@ await paso('Aceptar', async () => {
   await P.locator('.pro-proxima').getByText(a.hora).first().click(); const wa = P.locator('.contacto-clienta'); await wa.waitFor()
   check('La cita aceptada muestra el celular con enlace a WhatsApp', await wa.getAttribute('href') === 'https://wa.me/50760000000')
   if (process.env.PRUEBA_CAPTURAS) { await P.waitForTimeout(700); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/celular-pro.png` }) }
+  // Todo lo de apoyo en una fila, y su cita al calendario que ella elija
+  const fila = P.locator('.pro-acciones > *'), cajas = await fila.evaluateAll((xs) => xs.map((x) => Math.round(x.getBoundingClientRect().top)))
+  check('WhatsApp, cómo llegar y calendario van en una sola fila', cajas.length === 3 && new Set(cajas).size === 1, cajas.join())
+  await P.locator('.pro-acciones').getByRole('button', { name: 'Calendario' }).click()
+  const g = new URL(await P.getByRole('link', { name: 'Google Calendar' }).getAttribute('href')).searchParams
+  check('La profesional agrega la cita a su calendario, con la dirección', /4B/.test(g.get('location')) && g.get('dates').startsWith(new Date(a.c.inicio).toISOString().replace(/[-:]|\.\d{3}/g, '')), g.toString().slice(0, 160))
+  await P.getByRole('dialog', { name: 'Agregar a mi calendario' }).getByRole('button', { name: 'Cerrar', exact: true }).click()
   await P.keyboard.press('Escape'); await wa.waitFor({ state: 'detached' })
   await menu(C, 'Citas')
   const s = await espera(async () => await C.locator('.c1-cita', { hasText: a.hora }).locator('.e-aceptada').count() > 0)
@@ -345,6 +352,7 @@ await paso('Reprogramar y cancelar', async () => {
   await tarjeta(y.id).waitFor({ timeout: 25000 })
   check('En Próximas sale la nueva y ya no la anterior', await espera(async () => await tarjeta(y.id).count() === 1 && await tarjeta(x.id).count() === 0) > 0)
   await menu(P, 'Agenda'); check('La profesional recibe el cambio de hora', await espera(async () => await P.locator('.pro-sol', { hasText: hora }).count() > 0) > 0)
+  check('La solicitud de cambio dice qué hora tenía antes', /Cambia su cita del .*11:00/.test(await P.locator('.pro-sol', { hasText: hora }).first().locator('.pro-sol-nota').innerText().catch(() => '')))
   await pro.from('citas').update({ estado: 'aceptada' }).eq('id', y.id)
   // Cancelar pregunta primero
   await tarjeta(y.id).getByRole('button', { name: 'Cancelar cita', exact: true }).click(); await C.locator('.caja-aviso').waitFor()

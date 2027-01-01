@@ -1,7 +1,7 @@
 // Alta de un negocio real: profesional independiente (For Her Pro) o salón (panel web).
 import { correoConfirmado } from '../CorreoConfirmado.jsx'
 import { useEffect, useState } from 'react'
-import { LUGARES, lugar, enPanama } from '../zonas.js'
+import { LUGARES, lugar, enPanama, barrioCercano } from '../zonas.js'
 import { nombreServ, ZONAS } from '../salon/comun.jsx'
 import './alta.css'
 import { tx } from '../idiomaPro.js'
@@ -20,15 +20,16 @@ export function ElegirLugar({ valor, onCambio, onPunto, punto, conPunto }) {
     setEstado(tx('Buscando tu ubicación…'))
     navigator.geolocation.getCurrentPosition((p) => {
       const x = { lat: p.coords.latitude, lng: p.coords.longitude }
-      if (!enPanama(x)) { setEstado(tx('Tu ubicación está fuera de Panamá. Usamos el centro del barrio.')); return }
-      onPunto(x); setEstado(tx('Listo: el mapa mostrará este punto.'))
+      if (!enPanama(x)) { setEstado(tx('Tu ubicación está fuera de Panamá. Elige tu barrio en la lista.')); return }
+      const barrio = barrioCercano(x); onCambio(barrio)
+      if (conPunto) { onPunto(x); setEstado(tx('Listo: {0}. El mapa mostrará este punto.', barrio)) } else setEstado(tx('Listo: {0}. No guardamos tu ubicación exacta.', barrio))
     }, () => setEstado(tx('No se pudo leer. Revisa el permiso o deja el barrio.')), { enableHighAccuracy: true, timeout: 10000 })
   }
   return <>
+    <div className="alta-punto"><button type="button" className="boton" onClick={aqui}>{conPunto ? (punto ? tx('Volver a ubicar') : tx('Estoy en el local: usar mi ubicación')) : tx('Usar mi ubicación actual')}</button>{(estado || conPunto) && <small role="status">{estado || tx('Así el mapa muestra tu puerta y no el centro del barrio.')}</small>}</div>
     <label>{tx('Barrio o ciudad')}<select required value={lugar(valor) ? valor : ''} onChange={(e) => onCambio(e.target.value)}>
       <option value="" disabled>{valor && !lugar(valor) ? tx('{0} (elige el más cercano)', valor) : tx('Elige el más cercano')}</option>
       {LUGARES.map(([g, l]) => <optgroup key={g} label={g}>{l.map(([n]) => <option key={n}>{n}</option>)}</optgroup>)}</select></label>
-    {conPunto && <div className="alta-punto"><button type="button" className="boton" onClick={aqui}>{punto ? tx('Volver a ubicar') : tx('Estoy en el local: usar mi ubicación')}</button><small role="status">{estado || tx('Opcional. Así el mapa muestra tu puerta y no el centro del barrio.')}</small></div>}
   </>
 }
 
