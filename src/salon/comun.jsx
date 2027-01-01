@@ -40,6 +40,7 @@ export const aHHMM = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${St
 export const inicioMes = (desplazar = 0) => { const h = hoyISO(); const [y, m] = h.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + desplazar, 1)); return d.toISOString().slice(0, 7) }
 
 const PATHS = {
+  inicio: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', // la misma casa de For Her
   agenda: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4',
   sillas: 'M7 3h10v9H7zM4 10v5h16v-5M12 15v5M8 21h8',
   solicitudes: 'M4 13l2.5-8h11L20 13v6H4zM4 13h5l1.5 2.5h3L15 13h5',

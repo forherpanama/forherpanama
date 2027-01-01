@@ -281,7 +281,7 @@ await paso('Cobrar', async () => {
   const { data: h } = await pro.from('citas').select('*').eq('salon_id', val.id).eq('pagada', true)
   const cob = h.filter((x) => x.pagada_en && new Date(x.pagada_en).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) === hoy).reduce((n, x) => n + x.precio_centavos, 0)
   // Reportar un problema desde la cita ya atendida
-  await menu(P, 'Agenda'); await P.locator('.pro-cita.es-completada', { hasText: hhmm(a.c.inicio) }).first().locator('.pro-cita-cuerpo').click(); const det = P.locator('[role="dialog"]').last(); await det.getByRole('button', { name: 'Reportar un problema' }).click()
+  await menu(P, 'Inicio'); await P.locator('.pro-cita.es-completada', { hasText: hhmm(a.c.inicio) }).first().locator('.pro-cita-cuerpo').click(); const det = P.locator('[role="dialog"]').last(); await det.getByRole('button', { name: 'Reportar un problema' }).click()
   const rep = P.locator('.reporte'); await rep.waitFor(); check('No se envía un reporte sin elegir qué pasó', await rep.getByRole('button', { name: 'Enviar a For Her' }).isDisabled())
   await rep.getByText('Me sentí insegura').click(); check('Si se sintió insegura, el 911 queda a la vista', await rep.locator('a[href="tel:911"]').count() === 1)
   await rep.locator('textarea').fill('Reporte del ciclo de prueba'); await rep.getByRole('button', { name: 'Enviar a For Her' }).click(); await rep.waitFor({ state: 'detached' })
@@ -290,7 +290,7 @@ await paso('Cobrar', async () => {
   await menu(P, 'Negocio'); await P.locator('.pro-periodo').getByRole('button', { name: 'Hoy', exact: true }).click(); await P.waitForTimeout(1500)
   const k = (await P.locator('.pro-kpis').innerText()).replace(/\n/g, ' ')
   check(`El resumen muestra lo cobrado hoy y coincide con la base de datos ($${cob / 100})`, /cobrado hoy/i.test(k) && k.replace(/,/g, '').includes(String(cob / 100)), k)
-  await P.locator('.pro-periodo').getByRole('button', { name: 'Mes' }).click(); await P.getByText(/servicios? completados?/i).first().waitFor({ timeout: 8000 }).catch(() => {}); check('Mi negocio suma el servicio', /servicios? completados?/i.test(await P.locator('.pro-kpis').innerText())); await menu(P, 'Agenda')
+  await P.locator('.pro-periodo').getByRole('button', { name: 'Mes' }).click(); await P.getByText(/servicios? completados?/i).first().waitFor({ timeout: 8000 }).catch(() => {}); check('Mi negocio suma el servicio', /servicios? completados?/i.test(await P.locator('.pro-kpis').innerText())); await menu(P, 'Inicio')
 })
 
 console.log('\n6 · Reseña de la clienta')
@@ -317,7 +317,7 @@ await paso('No puedo atender', async () => {
   const ini = new Date(`${man}T00:${String(Math.floor(Math.random() * 12) * 5).padStart(2, '0')}:00-05:00`)
   const { data: x, error } = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: val.id, servicio_clave: 'manicura', inicio: ini.toISOString(), modalidad: 'domicilio', direccion_servicio: 'Obarrio, calle 50, casa 1', clienta_nombre: 'Mariana (ciclo)' }).select().single(); if (error) throw error
   await pro.from('citas').update({ estado: 'aceptada' }).eq('id', x.id)
-  await menu(P, 'Agenda'); const tarjeta = P.locator('.pro-proxima', { hasText: hhmm(x.inicio) }); await tarjeta.waitFor({ timeout: 40000 })
+  await menu(P, 'Inicio'); const tarjeta = P.locator('.pro-proxima', { hasText: hhmm(x.inicio) }); await tarjeta.waitFor({ timeout: 40000 })
   await tarjeta.getByRole('button', { name: 'No puedo atender' }).click(); await P.getByText('No llego a tiempo').click(); await P.getByRole('button', { name: 'Cancelar la cita' }).click()
   await espera(async () => (await cita(x.id)).estado === 'cancelada', 9000); const c = await cita(x.id)
   check('Queda cancelada por el negocio y con su motivo', c.estado === 'cancelada' && c.cancelada_por === 'negocio' && c.motivo_cancelacion === 'no_llego', JSON.stringify([c.estado, c.cancelada_por, c.motivo_cancelacion]))
@@ -367,7 +367,7 @@ await paso('Reprogramar y cancelar', async () => {
   check('La anterior queda cancelada por la clienta y ligada a la nueva', y.reprogramada_de === x.id && y.cambio_de_agendada === true && (await cita(x.id)).estado === 'cancelada')
   await tarjeta(y.id).waitFor({ timeout: 25000 })
   check('En Próximas sale la nueva y ya no la anterior', await espera(async () => await tarjeta(y.id).count() === 1 && await tarjeta(x.id).count() === 0) > 0)
-  await menu(P, 'Agenda'); check('La profesional recibe el cambio de hora', await espera(async () => await P.locator('.pro-sol', { hasText: hora }).count() > 0) > 0)
+  await menu(P, 'Inicio'); check('La profesional recibe el cambio de hora', await espera(async () => await P.locator('.pro-sol', { hasText: hora }).count() > 0) > 0)
   check('La solicitud de cambio dice qué hora tenía antes', /Cambia su cita del .*11:00/.test(await P.locator('.pro-sol', { hasText: hora }).first().locator('.pro-sol-nota').innerText().catch(() => '')))
   await pro.from('citas').update({ estado: 'aceptada' }).eq('id', y.id)
   // Cancelar pregunta primero
@@ -386,7 +386,8 @@ await paso('Certificado', async () => {
   await pro.from('servicios_salon').insert({ salon_id: val.id, servicio_clave: clave, precio_centavos: 2000, duracion_min: 45, a_domicilio: true, en_salon: false })
   await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').waitFor(); await menu(P, 'Servicios')
   const falta = P.locator('.pro-filas li', { has: P.locator('.pro-revision.subir') }); await falta.first().waitFor()
-  check('Un servicio sin certificado dice «Sube tu certificado», no «En revisión»', await falta.count() === 1)
+  check('Un servicio sin certificado dice «Subir certificado», no «En revisión»', await falta.count() === 1 && /Subir\s+certificado/.test(await falta.innerText()))
+  { const alto = await falta.first().evaluate((li) => [li.querySelector('.pro-precio').getBoundingClientRect().height, li.querySelector('.pro-fila-cuerpo > span').getBoundingClientRect().height]); check('El precio ocupa el alto de las dos líneas', alto[0] >= alto[1] * .8 && alto[1] < 50, alto.join()) }
   if (process.env.PRUEBA_CAPTURAS) { await falta.first().scrollIntoViewIfNeeded(); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/certificado-lista.png` }) }
   await falta.first().locator('.pro-fila-cuerpo').click()
   const hoja = P.locator('.pro-form-hoja'); await hoja.waitFor()
@@ -395,6 +396,13 @@ await paso('Certificado', async () => {
   if (process.env.PRUEBA_CAPTURAS) { await P.waitForTimeout(400); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/certificado-hoja.png` }) }
   await hoja.getByRole('button', { name: 'Enviar a revisión' }).click(); await hoja.waitFor({ state: 'detached' })
   check('El certificado llega a For Her y la lista pasa a «En revisión»', await espera(async () => (await pro.from('certificados').select('servicio_clave').eq('salon_id', val.id).eq('servicio_clave', clave)).data.length === 1 && await falta.count() === 0) > 0)
+  // Los tres escudos: en gris hasta que se aprueba el certificado de ese servicio; entonces se enciende solo el primero
+  const conEscudos = P.locator('.pro-servicios li').filter({ has: P.locator('.pro-revision') }).first()
+  check('En revisión, los tres escudos siguen en gris', await conEscudos.locator('.pro-niveles i').count() === 3 && await conEscudos.locator('.pro-niveles i.si').count() === 0)
+  consultar(`update public.servicios_salon set revision = 'aprobado' where salon_id = ${val.id} and servicio_clave = '${clave}'`, true)
+  await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').first().waitFor(); await menu(P, 'Servicios'); await P.locator('.pro-niveles').first().waitFor()
+  check('Con el certificado aprobado se enciende solo el primer escudo', await P.locator('.pro-niveles[aria-label="Certificación: 1 de 3 niveles"]').count() === 1 && await P.locator('.pro-niveles i.si').count() === 1)
+  consultar(`update public.servicios_salon set revision = 'en_revision' where salon_id = ${val.id} and servicio_clave = '${clave}'`, true)
   // El mismo certificado desde Perfil › Verificación y certificados: una fila por servicio, con estado como los documentos
   await pro.from('certificados').delete().eq('salon_id', val.id).eq('servicio_clave', clave)
   await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').waitFor(); await menu(P, 'Cuenta'); await P.getByRole('button', { name: /Verificación y certificados/ }).click()
