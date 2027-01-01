@@ -122,17 +122,19 @@ function VistaClienta({ salon, foto, d }) {
   const falta = [!foto && tx('una foto de perfil'), !salon.descripcion && tx('tu presentación'), !salon.yappy && tx('tu Yappy'), !servicios.length && tx('al menos un servicio')].filter(Boolean)
   return <>
     <article className="pro-vista"><FotoPerfil src={foto} className="pro-vista-foto" style={{ background: salon.color }}>{salon.nombre[0]}</FotoPerfil><h2>{salon.nombre}</h2>
-      <p>{prom ? tx('{0} ★ · {1} reseñas', prom, d.resenas.length) : tx('Nueva en For Her')} · {salon.zona_texto || tx('Sin zona')}</p><p>{salon.descripcion || tx('Aún no escribes tu presentación.')}</p><p className="nota">{tx('Habla ')}{listaIdiomas(salon.idiomas)}</p>
-      <ul>{servicios.map((s) => <li key={s.servicio_clave}><span>{nombreServ(s.servicio_clave)}<small>{s.duracion_min}{tx(' min')}</small></span><b>{dinero(s.precio_centavos)}</b></li>)}</ul></article>
+      <p>{prom ? tx('{0} ★ · {1} reseñas', prom, d.resenas.length) : tx('Nueva en For Her')}</p>
+      <ul>{servicios.map((s) => <li key={s.servicio_clave}><span>{nombreServ(s.servicio_clave)}<small>{s.duracion_min}{tx(' min')}</small></span><b>{dinero(s.precio_centavos)}</b></li>)}</ul>
+      {/* Mismo orden que ve la clienta: primero los servicios; lo demás está en «Info» */}
+      <div className="pro-vista-info"><b>{tx('Info')}</b><p>{salon.descripcion || tx('Aún no escribes tu presentación.')}</p><p className="nota">{salon.zona_texto || tx('Sin zona')} · {tx('Habla ')}{listaIdiomas(salon.idiomas)}</p></div></article>
     {falta.length > 0 && <p className="pro-tip">{tx('Para verte mejor, agrega ')}{falta.join(', ').replace(/, ([^,]*)$/, `${tx(' y ')}$1`)}.</p>}
     {!salon.activo && <p className="pro-tip">{tx('Ahora estás como «Ocupada»: las clientas no te ven hasta que lo enciendas en Agenda.')}</p>}
   </>
 }
 
-function Datos({ api, sesion, setAviso, volver }) {
+function Datos({ api, sesion, indep, salon, setAviso, volver }) {
   const [perfil, guardar] = usePerfil(api, sesion)
   const [f, setF] = useState(null)
-  useEffect(() => { if (perfil) setF({ nombre: perfil.nombre ?? '', apellido: perfil.apellido ?? '', telefono: perfil.telefono ?? '' }) }, [perfil])
+  useEffect(() => { if (perfil) setF({ nombre: perfil.nombre ?? '', apellido: perfil.apellido ?? '', telefono: perfil.telefono || (indep && salon.telefono) || '' }) }, [perfil]) // ya dio su celular al crear el negocio: no lo escribe dos veces
   if (!f) return <p className="nota">{tx('Cargando…')}</p>
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   async function enviar(e) {

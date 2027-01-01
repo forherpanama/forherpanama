@@ -5,9 +5,9 @@ import { vibrar, Asa } from './movimiento.jsx'
 import { archivoIcs, enGoogle, enOutlook } from './calendario.js'
 
 const Calendario = ({ s = 22 }) => <svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 9.8h17M8 3v4M16 3v4M12 12.6v5M9.5 15.1h5" /></svg>
-const deApple = () => /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
+export const deApple = () => /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
 
-function abrirArchivo(evento) {
+export function abrirArchivo(evento) {
   const url = URL.createObjectURL(new Blob([archivoIcs(evento)], { type: 'text/calendar;charset=utf-8' }))
   const a = Object.assign(document.createElement('a'), { href: url, download: 'cita-for-her.ics' })
   document.body.append(a); a.click(); a.remove()

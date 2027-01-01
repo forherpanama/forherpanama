@@ -1,7 +1,7 @@
 // Antes de compilar: los enlaces y el archivo con que la clienta guarda su cita en su calendario.
 //   node scripts/prueba-calendario.mjs
 import assert from 'node:assert/strict'
-import { archivoIcs, enGoogle, enOutlook, eventoDeCita } from '../src/calendario.js'
+import { archivoIcs, enGoogle, enOutlook, eventoDeCita, eventoDePro } from '../src/calendario.js'
 
 const t = (k) => ({ cal_en: '{s} en {n}', cal_con: '{s} con {n}', cal_nota: 'Ver o cambiar la cita:' })[k]
 const base = { t, servicios: 'Uñas, pies & más', inicio: '2027-01-02T01:30:00.000Z', fin: '2027-01-02T02:45:00.000Z', sitio: 'https://app.example.com' }
@@ -26,4 +26,7 @@ const indep = { ...salon, tipo: 'independiente' }
 assert.equal(eventoDeCita({ ...base, salon: indep, modalidad: 'domicilio', direccion: 'Mi casa' }).lugar, 'Mi casa')
 assert.equal(eventoDeCita({ ...base, salon: indep, modalidad: 'salon' }).lugar, 'Punta Pacífica')
 assert.equal(eventoDeCita({ ...base, salon: indep, modalidad: 'salon', estado: 'aceptada' }).lugar, salon.direccion)
+// La profesional guarda con quién es y a dónde va
+const p = eventoDePro({ cita: { id: 9, inicio: base.inicio, fin: null }, servicios: 'Uñas', clienta: 'Laura', lugar: 'Calle 50', nota: 'Ver:', sitio: 'https://app.example.com/pro/?cita=9' })
+assert.deepEqual([p.titulo, p.lugar, p.fin, p.nota], ['Uñas · Laura', 'Calle 50', '2027-01-02T02:30:00.000Z', 'Ver: https://app.example.com/pro/?cita=9'])
 console.log('Calendario: enlaces y archivo correctos.')
