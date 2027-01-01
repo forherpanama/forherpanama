@@ -18,9 +18,10 @@ import './frase.css'
 
 const T = {
   es: {
-    boton: 'Dilo en una frase', boton_sub: 'Escribe o habla: te mostramos quién puede', titulo: '¿Qué quieres hoy?', toca: 'Toca y dilo', escribe: 'o escríbelo aquí', dilo: 'Dilo', ph: 'Ej.: manicure mañana en la tarde, en mi casa', buscar: 'Buscar', hablar: 'Hablar', oyendo: 'Te escucho…', parar: 'Parar',
-    sin_voz: 'No pudimos oírte. Revisa el permiso del micrófono o escribe tu frase.', voz_nota: 'Al hablar, tu navegador convierte la voz en texto. For Her no guarda el audio ni la frase.',
-    sorpresa: 'Sorpréndeme', oferta: 'Mejor oferta', pronto: 'Lo más pronto', evento: 'Cotizar un evento', prueba: 'Prueba con una de estas',
+    boton: 'Dilo en una frase', boton_sub: 'Escribe o habla: te mostramos quién puede', titulo: '¿Qué quieres hoy?', toca: 'Toca y dilo', dilo: 'Dilo', ph: 'Ej.: manicure mañana a las 2 de la tarde', buscar: 'Buscar', hablar: 'Hablar', oyendo: 'Te escucho…', procesa: 'Un momento…', parar: 'Parar',
+    sin_voz: 'No pudimos oírte. Toca y dilo otra vez, o escríbelo.', voz_nota: 'Tu navegador pasa la voz a texto. No guardamos audio ni frase.',
+    micro_t: 'Activa tu micrófono', micro_x: 'Para usar Dilo, toca el botón y elige «Permitir» cuando te lo pregunte.', micro_btn: 'Activar micrófono', micro_no: 'Tu micrófono está bloqueado. Actívalo en los permisos del navegador y toca el botón.', micro_otra: 'Ya lo activé', a_escribir: 'Prefiero escribir', a_hablar: 'Prefiero hablar', o: 'o',
+    sorpresa: 'Sorpréndeme', oferta: 'Mejor oferta', pronto: 'Lo más pronto', prueba: 'Prueba con una de estas',
     ej: ['Quiero que vengan a mi casa a hacerme las uñas mañana', 'Blower y maquillaje el sábado por menos de $60', 'Tengo una boda y necesito maquillaje para 4 damas'],
     lugar_q: '¿Dónde?', dia_q: '¿Qué día?', cuando_q: '¿Cuándo?', hora_q: '¿A qué hora?', salon_c: 'Salón', otro_dia: 'Otro día', finde: 'Fin de semana', ya: 'Ver opciones', cambiar: 'Cambiar', todos_serv: 'Todos los servicios', ademas: 'Además', parecido: '¿Cuál se parece más a lo que buscas?', otro_serv: 'Otro', elige_serv: 'Elige un servicio',
     entendi: 'Entendí', cual: '¿Qué te gustaría hacerte?', 
@@ -29,9 +30,10 @@ const T = {
     franja: { manana: 'en la mañana', mediodia: 'al mediodía', tarde: 'en la tarde', noche: 'en la noche' }, desde_h: 'desde las {x}', hasta_h: 'antes de las {x}', alas: '{x}', habla: 'Habla {x}', idioma: { es: 'español', en: 'inglés', pt: 'portugués' },
   },
   en: {
-    boton: 'Say it in one sentence', boton_sub: 'Type or speak: we show you who can do it', titulo: 'What would you like today?', toca: 'Tap and ask', escribe: 'or type it here', dilo: 'Ask', ph: 'E.g. manicure tomorrow afternoon at my place', buscar: 'Search', hablar: 'Speak', oyendo: 'Listening…', parar: 'Stop',
-    sin_voz: 'We could not hear you. Check the microphone permission or type your sentence.', voz_nota: 'When you speak, your browser turns your voice into text. For Her does not store the audio or the sentence.',
-    sorpresa: 'Surprise me', oferta: 'Best deal', pronto: 'As soon as possible', evento: 'Quote an event', prueba: 'Try one of these',
+    boton: 'Say it in one sentence', boton_sub: 'Type or speak: we show you who can do it', titulo: 'What would you like today?', toca: 'Tap and ask', dilo: 'Ask', ph: 'E.g. manicure tomorrow at 2 in the afternoon', buscar: 'Search', hablar: 'Speak', oyendo: 'Listening…', procesa: 'One moment…', parar: 'Stop',
+    sin_voz: 'We could not hear you. Tap and try again, or type it.', voz_nota: 'Your browser turns voice into text. We store no audio or text.',
+    micro_t: 'Turn on your microphone', micro_x: 'To use this, tap the button and choose “Allow” when asked.', micro_btn: 'Turn on microphone', micro_no: 'Your microphone is blocked. Turn it on in your browser permissions and tap the button.', micro_otra: 'I turned it on', a_escribir: 'I prefer to type', a_hablar: 'I prefer to speak', o: 'or',
+    sorpresa: 'Surprise me', oferta: 'Best deal', pronto: 'As soon as possible', prueba: 'Try one of these',
     ej: ['I want my nails done at home tomorrow', 'Blowout and makeup on Saturday under $60', 'I have a wedding and need makeup for 4 bridesmaids'],
     lugar_q: 'Where?', dia_q: 'Which day?', cuando_q: 'When?', hora_q: 'What time?', salon_c: 'Salon', otro_dia: 'Another day', finde: 'Weekend', ya: 'See options', cambiar: 'Change', todos_serv: 'All services', ademas: 'Also', parecido: 'Which is closest to what you want?', otro_serv: 'Other', elige_serv: 'Choose a service',
     entendi: 'Got it', cual: 'What would you like to have done?', 
@@ -40,9 +42,10 @@ const T = {
     franja: { manana: 'in the morning', mediodia: 'around noon', tarde: 'in the afternoon', noche: 'in the evening' }, desde_h: 'from {x}', hasta_h: 'before {x}', alas: '{x}', habla: 'Speaks {x}', idioma: { es: 'Spanish', en: 'English', pt: 'Portuguese' },
   },
   pt: {
-    boton: 'Diga em uma frase', boton_sub: 'Escreva ou fale: mostramos quem pode', titulo: 'O que você quer hoje?', toca: 'Toque e diga', escribe: 'ou escreva aqui', dilo: 'Diga', ph: 'Ex.: manicure amanhã à tarde, em casa', buscar: 'Buscar', hablar: 'Falar', oyendo: 'Estou ouvindo…', parar: 'Parar',
-    sin_voz: 'Não conseguimos ouvir você. Confira a permissão do microfone ou escreva sua frase.', voz_nota: 'Ao falar, seu navegador transforma a voz em texto. O For Her não guarda o áudio nem a frase.',
-    sorpresa: 'Me surpreenda', oferta: 'Melhor oferta', pronto: 'O mais rápido', evento: 'Orçar um evento', prueba: 'Experimente uma destas',
+    boton: 'Diga em uma frase', boton_sub: 'Escreva ou fale: mostramos quem pode', titulo: 'O que você quer hoje?', toca: 'Toque e diga', dilo: 'Diga', ph: 'Ex.: manicure amanhã às 2 da tarde', buscar: 'Buscar', hablar: 'Falar', oyendo: 'Estou ouvindo…', procesa: 'Um momento…', parar: 'Parar',
+    sin_voz: 'Não conseguimos ouvir você. Toque e diga de novo, ou escreva.', voz_nota: 'O navegador passa a voz a texto. Não guardamos áudio nem frase.',
+    micro_t: 'Ative seu microfone', micro_x: 'Para usar o Diga, toque no botão e escolha «Permitir» quando perguntar.', micro_btn: 'Ativar microfone', micro_no: 'Seu microfone está bloqueado. Ative nas permissões do navegador e toque no botão.', micro_otra: 'Já ativei', a_escribir: 'Prefiro escrever', a_hablar: 'Prefiro falar', o: 'ou',
+    sorpresa: 'Me surpreenda', oferta: 'Melhor oferta', pronto: 'O mais rápido', prueba: 'Experimente uma destas',
     ej: ['Quero fazer as unhas em casa amanhã', 'Escova e maquiagem no sábado até $60', 'Tenho um casamento e preciso de maquiagem para 4 madrinhas'],
     lugar_q: 'Onde?', dia_q: 'Que dia?', cuando_q: 'Quando?', hora_q: 'Que horário?', salon_c: 'Salão', otro_dia: 'Outro dia', finde: 'Fim de semana', ya: 'Ver opções', cambiar: 'Alterar', todos_serv: 'Todos os serviços', ademas: 'Além disso', parecido: 'Qual se parece mais com o que você procura?', otro_serv: 'Outro', elige_serv: 'Escolha um serviço',
     entendi: 'Entendi', cual: 'O que você gostaria de fazer?', 
@@ -72,6 +75,9 @@ const sorpresas = (r, vistas) => {
 }
 // Las promociones de servicios distintos se turnan: si no, el descuento más alto llena toda la lista con el mismo servicio
 const turnar = (xs) => { const n = {}; return xs.map((c) => { const k = c.servicios.join(); n[k] = (n[k] ?? -1) + 1; return [n[k], c] }).sort((a, b) => a[0] - b[0]).map(([, c]) => c) }
+// Lo que este navegador recuerda: si prefiere escribir y si ya aceptó el micrófono (Safari lo vuelve a preguntar en cada visita)
+const recuerda = (k) => { try { return localStorage.getItem(k) === '1' } catch { return false } }
+const anota = (k, si) => { try { if (si) localStorage.setItem(k, '1'); else localStorage.removeItem(k) } catch { /* sin espacio propio */ } }
 const Voz = typeof window !== 'undefined' ? window.SpeechRecognition ?? window.webkitSpeechRecognition : null
 // Mientras la frase sigue abierta, el navegador puede tardar más de 1 segundo en entregar la palabra siguiente: no bajar de 2 segundos
 const SILENCIO = 2000
@@ -153,14 +159,17 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar, 
   return { lista: buenas.slice(0, r.sorpresa ? 1 : 5), minimo, rango: [da, ha] }
 }
 
-export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria, onMemoria, dictar, abrirMicro, onOyendo, onOpciones, onEvento, onAbrir, onMapa, misCitas = [], onVerCita }) {
+export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria, onMemoria, dictar, abrirMicro, onOyendo, onInicio, onEvento, onAbrir, onMapa, misCitas = [], onVerCita }) {
   const f = textos(lang), e = useMemo(() => textoEventos(lang), [lang])
   const [texto, setTexto] = useState(memoria?.texto ?? '')
   const [r, setR] = useState(memoria?.r ?? null) // lo entendido
   const [res, setRes] = useState(memoria?.res ?? null) // null: buscando
   const [oyendo, setOyendo] = useState(false)
+  const [procesa, setProcesa] = useState(false) // ya terminó de hablar: se esperan las últimas palabras antes de buscar
   const [buscado, setBuscado] = useState(memoria?.texto ?? '') // lo último que se buscó: la flecha aparece solo si el texto cambió
   const [falla, setFalla] = useState('')
+  const [escribiendo, setEscribiendo] = useState(() => !Voz || recuerda('fh_dilo_escribe'))
+  const [permiso, setPermiso] = useState('') // '' mientras no se sabe; 'pide' si falta aceptarlo; 'no' si está bloqueado; 'si'
   const [sel, setSel] = useState(memoria?.sel ?? null) // la opción abierta en la lista y marcada en el mapa
   const [arriba, setArriba] = useState(memoria?.arriba ?? null) // la última que tocó: va en el primer lugar, junto al mapa
   const [casilla, marcar] = useCasilla()
@@ -231,28 +240,40 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
   function hablar(solo = false) {
     if (oyendo) { voz.current?.callar(); return }
     let previo = '', dicho = '', fin = false, callo = false, reloj, soltar, arranques = 0
-    const cerrar = () => { if (fin) return; fin = true; clearTimeout(reloj); soltar?.(); voz.current = null; setOyendo(false) }
+    const cerrar = () => { if (fin) return; fin = true; clearTimeout(reloj); soltar?.(); voz.current = null; setOyendo(false); setProcesa(false) }
     const terminar = () => { if (fin) return; cerrar(); try { v.abort() } catch { /* ya cerró */ } if (dicho) lanzar(dicho) }
-    const espera = (ms) => { clearTimeout(reloj); reloj = setTimeout(terminar, ms) }
-    const callar = () => { if (fin) return; if (callo || !dicho) { terminar(); return } callo = true; espera(ULTIMAS); try { v.stop() } catch { terminar() } }
+    const espera = (ms) => { clearTimeout(reloj); reloj = setTimeout(() => { if (!fin && !dicho && !solo) setFalla(f('sin_voz')); terminar() }, ms) }
+    const callar = () => { if (fin) return; if (callo || !dicho) { terminar(); return } callo = true; setProcesa(true); espera(ULTIMAS); try { v.stop() } catch { terminar() } }
     let v
     const escuchar = () => {
       v = new Voz()
       v.lang = { es: 'es-PA', en: 'en-US', pt: 'pt-BR' }[lang] ?? 'es-PA'; v.interimResults = true; v.continuous = true; v.maxAlternatives = 1
       v.onresult = (ev) => { if (fin) return; dicho = [previo, unirDicho([...ev.results].map((x) => x[0].transcript))].filter(Boolean).join(' ').slice(0, 200); setTexto(dicho); if (!callo) espera(terminada(ev.results[ev.results.length - 1]) ? TRAS_FRASE : SILENCIO) }
-      v.onerror = (ev) => { if (fin || ev.error === 'aborted' || ev.error === 'no-speech') return; cerrar(); if (dicho) lanzar(dicho); else if (!solo) setFalla(f('sin_voz')) }
+      v.onstart = () => { if (fin) return; anota('fh_micro', true); setPermiso('si'); if (!dicho) espera(8000) } // el tiempo corre desde que aceptó el permiso
+      v.onerror = (ev) => { if (!fin && !solo && ev.error === 'not-allowed') { cerrar(); anota('fh_micro', false); setPermiso('no'); if (r) setFalla(f('micro_no')); return } if (fin || ev.error === 'aborted' || ev.error === 'no-speech') return; cerrar(); if (dicho) lanzar(dicho); else if (!solo) setFalla(f('sin_voz')) }
       v.onend = () => { if (fin) return; previo = dicho; if (callo || ++arranques > 8) terminar(); else try { escuchar() } catch { terminar() } } // cerró solo: sigue oyendo sin perder lo dicho
       v.onaudiostart = () => { if (!fin && !soltar && puedeMedir()) soltar = medirVoz(() => pausaFinal(dicho), () => { if (dicho && !callo) callar() }) }
       v.start()
     }
     voz.current = { callar, abort: () => { cerrar(); try { v.abort() } catch { /* ya cerró */ } } }
-    setFalla(''); setTexto(''); setOyendo(true); vibrar(); espera(8000)
+    setFalla(''); setTexto(''); setOyendo(true); vibrar(); espera(permiso === 'pide' || permiso === 'no' ? 60000 : 8000)
     try { escuchar() } catch { cerrar(); if (!solo) setFalla(f('sin_voz')) }
   }
 
   // El botón «Dilo» de la barra maneja el mismo micrófono; sin micrófono en el navegador, lleva a escribir
-  useEffect(() => { dictar.current = () => { if (!Voz) { caja.current?.focus(); return } if (!oyendo) scrollTo({ top: 0, behavior: 'smooth' }); hablar() } })
-  useEffect(() => { const id = setTimeout(() => { const abrir = abrirMicro.current; abrirMicro.current = false; if (abrir && Voz && !memoria) hablar(true) }); return () => clearTimeout(id) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Con opciones a la vista es un pedido nuevo: vuelve a la primera pantalla y escucha ahí, con el micrófono grande
+  const deNuevo = () => { mover('fundido', () => { setR(null); setRes(null); setSel(null); setArriba(null); setTexto(''); setBuscado(''); setFalla('') }, { scroll: 0 }); if (!escribiendo && permiso !== 'pide' && permiso !== 'no') hablar() }
+  useEffect(() => { dictar.current = () => { if (hayOpciones) { deNuevo(); return } if (!Voz) { caja.current?.focus(); return } if (!oyendo) scrollTo({ top: 0, behavior: 'smooth' }); hablar() } })
+  // Al entrar por «Dilo» empieza a escuchar, pero solo si ya dio el permiso; si falta, primero se le explica
+  useEffect(() => {
+    let vivo = true, estado
+    const abre = abrirMicro.current; abrirMicro.current = false
+    const ver = () => { if (vivo) setPermiso(estado.state === 'denied' ? 'no' : estado.state === 'granted' || recuerda('fh_micro') ? 'si' : 'pide') }
+    const seguir = () => { if (vivo && abre && Voz && !memoria && !escribiendo && (!estado || estado.state === 'granted' || (estado.state === 'prompt' && recuerda('fh_micro')))) hablar(true) }
+    Promise.resolve().then(() => navigator.permissions.query({ name: 'microphone' })).then((x) => { estado = x; ver(); x.onchange = ver }).catch(() => {}).then(seguir)
+    return () => { vivo = false; if (estado) estado.onchange = null }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const aEscribir = (si) => { vibrar(5); setFalla(''); anota('fh_dilo_escribe', si); mover('fundido', () => setEscribiendo(si)); if (si) caja.current?.focus() }
   useEffect(() => { onOyendo(oyendo) }, [oyendo]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { dictar.current = null; onOyendo(false) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -263,9 +284,11 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
   const filas = r && res ? falta(r) : [], preguntar = filas.length > 0, enFila = (k) => preguntar && filas.some((x) => x.clave === k)
   const sinServicio = preguntar && filas[0].clave === 'servicio' && !filas[0].lista && !r.sorpresa && !(r.editar && r.oferta)
   const conOpciones = r && !r.evento && !preguntar
-  // Con opciones a la vista, lo único por tocar es la casilla: la barra de abajo quita «Dilo», que vuelve con «Cambiar»
+  // En la primera pantalla el micrófono grande ya es «Dilo»: la barra de abajo lo quita y vuelve con la respuesta
   const hayOpciones = !!(conOpciones && res?.lista.length)
-  useEffect(() => { onOpciones(hayOpciones); return () => onOpciones(false) }, [hayOpciones]) // eslint-disable-line react-hooks/exhaustive-deps
+  const faltaPermiso = !r && !escribiendo && (permiso === 'pide' || permiso === 'no')
+  const inicio = !r
+  useEffect(() => { onInicio(inicio); return () => onInicio(false) }, [inicio]) // eslint-disable-line react-hooks/exhaustive-deps
   const enHorario = () => (r.hora ? enHora(r.hora) : r.desde || r.hasta ? [r.desde && f('desde_h', { x: enHora(r.desde) }), r.hasta && f('hasta_h', { x: enHora(r.hasta) })].filter(Boolean).join(' ') : r.franja ? f('franja')[r.franja] : '')
   // Lo que entendió, en una sola línea de texto. Para corregirlo hay un solo botón, «Cambiar»
   const entendido = !r || r.evento ? '' : [
@@ -309,26 +332,29 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
     <section className={`fr ${r ? '' : 'fr-inicio'}`}>
       <CabezaMarca titulo={f('dilo')} />
       <form className={`fr-caja ${r ? 'con-r' : ''} ${oyendo ? 'oyendo' : ''}`} role="search" onSubmit={(ev) => { ev.preventDefault(); lanzar(texto) }}>
-        {!r && Voz && <>
-          <button type="button" className="fr-gran" aria-pressed={oyendo} aria-label={f(oyendo ? 'parar' : 'toca')} onClick={() => hablar()}><I n="micro" s={58} /></button>
-          <b aria-live="polite">{f(oyendo ? 'oyendo' : 'toca')}</b>
-          <small>{f('ph')}</small>
+        {!r && !escribiendo && <>
+          <button type="button" className={`fr-gran ${procesa ? 'procesa' : ''}`} aria-pressed={oyendo && !faltaPermiso} aria-busy={procesa} aria-label={f(procesa ? 'procesa' : oyendo ? 'parar' : 'toca')} onClick={() => hablar()}><I n="micro" s={50} /><span aria-hidden="true">{procesa ? <em className="fr-puntos"><i /><i /><i /></em> : f(oyendo && !faltaPermiso ? 'parar' : 'dilo')}</span></button>
+          <b aria-live="polite">{f(faltaPermiso ? 'micro_t' : procesa ? 'procesa' : oyendo ? 'oyendo' : 'toca')}</b>
+          <small>{f(!faltaPermiso ? 'ph' : permiso === 'no' ? 'micro_no' : 'micro_x')}</small>
         </>}
-        {(!conOpciones || oyendo) && <div className="fr-linea">
-          <textarea ref={caja} rows={texto.length > 34 || !Voz ? 2 : 1} maxLength={200} value={texto} placeholder={oyendo ? f('oyendo') : Voz && !r ? f('escribe') : f('ph')} aria-label={f('titulo')} enterKeyHint="search" onPointerDown={() => voz.current?.abort()} onKeyDownCapture={() => voz.current?.abort()}
+        {!r && escribiendo && <><b>{f('titulo')}</b><small>{f('ph')}</small></>}
+        {(r ? !conOpciones || oyendo : escribiendo) && <div className="fr-linea">
+          <textarea ref={caja} rows={texto.length > 34 || !Voz ? 2 : 1} maxLength={200} value={texto} placeholder={oyendo ? f('oyendo') : r ? f('ph') : ''} aria-label={f('titulo')} enterKeyHint="search" onPointerDown={() => voz.current?.abort()} onKeyDownCapture={() => voz.current?.abort()}
             onChange={(ev) => setTexto(ev.target.value.replace(/\n/g, ' '))} onKeyDown={(ev) => { if (ev.key === 'Enter' && !ev.nativeEvent.isComposing) { ev.preventDefault(); lanzar(texto) } }} />
           {texto.trim() && !oyendo && texto !== buscado && <button className="fr-ir" aria-label={f('buscar')}><I n="sube" s={22} /></button>}
         </div>}
       </form>
       {falla && <p className="error" role="alert">{falla}</p>}
-      {!r && <div className="fr-rapidas">
-        <button onClick={() => lanzar(texto, { sorpresa: true, oferta: false, pronto: false, evento: null, elegido: false })}><I n="sorpresa" s={18} />{f('sorpresa')}</button>
-        <button onClick={() => lanzar(texto, { oferta: true, sorpresa: false, pronto: false, evento: null, elegido: false })}><I n="oferta" s={18} />{f('oferta')}</button>
-        <button onClick={() => lanzar(texto, { pronto: true, oferta: false, sorpresa: false, evento: null, elegido: false, dias: [], hora: '', franja: '', desde: '', hasta: '' })}><I n="pronto" s={18} />{f('pronto')}</button>
-        <button onClick={() => { vibrar(); onEvento(null) }}><I n="evento" s={18} />{f('evento')}</button>
-      </div>}
-
-      {!r && Voz && <p className="fr-privada">{f('voz_nota')}</p>}
+      {faltaPermiso ? <div className="fr-permiso">
+        <button type="button" className="btn primario" onClick={() => { if (!oyendo) hablar() }}>{f(permiso === 'no' ? 'micro_otra' : 'micro_btn')}</button>
+        <button type="button" className="btn link" onClick={() => { voz.current?.abort(); aEscribir(true) }}>{f('a_escribir')}</button>
+      </div> : !r && <>
+        {(falla || escribiendo) && Voz && <button type="button" className="btn link" onClick={() => aEscribir(!escribiendo)}>{f(escribiendo ? 'a_hablar' : 'a_escribir')}</button>}
+        <p className="fr-o"><span>{f('o')}</span></p>
+        <div className="fr-rapidas">{[['sorpresa', {}], ['pronto', { dias: [], hora: '', franja: '', desde: '', hasta: '' }], ['oferta', {}]].map(([k, c]) => (
+          <button key={k} type="button" onClick={() => lanzar(texto, { sorpresa: false, oferta: false, pronto: false, evento: null, elegido: false, ...c, [k]: true })}><i><I n={k} s={26} /></i>{f(k)}</button>))}</div>
+      </>}
+      {!r && !escribiendo && <p className="fr-privada">{f('voz_nota')}</p>}
       {pedido && <div className="i4-pedido fr-pedido"><p><span>{preguntar && <small>{f('entendi')}: </small>}{pedido}</span><button type="button" onClick={editar} aria-label={`${f('cambiar')}: ${pedido}`}>{f('cambiar')}</button></p></div>}
       {choque && res && !preguntar && (
         <div className="choca con-boton" role="status"><p>{t('ya_a_esa_hora').replace('{n}', datos.salones.find((x) => x.id === choque.salon_id)?.nombre ?? '').replace('{h}', fechaHora(choque.inicio, lang)).replace('..', '.')} {res.lista.length > 0 && t('te_mostramos_otras')}</p><button type="button" className="btn mini suave" onClick={() => onVerCita(choque)}>{t('ver_esa_cita')}</button></div>
