@@ -17,14 +17,14 @@ const check = (n, c, x = '') => { if (c) { ok++; decir(`  ✓ ${n}`) } else { ma
 const nav = await chromium.launch(), errores = []
 async function abrir(lang = 'es', guardado = {}) {
   const c = await nav.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-PA', timezoneId: 'America/Panama', isMobile: true, hasTouch: true, deviceScaleFactor: CAPTURAS ? 2 : 1 })
-  await c.addInitScript((x) => { for (const [k, v] of Object.entries(x)) localStorage.getItem(k) ?? localStorage.setItem(k, v) }, { fh_lang: lang, fh_dilo: '1', ...guardado })
+  await c.addInitScript((x) => { for (const [k, v] of Object.entries(x)) localStorage.getItem(k) ?? localStorage.setItem(k, v) }, { fh_lang: lang, fh_dilo: '1', fh_dilo_escribe: '1', ...guardado })
   const p = await c.newPage(); p.setDefaultTimeout(8000)
   p.on('pageerror', (e) => errores.push(e.message))
   await p.goto(`${SITIO}/`)
   return p
 }
 const foto = async (p, n) => { if (CAPTURAS) { await p.waitForTimeout(700); await p.screenshot({ path: `${CAPTURAS}/dilo-${n}.png` }) } }
-const dilo = async (p) => { await p.locator('.dock button').first().waitFor(); if (!await p.locator('.dock-accion').count()) await p.locator('.fr-pedido button').click(); await p.locator('.dock-accion').click(); await p.locator('.fr-linea textarea').waitFor() }
+const dilo = async (p) => { await p.locator('.dock button').first().waitFor(); if (await p.locator('.fr-inicio').count()) return; if (!await p.locator('.dock-accion').count()) await p.locator('.fr-pedido button').click(); await p.locator('.dock-accion').click(); await p.locator('.fr-linea textarea').waitFor() }
 const LISTA = '.fr-lista li, .fr-nada, .fr-preguntas, .fr-evento'
 const quieto = async (p) => { await p.waitForTimeout(250); await p.locator(LISTA).first().waitFor(); await p.waitForTimeout(350) }
 const di = async (p, frase) => { await escribir(p); await p.locator('.fr-linea textarea').fill(frase); await p.keyboard.press('Enter'); await quieto(p) }
@@ -64,7 +64,7 @@ await paso('1 · Las opciones rápidas respetan lo que ya pidió', async () => {
   check('«Otra sorpresa» sigue con el mismo servicio', todas(await servicios(A), 'Tinte y mechas'))
 })
 await paso('2 · Sin servicio, las rápidas no repiten siempre pedicure', async () => {
-  await dilo(A); await A.locator('.dock button').first().click(); await dilo(A)
+  await dilo(A); await A.locator('.dock button').first().click(); await A.locator('.fr-inicio').waitFor({ state: 'detached' }); await dilo(A)
   await rapida(A, 'Mejor oferta'); await verOpciones(A)
   const s = await servicios(A); check('Mejor oferta muestra servicios distintos', new Set(s).size > 1, s.join(' | '))
   await rapida(A, 'Sorpréndeme'); await verOpciones(A)
@@ -96,16 +96,16 @@ await paso('4b · Una casilla que reserva, y volver a la lista', async () => {
   const t = await tarjetas(A), antes = await nombres(A); check('Una sola casilla por tarjeta', t.length > 0 && t.every((x) => x.reservar === 1 && x.botones === 2), JSON.stringify(t[0]))
   check('La información ocupa 70 % o más', t.every((x) => x.info >= 0.68), t[0]?.info)
   check('La casilla no lleva texto y el lector de pantalla dice qué hace', await A.evaluate(() => [...document.querySelectorAll('.fr-casilla')].every((x) => !x.innerText.trim() && /^Reservar: ./.test(x.ariaLabel))))
-  check('Con opciones a la vista, la barra no muestra «Dilo»', await A.locator('.dock-accion').count() === 0 && await A.locator('.dock button').count() === 3)
-  const igual = async (n) => { await A.locator('.fr-lista li').first().waitFor(); check(n, await nombres(A) === antes && !(await A.locator('.filas-servicio').count()), await nombres(A)) }
+  check('Con opciones a la vista, la barra muestra las 4 opciones', await A.locator('.dock-accion').count() === 1 && await A.locator('.dock button').count() === 3)
+  const igual = async (n) => { await A.locator('.fr-lista li').first().waitFor(); check(n, (await nombres(A)).split(',').sort().join() === antes.split(',').sort().join() && !(await A.locator('.filas-servicio').count()), await nombres(A)) }
   await A.locator('.fr-lista .fr-casilla').first().click(); await A.locator('.dias').waitFor(); check('Marcar la casilla abre directo la fecha y la hora', await A.locator('.filas-servicio').count() === 0); check('Con la hora de la tarde ya puesta', /(12|[1-6]):\d\d\s*p/.test(await A.locator('.cuando').innerText()), await A.locator('.cuando').innerText()); await foto(A, '5-agenda')
   await A.locator('main button[aria-label=Volver], button[aria-label=Volver]').first().click(); await igual('La flecha regresa a la misma lista de salones')
   await A.locator('.fr-lista .fr-casilla').first().click(); await A.locator('.dias').waitFor(); await A.goBack(); await igual('El botón atrás del teléfono, también')
   await A.locator('.fr-lista .i4-marcar').nth(1).click(); await A.locator('.fr-previa img').first().waitFor(); await A.waitForTimeout(600); await foto(A, '7-ampliado')
   const amp = await A.evaluate(() => { const t = document.querySelector('.abierta').getBoundingClientRect(); return { fotos: document.querySelectorAll('.fr-previa img').length, abiertas: document.querySelectorAll('.abierta').length, sitio: [...document.querySelectorAll('.fr-lista .i4-tarjeta')].findIndex((x) => x.matches('.abierta')), bajo: Math.round(document.querySelector('.dock').getBoundingClientRect().top - t.bottom) } })
-  check('Tocar la información amplía el salón en su lugar, con 2 a 4 fotos', amp.fotos >= 2 && amp.fotos <= 4 && amp.abiertas === 1 && amp.sitio === 1, JSON.stringify(amp)); check('Ampliado no lleva enlaces que compitan con la casilla', !(await A.locator('.fr-previa').innerText()).trim()); check('La casilla mide lo mismo que el logo', await A.evaluate(() => Math.abs(document.querySelector('.fr-casilla > span').offsetHeight - document.querySelector('.fr-lista .i4-ico').offsetHeight) <= 2)); check('Ampliado se ve completo', amp.bajo >= 0, amp.bajo)
-  await A.locator('.fr-lista .i4-marcar').nth(2).click(); await A.waitForTimeout(500); check('Al tocar otro, se cierra el anterior', await A.locator('.abierta').count() === 1)
-  await A.locator('.fr-lista .i4-marcar').nth(2).click(); await A.waitForTimeout(500); check('Tocarlo otra vez lo cierra', await A.locator('.abierta').count() === 0)
+  check('Tocar la información sube el salón al primer lugar y lo amplía, con 2 a 4 fotos', amp.fotos >= 2 && amp.fotos <= 4 && amp.abiertas === 1 && amp.sitio === 0, JSON.stringify(amp)); check('Ampliado no lleva enlaces que compitan con la casilla', !(await A.locator('.fr-previa').innerText()).trim()); check('La casilla mide lo mismo que el logo', await A.evaluate(() => Math.abs(document.querySelector('.fr-casilla > span').offsetHeight - document.querySelector('.fr-lista .i4-ico').offsetHeight) <= 2)); check('Ampliado se ve completo', amp.bajo >= 0, amp.bajo)
+  await A.locator('.fr-lista .i4-marcar').nth(2).click(); await A.waitForTimeout(500); check('Al tocar otro, sube ese y se cierra el anterior', await A.locator('.abierta').count() === 1 && await A.locator('.fr-lista li').first().locator('.abierta').count() === 1)
+  await A.locator('.fr-lista .i4-marcar').first().click(); await A.waitForTimeout(500); check('Tocarlo otra vez lo cierra', await A.locator('.abierta').count() === 0)
   await A.locator('.fr-lista .i4-marcar').first().click(); await A.locator('.fr-previa').click(); await A.locator('.filas-servicio').waitFor(); check('Las fotos llevan al perfil', true)
   await A.locator('main button[aria-label=Volver], button[aria-label=Volver]').first().click(); await igual('Y del perfil también se vuelve a la lista')
 })
@@ -116,7 +116,7 @@ await paso('4c · Resultados: una caja de texto, el filtro y el mapa arriba', as
   check('Lo que entendió va en una línea con comas', (await entendido(A)).slice(0, 4).join() === 'Corte,En salón,Mañana,En la tarde', (await entendido(A)).join())
   await rapida(A, 'Lo más pronto'); check('«Lo más pronto» quita el horario y conserva el servicio', (await entendido(A)).join() === 'Corte,En salón', (await entendido(A)).join())
   await A.locator('.fr .filtrar select').selectOption('precio'); await quieto(A); check('Volver a un orden normal devuelve el horario', (await entendido(A)).includes('En la tarde'), (await entendido(A)).join())
-  await A.locator('.fr-pedido button').click(); await A.locator('.fr-preguntas').waitFor(); check('Con «Cambiar» vuelve «Dilo»', await A.locator('.dock-accion').count() === 1); await foto(A, '6-cambiar')
+  await A.locator('.fr-pedido button').click(); await A.locator('.fr-preguntas').waitFor(); await foto(A, '6-cambiar')
   check('«Cambiar» abre todo en una pantalla, con lo suyo marcado', await pide(A) === 'servicio,lugar,dia,hora' && await A.locator('.fr-preguntas .sel').count() === 4, `${await pide(A)} ${await A.locator('.fr-preguntas .sel').count()}`)
   check('Y «Ver opciones» se ve sin desplazarse', await cabe(A) >= 0, await cabe(A))
   await A.locator('[data-pide=lugar] button', { hasText: 'Domicilio' }).or(A.locator('[data-pide=lugar] button').nth(1)).first().click(); await responde(A, 'Ver opciones')
@@ -132,8 +132,7 @@ await paso('5 · Contestar escribiendo, y el servicio marcado en la ficha', asyn
   await di(A, 'me da igual'); check('«Me da igual», escrito, también contesta', await pide(A) === '', await pide(A))
   await di(A, 'quiero algo para el pelo mañana en un salón'); await di(A, 'tinte'); const d = [...await entendido(A), ...await marcado(A)]
   check('Decir el servicio conserva el día y el lugar', ['Tinte y mechas', 'En salón', 'Mañana'].every((x) => d.includes(x)), d.join(' | '))
-  await verOpciones(A); await A.getByRole('button', { name: 'Ver más opciones' }).click(); await A.locator('.i4-ver').first().click(); await A.locator('.filas-servicio').waitFor()
-  await A.getByRole('button', { name: 'Elegir fecha y hora' }).click(); await A.locator('.dias [aria-selected=true] b').waitFor()
+  await verOpciones(A); await A.getByRole('button', { name: 'Ver más opciones' }).click(); await A.locator('.fr-casilla').first().click(); await A.locator('.dias [aria-selected=true] b').waitFor()
   const manana = Number(new Date(Date.now() + 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }).slice(8))
   check('«Ver más opciones» conserva el día y el servicio', Number(await A.locator('.dias [aria-selected=true] b').innerText()) === manana && /Tinte y mechas/.test(await A.locator('.resumen').innerText()))
   await dilo(A); await di(A, 'solo cortarme las puntas mañana en la mañana en un salón'); await verOpciones(A); await A.locator('.fr-lista .i4-marcar').first().click(); await A.locator('.fr-previa').click(); await A.locator('.filas-servicio').waitFor()
@@ -153,6 +152,31 @@ await paso('7 · Inglés y portugués', async () => {
   }
 })
 })()])
+// Un micrófono de mentira que oye siempre la misma frase, y el permiso en el estado que toque
+const conMicro = async (estado, frase = 'un corte mañana en un salón') => {
+  const c = await nav.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-PA', timezoneId: 'America/Panama' })
+  await c.addInitScript(([e, x]) => {
+    localStorage.setItem('fh_lang', 'es'); localStorage.setItem('fh_dilo', '1'); window.permiso = Object.assign(new EventTarget(), { state: e })
+    navigator.permissions.query = async () => window.permiso
+    window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { setTimeout(() => { if (window.permiso.state === 'denied') { this.onerror?.({ error: 'not-allowed' }); this.onend?.(); return } window.permiso.state = 'granted'; window.permiso.onchange?.(); this.onstart?.(); if (x) setTimeout(() => this.onresult?.({ results: [Object.assign([{ transcript: x }], { isFinal: true })] }), 900) }, 150) } stop() {} abort() {} }
+  }, [estado, frase])
+  const p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => errores.push(e.message)); await p.goto(`${SITIO}/`); await p.getByRole('button', { name: /Explorar/ }).click(); await p.locator('.dock-accion').click(); await p.locator('.fr-gran').waitFor(); return p
+}
+const enUnaLinea = (p, x) => p.locator(x).evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return b.height < 22 && b.left >= 0 && b.right <= innerWidth })
+await paso('7b · La primera pantalla: micrófono, tres opciones y el permiso', async () => {
+  const [M, N, S] = await Promise.all([conMicro('prompt'), conMicro('denied'), conMicro('granted', '')])
+  await M.getByText('Activa tu micrófono').waitFor(); check('Sin permiso, primero explica cómo activar el micrófono y ofrece escribir', await M.getByRole('button', { name: 'Prefiero escribir' }).count() === 1 && await M.locator('textarea').count() === 0 && await M.locator('.fr-rapidas').count() === 0); await foto(M, '9-permiso')
+  await M.getByRole('button', { name: 'Activar micrófono' }).click(); await M.getByText('Te escucho').waitFor(); const g = M.locator('.fr-gran'), habla = await g.innerText(); await M.waitForTimeout(1000); await g.click(); const fin = await g.getAttribute('aria-busy'), late = await g.evaluate((e) => getComputedStyle(e).animationName); await foto(M, '9-procesa')
+  check('El botón grande dice «Parar» mientras oye y pasa a procesar al tocarlo', habla.trim() === 'Parar' && fin === 'true' && late === 'none', [habla, fin, late].join()); await quieto(M); check('Al aceptar, oye la frase y la muestra escrita en la pantalla siguiente', [...await entendido(M), ...await marcado(M)].includes('Corte'))
+  await N.getByText('Tu micrófono está bloqueado', { exact: false }).waitFor(); await N.getByRole('button', { name: 'Ya lo activé' }).click(); await N.waitForTimeout(500); check('Con el micrófono bloqueado dice qué hacer', await N.getByRole('button', { name: 'Ya lo activé' }).count() === 1)
+  await N.getByRole('button', { name: 'Prefiero escribir' }).click(); await N.locator('.fr-linea textarea').waitFor(); await foto(N, '9-escribir'); await N.locator('.fr-linea textarea').fill('un corte mañana en un salón'); await N.keyboard.press('Enter'); await quieto(N); check('Quien prefiere escribir también busca', [...await entendido(N), ...await marcado(N)].includes('Corte'))
+  await S.getByText('Te escucho').waitFor(); check('Con permiso, entra escuchando, sin campo de texto ni eventos, y sin repetir «Dilo» abajo', await S.locator('textarea').count() === 0 && await S.locator('.dock-accion').count() === 0 && (await S.locator('.fr-gran').innerText()).trim() === 'Parar' && (await S.locator('.fr-rapidas button').allInnerTexts()).join() === 'Sorpréndeme,Lo más pronto,Mejor oferta'); await foto(S, '9-inicio')
+  const una = []; for (const w of [390, 360, 320]) { await S.setViewportSize({ width: w, height: 700 }); una.push(await enUnaLinea(S, '.fr-privada')) } check('El aviso de la voz cabe en una sola línea', una.every(Boolean), una.join())
+  const choca = await S.evaluate(() => document.querySelector('.dock').getBoundingClientRect().top - document.querySelector('.fr-privada').getBoundingClientRect().bottom); check('Todo se ve sin bajar en un teléfono pequeño', choca >= 0, Math.round(choca))
+  await S.locator('.fr-rapidas button', { hasText: 'Sorpréndeme' }).click(); await quieto(S); check('Un toque en «Sorpréndeme» ya responde', true)
+  await verOpciones(S); await S.locator('.fr-lista .fr-casilla').first().waitFor(); await S.locator('.dock-accion').click(); await S.getByText('Te escucho').waitFor(); check('«Dilo» desde los resultados vuelve al micrófono grande y escucha', await S.locator('.fr-inicio .fr-gran[aria-pressed=true]').count() === 1 && await S.locator('.dock-accion').count() === 0)
+  for (const p of [M, N, S]) await p.context().close()
+})
 if (!SIN_CUENTA) await paso('8 · Reservar: los detalles llegan al negocio', async () => {
   const entrar = async (email) => { const c = createClient(URL_, KEY), r = await c.auth.signIn.email({ email, password: PASS }); if (r.error) throw new Error(r.error.message); return Object.assign(c, { uid: (await c.auth.getSession()).data.session.user.id }) }
   const cli = await entrar('prueba-mariana@example.com'), due = await entrar('prueba-duena-salon@example.com')

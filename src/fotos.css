@@ -37,3 +37,4 @@ picture { display: contents; } picture source { display: none; }
 /* Vista rápida en la lista: dos filas de dos; con una o tres, la primera ocupa todo el ancho */
 .fotos-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .fotos-mini picture, .fotos-mini i { display: block; height: 96px; border-radius: 10px; overflow: hidden; background: var(--fucsia-claro); }
 .fotos-mini img { width: 100%; height: 100%; object-fit: cover; display: block; } .fotos-mini[data-n="1"] > :first-child, .fotos-mini[data-n="3"] > :first-child { grid-column: 1 / -1; }
+.fotos-sin { display: block; border-radius: 10px; padding: 14px 12px; font-size: 13.5px; text-align: center; background: var(--fucsia-claro); }
