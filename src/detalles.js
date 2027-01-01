@@ -27,24 +27,24 @@ export const DETALLES = {
   secado: [['tipo', [
     ['liso', { es: 'Liso', en: 'Straight', pt: 'Liso' }, /\blis[oa]|alis|lacio|plancha|straight|chapinha/], ['ondas', { es: 'Con ondas', en: 'With waves', pt: 'Com ondas' }, /\bondas|ondulad|waves|wavy/], ['volumen', { es: 'Con volumen', en: 'With volume', pt: 'Com volume' }, /volume/]]]],
   tratamiento: [['tipo', [
-    ['hidratar', { es: 'Hidratación', en: 'Moisture', pt: 'Hidratação' }, /hidrat|hydrat|moistur|\bsec[oa]\b|resec|\bdry\b/], ['alisar', { es: 'Keratina o alisado', en: 'Keratin or straightening', pt: 'Queratina ou alisamento' }, /[kq]u?erati|alisa|progressiva|straighten|frizz/],
+    ['hidratar', { es: 'Hidratación', en: 'Moisture', pt: 'Hidratação' }, /hidrat|hydrat|moistur|\bsec[oa]\b|resec|\bdry\b/],
     ['reparar', { es: 'Reparar daño', en: 'Repair damage', pt: 'Reparar danos' }, /repar|maltrat|quebrad|cauteriza|damaged|cirugia/]]], LARGO],
   peinado: [['tipo', [
     ['suelto', { es: 'Suelto', en: 'Down', pt: 'Solto' }, /suelto|solto|\bondas\b|waves|rizos|rulos|cachos|curl/], ['recogido', { es: 'Recogido', en: 'Updo', pt: 'Preso' }, /recogido|updo|\bmono\b|coque|preso/], ['trenzas', { es: 'Trenzas', en: 'Braids', pt: 'Tranças' }, /trenz|tranca|braid/]]]],
   maquillaje: [['tipo', [
     ['natural', { es: 'Natural', en: 'Natural', pt: 'Natural' }, /natural|suave|de dia/], ['noche', { es: 'De noche', en: 'Evening glam', pt: 'Para a noite' }, /glam|smokey|maquillaje de noche/], ['evento', { es: 'Para un evento', en: 'For an event', pt: 'Para um evento' }, /boda|fiesta|festa|evento|wedding|party|graduacion|quince/]]]],
   cejas: [['tipo', [
-    ['forma', { es: 'Forma y depilación', en: 'Shape and wax', pt: 'Design e depilação' }, /depil|cera|perfil|forma|wax|shape|design|hilo|thread/], ['color', { es: 'Henna o tinte', en: 'Henna or tint', pt: 'Henna ou tinta' }, /henna|tint|pint/], ['laminado', { es: 'Laminado', en: 'Lamination', pt: 'Laminação' }, /lamina/]]]],
+    ['forma', { es: 'Forma y depilación', en: 'Shape and wax', pt: 'Design e depilação' }, /depil|cera|perfil|forma|wax|shape|design|hilo|thread/], ['color', { es: 'Henna o tinte', en: 'Henna or tint', pt: 'Henna ou tinta' }, /henna|tint|pint/]]]],
   pestanas: [['tipo', [
-    ['naturales', { es: 'Extensiones naturales', en: 'Natural extensions', pt: 'Extensão natural' }, /natural|pelo a pelo|classic/], ['volumen', { es: 'Extensiones con volumen', en: 'Volume extensions', pt: 'Extensão com volume' }, /volume/], ['lifting', { es: 'Lifting', en: 'Lash lift', pt: 'Lifting' }, /lift/]]]],
+    ['naturales', { es: 'Extensiones naturales', en: 'Natural extensions', pt: 'Extensão natural' }, /natural|pelo a pelo|classic/], ['volumen', { es: 'Extensiones con volumen', en: 'Volume extensions', pt: 'Extensão com volume' }, /volume/]]]],
   limpieza_facial: [['tipo', [
     ['grasa', { es: 'Piel grasa', en: 'Oily skin', pt: 'Pele oleosa' }, /(piel|cara) grasa|oily|oleosa/], ['seca', { es: 'Piel seca', en: 'Dry skin', pt: 'Pele seca' }, /(piel|pele|cara) seca|dry skin/], ['sensible', { es: 'Piel sensible', en: 'Sensitive skin', pt: 'Pele sensível' }, /sensi[bt]/]]]],
   depilacion_rostro: [['tipo', [
-    ['bozo', { es: 'Bozo', en: 'Upper lip', pt: 'Buço' }, /bozo|bigote|buco|lip|labio/], ['menton', { es: 'Mentón', en: 'Chin', pt: 'Queixo' }, /menton|barbilla|chin|queixo/], ['completo', { es: 'Rostro completo', en: 'Full face', pt: 'Rosto completo' }, /(rostro|cara|rosto) complet|full face/]]]],
+    ['menton', { es: 'Mentón', en: 'Chin', pt: 'Queixo' }, /menton|barbilla|chin|queixo/], ['completo', { es: 'Rostro completo', en: 'Full face', pt: 'Rosto completo' }, /(rostro|cara|rosto) complet|full face/]]]],
   manicura: [['manos', ESMALTE]],
   pedicura: [['pies', ESMALTE]],
   unas_acrilicas: [['tipo', [
-    ['nuevas', { es: 'Juego nuevo', en: 'New set', pt: 'Aplicação nova' }, /nuev|new|nova/], ['relleno', { es: 'Relleno', en: 'Refill', pt: 'Manutenção' }, /relleno|refill|retoque|manutencao/], ['retiro', { es: 'Retiro', en: 'Removal', pt: 'Remoção' }, /retir|quitar|remov|remocao/]]]],
+    ['nuevas', { es: 'Juego nuevo', en: 'New set', pt: 'Aplicação nova' }, /nuev|new|nova/], ['relleno', { es: 'Relleno', en: 'Refill', pt: 'Manutenção' }, /relleno|refill|retoque|manutencao/]]]],
   diseno_unas: [['tipo', [
     ['sencillo', { es: 'Sencillo', en: 'Simple', pt: 'Simples' }, /sencill|simple|frances|french/], ['elaborado', { es: 'Elaborado', en: 'Detailed', pt: 'Elaborado' }, /elaborad|detailed/]]]],
   depilacion_piernas: [['tipo', [

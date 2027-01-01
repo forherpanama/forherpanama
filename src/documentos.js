@@ -18,6 +18,12 @@ export const documentosDe = (tipoNegocio) => LISTA[tipoNegocio === 'salon' ? 'sa
 /** Los obligatorios que la dueña todavía debe entregar o corregir */
 export const porEntregar = (tipoNegocio, filas) => documentosDe(tipoNegocio).filter(([k, obligatorio]) => obligatorio && !filas.some((d) => d.tipo === k && d.estado !== 'rechazado')).map(([k]) => k)
 
+// Un solo certificado de depilación vale para todas las zonas. Misma regla que certificado_de, en la base de datos
+export const certificadoDe = (servicio) => (servicio.startsWith('depilacion_') ? 'depilacion' : servicio)
+/** ¿Ya hay un certificado entregado que cubra ese servicio? El que For Her devolvió solo cuenta para el suyo */
+export const conCertificado = (certificados, servicio, servicios = []) => certificados.some((c) => c.servicio_clave === servicio
+  || (certificadoDe(c.servicio_clave) === certificadoDe(servicio) && servicios.find((s) => s.servicio_clave === c.servicio_clave)?.revision !== 'rechazado'))
+
 // La foto se reduce en el celular antes de subirla; un PDF va tal cual si es pequeño.
 export async function leerArchivo(archivo) {
   if (archivo.type === 'application/pdf') {

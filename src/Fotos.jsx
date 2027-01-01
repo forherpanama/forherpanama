@@ -118,7 +118,7 @@ export function EditorFotos({ api, salon, setAviso }) {
         ))}
         {filas && galeria.length < 8 && <li className="fotos-mas"><label>{ocupado ? tx('Subiendo…') : tx('+ Agregar fotos')}<input type="file" accept="image/*" multiple disabled={ocupado} onChange={(e) => { agregar([...e.target.files]); e.target.value = '' }} /></label></li>}
       </ul>
-      <small className="fotos-nota">{tx('Usa fotos tuyas o con permiso de quien aparece. For Her puede retirar las que no correspondan.')}</small>
+      <small className="fotos-nota">{tx('Usa fotos tuyas o con permiso de quien aparece. No subas fotos de depilación íntima. For Her puede retirar las que no correspondan.')}</small>
     </div>
   )
 }
