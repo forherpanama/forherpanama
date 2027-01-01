@@ -134,7 +134,9 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
     reservar.dirs = true; await C.locator('.lugar-dirs button').first().waitFor()
     check('Al reservar salen sus direcciones, con la principal ya elegida', await C.locator('.lugar-dirs button').first().getAttribute('aria-checked') === 'true' && await C.locator('.lugar-barrio').count() === 0)
     const antes = C.viewportSize(); await C.setViewportSize({ width: 390, height: 844 })
-    check('«Elige fecha y hora» cabe completa en un teléfono, sin barra', await C.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight)); await C.setViewportSize(antes)
+    await C.waitForTimeout(400); const alto = await C.evaluate(() => [document.scrollingElement.scrollHeight, innerHeight])
+    if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/agenda-entera.png` })
+    check('«Elige fecha y hora» cabe completa en un teléfono, sin barra', alto[0] <= alto[1], alto.join('/')); await C.setViewportSize(antes)
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/mis-direcciones.png`, fullPage: true })
   }
   // La primera vez se escribe y queda guardada como Casa; la segunda se reserva con esa
