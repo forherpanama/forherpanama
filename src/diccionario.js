@@ -12,7 +12,7 @@ const DIRECTAS = [
   ['secado', /\bblowers?\b|brushing|cepillad[oa]|\bsecado\b|\bescova\b|blow ?outs?|blow ?dry|plancha(do|rme|rse|r)?\b|chapinha|flat iron/],
   ['peinado', /peinad[oa]s?\b|peinar\w*|pentead[oa]s?|pentear|hair ?styl\w+|updo|\bondas\b|\bwaves\b|trenz\w+|trancas?\b|braids?\b|recogido|\bmono alto\b|semirecogido|\bcoque\b|rulos|\bcachos\b/],
   ['unas_acrilicas', /acrilic\w*|acrylics?|polygel|soft ?gel|(unh?as|nails)( \w+){0,2} (postizas|esculpidas|falsas|fake|gelx|posticas|de fibra|alongadas)|(postizas|esculpidas|fake|false) (unh?as|nails)|extension(es)? de unh?as|nail extensions?|alongamento de unhas?|relleno de unh?as|fibra de vidr[io]o/],
-  ['diseno_unas', /\bdisenos?[- ]unh?as\b|disenos? (de|en|para) (las |mis )?unh?as|nail art|unh?as (decoradas|disenadas|con diseno|com desenho)|decora\w+ (de )?(las |mis |as |minhas )?unh?as/],
+  ['diseno_unas', /\bdisenos?[-· ]+unh?as\b|disenos? (de|en|para) (las |mis )?unh?as|nail art|unh?as (decoradas|disenadas|con diseno|com desenho)|decora\w+ (de )?(las |mis |as |minhas )?unh?as/],
   ['pedicura', /pedicur\w*|\bcallos(idades)?\b|\btalones\b|unh?a encarnada|unh?ero|calluses|unha encravada/],
   ['manicura', /manicur\w*|manicuri\w*|semipermanente|esmalt\w+|nail polish|gel polish|\bfrancesitas?\b|\bcuticulas?\b|cuticles/],
   ['pestanas', /pestanas? pelo a pelo|lash\w*|eyelash\w*/],

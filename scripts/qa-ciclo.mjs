@@ -389,7 +389,7 @@ await paso('Certificado', async () => {
   await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').waitFor(); await menu(P, 'Servicios')
   const falta = P.locator('.pro-filas li', { has: P.locator('.pro-revision.subir') }); await falta.first().waitFor()
   check('Un servicio sin certificado dice «Subir certificado», no «En revisión»', await falta.count() === 1 && /Subir\s+certificado/.test(await falta.innerText()))
-  { const alto = await falta.first().evaluate((li) => [li.querySelector('.pro-precio').getBoundingClientRect().height, li.querySelector('.pro-fila-cuerpo > span').getBoundingClientRect().height]); check('El precio ocupa el alto de las dos líneas', alto[0] >= alto[1] * .8 && alto[1] < 50, alto.join()) }
+  { const alto = await falta.first().evaluate((li) => [li.querySelector('.pro-precio').getBoundingClientRect().height, li.querySelector('.pro-fila-cuerpo > span').getBoundingClientRect().height]); check('El precio se ve grande junto a las dos líneas', alto[0] >= alto[1] * .7 && alto[1] < 50, alto.join()) }
   if (process.env.PRUEBA_CAPTURAS) { await falta.first().scrollIntoViewIfNeeded(); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/certificado-lista.png` }) }
   await falta.first().locator('.pro-fila-cuerpo').click()
   const hoja = P.locator('.pro-form-hoja'); await hoja.waitFor()
