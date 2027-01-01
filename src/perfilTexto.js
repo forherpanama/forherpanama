@@ -40,6 +40,8 @@ export const X = {
   'Ej. portón negro, timbre 2': ['E.g. black gate, bell 2', 'Ex. portão preto, campainha 2'],
   'Punto de esta dirección en el mapa': ['Pin for this address on the map', 'Ponto deste endereço no mapa'],
   'Ubicación guardada ✓': ['Location saved ✓', 'Localização salva ✓'],
+  'O escribe la dirección': ['Or type the address', 'Ou digite o endereço'],
+  'Tu ubicación está fuera de Panamá. Marca el lugar en el mapa.': ['Your location is outside Panama. Mark the place on the map.', 'Sua localização está fora do Panamá. Marque o lugar no mapa.'],
   'Usar mi ubicación actual': ['Use my current location', 'Usar minha localização atual'],
   'Usar como dirección principal': ['Use as main address', 'Usar como endereço principal'],
   'La dirección y las indicaciones solo las ve la profesional cuando acepta tu cita a domicilio.': ['The beauty pro sees the address and directions only after accepting your at-home appointment.', 'O endereço e as instruções só são vistos pela profissional quando ela aceita seu horário em domicílio.'],

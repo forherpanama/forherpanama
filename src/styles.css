@@ -553,7 +553,7 @@ html { scroll-padding-top: 78px; }
 .cierre .fila-donde { display: flex; }
 .cierre .fila-donde span { color: var(--gris); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .cierre .fila-donde a { padding: 8px 0 8px 12px; color: var(--fucsia-osc); }
-.cierre .caja-input, .lugar-servicio .caja-input { width: 100%; box-sizing: border-box; background: #fff; padding: 10px; font-size: 16px; }
+.cierre .caja-input, .lugar-servicio .caja-input, .celular-cita .caja-input { width: 100%; box-sizing: border-box; background: #fff; padding: 10px; font-size: 16px; }
 .cierre-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; border-top: 1.5px solid #F3D3E4; padding-top: 6px; min-height: 44px; }
 .cierre-cifra { margin-left: auto; font-size: 22px; font-weight: 700; }
 .cierre-total .btn.link { padding: 0; margin: 0; border: 0; min-height: 40px; font-size: 13px; color: var(--fucsia-osc); }
@@ -596,7 +596,11 @@ html { scroll-padding-top: 78px; }
 /* Punto en el mapa: la clienta lo toca o lo mueve */
 .mapa-punto { height: 240px; border-radius: 14px; }
 .pin-punto { width: 30px; height: 38px; cursor: grab; background: var(--fucsia); clip-path: path(evenodd, 'M15 38C10 30 1 23 1 14a14 14 0 0 1 28 0c0 9-9 16-14 24zM15 19a5 5 0 1 0 0-10 5 5 0 0 0 0 10z'); }
-.lugar-punto { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; font-size: 13px; line-height: 1.3; color: var(--gris); } .lugar-punto .btn { flex: none; }
+.lugar-punto { margin: 0; font-size: 13px; line-height: 1.3; color: var(--gris); }
+.lugar-aqui { width: 100%; gap: 8px; }
+.lugar-o { margin: 8px 0 0; font-size: 14px; font-weight: 700; color: var(--ciruela); }
+.celular-cita { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--ciruela); }
+.celular-cita small { font-size: 13px; line-height: 1.3; color: var(--gris); }
 .lugar-guardar { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 13px; cursor: pointer; }
 .lugar-guardar input { width: 18px; height: 18px; margin: 0; accent-color: var(--fucsia); }
 .elige-hora { display: flex; flex-direction: column; gap: 12px; margin: 0 -12px; padding: 12px; border: 2px solid transparent; border-radius: 20px; transition: border-color .25s, background .25s; }

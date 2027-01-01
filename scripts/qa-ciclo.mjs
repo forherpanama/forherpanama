@@ -34,6 +34,8 @@ const cli = await api(CLI), pro = await api(PRO), due = await api(DUE), anon = c
 const { data: [val] } = await pro.from('salones').select(PUBLICO).eq('owner_id', pro.uid).eq('tipo', 'independiente')
 const { data: [casa] } = await due.from('salones').select(PUBLICO).eq('owner_id', due.uid)
 const NOMBRE = val.nombre
+// Como una cuenta recién creada: el registro no pide el celular y la primera reserva sí
+await cli.from('perfiles').upsert({ usuario_id: cli.uid, telefono: '' }, { onConflict: 'usuario_id' })
 // Punto de partida limpio: sin citas de prueba abiertas y con la profesional disponible
 for (const e of ['solicitada', 'aceptada']) await cli.from('citas').update({ estado: 'cancelada' }).eq('clienta_id', cli.uid).eq('estado', e)
 for (const c of (await pro.from('citas').select('id').eq('salon_id', val.id).eq('estado', 'en_curso')).data) await pro.from('citas').update({ estado: 'completada', pagada: true, metodo_pago: 'efectivo' }).eq('id', c.id)
@@ -113,7 +115,19 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   if (!reservar.vista) { reservar.vista = true; check('Al elegir la hora se quita el resaltado', !!hora && await C.locator('.elige-hora.espera, .linea-guia').count() === 0 && await C.locator('.linea-turno').count() === 1) }
   const nueva = C.locator('.lugar-chips button').last(); if (await nueva.count()) await nueva.click()
   await C.locator('.lugar-barrio').fill('Costa del Este'); await C.locator('.lugar-casa').fill('PH de prueba, apto 4B')
-  await C.locator('.confirma').click(); await C.locator('.medios').waitFor(); await C.waitForTimeout(500)
+  const campo = C.locator('.celular-cita input')
+  if (!reservar.celular) {
+    reservar.celular = true
+    const arriba = async (x) => (await C.locator(x).first().boundingBox()).y
+    check('«Usar mi ubicación actual» va antes de los campos de la dirección', await arriba('.lugar-aqui') < await arriba('.lugar-barrio'))
+    await campo.waitFor(); await C.locator('.confirma').click(); await C.locator('.cierre .error').waitFor()
+    check('Sin celular en la cuenta se pide ahí mismo y no deja seguir', /celular/.test(await C.locator('.cierre .error').innerText()) && await C.locator('.medios').count() === 0)
+    if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/datos-para-reservar.png`, fullPage: true })
+    await campo.fill('6000-0000'); await C.locator('.confirma').click(); await C.locator('.medios').waitFor()
+    const { data } = await cli.from('perfiles').select('telefono').eq('usuario_id', cli.uid).single()
+    check('El celular queda guardado en su cuenta', data?.telefono === '6000-0000')
+  } else { check('La segunda vez ya no pide el celular', await campo.count() === 0); await C.locator('.confirma').click() }
+  await C.locator('.medios').waitFor(); await C.waitForTimeout(500)
   if (!cual) { // sin medio de pago no hay cita, y salir por la barra de abajo avisa
     const antes = (await ultima())?.id
     check('Sin elegir el pago no se puede confirmar', await C.locator('.confirma').isDisabled())
@@ -185,7 +199,7 @@ await paso('Apagar', async () => {
   check('La placa dice «Ocupada»', await espera(async () => (await P.locator('.pro-placa').innerText()).includes('Ocupada'), 6000) > 0)
   const { data: v } = await anon.from('salones').select('id').eq('id', val.id)
   check('Una clienta nueva ya no la encuentra', v.length === 0)
-  const r = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: val.id, servicio_clave: 'manicura', inicio: `${new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10)}T12:00:00-05:00`, modalidad: 'domicilio', direccion_servicio: 'Prueba' }).select()
+  const r = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: val.id, servicio_clave: 'manicura', inicio: `${new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10)}T12:00:00-05:00`, modalidad: 'domicilio', direccion_servicio: 'Obarrio, calle 50, casa 1' }).select()
   check('La base de datos rechaza una reserva mientras está apagada', !!r.error, 'la aceptó')
   if (r.data?.[0]) await cli.from('citas').update({ estado: 'cancelada' }).eq('id', r.data[0].id)
   await C.reload(); await C.locator('.i2a, .i2b').first().waitFor({ timeout: 20000 }); await menu(C, 'Citas')
@@ -266,7 +280,7 @@ console.log('\n6b · No puedo atender')
 await paso('No puedo atender', async () => {
   const man = new Date(Date.now() + 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Panama' })
   const ini = new Date(`${man}T00:${String(Math.floor(Math.random() * 12) * 5).padStart(2, '0')}:00-05:00`)
-  const { data: x, error } = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: val.id, servicio_clave: 'manicura', inicio: ini.toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba', clienta_nombre: 'Mariana (ciclo)' }).select().single(); if (error) throw error
+  const { data: x, error } = await cli.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: val.id, servicio_clave: 'manicura', inicio: ini.toISOString(), modalidad: 'domicilio', direccion_servicio: 'Obarrio, calle 50, casa 1', clienta_nombre: 'Mariana (ciclo)' }).select().single(); if (error) throw error
   await pro.from('citas').update({ estado: 'aceptada' }).eq('id', x.id)
   await menu(P, 'Agenda'); const tarjeta = P.locator('.pro-proxima', { hasText: hhmm(x.inicio) }); await tarjeta.waitFor({ timeout: 40000 })
   await tarjeta.getByRole('button', { name: 'No puedo atender' }).click(); await P.getByText('No llego a tiempo').click(); await P.getByRole('button', { name: 'Cancelar la cita' }).click()

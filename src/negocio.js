@@ -22,6 +22,8 @@ const VACIAS = new Set(['panama', 'ciudad', 'city', 'cidade', 'provincia', 'dist
 const datosDir = (x) => (x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((p) => p && !VACIAS.has(p)).length
 export const direccionClara = (dir) => datosDir(dir) >= 3
 export const barrioYCasa = (barrio, casa) => datosDir(barrio) >= 1 && datosDir(casa) >= 2
+// Celular de Panamá o de otro país: la base exige lo mismo para reservar
+export const celularValido = (x) => { const n = (x ?? '').replace(/\D/g, '').length; return n >= 7 && n <= 15 }
 export const paraMapa = (dir) => (dir ?? '').split(' · ')[0]
 
 // Link de pago de Yappy: solo se acepta el dominio de Yappy (la base de datos exige lo mismo)
