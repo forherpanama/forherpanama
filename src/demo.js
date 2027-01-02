@@ -136,6 +136,12 @@ export const apiDemo = {
       return { data: null, error: null }
     }
     if (nombre === 'celular_de_cita') return { data: '6000-0000', error: null }
+    if (nombre === 'atender_ahora') {
+      const c = datos().citas.find((x) => x.id === p.p_cita), salto = +new Date(c.inicio) - Date.now(), antes = (x) => new Date(+new Date(x) - salto).toISOString()
+      for (const t of (datos().cita_tareas ?? []).filter((x) => x.cita_id === c.id)) Object.assign(t, { inicio: antes(t.inicio), fin: antes(t.fin) })
+      Object.assign(c, { estado: 'en_curso', inicio_agendado: c.inicio, inicio: antes(c.inicio), fin: antes(c.fin) })
+      return { data: null, error: null }
+    }
     if (nombre !== 'validar_codigo') return noDisponible()
     const x = datos().promociones.find((r) => r.codigo === String(p.p_codigo).toUpperCase() && r.activa)
     return { data: x ? { valido: true, titulo: x.titulo, salon: datos().salones[0].nombre, saldo_centavos: x.saldo_centavos, valida_hasta: x.valida_hasta } : { valido: false, motivo: tx('Ese código no existe en la demostración') }, error: null }

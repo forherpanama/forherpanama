@@ -34,7 +34,8 @@ import { useAtras, useCapa } from './atras.js'
 import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
 import { PedirEvento, ListaEventos, DetalleEvento, BarrasEventos, useEventos, eventoVivo } from './Eventos.jsx'
 import { IconoPago } from './MedioPago.jsx'
-import { PUBLICO, contactos, conContacto, direccionCompleta, direccionClara, barrioYCasa, celularValido, linkYappyValido, mediosDe } from './negocio.js'
+import CampoCelular from './CampoCelular.jsx'
+import { PUBLICO, contactos, conContacto, direccionCompleta, direccionClara, barrioYCasa, celularValido, formatoCelular, linkYappyValido, mediosDe } from './negocio.js'
 import './eventos.css'
 import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
 import { ruta } from './legal.js'
@@ -72,6 +73,7 @@ const ICONOS = {
   casa: 'M3 11l9-8 9 8M6 9v11h12V9M10 20v-5h4v5',
   ocasion: 'M12 3l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z',
   atras: 'M15 6l-6 6 6 6',
+  celular: 'M8 2h8a2 2 0 012 2v16a2 2 0 01-2 2H8a2 2 0 01-2-2V4a2 2 0 012-2zM11 18.5h2',
   ubicacion: 'M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   flecha: 'M9 6l6 6-6 6',
   candado: 'M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3', escudo: 'M12 3l7 2.8v5.4c0 4.6-2.9 8-7 9.8-4.1-1.8-7-5.2-7-9.8V5.8zM9 12l2.2 2.2L15.2 10',
@@ -1051,6 +1053,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const dirPropuesta = useRef(false), guardarPropuesto = useRef(false)
   // El registro no pide el celular: si falta en su cuenta, se pide aquí una sola vez. null = no hay nada que pedir
   const [celular, setCelular] = useState(null)
+  const [celGuardado, setCelGuardado] = useState('') // el de su cuenta: sale en una línea y se corrige ahí mismo
   const perfilNuevo = useRef(false)
   useEffect(() => {
     if (!api || !uid || paso !== 'agenda') return
@@ -1058,7 +1061,8 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     api.from('perfiles').select('telefono').eq('usuario_id', uid).maybeSingle().then(({ data, error: e }) => {
       if (!vivo || e) return
       perfilNuevo.current = !data
-      setCelular((x) => (celularValido(data?.telefono) ? null : x ?? data?.telefono ?? ''))
+      setCelGuardado(celularValido(data?.telefono) ? formatoCelular(data.telefono) : '')
+      setCelular((x) => (celularValido(data?.telefono) ? null : x ?? formatoCelular(data?.telefono)))
     })
     return () => { vivo = false }
   }, [api, uid, paso])
@@ -1171,12 +1175,12 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     }
     if (modo === 'domicilio' && hayMapa && !punto) { setError(t('falta_punto')); return }
     if (celular !== null) {
-      if (!celularValido(celular)) { setError(t('falta_celular')); document.querySelector('.celular-cita input')?.focus(); return }
+      if (!celularValido(celular)) { setError(t(celular.trim() ? 'celular_mal' : 'falta_celular')); document.querySelector('.celular-cita input')?.focus(); return }
       setEnviando(true)
       const { error: e } = await api.from('perfiles').upsert({ usuario_id: uid, telefono: celular.trim(), ...(perfilNuevo.current ? { nombre: (sesion.user.name ?? '').slice(0, 60) } : {}) }, { onConflict: 'usuario_id' })
       setEnviando(false)
       if (e) { setError(t('err_general')); return }
-      setCelular(null)
+      setCelGuardado(celular); setCelular(null)
     }
     setPaso('pago')
   }
@@ -1295,7 +1299,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
 
   // I6 · Agenda y confirmación
   if (paso === 'agenda') return (
-    <section className={`paso reservando agenda ${modo === 'domicilio' && (!guardada || conMapa || cambiaDir) ? 'en-casa' : ''}`}>
+    <section className={`paso reservando agenda ${delDia.length || (modo === 'domicilio' && (!guardada || conMapa || cambiaDir)) ? 'apretada' : ''}`}>
       <Cabecera titulo={t('elige_fecha_hora')} onVolver={() => (directo ? onVolver() : setPaso('perfil'))} />
       {reprogramar && <p className="cita-actual" role="note"><Icono n="citas" size={20} /><span><b>{t('cita_actual').replace('{f}', fechaHora(reprogramar.inicio, lang))}</b>{t('cita_actual_txt')}</span></p>}
       <div className="fila-titulo">
@@ -1359,9 +1363,13 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
         </div>
       )}
       <div className="tus-datos">
+        {uid && celular === null && celGuardado && (
+          <div className="celular-guardado"><Icono n="celular" size={20} /><span>{celGuardado}</span>
+            <button type="button" onClick={() => { vibrar(5); setCelular(celGuardado); requestAnimationFrame(() => document.querySelector('.celular-cita input')?.focus()) }} aria-label={`${t('cambiar')}: ${t('tu_celular')}`}>{t('cambiar')}</button></div>
+        )}
         {uid && celular !== null && (
           <label className="celular-cita"><b>{t('tu_celular')}</b>
-            <input className="caja-input" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="6000-0000" value={celular} onChange={(e) => { setError(''); setCelular(e.target.value) }} />
+            <CampoCelular className="caja-input" value={celular} onChange={(v) => { setError(''); setCelular(v) }} />
             <small>{t('celular_nota')}</small>
           </label>
         )}

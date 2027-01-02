@@ -1,6 +1,6 @@
 // Servidor de For Her (/api): correos de las citas y reseñas para el sitio web.
 //   GET /api/resenas   Reseñas públicas de negocios reales (nunca de los salones de ejemplo).
-//   POST /api/cita-solicitada, /api/cita-confirmada y /api/cita-cancelada  { cita_id }   Authorization: Bearer <sesión>
+//   POST /api/cita-solicitada, /api/cita-confirmada, /api/cita-cancelada y /api/cita-adelantada  { cita_id }   Authorization: Bearer <sesión>
 // Los llama la app de quien hizo el cambio. El servidor vuelve a revisar todo:
 // que le toque a quien llama, cómo quedó la cita y que no se haya enviado antes.
 import { createServer } from 'node:http'
@@ -132,18 +132,19 @@ async function correoDeCita(req, ruta) {
   // La base ya validó la firma del token en las dos lecturas de arriba.
   const yo = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).sub
   if (!salon || !yo) return [403, 'no_es_tuya']
-  const tipo = ruta === 'solicitada' ? (cita.estado === 'solicitada' && !cita.reprogramada_de ? 'solicitada' : null) : ruta === 'cancelada' ? correoQueToca(cita) : cita.estado === 'aceptada' ? 'confirmada' : null
+  const tipo = ruta === 'solicitada' ? (cita.estado === 'solicitada' && !cita.reprogramada_de ? 'solicitada' : null) : ruta === 'cancelada' ? correoQueToca(cita) : ruta === 'adelantada' ? (cita.inicio_agendado ? 'adelantada' : null) : cita.estado === 'aceptada' ? 'confirmada' : null
   // Lo que hace el negocio lo avisa el negocio; lo que hace la clienta, la clienta
-  if ((['solicitada', 'cancelada_clienta', 'reprogramada'].includes(tipo) ? cita.clienta_id : salon.owner_id) !== yo) return tipo || ![cita.clienta_id, salon.owner_id].includes(yo) ? [403, 'no_es_tuya'] : [200, 'no_aplica']
-  let antes = null
-  if (cita.reprogramada_de) {
+  // Quien atiende antes de la hora puede ser una colaboradora: basta con que la base le deje ver la cita
+  if (tipo !== 'adelantada' && (['solicitada', 'cancelada_clienta', 'reprogramada'].includes(tipo) ? cita.clienta_id : salon.owner_id) !== yo) return tipo || ![cita.clienta_id, salon.owner_id].includes(yo) ? [403, 'no_es_tuya'] : [200, 'no_aplica']
+  let antes = tipo === 'adelantada' ? cita.inicio_agendado : null
+  if (cita.reprogramada_de && tipo !== 'adelantada') {
     const { data: anterior } = await suya.from('citas').select('inicio, estado').eq('id', cita.reprogramada_de).maybeSingle()
     antes = anterior?.inicio ?? null
     if (['reprogramada', 'cambio_rechazado'].includes(tipo) && anterior?.estado !== 'cancelada') return [200, 'no_aplica']
   }
   // Si la canceló para cambiar el horario, el correo que sale es el del cambio
   if (tipo === 'cancelada_clienta' && (await suya.from('citas').select('id').eq('reprogramada_de', id).limit(1)).data?.length) return [200, 'no_aplica']
-  if (!tipo || cita.origen === 'manual' || new Date(cita.inicio) < new Date()) return [200, 'no_aplica']
+  if (!tipo || cita.origen === 'manual' || (tipo !== 'adelantada' && new Date(cita.inicio) < new Date())) return [200, 'no_aplica']
 
   const servicio = createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() })
   const { data: perfil } = await servicio.from('perfiles').select('avisos').eq('usuario_id', cita.clienta_id).maybeSingle()
@@ -207,6 +208,7 @@ const servidor = createServer(async (req, res) => {
     if (ruta === '/api/cita-solicitada') r = req.method === 'POST' ? await correoDeCita(req, 'solicitada') : [405, 'metodo']
     if (ruta === '/api/cita-confirmada') r = req.method === 'POST' ? await correoDeCita(req, 'confirmada') : [405, 'metodo']
     if (ruta === '/api/cita-cancelada') r = req.method === 'POST' ? await correoDeCita(req, 'cancelada') : [405, 'metodo']
+    if (ruta === '/api/cita-adelantada') r = req.method === 'POST' ? await correoDeCita(req, 'adelantada') : [405, 'metodo']
     if (ruta === '/api/revision') r = req.method === 'POST' ? await revision(req) : [405, 'metodo']
     if (ruta === '/api/admin/dos-pasos') r = req.method === 'POST' ? await dosPasos(req) : [405, 'metodo']
     if (ruta === '/api/admin/codigo') r = req.method === 'POST' ? await codigoAdmin(req) : [405, 'metodo']
