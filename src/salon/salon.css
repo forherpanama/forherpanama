@@ -1,7 +1,7 @@
 /* For Her para salones · panel web de escritorio */
 :root {
   --fucsia: #D9047F; --fucsia-osc: #A8035F; --fucsia-claro: #FCE6F1; --ciruela: #2B1B2E; --gris: #6E5E6B;
-  --borde: #E5D9E2; --fondo: #FFFAFC; --relleno: #FBF7F9; --verde: #1E7A4C; --ambar: #8A5A00; --radio: 14px;
+  --borde: #DAC8D4; --fondo: #FFFAFC; --relleno: #FBF7F9; --verde: #1E7A4C; --ambar: #8A5A00; --radio: 14px;
   --rayas-pend: repeating-linear-gradient(135deg, #FFF8E1 0 6px, #FFEBB3 6px 12px);
 }
 * { box-sizing: border-box; }
@@ -133,7 +133,7 @@ input.corto { width: 90px; }
 .bloque { display: flex; flex-direction: column; gap: 8px; }
 .bloque.punteado { border: 1.5px dashed var(--gris); border-radius: 12px; padding: 12px; }
 .opciones-pro { display: flex; flex-wrap: wrap; gap: 6px; }
-.opciones-pro label { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--borde); border-radius: 10px; padding: 6px 10px; cursor: pointer; }
+.opciones-pro label { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--borde); background: #fff; border-radius: 10px; padding: 6px 10px; cursor: pointer; }
 .opciones-pro label.sel { border-color: var(--fucsia); background: var(--fucsia-claro); }
 .opciones-pro input { accent-color: var(--fucsia); }
 
@@ -176,7 +176,7 @@ input.corto { width: 90px; }
 .aviso.alerta b { color: #A11; }
 .sugerencia { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1.5px solid var(--borde); align-items: flex-start; }
 .sugerencias { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.sugerencias .sugerencia { border: 1.5px solid var(--borde); border-radius: 12px; padding: 12px; }
+.sugerencias .sugerencia { border: 1.5px solid var(--borde); background: #fff; border-radius: 12px; padding: 12px; }
 
 /* Solicitudes */
 .bandeja { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
