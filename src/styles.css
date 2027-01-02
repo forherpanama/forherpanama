@@ -410,7 +410,7 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 /* Tarjeta de la cita: sin barras ni cajas; un punto de color dice el estado */
 .c1 .c1-lista { gap: 16px; } .c1 .c1-cita { gap: 2px; padding: 16px; border: 1px solid var(--borde); border-radius: 20px; box-shadow: 0 10px 26px -16px rgba(43, 27, 46, .35); }
 .c1-tipo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; margin-bottom: 8px; }
-.c1-tipo b { display: flex; align-items: center; gap: 8px; color: var(--fucsia); font-size: 15.5px; } .c1-tipo svg { flex: none; }
+.c1-tipo b { display: flex; align-items: center; gap: 10px; color: var(--fucsia); font-size: 17px; line-height: 1.2; white-space: nowrap; } .c1-tipo svg { flex: none; }
 .c1-tipo .c1-estado { display: flex; align-items: center; gap: 7px; background: none; color: var(--ciruela); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .c1-estado::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--gris); } .c1-estado.e-solicitada::before { background: #E59A1C; } .c1-estado:is(.e-aceptada, .e-en_curso, .e-completada)::before { background: var(--verde); } .c1-estado.fin::before { background: var(--gris); }
 .c1-cuando { display: block; font-size: var(--cuando); line-height: 1.25; letter-spacing: -.3px; }
