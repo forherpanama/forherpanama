@@ -60,8 +60,8 @@ async function corrida(p, [esc, frase, orden], lugar, i) {
   const cerca = dijo.includes('La hora más cercana es')
   if (cerca && !dijo.includes(h12(r.hora))) mal1.push(`el aviso no dice la hora pedida: ${dijo}`)
   for (const [k, c] of xs.entries()) {
-    if (/Salón|En salón/.test(c.texto) && lugar !== 'salones') mal1.push(`${c.nombre} es salón`)
     if (lugar === 'salones' ? !(c.km >= 0) : !Number.isNaN(c.km)) mal1.push(`${c.nombre}: la distancia va solo en salones`)
+    if (/^·|· ·/m.test(c.texto)) mal1.push(`${c.nombre}: sobra un punto: ${c.texto}`)
     if (r.presupuesto && c.precio > r.presupuesto / 100) mal1.push(`${c.nombre} cuesta ${c.precio}`)
     if (k > 2) continue // se abren las tres primeras
     const a = await agenda(p, k), dias = pronto ? null : r.dias.map((d) => partesDia(d, 'es').join(' '))

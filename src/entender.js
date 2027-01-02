@@ -49,7 +49,7 @@ export function entender(frase, { hoy, ahora = '' }) {
   // Parte del día. «en la mañana» es una franja; «mañana» sola es el día siguiente
   if (quita(/\b(por|en|de|a) la manana\b|\b(in the |this |tomorrow )?morning\b|\bde manha\b|\bpela manha\b/)?.[0]?.includes('tomorrow')) r.dias = [mas(hoy, 1)]
   else if (/ ~ /.test(q) && /manana|morning|manha/.test(sinTildes(frase)) && !p) r.franja = 'manana'
-  if (/\b(por|en|de|a) la manana\b|morning|de manha|pela manha/.test(sinTildes(frase))) r.franja = 'manana'
+  if (/\b(por|en|de|a) la manana\b|morning|d[ea] manha|pela manha/.test(sinTildes(frase))) r.franja = 'manana'
   if (/mediodia|medio dia|\bnoon\b|meio.?dia|lunch/.test(q)) r.franja = 'mediodia'
   else if (/\btarde\b|afternoon/.test(q)) r.franja = 'tarde'
   else if (/\bnoche\b|tonight|evening|\bnight\b|\bnoite\b/.test(q)) r.franja = 'noche'

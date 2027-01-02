@@ -343,7 +343,7 @@ export default function Frase({ t, lang, api, datos, ubic, memoria, onMemoria, d
                   <FotoPerfil src={c.salon.foto} nombre={c.salon.nombre} className="i4-ico" data-vt={`salon-${c.salon.id}|foto`}><b>{c.salon.nombre[0]}</b></FotoPerfil>
                   <span className="i4-txt"><b data-vt={`salon-${c.salon.id}|titulo`}>{c.salon.nombre}{c.salon.es_demo && <i className="ejemplo">{f('ejemplo')}</i>}</b>
                     <small className="fr-serv">{c.servicios.map((k) => servicioNombre(k, lang)).join(' + ')} · <b>{dinero(c.total - (c.rebaja ?? 0))}</b>{c.rebaja > 0 && <> <s aria-label={`${f('antes')} ${dinero(c.total)}`}>{dinero(c.total)}</s></>}</small>
-                    <small>{c.modalidad === 'domicilio' ? <b>{cuandoCorto(c, lang, t)}</b> : suHora(c) && <b>{suHora(c)}</b>}{[(c.modalidad === 'domicilio' || suHora(c)) && '', kmA(c) || null, c.prom ? `${c.prom.toFixed(1)} ★` : f('nuevo'), !(suHora(c) && r.modalidad) && f(c.modalidad)].filter((x) => x != null && x !== false).join(' · ')}</small>
+                    <small>{c.modalidad === 'domicilio' ? <b>{cuandoCorto(c, lang, t)}</b> : suHora(c) && <b>{suHora(c)}</b>}{[c.modalidad === 'domicilio' || suHora(c) ? '' : null, kmA(c) || null, c.prom ? `${c.prom.toFixed(1)} ★` : f('nuevo'), r.modalidad ? null : f(c.modalidad)].filter((x) => x != null).join(' · ')}</small>
                     {c.promo && <span className="fr-promo"><I n={c.relampago ? 'pronto' : 'oferta'} s={14} />{c.promo.titulo ?? c.promo.codigo}</span>}</span>
                 </button>
                 <BotonReservar lang={lang} nombre={c.salon.nombre} puesta={tocado === idDe(c)} onReservar={() => reservar(c)} />
