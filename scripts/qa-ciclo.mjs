@@ -84,6 +84,7 @@ await paso('Profesional entra', async () => {
   check('El botón refleja la base de datos: Disponible', await P.getByRole('switch').getAttribute('aria-checked') === 'true')
 })
 
+let altoTarjeta = 0
 const cita = async (id) => (await pro.from('citas').select('*').eq('id', id).single()).data
 const ultima = async () => (await cli.from('citas').select('*').eq('salon_id', val.id).order('id', { ascending: false }).limit(1)).data[0]
 // Las solicitudes van una a la vez: se abre la de esa hora (de noche puede ser la de mañana) y se responde en el detalle
@@ -206,6 +207,7 @@ await paso('Aceptar', async () => {
   check('Al aceptar, el negocio recibe la dirección exacta', /4B/.test((await cita(a.c.id)).direccion_servicio))
   check('Al aceptar, la clienta recibe el contacto', (await cli.rpc('contactos_negocio')).data?.some((x) => x.salon_id === val.id))
   check('Pasa a «Tu próxima cita»', await espera(async () => (await P.locator('.pro-proxima').innerText()).includes(a.hora), 9000) > 0, await P.locator('.pro-proxima').innerText().catch(() => 'no hay tarjeta'))
+  altoTarjeta = await P.locator('.pro-proxima').evaluate((e) => e.getBoundingClientRect().height)
   await P.locator('.pro-proxima').getByText(a.hora).first().click(); const wa = P.locator('.contacto-clienta'); await wa.waitFor()
   check('La cita aceptada muestra el celular con enlace a WhatsApp', await wa.getAttribute('href') === 'https://wa.me/50760000001')
   if (process.env.PRUEBA_CAPTURAS) { await P.waitForTimeout(700); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/celular-pro.png` }) }
@@ -283,6 +285,7 @@ await paso('Cobrar', async () => {
   check('Iniciar guarda «en curso»', await espera(async () => (await cita(a.c.id)).estado === 'en_curso', 9000) > 0)
   a.c = await cita(a.c.id)   // si se atendió antes, su hora ya es la de ahora
   const fin = P.locator('.pro-proxima').getByRole('button', { name: 'Finalizar servicio' }); await fin.waitFor()
+  { const m = await P.locator('.pro-proxima').evaluate((e) => [e.getBoundingClientRect().height, e.scrollHeight - e.clientHeight, e.querySelector('.pro-principal .boton').getBoundingClientRect().height]); check('En curso la tarjeta mide lo mismo que «Tu próxima cita» y su botón, lo mismo que el deslizador', m[0] === altoTarjeta && m[1] <= 0 && m[2] === 70, `${altoTarjeta} · ${m}`) }
   const col = await fin.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color].join('|')); check('«Finalizar servicio» se lee justo después de iniciar', col === 'rgb(255, 255, 255)|rgb(55, 23, 89)', col)
   const curso = await P.locator('.pro-curso').innerText(); check('En curso muestra servicios, total y hora de fin', /Termina \d\d:\d\d/.test(curso) && /\$\d/.test(curso) && await P.locator('.pro-curso-lista > span').count() > 0, curso)
   const ancho0 = (await fin.boundingBox()).width; const letra0 = (await fin.locator('.pro-fin').boundingBox()).width; await fin.hover(); await P.waitForTimeout(450); check('Al señalarlo el botón no cambia de tamaño y sigue blanco', Math.abs((await fin.boundingBox()).width - ancho0) < .5 && await fin.evaluate((e) => getComputedStyle(e).backgroundColor) === 'rgb(255, 255, 255)'); const cursor = await P.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches); check(cursor ? 'Al señalarlo crecen el ícono y el texto' : 'En el teléfono, sin cursor, el texto no se mueve', cursor ? (await fin.locator('.pro-fin').boundingBox()).width > letra0 * 1.05 : Math.abs((await fin.locator('.pro-fin').boundingBox()).width - letra0) < 1)

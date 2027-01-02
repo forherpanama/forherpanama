@@ -59,7 +59,7 @@ body { font-size: 15px; background: var(--fondo); }
 /* Sección de hoy, tres piezas: saludo, encendido (a la derecha, en esas dos líneas) y la cita a todo el ancho */
 .pro-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 30px; }
 .pro-cabeza .pro-quien { margin: 0; min-width: 0; }
-.pro-mando { display: grid; grid-auto-rows: minmax(260px, auto); margin-bottom: 16px; }
+.pro-mando { display: grid; /* Misma altura en todos los estados: lo de dentro se acomoda, la tarjeta no crece */ grid-auto-rows: 292px; margin-bottom: 16px; }
 .pro-encendido { flex: none; width: 157px; height: 52px; display: grid; grid-template-columns: 65px 1fr; gap: 2px; }
 .pro-tecla { width: 100%; padding: 0; border: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 12px 0 0 12px; display: grid; place-items: center; background: linear-gradient(160deg, #35303b, #131017); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); }
 .pro-placa { border-radius: 0 12px 12px 0; padding: 0 4px; display: grid; place-items: center; text-align: center; white-space: nowrap; font-size: 15px; line-height: 1.15; font-weight: 700; letter-spacing: -.2px; cursor: default; user-select: none; -webkit-user-select: none; transition: background-color .25s, color .25s; }
@@ -80,7 +80,7 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-reactivada p { margin: 0; } .pro-reactivada b { display: block; font-size: 15px; } .pro-reactivada small { display: block; font-size: 13px; line-height: 1.3; color: inherit; }
 .pro-reactivada .boton { min-height: 44px; padding: 0 14px; border-color: #0B5E28; background: #fff; color: #0B5E28; font-size: 14px; white-space: nowrap; } .pro-reactivada .cerrar { width: 40px; height: 44px; border: 0; background: none; color: inherit; font-size: 22px; cursor: pointer; }
 /* Bloqueada: mate, sin neón. 30 % tecla negra para desbloquear y 70 % placa amarilla con el detalle, como el botón de disponibilidad */
-.pro-bloqueada { min-width: 0; height: 260px; display: grid; grid-template-columns: 30% 1fr; gap: 3px; color: #1A1A1A; }
+.pro-bloqueada { min-width: 0; height: 100%; box-sizing: border-box; display: grid; grid-template-columns: 30% 1fr; gap: 3px; color: #1A1A1A; }
 .pro-bloqueada .quita { container-type: inline-size; min-width: 0; padding: 0 4px; border: 0; border-radius: 12px 0 0 12px; background: #1A1A1A; color: #FFC20E; font: inherit; font-size: clamp(13px, 3.7vw, 16px); font-weight: 700; letter-spacing: -.2px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; -webkit-tap-highlight-color: transparent; } .pro-bloqueada .quita span { font-size: 14.04cqi; line-height: 1.15; } .pro-bloqueada .quita svg { width: 79.2cqi; height: 79.2cqi; transition: transform .12s; } .pro-bloqueada .quita:active { background: #000; } .pro-bloqueada .quita:active svg { transform: scale(.92); }
 @media (hover: hover) and (pointer: fine) { .pro-bloqueada .quita:hover svg { transform: scale(1.06); } }
 .pro-bloqueada .placa { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 18px 14px 16px 16px; border-radius: 0 12px 12px 0; background: #FFC20E; }
@@ -103,9 +103,9 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-proxima small { color: #E2D3F3; text-transform: uppercase; letter-spacing: 1px; font-size: 11px; font-weight: 700; }
 .pro-proxima .pro-proxima-datos { gap: 6px; padding-top: 4px; } .pro-proxima .pro-proxima-datos b { font-size: 24px; letter-spacing: -.3px; } .pro-proxima .pro-proxima-datos span { font-size: 16px; } .pro-proxima .pro-proxima-datos small { font-size: 12px; }
 .pro-proxima b { font-size: 17px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.pro-principal { display: flex; justify-content: center; margin: 2px 0; }
+.pro-principal { display: flex; justify-content: center; }
 .pro-secundarias { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.pro-principal .boton { width: 100%; min-height: 70px; border-radius: 6px; justify-content: center; font-size: 17px; font-weight: 700; }
+.pro-principal .boton { width: 100%; height: 70px; min-height: 70px; border-radius: 6px; justify-content: center; font-weight: 500; }
 .pro-secundarias .boton { position: relative; font-size: 13px; line-height: 1; padding: 0 9px; min-height: 28px; height: 28px; }
 /* El botón se ve plano, pero el área que se toca mide 44 px */
 .pro-secundarias .boton::after { content: ''; position: absolute; inset: -8px 0; }
@@ -113,8 +113,8 @@ body { font-size: 15px; background: var(--fondo); }
 /* «Finalizar servicio»: siempre blanco y del mismo tamaño. Con el cursor crecen solo el ícono y el texto; al presionar, se hunde */
 .pro-proxima .boton.primario, .pro-proxima .boton.primario:is(:hover, :focus, :active) { background: #fff; color: var(--fucsia-osc); border: 1px solid #fff; transform: none !important; }
 .pro-principal .boton.primario { gap: 10px; box-shadow: 0 2px 0 rgb(74 0 42 / .55); }
-.pro-fin { display: inline-flex; align-items: center; gap: 13px; font-size: 22px; line-height: 1.1; white-space: nowrap; transition: transform .18s ease; } .pro-fin svg { width: 40px; height: 40px; flex: none; }
-@media (max-width: 339px) { .pro-fin { font-size: 19px; gap: 10px; } .pro-fin svg { width: 34px; height: 34px; } }
+.pro-fin { display: inline-flex; align-items: center; gap: 13px; font-size: clamp(18px, 5.4vw, 22px); line-height: 1.1; white-space: nowrap; transition: transform .18s ease; } .pro-fin svg { width: 40px; height: 40px; flex: none; }
+@media (max-width: 339px) { .pro-fin { gap: 10px; } .pro-fin svg { width: 34px; height: 34px; } }
 @media (hover: hover) and (pointer: fine) { .pro-principal .boton.primario:hover .pro-fin { transform: scale(1.13); } }
 .pro-principal .boton.primario:focus-visible .pro-fin { transform: scale(1.13); }
 @media (prefers-reduced-motion: reduce) { .pro-fin { transition: none; } }
@@ -341,12 +341,12 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 
 /* Cita en curso */
 .pro-curso { display: block; width: 100%; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; } .pro-curso:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 6px; }
-.pro-curso-alto { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; }
-.pro-curso-quien { display: flex; align-items: center; gap: 12px; margin-top: 4px; } .pro-curso-quien > span { min-width: 0; display: grid; gap: 1px; font-size: 14px; line-height: 1.35; color: #EDE3F8; } .pro-curso-quien b { font-size: 18px; color: #fff; overflow-wrap: anywhere; }
+.pro-curso-alto { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; line-height: 18px; } .pro-curso-alto small { font-size: 12px; line-height: 18px; }
+.pro-curso-quien { display: flex; align-items: center; gap: 12px; margin-top: 4px; } .pro-curso-quien > span { min-width: 0; display: grid; gap: 1px; font-size: 14px; line-height: 1.35; color: #EDE3F8; } .pro-curso-quien b { font-size: 18px; color: #fff; } .pro-curso-quien b, .pro-curso-quien span span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pro-curso-quien i { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--fucsia-osc); display: grid; place-items: center; font-style: normal; font-size: 21px; font-weight: 700; }
 .pro-curso-que { display: flex; align-items: center; margin-top: 8px; border-top: 1px solid rgb(255 255 255 / .35); padding: 7px 0 2px; }
-.pro-curso-lista { flex: 1; min-width: 0; display: grid; gap: 6px; padding-right: 12px; font-size: 17px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
-.pro-curso-total { flex: none; align-self: stretch; box-sizing: border-box; width: 118px; min-height: 72px; border-left: 1px solid rgb(255 255 255 / .35); display: flex; flex-direction: column; align-items: flex-end; justify-content: center; font-size: 14px; line-height: 1.35; color: #EDE3F8; } .pro-curso ~ .pro-principal .boton { min-height: 66px; } .pro-curso-total strong { font-size: 30px; line-height: 1.15; color: #fff; white-space: nowrap; }
+.pro-curso-lista { flex: 1; min-width: 0; display: grid; gap: 4px; padding-right: 12px; font-size: 17px; font-weight: 500; line-height: 1.35; } .pro-curso-lista > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pro-curso-total { flex: none; align-self: stretch; box-sizing: border-box; width: 118px; height: 52px; border-left: 1px solid rgb(255 255 255 / .35); display: flex; flex-direction: column; align-items: flex-end; justify-content: center; font-size: 14px; line-height: 1.35; color: #EDE3F8; } .pro-curso-total strong { font-size: 30px; line-height: 1.15; color: #fff; white-space: nowrap; }
 .pro-curso-total strong.largo { font-size: 23px; line-height: 1.6; }
 @media (max-width: 359px) { .pro-curso-lista { font-size: 15px; } .pro-curso-total { width: 108px; } }
 /* Encabezado de Servicios y Promociones: la cantidad como título y «Agregar» fácil de tocar */
@@ -439,5 +439,10 @@ a.pro-opcion { color: inherit; text-decoration: none; } .alta .nota a { color: #
 .adelantar p { margin: 0; }
 .adelantar-cruce { background: #FDECEC; color: #A3200D; border-radius: 10px; padding: 10px 12px; font-weight: 600; }
 /* El camino a la próxima cita: una línea y, si toca, un solo botón */
-.pro-camino { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; font-size: 14px; line-height: 1.3; } .pro-camino span b { display: block; }
-.pro-camino .boton { flex: none; min-height: 36px; padding: 0 12px; font-size: 13px; }
+.pro-camino { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; margin: 0; font-size: 14px; line-height: 1.3; } .pro-camino > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pro-camino .boton { flex: none; min-height: 36px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+/* En la tarjeta principal: con el camino a la vista, hora y dirección van en una línea cada una si hace falta */
+.pro-proxima { box-sizing: border-box; height: 100%; } .pro-proxima > * { flex: none; } .pro-proxima > :first-child { flex: 1 1 0; min-height: 0; overflow: hidden; } .pro-proxima .pro-secundarias { height: 28px; } .pro-proxima:has(.pro-camino) .pro-proxima-datos b { -webkit-line-clamp: 1; overflow-wrap: anywhere; }
+.pro-principal ~ .pro-camino { min-height: 28px; margin-top: 4px; } .pro-principal ~ .pro-camino .boton { position: relative; height: 28px; min-height: 28px; } .pro-principal ~ .pro-camino .boton::after { content: ''; position: absolute; inset: -8px 0; }
+.pro-camino i { font-style: normal; } @media (max-width: 359px) { .pro-camino i { display: none; } }
+@media (max-width: 379px) { .pro-camino { font-size: 13px; gap: 6px; } .pro-camino .boton { padding: 0 9px; font-size: 12px; } }
