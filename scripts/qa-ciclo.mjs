@@ -121,7 +121,7 @@ async function buscar() {
   }
 }
 async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
-  await buscar(); const fila = C.locator('.i4-lista .i4-tarjeta', { hasText: NOMBRE }).first(), proxima = await fila.locator('.i4-proxima b').innerText({ timeout: 9000 }).catch(() => '')
+  await buscar(); const fila = C.locator('.i4-lista .i4-tarjeta', { hasText: NOMBRE }).first(), proxima = await fila.locator('.i4-proxima b').innerText({ timeout: 9000 }).then((x) => x.replace(/\u00a0/g, ' '), () => '')
   if (!reservar.vista) {
     check('A domicilio, la lista sale sin mapa ni distancia y con la próxima hora de cada una', await C.locator('.i4-mapa').count() === 0 && !/\d km/.test(await C.locator('.i4-lista').innerText()) && proxima !== '', proxima)
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/lista-domicilio.png` })

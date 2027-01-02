@@ -808,4 +808,4 @@ html { scroll-padding-top: 78px; }
 .bienvenida::before { content: ''; flex: 1; }
 .bienvenida .con-aws { flex: 1; }
 .con-aws { display: flex; align-items: flex-end; justify-content: center; min-height: 60px; }
-.i4-proxima b { color: var(--fucsia-osc); }
+.i4-proxima { font-size: 13px; } .i4-proxima b { color: var(--fucsia-osc); font-size: 13px; }

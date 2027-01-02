@@ -33,7 +33,7 @@ export function fechaLarga(iso, lang) {
 }
 // «Hoy 3:30 p. m.», «Mañana 9:00 a. m.», «Lun 4 · 9:00 a. m.»
 export function cuandoCorto({ dia, hora }, lang, t) {
-  const h = hora12(hora, lang).join(' ').trim(), [sem, num] = partesDia(dia, lang)
+  const h = hora12(hora, lang).join(' ').trim().replace(/ /g, '\u00a0'), [sem, num] = partesDia(dia, lang)
   return dia === hoyPanamaISO(0) ? `${t('hoy')} ${h}` : dia === hoyPanamaISO(1) ? `${t('manana_dia')} ${h}` : `${sem.charAt(0).toUpperCase() + sem.slice(1)} ${num} · ${h}`
 }
 // Día de la semana corto y número, por separado, para los botones de fecha
