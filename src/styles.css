@@ -354,7 +354,6 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 .chips-fila .chip-oscuro, .chips-fila .chip-claro { font-size: 12px; padding: 5px 11px; }
 .c1-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .c1-cita { border: 2px solid var(--borde); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
-.c1-cita.destacada { border-color: var(--ciruela); }
 .c1-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 0; background: none; padding: 0; text-align: left; color: var(--ciruela); }
 .c1-cab b { font-size: 15px; }
 .chip-estado { border: 2px solid var(--borde); border-radius: 999px; padding: 3px 10px; font-size: 12px; white-space: nowrap; background: #fff; }
@@ -406,17 +405,18 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 .c1 .c1-cita .nota { line-height: 1.3; }
 
 /* C1: fecha y lugar primero; mapa 25 % más bajo; detalle siempre visible */
-/* Encabezado de la cita: el tipo en grande y el estado en una pestaña, como la de un navegador. Fucsia si sigue en pie, gris si ya terminó */
-.c1-cita { overflow: hidden; }
-.c1-cinta { --tab: var(--fucsia); display: flex; align-items: flex-end; justify-content: space-between; margin: -10px -12px 8px; border-bottom: 4px solid var(--tab); }
-.c1-cinta.cerrada { --tab: var(--gris); }
-.c1-cinta b { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 0 6px 12px; color: var(--tab); font-size: min(6.2vw, 25px); line-height: 30px; white-space: nowrap; } .c1-cinta svg { flex: none; }
-.c1-cinta .c1-estado { position: relative; align-self: stretch; display: grid; place-items: center; min-width: 32%; padding: 0 12px; border-radius: 14px 0 0; background: var(--tab); color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; }
-@media (max-width: 345px) { .c1-cinta b { gap: 5px; font-size: 18px; } .c1-cinta .c1-estado { padding: 0 9px; font-size: 13px; } }
-.c1-cinta .c1-estado::before { content: ''; position: absolute; right: 100%; bottom: 0; width: 12px; height: 12px; background: radial-gradient(circle at 0 0, transparent 11.5px, var(--tab) 12px); }
-.c1-cuando { font-size: 20px; line-height: 1.25; }
+/* Tarjeta de la cita: sin barras ni cajas; un punto de color dice el estado */
+.c1 .c1-lista { gap: 16px; } .c1 .c1-cita { gap: 2px; padding: 16px; border: 1px solid #F3E8EE; border-radius: 20px; box-shadow: 0 10px 26px -16px rgba(43, 27, 46, .35); }
+.c1-tipo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; margin-bottom: 8px; }
+.c1-tipo b { display: flex; align-items: center; gap: 8px; color: var(--fucsia); font-size: 15.5px; } .c1-tipo svg { flex: none; }
+.c1-tipo .c1-estado { display: flex; align-items: center; gap: 7px; background: none; color: var(--ciruela); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.c1-estado::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--gris); } .c1-estado.e-solicitada::before { background: #E59A1C; } .c1-estado:is(.e-aceptada, .e-en_curso, .e-completada)::before { background: var(--verde); } .c1-estado.fin::before { background: var(--gris); }
+.c1-cuando { font-size: 24px; line-height: 1.25; letter-spacing: -.3px; }
+.c1 .c1-mapa, .c1 .ec { margin-top: 10px; } .c1-mapa { position: relative; }
+.c1-mapa .sobre-mapa { position: absolute; z-index: 2; left: 8px; bottom: 8px; min-height: 36px; border: 0; border-radius: 999px; box-shadow: 0 2px 8px rgba(43, 27, 46, .25); font-weight: 700; }
+.c1 .c1-acciones .c1-cal { width: 52px; padding: 0; } .c1 .c1-acciones:has(.c1-cal) { grid-template-columns: 52px; }
 .c1-lugar { margin: 0; font-size: 14px; font-weight: 500; color: var(--ciruela); }
-.c1 .c2-detalle { gap: 4px; border-top: 1px solid var(--borde); margin-top: 6px; padding-top: 8px; }
+.c1 .c2-detalle { gap: 4px; border-top: 1px solid var(--borde); margin-top: 12px; padding-top: 11px; }
 .c1 .c2-detalle .fila-total { font-size: 15px; }
 
 /* Promociones (P1, P2), canje de código y billetera (U2) */
@@ -528,7 +528,7 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 .i2a-cab { position: relative; }
 .i2a-volver { position: absolute; left: 16px; top: 18px; }
 /* Mis citas: el mapa mide lo mismo haya una cita o varias (unas seis líneas de texto) */
-.c1-mapa .mapa { height: 132px; border-radius: 10px; }
+.c1-mapa .mapa { height: 120px; border-radius: 14px; }
 @media (max-height: 700px) { .i2a-cab { padding: 14px 16px 10px; gap: 12px; } .i2a-cab h2 { font-size: 25px; gap: 5px; } }
 
 .check a { color: var(--fucsia); }
@@ -543,7 +543,7 @@ html { scroll-padding-top: 78px; }
 .contenido .cabecera, .i2b-cab, .i3-cab { position: sticky; top: 0; z-index: 40; box-sizing: border-box; min-height: 64px; margin: 0 -16px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
 .i2b-cab, .i3-cab { height: auto; }
 
-.c1-contacto { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 2px 0 6px; font-size: 14px; } .c1-contacto a { color: var(--fucsia); font-weight: 600; }
+.c1-contacto { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; font-size: 14px; } .c1-contacto a { color: var(--fucsia); font-weight: 600; }
 
 /* Elegir hora y confirmar: resumen (70 %) y botón cuadrado (30 %) */
 .elegir-hora { margin-top: 10px; }
@@ -700,8 +700,8 @@ html { scroll-padding-top: 78px; }
 .mi-foto-acc { display: flex; gap: 14px; } .mi-foto-acc label, .mi-foto-acc button { margin: 0; border: 0; background: none; padding: 8px 0; min-height: 0; font: inherit; font-size: 13px; font-weight: 500; color: var(--fucsia-osc); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .mi-foto-acc input { position: absolute; width: 1px; height: 1px; opacity: 0; } .mi-foto-acc label:focus-within { outline: 2px solid var(--fucsia); outline-offset: 2px; }
 @media (max-height: 600px) { .i2a-opcion { padding: 6px; gap: 4px; margin: 4px 16px; } .i2a-opcion svg { max-height: 62px; } .i2a-ocasion { margin: 12px 16px 14px; } }
-.c1 .c1-acciones { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; }
-.c1 .c1-acciones .btn.mini { width: 100%; min-height: 54px; padding: 6px 8px; border-radius: 10px; font-size: 14.5px; line-height: 1.15; } .c1 .c1-acciones .chip { justify-self: center; }
+.c1 .c1-acciones { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+.c1 .c1-acciones .btn.mini { width: 100%; min-height: 50px; padding: 6px 8px; border-width: 1.5px; border-radius: 12px; font-size: 14.5px; line-height: 1.15; } .c1 .c1-acciones .chip { justify-self: center; }
 .btn.suave { background: #FCE6F1; color: var(--fucsia-osc); border-color: #F3BFDB !important; } .btn.cancela { background: #fff; color: var(--ciruela); border-color: #CDBAC5 !important; }
 
 /* Ver salones o profesionales a domicilio */
@@ -754,7 +754,7 @@ html { scroll-padding-top: 78px; }
 .hoja-mapa ul { list-style: none; margin: 0; padding: 0 0 max(8px, env(safe-area-inset-bottom)); }
 .hoja-mapa li + li { border-top: 1px solid var(--borde); }
 /* Agregar la cita al calendario: mismo botón en «Tu cita está lista» y en Mis citas */
-.al-calendario { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; } .c1 .al-calendario.btn.mini { min-height: 48px; margin-top: 4px; border-radius: 10px; font-size: 14.5px; }
+.al-calendario { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
 .hoja-mapa li button { width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 .hoja-mapa li :is(a, button) { display: flex; align-items: center; gap: 14px; min-height: 60px; font-size: 16px; font-weight: 500; color: var(--ciruela); text-decoration: none; }
 .hoja-mapa li i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--fucsia-claro); color: var(--fucsia-osc); }
@@ -797,7 +797,7 @@ html { scroll-padding-top: 78px; }
 
 /* Citas sin ninguna próxima */
 .c1-vacia { display: grid; justify-items: center; gap: 14px; padding: 48px 16px 24px; text-align: center; color: var(--fucsia); } .c1-vacia p { margin: 0; font-size: 18px; font-weight: 500; color: var(--ciruela); } .c1-vacia .btn { width: 100%; min-height: 52px; justify-content: center; font-size: 17px; }
-.c1-viene { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px; line-height: 1.3; color: var(--ciruela); } 
+
 .choca.con-boton { display: grid; gap: 10px; margin: 0; padding: 12px 14px; font-size: 15px; } .choca.con-boton p { margin: 0; } .choca.con-boton .btn { justify-self: start; }
 
 /* Botón Eventos dentro del inicio con citas activas */

@@ -517,14 +517,14 @@ function Deslizar({ texto, nombre, onListo }) {
 
 // Cita en curso: a quién atiende, qué le toca hacer y cuánto va a cobrar. El bloque del total mide lo mismo con uno o con varios servicios
 function EnCurso({ c, indep, donde, abrir }) {
-  const quien = c.clienta_nombre || tx('Clienta')
+  const quien = c.clienta_nombre || tx('Clienta'), todos = serviciosDe(c), caben = todos.length > 2 ? 1 : 2 // dos líneas como máximo: el resto, al tocar
   return (
     <button className="pro-curso" onClick={() => abrir(c.id)}>
       <span className="pro-curso-alto"><small>{tx('En curso')}</small>{c.fin && <span>{tx('Termina ')}{horaDe(c.fin)}</span>}</span>
       <span className="pro-curso-quien"><i aria-hidden="true">{quien.trim()[0].toUpperCase()}</i><span><b>{quien}</b><span>{donde}</span></span></span>
       <span className="pro-curso-que">
-        <span className="pro-curso-lista">{serviciosDe(c).map((x, k) => <span key={k}>{nombreServ(x)}</span>)}</span>
-        {indep && <span className="pro-curso-total"><span>{tx('Total')}</span><strong className={dinero(c.precio_centavos).length > 6 ? 'largo' : undefined}>{dinero(c.precio_centavos)}</strong>{c.metodo_preferido && <span>{METODOS[c.metodo_preferido]}</span>}</span>}
+        <span className="pro-curso-lista">{todos.slice(0, caben).map((x, k) => <span key={k}>{nombreServ(x)}</span>)}{todos.length > caben && <span>{tx('+{0} servicios más', todos.length - caben)}</span>}</span>
+        {indep && <span className="pro-curso-total"><strong className={dinero(c.precio_centavos).length > 6 ? 'largo' : undefined}>{dinero(c.precio_centavos)}</strong><span>{c.metodo_preferido ? METODOS[c.metodo_preferido] : tx('Total')}</span></span>}
       </span>
     </button>
   )
@@ -543,7 +543,7 @@ function Proxima({ c, sigue, d, api, cargar, setAviso, indep, salon, cambiar, ab
       {!enCurso && <Camino {...{ api, c, cargar, setAviso }} t={d.traslados.get(c.id)} />}
       {enCurso ? <div className="pro-principal"><Avanzar visto c={c} indep={indep} cambiar={cambiar} abrir={abrir} /></div>
         : <Deslizar key={c.id} texto={tx('Desliza para iniciar')} nombre={tx('Deslizar para iniciar')} onListo={() => cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))} />}
-      {enCurso && sigue && <Camino {...{ api, cargar, setAviso }} c={sigue} t={d.traslados.get(sigue.id)} sigue />}
+      {enCurso && <Camino {...{ api, cargar, setAviso }} c={sigue} t={d.traslados.get(sigue?.id)} sigue />}
       {!enCurso && <div className="pro-secundarias">
         <Ruta {...{ c, salon }} className="boton" />
         {indep && <button className="pro-no-puedo" onClick={() => noPuedo(c.id)}>{tx('No puedo atender')}</button>}
