@@ -1495,7 +1495,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           {[{ id: '', nombre: t('sin_preferencia'), especialidad: '' }, ...equipo].map((e) => (
             <li key={e.id || 'x'}>
               <button className={pro === String(e.id) ? 'sel' : ''} aria-pressed={pro === String(e.id)} disabled={!!e.id && !!pueden && !pueden.has(e.id)} onClick={() => setPro(String(e.id))}>
-                <span className="avatar">{e.id ? e.nombre[0] : <Mariposa size={22} />}</span>
+                <span className="avatar">{e.id ? e.nombre[0] : <Mariposa size={24} />}</span>
                 <span><b>{e.nombre}</b>{e.id && pueden && !pueden.has(e.id) ? <small>{t(elegidos.length > 1 ? 'no_hace_todo' : 'no_lo_hace')}</small> : e.especialidad && <small>{e.especialidad}</small>}</span>
                 <span className="radio" aria-hidden="true" />
               </button>
