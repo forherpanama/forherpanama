@@ -555,7 +555,7 @@ export default {
   'Hasta cuántos kilómetros vas': 'How many kilometers you travel',
   'hasta {0}': 'until {0}',
   'Faltan {0}': '{0} left',
-  'Próxima cita:': 'Next booking:',
+  'Próxima cita:': 'Next:',
   'Disponible a las {0}': 'Available at {0}',
   'Ver bloqueo': 'See details',
   'hay 1 cita': 'have 1 booking',

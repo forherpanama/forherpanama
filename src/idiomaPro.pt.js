@@ -555,7 +555,7 @@ export default {
   'Hasta cuántos kilómetros vas': 'Até quantos quilômetros você vai',
   'hasta {0}': 'até {0}',
   'Faltan {0}': 'Faltam {0}',
-  'Próxima cita:': 'Próximo agendamento:',
+  'Próxima cita:': 'Próximo:',
   'Disponible a las {0}': 'Disponível às {0}',
   'Ver bloqueo': 'Ver bloqueio',
   'hay 1 cita': 'há 1 agendamento',
