@@ -45,8 +45,8 @@ export function buscarNegocios({ datos, modalidad, servicio = [], ubic, orden = 
     const puntaje = 0.5 * (1 - Math.min(distancia ?? MEDIA_KM, 15) / 15) + 0.3 * ((prom ?? 4) / 5) + 0.2
     ;(faltan.length ? parciales : completos).push({ salon: s, distancia, precioDesde, prom, nRes: rs.length, puntaje, faltan })
   }
-  // Con la app en inglés o portugués, primero quienes hablan ese idioma
-  const suyo = (x) => (lang === 'es' || (x.salon.idiomas ?? []).includes(lang) ? 0 : 1)
+  // Con la app en inglés o portugués, primero quienes hablan ese idioma, salvo que haya elegido un orden: ese se respeta
+  const suyo = (x) => (lang === 'es' || orden !== 'disponibilidad' || (x.salon.idiomas ?? []).includes(lang) ? 0 : 1)
   completos.sort((a, b) => suyo(a) - suyo(b) || POR[orden](a, b))
   parciales.sort((a, b) => a.faltan.length - b.faltan.length || suyo(a) - suyo(b) || POR[orden](a, b))
   return { completos, parciales }

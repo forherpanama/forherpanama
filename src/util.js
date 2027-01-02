@@ -68,6 +68,15 @@ export function horarios(apertura, cierre, duracionMin, fechaISO) {
   return out
 }
 
+// Horas libres de un día para esa duración: dentro del horario del negocio y sin cruzarse con lo ocupado
+export function horasLibres(salon, minutos, dia, ocupados, reprograma) {
+  if (!minutos) return []
+  return horarios(salon.hora_apertura.slice(0, 5), salon.hora_cierre.slice(0, 5), minutos, dia).filter((h) => {
+    const ini = instantePanama(dia, h).getTime(), fin = ini + minutos * 60000
+    return !ocupados.some((o) => (o.exacto ? new Date(o.inicio).getTime() === ini : !(reprograma && o.propia) && new Date(o.inicio).getTime() < fin && ini < new Date(o.fin ?? o.inicio).getTime() + (o.fin ? 0 : 1800000)))
+  })
+}
+
 // Hora corta en el formato de cada idioma: ['12:30', 'p. m.']; en portugués va en 24 h
 const PERIODO = { es: ['a. m.', 'p. m.'], en: ['AM', 'PM'] }
 export function hora12(hhmm, lang) {

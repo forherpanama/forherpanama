@@ -35,7 +35,7 @@ function marcar(claves) {
 let actual = null
 // tipo: fundido (pestañas) · adelante / atras (entrar y salir de un detalle) · hoja · orden · exito · splash
 export function mover(tipo, cambio, { clave = [], scroll = null } = {}) {
-  const aplicar = () => { flushSync(cambio); if (scroll != null) window.scrollTo(0, scroll) }
+  const aplicar = () => { flushSync(cambio); const y = typeof scroll === 'function' ? scroll() : scroll; if (y != null) window.scrollTo(0, y) }
   if (!document.startViewTransition || sinMovimiento()) { aplicar(); return }
   const claves = [].concat(clave)
   marcar(claves)
