@@ -48,6 +48,19 @@ igual('«no quiero corte, quiero tinte»', ver('no quiero corte, quiero tinte').
 const n = ver('Quiero pintarme el pelo mañana a las 5:00 de la tarde en un salón cerca de casa')
 igual('Frase completa', [n.servicios, n.modalidad, n.dias, n.hora, n.orden], [['tinte'], 'salon', ['2027-01-02'], '17:00', 'distancia'])
 
+// Día y hora, tal como los dice la gente. HOY es viernes 1 de enero de 2027: [días, hora, desde, hasta, parte del día]
+const CUANDO = {
+  'martes 8 de la mañana': ['05', '08:00', '', '', 'manana'], 'el martes a las 8': ['05', '08:00', '', '', ''], '8 a.m. martes': ['05', '08:00', '', '', ''], 'el martes ocho de la mañana': ['05', '08:00', '', '', 'manana'],
+  'hoy a las siete y media de la noche': ['01', '19:30', '', '', 'noche'], 'el martes a las cuatro menos cuarto': ['05', '15:45', '', '', ''], 'tuesday at 8 in the morning': ['05', '08:00', '', '', 'manana'], 'terça às 8 da manhã': ['05', '08:00', '', '', 'manana'], 'terça às 7 da manhã': ['05', '07:00', '', '', 'manana'], 'martes 7 de la mañana': ['05', '07:00', '', '', 'manana'], 'terça às 7 da noite': ['05', '19:00', '', '', 'noche'],
+  'martes de 8 a 10': ['05', '', '08:00', '10:00', ''], 'martes entre las 9 de la mañana y las 12': ['05', '', '09:00', '12:00', 'manana'], 'martes entre 10 y 2 de la tarde': ['05', '', '10:00', '14:00', 'tarde'], 'tuesday from 2 to 4': ['05', '', '14:00', '16:00', ''], 'terça das 9h às 12h': ['05', '', '09:00', '12:00', ''],
+  'martes a las 9 o 10 de la mañana': ['05', '', '09:00', '10:30', 'manana'], 'martes desde las 2 de la tarde': ['05', '', '14:00', '', 'tarde'], 'martes hasta las 4 de la tarde': ['05', '', '', '16:00', 'tarde'], 'martes no antes de las 3': ['05', '', '15:00', '', ''],
+  'martes antes del mediodía': ['05', '', '', '12:00', ''], 'martes después del mediodía': ['05', '', '12:00', '', ''], 'martes a mediodía': ['05', '', '', '', 'mediodia'], 'martes después del trabajo': ['05', '', '17:00', '', ''], 'temprano el martes': ['05', '', '', '', 'manana'],
+  'lunes o martes a las 9': ['04,05', '09:00', '', '', ''], 'sábado o domingo en la tarde': ['02,03', '', '', '', 'tarde'], 'de lunes a viernes': ['04,05,06,07,08', '', '', '', ''], 'hoy o mañana': ['01,02', '', '', '', ''], 'mañana o pasado mañana': ['02,03', '', '', '', ''], 'segunda ou quarta à tarde': ['04,06', '', '', '', 'tarde'],
+  'el martes 12 a las 8 de la mañana': ['12', '08:00', '', '', 'manana'], 'el 15 a las 3': ['15', '15:00', '', '', ''], 'el martes 5': ['05', '', '', '', ''], 'january 8 in the morning': ['08', '', '', '', 'manana'],
+}
+for (const [x, espera] of Object.entries(CUANDO)) { const r = ver(`corte ${x}`); igual(`«${x}»`, [r.dias.map((d) => d.slice(8)).join(), r.hora, r.desde, r.hasta, r.franja], espera) }
+igual('«El sábado a las 8», dicho un sábado a las 9, es el de la otra semana', entender('corte el sábado a las 8 de la mañana', { hoy: '2027-01-02', ahora: '09:00' }).dias, ['2027-01-09'])
+
 // Qué se pregunta: todo junto, en orden, y solo lo que no dijo
 const LUGARES = ['salon', 'domicilio'], pide = (r, o) => preguntasDe(r, o).map((x) => x.clave)
 const fijo = (r) => ({ ...r, sabido: sabidoDe(r, LUGARES) })

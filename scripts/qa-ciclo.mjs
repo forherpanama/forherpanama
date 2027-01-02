@@ -84,6 +84,7 @@ await paso('Profesional entra', async () => {
   check('El botón refleja la base de datos: Disponible', await P.getByRole('switch').getAttribute('aria-checked') === 'true')
 })
 
+let altoTarjeta = 0
 const cita = async (id) => (await pro.from('citas').select('*').eq('id', id).single()).data
 const ultima = async () => (await cli.from('citas').select('*').eq('salon_id', val.id).order('id', { ascending: false }).limit(1)).data[0]
 // Las solicitudes van una a la vez: se abre la de esa hora (de noche puede ser la de mañana) y se responde en el detalle
@@ -103,13 +104,13 @@ async function buscar() {
     await lista.selectOption('h:en'); await C.waitForTimeout(600); const enIngles = await filas.count(), con = await puesto()
     // Los idiomas ya no salen en la tarjeta ni bajo la foto: se comprueban donde quedaron, en «Info»
     const tarjeta = await filas.first().innerText(), botones = await C.locator('.i4-lista .n-reservar').evaluateAll((x) => x.map((b) => `${b.innerText.trim()}|${b.ariaLabel}`))
-    // Tocar la tarjeta la sube y la amplía, igual que en «Dilo»; las fotos abren el perfil y otro toque la cierra
-    const ultima4 = filas.nth(Math.min(enIngles, 4) - 1), nombre4 = await ultima4.locator('.i4-txt > b').innerText()
+    // Tocar la tarjeta la amplía en su mismo sitio, sin cambiar el orden, igual que en «Dilo»; las fotos abren el perfil y otro toque la cierra
+    const ultima4 = filas.nth(Math.min(enIngles, 4) - 1), enOrden = () => C.locator('.i4-lista .i4-txt > b').allInnerTexts().then((x) => x.join()), orden4 = await enOrden()
     await ultima4.locator('.i4-marcar').click(); await C.waitForTimeout(1200)
     const sube = await C.evaluate(() => { const a = document.querySelector('.i4-lista .abierta'), c = a?.getBoundingClientRect(), cabe = (x) => x.top >= 0 && x.bottom <= document.querySelector('.dock').getBoundingClientRect().top + 1; return { n: document.querySelectorAll('.abierta').length, previa: !!a?.querySelector('.fr-previa'), boton: !!a?.querySelector('.n-reservar'), cabe: !!c && cabe(c) } })
-    check('Tocar un negocio lo sube al primer lugar y lo amplía, con «Reservar» y entero a la vista', sube.n === 1 && sube.previa && sube.boton && sube.cabe && await filas.first().locator('.i4-txt > b').innerText() === nombre4, JSON.stringify(sube))
+    check('Tocar un negocio lo amplía en su mismo sitio, con «Reservar» y entero a la vista', sube.n === 1 && sube.previa && sube.boton && sube.cabe && await enOrden() === orden4 && await ultima4.locator('.fr-previa').count() === 1, JSON.stringify(sube))
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/lista-ampliada.png` })
-    await filas.first().locator('.i4-marcar').click(); await C.waitForTimeout(600); check('Tocarlo otra vez lo cierra', await C.locator('.abierta').count() === 0)
+    await ultima4.locator('.i4-marcar').click(); await C.waitForTimeout(600); check('Tocarlo otra vez lo cierra', await C.locator('.abierta').count() === 0)
     await filas.first().locator('.i4-marcar').click(); await C.locator('.fr-previa').click(); await C.locator('.filas-servicio').waitFor(); await C.waitForTimeout(600)
     const arriba = await C.locator('.perfil-salon').innerText(), servicioY = (await C.locator('.filas-servicio li').first().boundingBox()).y, barraY = (await C.locator('.barra-total').boundingBox()).y
     await C.getByRole('tab', { name: 'info' }).click(); await C.locator('.info-salon').waitFor(); const info = await C.locator('.info-salon').innerText()
@@ -221,6 +222,7 @@ await paso('Aceptar', async () => {
   check('Al aceptar, el negocio recibe la dirección exacta', /4B/.test((await cita(a.c.id)).direccion_servicio))
   check('Al aceptar, la clienta recibe el contacto', (await cli.rpc('contactos_negocio')).data?.some((x) => x.salon_id === val.id))
   check('Pasa a «Tu próxima cita»', await espera(async () => (await P.locator('.pro-proxima').innerText()).includes(a.hora), 9000) > 0, await P.locator('.pro-proxima').innerText().catch(() => 'no hay tarjeta'))
+  altoTarjeta = await P.locator('.pro-proxima').evaluate((e) => e.getBoundingClientRect().height)
   await P.locator('.pro-proxima').getByText(a.hora).first().click(); const wa = P.locator('.contacto-clienta'); await wa.waitFor()
   check('La cita aceptada muestra el celular con enlace a WhatsApp', await wa.getAttribute('href') === 'https://wa.me/50760000001')
   if (process.env.PRUEBA_CAPTURAS) { await P.waitForTimeout(700); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/celular-pro.png` }) }
@@ -298,6 +300,7 @@ await paso('Cobrar', async () => {
   check('Iniciar guarda «en curso»', await espera(async () => (await cita(a.c.id)).estado === 'en_curso', 9000) > 0)
   a.c = await cita(a.c.id)   // si se atendió antes, su hora ya es la de ahora
   const fin = P.locator('.pro-proxima').getByRole('button', { name: 'Finalizar servicio' }); await fin.waitFor()
+  { const m = await P.locator('.pro-proxima').evaluate((e) => [e.getBoundingClientRect().height, e.scrollHeight - e.clientHeight, e.querySelector('.pro-principal .boton').getBoundingClientRect().height]); check('En curso la tarjeta mide lo mismo que «Tu próxima cita» y su botón, lo mismo que el deslizador', m[0] === altoTarjeta && m[1] <= 0 && m[2] === 70, `${altoTarjeta} · ${m}`) }
   const col = await fin.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color].join('|')); check('«Finalizar servicio» se lee justo después de iniciar', col === 'rgb(255, 255, 255)|rgb(55, 23, 89)', col)
   const curso = await P.locator('.pro-curso').innerText(); check('En curso muestra servicios, total y hora de fin', /Termina \d\d:\d\d/.test(curso) && /\$\d/.test(curso) && await P.locator('.pro-curso-lista > span').count() > 0, curso)
   const ancho0 = (await fin.boundingBox()).width; const letra0 = (await fin.locator('.pro-fin').boundingBox()).width; await fin.hover(); await P.waitForTimeout(450); check('Al señalarlo el botón no cambia de tamaño y sigue blanco', Math.abs((await fin.boundingBox()).width - ancho0) < .5 && await fin.evaluate((e) => getComputedStyle(e).backgroundColor) === 'rgb(255, 255, 255)'); const cursor = await P.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches); check(cursor ? 'Al señalarlo crecen el ícono y el texto' : 'En el teléfono, sin cursor, el texto no se mueve', cursor ? (await fin.locator('.pro-fin').boundingBox()).width > letra0 * 1.05 : Math.abs((await fin.locator('.pro-fin').boundingBox()).width - letra0) < 1)

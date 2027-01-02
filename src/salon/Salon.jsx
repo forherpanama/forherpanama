@@ -158,7 +158,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
         <div className="pie-lateral">
           <a href="/" target="_blank" rel="noreferrer"><Ico n="app" />{tx('Ver la app de clientas')}</a>
           <button onClick={onSalir}><Ico n="salir" />{tx('Cerrar sesión')}</button>
-          <div className="firma"><Mariposa size={22} /><span>{tx('For Her para salones')}</span></div>
+          <div className="firma"><Mariposa size={24} /><span>{tx('For Her para salones')}</span></div>
         </div>
       </aside>
       <main className="principal">

@@ -18,6 +18,8 @@ export function retraso(c, t, ahora = Date.now()) {
 export function Camino({ api, c, t, cargar, setAviso, sigue = false }) {
   const [ocupado, setOcupado] = useState(false), [, latir] = useState(0)
   useEffect(() => { const id = setInterval(() => latir((n) => n + 1), 30000); return () => clearInterval(id) }, [])
+  if (sigue && (!c || diaDe(c.inicio) !== hoyISO())) return <p className="pro-camino">{tx('Sin más citas hoy')}</p>
+  if (sigue && !t) return <p className="pro-camino">{tx('Sigue a las {0}', horaDe(c.inicio))}</p>
   if (!t || c.estado !== 'aceptada' || diaDe(c.inicio) !== hoyISO()) return null
   const ahora = Date.now(), salir = +new Date(t.salir), conClienta = c.origen !== 'manual', yaDijo = c.llegada?.tarde_min ?? 0
   const tarde = retraso(c, t, ahora), toca = ahora >= salir - 30 * MIN
@@ -29,14 +31,19 @@ export function Camino({ api, c, t, cargar, setAviso, sigue = false }) {
     if (min) avisarRetraso(api, c.id)
     setAviso(min ? tx('Le avisamos que llegas {0} min tarde', min) : tx('Le avisamos que vas en camino')); cargar()
   }
-  const dice = yaDijo ? tx('Le avisaste que llegas a las {0}', horaDe(c.llegada.llega_en)) : c.llegada ? tx('En camino · {0} min aprox.', t.minutos)
-    : !t.alcanza ? tx('Vas justa: son unos {0} min de camino', t.minutos)
-      : ahora > salir ? tx('Sal ya · {0} min de camino', t.minutos) : tx('Sal a las {0} · {1} min de camino', horaDe(t.salir), t.minutos)
+  const avisa = conClienta && toca && tarde > yaDijo, sale = conClienta && toca && !avisa && !c.llegada && !sigue
+  const corto = avisa || sale, hora = horaDe(c.inicio)   // con botón al lado, el texto cabe en una sola línea
+  const dice = sigue
+    ? yaDijo ? tx('Sigue {0} · llegas {1}', hora, horaDe(c.llegada.llega_en)) : avisa || !t.alcanza || ahora > salir ? <>{tx('Sigue {0}', hora)}<i> · {tx('a {0} min', t.minutos)}</i></> : tx('Sigue {0} · sal a las {1}', hora, horaDe(t.salir))
+    : yaDijo ? (corto ? tx('Llegas {0}', horaDe(c.llegada.llega_en)) : tx('Le avisaste que llegas a las {0}', horaDe(c.llegada.llega_en)))
+      : c.llegada ? (corto ? tx('En camino') : tx('En camino · {0} min aprox.', t.minutos))
+        : !t.alcanza ? tx('Vas justa · a {0} min', t.minutos)
+          : ahora > salir ? tx('Sal ya · a {0} min', t.minutos) : corto ? tx('Sal {0} · a {1} min', horaDe(t.salir), t.minutos) : tx('Sal a las {0} · {1} min de camino', horaDe(t.salir), t.minutos)
   return (
     <div className="pro-camino" role="status">
-      <span>{sigue && <b>{tx('Sigue a las {0}', horaDe(c.inicio))}</b>}{dice}</span>
-      {conClienta && toca && (tarde > yaDijo ? <button type="button" className="boton" disabled={ocupado} onClick={() => avisar(tarde)}>{tx('Avisar: {0} min tarde', tarde)}</button>
-        : !c.llegada && !sigue && <button type="button" className="boton" disabled={ocupado} onClick={() => avisar(0)}>{tx('Voy en camino')}</button>)}
+      <span>{dice}</span>
+      {avisa ? <button type="button" className="boton" disabled={ocupado} onClick={() => avisar(tarde)}>{tx('Avisar: {0} min tarde', tarde)}</button>
+        : sale && <button type="button" className="boton" disabled={ocupado} onClick={() => avisar(0)}>{tx('Voy en camino')}</button>}
     </div>
   )
 }

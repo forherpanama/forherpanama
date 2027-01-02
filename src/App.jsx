@@ -19,7 +19,7 @@ import { listaIdiomas } from './Idiomas.jsx'
 import { anchoTexto } from './anchotexto.js'
 import { BandejaClienta, tituloCampana, useAvisosClienta } from './AvisosClienta.jsx'
 import { Filtrar } from './Filtrar.jsx'
-import { BotonReservar, GuiaReservar, Previa, useReservar } from './TarjetaNegocio.jsx'
+import { BotonReservar, GuiaReservar, Previa, useReservar, verAbierta } from './TarjetaNegocio.jsx'
 import Frase from './Frase.jsx'
 import { NOTA_MAX, notaDe, textoDetalles } from './detalles.js'
 import { ChipsTema, TEMAS, prefijo } from './temas.jsx'
@@ -27,7 +27,7 @@ import { LineaFicha, ResumenResenas, Certificacion, InfoFicha, textoFicha } from
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion, avisarSolicitud } from './backend.js'
 import { useCuentaAlDia } from './cuentaAlDia.js'
 import { registrar } from './claveSegura.js'
-import { PANAMA_CENTRO, distanciaKm, dinero, precioServ, fechaHora, fechaLarga, cuandoCorto, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio, hora12 } from './util.js'
+import { PANAMA_CENTRO, distanciaKm, dinero, precioServ, fechaHora, fechaLarga, cuandoCorto, partesDia, mesDe, instantePanama, hoyPanamaISO, horasLibres, promedio, hora12 } from './util.js'
 import { enPanama } from './zonas.js'
 import Mapa, { MapaPunto, direccionDelPunto, mapaDisponible } from './Mapa.jsx'
 import ElegirHora from './ElegirHora.jsx'
@@ -372,7 +372,7 @@ export default function App() {
       onVolver={() => mover('atras', () => { setSalonId(null); if (frase) { setPedido(null); setCodigo(''); setElegidos([]) } if (rebook) { setRebook(null); setTab('citas') } }, { clave: `salon-${salonId}`, scroll: altura.current })}
       onReservado={async (faltan = []) => { await cargarCitasActivas(); mover('fundido', () => { if (faltan.length) { const hay = (m) => buscarNegocios({ datos, modalidad: m, servicio: faltan, ubic }).completos.length; const m = modalidad || 'salon', o = m === 'salon' ? 'domicilio' : 'salon'; if (!hay(m) && hay(o)) setModalidad(o) } setReparto(null); setSalonId(null); setFrase(false); setPedido(null); setRebook(null); setCodigo(''); setElegidos(faltan); setModoElegido(faltan.length > 0); setDesdeFrase(false); setVerRes(faltan.length > 0); setVerZonas(faltan.length > 0); setTab(faltan.length ? 'inicio' : 'citas'); if (!faltan.length) setPestanaCitas('proximas') }, { scroll: 0 }) }} pedirLogin={() => irLogin()} />
   } else if (tab === 'inicio' && frase) {
-    contenido = <Frase {...ctx} dictar={dictar} abrirMicro={abrirMicro} onOyendo={setOyendo} onInicio={setDiloInicio} horasLibres={horasLibres} memoria={fraseMem.current} onMemoria={(m) => { fraseMem.current = m }} onEvento={eventoDeFrase} misCitas={misHoras} onVerCita={() => mover('adelante', () => { setPestanaCitas('proximas'); setTab('citas') }, { scroll: 0 })}
+    contenido = <Frase {...ctx} dictar={dictar} abrirMicro={abrirMicro} onOyendo={setOyendo} onInicio={setDiloInicio} memoria={fraseMem.current} onMemoria={(m) => { fraseMem.current = m }} onEvento={eventoDeFrase} misCitas={misHoras} onVerCita={() => mover('adelante', () => { setPestanaCitas('proximas'); setTab('citas') }, { scroll: 0 })}
       onAbrir={(c, agenda, det) => abrirSalon(c.salon.id, () => { setRebook(null); setDetalles(det ?? {}); setModalidad(c.modalidad); setElegidos(c.servicios); setCodigo(c.promo?.codigo ?? ''); setPedido({ fecha: c.dia, hora: c.hora, agenda }) })}
       onMapa={(x) => mover('adelante', () => { setElegidos(x.servicios); setDetalles(x.detalles ?? {}); setPedido(x.dias.length === 1 && x.dias[0] <= hoyPanamaISO(27) ? { fecha: x.dias[0], hora: '', agenda: false } : null); setModoElegido(!!x.modalidad); if (x.modalidad) setModalidad(x.modalidad); setDesdeFrase(true); setFrase(false); setNuevaCita(false); setVerZonas(true); setVerRes(true) }, { scroll: 0 })} />
   } else if (tab === 'inicio' && verRes) {
@@ -824,22 +824,24 @@ function Resultados({ t, lang, api, datos, modalidad, setModalidad, modoElegido,
   const items = buscando ? porNombre : completos
   const enOtra = useMemo(() => (completos.length || !servicio.length ? 0 : buscarNegocios({ datos, modalidad: otra, servicio, ubic, habla }).completos.length), [datos, otra, servicio, ubic, habla, completos.length])
   const plan = useMemo(() => (datos.cargado && !completos.length && servicio.length ? repartir({ datos, servicio, ubic, habla, lang, modalidad, solo: enOtra > 0, max: enOtra ? 1 : 3 }) : null), [datos, completos.length, enOtra, servicio, ubic, habla, lang, modalidad])
-  // Lo que se toca en el mapa o en la lista va primero en la lista, sea cual sea el orden elegido
+  // Con «Disponibilidad» elegida manda la próxima hora libre de verdad, y se ve en cada tarjeta
+  const porHora = orden === 'disponibilidad' && !buscando && servicio.length > 0
+  const MUESTRA = 5, corta = !buscando && !todos && items.length > MUESTRA + 1
+  const proximas = useProximas({ api, datos, ubic, servicio, mias: misHoras, lista: porHora ? items : aCasa ? (corta ? items.slice(0, MUESTRA) : items) : [] })
+  const cuando = (it) => { const x = proximas.get(it.salon.id); return x ? `${x.dia}${x.hora}` : '9' }
+  // Lo que se toca, en el mapa o en la lista, se amplía en su mismo sitio: el orden elegido no cambia
+  const lista = porHora ? [...items].sort((a, b) => cuando(a).localeCompare(cuando(b))) : items
   const elegido = items.find((it) => it.salon.id === sel)
-  const lista = elegido ? [elegido, ...items.filter((it) => it !== elegido)] : items
   const reordenar = (cambio) => mover('orden', () => { setReordenada(true); cambio() }, { clave: 'orden' })
-  const elegirEnMapa = (id) => { if (id === sel) return; vibrar(); reordenar(() => setSel(id)) }
-  // Tocar la tarjeta la amplía con sus fotos en el primer lugar, junto al mapa; otra vez, la cierra. «Reservar» va directo a la fecha y la hora si ofrece todo lo elegido
+  const elegirEnMapa = (id) => { if (id === sel) return; vibrar(); mover('orden', () => { setReordenada(true); setSel(id) }, { clave: 'orden', scroll: verAbierta }) }
+  // Tocar la tarjeta la amplía con sus fotos; otra vez, la cierra. «Reservar» va directo a la fecha y la hora si ofrece todo lo elegido
   const [tocado, tocar] = useReservar()
-  const cajaMapa = useRef(null)
-  const alMapa = () => (cajaMapa.current ? Math.max(0, cajaMapa.current.getBoundingClientRect().top + window.scrollY - (document.querySelector('.i4 .i3-cab')?.offsetHeight ?? 0)) : 0) // bajo la barra de arriba, deja a la vista el mapa y la tarjeta marcada
-  const elegirEnLista = (id) => { vibrar(); mover('orden', () => { setReordenada(true); setSel(id === sel ? null : id) }, { clave: 'orden', scroll: id === sel || buscando ? null : alMapa() }) }
-  const abrir = (it, agenda) => { marcado.current = it.salon.id; if (it.aparte === 'modalidad') setModalidad(otra); onAbrir(it.salon.id, alMapa(), agenda) }
+  const elegirEnLista = (id) => { vibrar(); mover('orden', () => { setReordenada(true); setSel(id === sel ? null : id) }, { clave: 'orden', scroll: id === sel ? null : verAbierta }) }
+  const abrir = (it, agenda) => { marcado.current = it.salon.id; if (it.aparte === 'modalidad') setModalidad(otra); onAbrir(it.salon.id, window.scrollY, agenda) }
   const reservar = (it) => tocar(it.salon.id, () => abrir(it, servicio.length > 0 && !it.faltan.length && it.aparte !== 'modalidad'))
 
   const nombres = (cs) => cs.map((c) => servicioNombre(c, lang)).join(' + ')
-  const MUESTRA = 5, visibles = buscando || todos || lista.length <= MUESTRA + 1 ? lista : lista.slice(0, MUESTRA)
-  const proximas = useProximas({ api, datos, ubic, servicio, mias: misHoras, lista: aCasa ? visibles : [] })
+  const visibles = corta && !(lista.indexOf(elegido) >= MUESTRA) ? lista.slice(0, MUESTRA) : lista // si tocó en el mapa una de más abajo, se muestran todas
   const abrirBusca = (si) => mover('fundido', () => { setAbreBusca(si); setTexto(''); setSel(null); setReordenada(true) }, { scroll: 0 })
   const hhmm = (h) => String(h || '').slice(0, 5)
 
@@ -865,7 +867,7 @@ function Resultados({ t, lang, api, datos, modalidad, setModalidad, modoElegido,
         <Filtrar t={t} sinDistancia={aCasa} orden={aCasa && orden === 'distancia' ? '' : orden} habla={habla} onOrden={(k) => { vibrar(5); reordenar(() => setOrden(k)) }} onHabla={(k) => { vibrar(5); reordenar(() => setHabla(k)) }} />
       </div>}
       {/* En salón, siempre a la vista, también si nadie ofrece todo; solo se quita mientras se busca por nombre */}
-      {!buscando && !aCasa && <div className="i4-mapa" ref={cajaMapa}><Mapa lang={lang} centro={ubic} radioKm={8} items={items} seleccionado={sel} onSelect={elegirEnMapa} /></div>}
+      {!buscando && !aCasa && <div className="i4-mapa"><Mapa lang={lang} centro={ubic} radioKm={8} items={items} seleccionado={sel} onSelect={elegirEnMapa} /></div>}
       {!datos.cargado && <Esqueleto n={4} alto={62} />}
       {!buscando && luego.length > 0 && <div className="i4-luego" role="status"><span>{t('reparto_luego')} <b>{nombres(luego)}</b></span><button type="button" onClick={onSinLuego}>{t('quitar')}</button></div>}
       {!buscando && !completos.length && datos.cargado && (
@@ -886,7 +888,7 @@ function Resultados({ t, lang, api, datos, modalidad, setModalidad, modoElegido,
         </div>
       )}
       {lista.length > 0 && <GuiaReservar lang={lang} domicilio={modalidad === 'domicilio'} />}
-      <ul className={`i4-lista ${reordenada ? '' : 'entra'}`} data-grupo ref={aCasa ? cajaMapa : undefined}>
+      <ul className={`i4-lista ${reordenada ? '' : 'entra'}`} data-grupo>
         {visibles.map((it) => (
           <li key={it.salon.id} data-vt={`orden|fila-${it.salon.id}`}>
             <div className={`i4-tarjeta ${it === elegido ? 'sel abierta' : ''}`}>
@@ -936,15 +938,6 @@ function PagarYappy({ t, s, total, setAviso }) {
       <small>{t(conLink ? 'pagar_yappy_txt' : 'copiar_yappy_txt').replace('{m}', dinero(total)).replace('{s}', s.nombre)}</small>
     </div>
   )
-}
-
-// Horas libres de un día para esa duración: dentro del horario del negocio y sin cruzarse con lo ocupado
-function horasLibres(salon, minutos, dia, ocupados, reprograma) {
-  if (!minutos) return []
-  return horarios(salon.hora_apertura.slice(0, 5), salon.hora_cierre.slice(0, 5), minutos, dia).filter((h) => {
-    const ini = instantePanama(dia, h).getTime(), fin = ini + minutos * 60000
-    return !ocupados.some((o) => (o.exacto ? new Date(o.inicio).getTime() === ini : !(reprograma && o.propia) && new Date(o.inicio).getTime() < fin && ini < new Date(o.fin ?? o.inicio).getTime() + (o.fin ? 0 : 1800000)))
-  })
 }
 
 // I5 · Perfil del salón → I6 · Agenda y confirmación → I7 · Pago
@@ -1495,7 +1488,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           {[{ id: '', nombre: t('sin_preferencia'), especialidad: '' }, ...equipo].map((e) => (
             <li key={e.id || 'x'}>
               <button className={pro === String(e.id) ? 'sel' : ''} aria-pressed={pro === String(e.id)} disabled={!!e.id && !!pueden && !pueden.has(e.id)} onClick={() => setPro(String(e.id))}>
-                <span className="avatar">{e.id ? e.nombre[0] : <Mariposa size={22} />}</span>
+                <span className="avatar">{e.id ? e.nombre[0] : <Mariposa size={24} />}</span>
                 <span><b>{e.nombre}</b>{e.id && pueden && !pueden.has(e.id) ? <small>{t(elegidos.length > 1 ? 'no_hace_todo' : 'no_lo_hace')}</small> : e.especialidad && <small>{e.especialidad}</small>}</span>
                 <span className="radio" aria-hidden="true" />
               </button>
