@@ -1,6 +1,6 @@
 // Salones y profesionales independientes: listado con sus números y ficha para administrarlos.
 import { useState } from 'react'
-import { Ico, Kpi, dinero, nombreServ } from '../salon/comun.jsx'
+import { Ico, Kpi, dinero, precioServ, nombreServ } from '../salon/comun.jsx'
 import { ElegirIdiomas, listaIdiomas } from '../Idiomas.jsx'
 import { EditorFotos } from '../Fotos.jsx'
 import { TablaCitas } from './Citas.jsx'
@@ -63,7 +63,7 @@ export function Negocio(ctx) {
         </tbody></table></div></>}
       {tab === 'citas' && <TablaCitas api={api} args={{ p_dias: 90, p_salon: id }} sinNegocio />}
       {tab === 'servicios' && <div className="tarjeta adm-tabla"><table className="tabla"><thead><tr><th>{tx('Servicio')}</th><th className="num">{tx('Precio')}</th><th className="num">{tx('Duración')}</th><th>{tx('Dónde')}</th><th className="num">{tx('Atendidos')}</th><th>{tx('Revisión')}</th><th>{tx('En la app')}</th></tr></thead><tbody>
-        {x.servicios.map((v) => <tr key={v.clave}><td>{nombreServ(v.clave)}</td><td className="num">{dinero(v.precio)}</td><td className="num">{v.duracion} min</td><td>{[v.en_salon && tx('Salón'), v.a_domicilio && tx('Domicilio')].filter(Boolean).join(tx(' y ')) || '—'}</td><td className="num">{v.atendidas}</td>
+        {x.servicios.map((v) => <tr key={v.clave}><td>{nombreServ(v.clave)}</td><td className="num">{v.precio ? precioServ(v.precio) : tx('Sin precio')}</td><td className="num">{v.duracion} min</td><td>{[v.en_salon && tx('Salón'), v.a_domicilio && tx('Domicilio')].filter(Boolean).join(tx(' y ')) || '—'}</td><td className="num">{v.atendidas}</td>
           <td>{v.revision === 'aprobado' ? tx('Aprobado') : <a className="enlace" href="#certificados">{v.revision === 'en_revision' ? tx('En revisión') : tx('Rechazado')}</a>}</td>
           <td>{v.revision !== 'aprobado' ? tx('Aún no se ve') : <Interruptor on={v.activo} si={tx('Visible')} no={tx('En pausa')} nombre={tx('{0} en la app', nombreServ(v.clave))} onCambio={() => hacer('servicio_visible', id, { servicio: v.clave, valor: !v.activo }, v.activo ? tx('Servicio en pausa') : tx('Servicio visible'))} />}</td></tr>)}
       </tbody></table></div>}

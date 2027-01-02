@@ -121,26 +121,35 @@ async function buscar() {
   }
 }
 async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
-  await buscar(); await C.locator('.i4-lista .i4-tarjeta', { hasText: NOMBRE }).first().locator('.n-reservar').click()
+  await buscar(); const fila = C.locator('.i4-lista .i4-tarjeta', { hasText: NOMBRE }).first(), proxima = await fila.locator('.i4-proxima b').innerText({ timeout: 9000 }).then((x) => x.replace(/\u00a0/g, ' '), () => '')
+  if (!reservar.vista) {
+    check('A domicilio, la lista sale sin mapa ni distancia y con la próxima hora de cada una', await C.locator('.i4-mapa').count() === 0 && !/\d km/.test(await C.locator('.i4-lista').innerText()) && proxima !== '', proxima)
+    if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/lista-domicilio.png` })
+  }
+  await fila.locator('.n-reservar').click()
   await C.locator('.linea-pista').waitFor()
   if (!reservar.vista) check('Sin hora elegida, la barra sale resaltada y con la guía', await C.locator('.elige-hora.espera .linea-guia').count() === 1 && await C.locator('.linea-turno').count() === 0)
   if (!reservar.vista && process.env.PRUEBA_CAPTURAS) { await C.waitForTimeout(500); await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/elegir-hora.png` }) }
   // 0 = la primera libre (el botón + la propone); -1 = la última: se toca el final de la barra
   if (cual) { const r = await C.locator('.linea-pista').boundingBox(); await C.locator('.linea-pista').click({ position: { x: r.width - 3, y: 20 } }) } else await C.locator('.linea-mando button').last().click()
   const hora = await C.locator('.cierre .cuando').getAttribute('data-hora')
+  if (!cual && proxima.startsWith('Hoy')) { const [h, m] = hora.split(':').map(Number); check('La próxima hora de la lista es la primera libre de la agenda', proxima === `Hoy ${(h + 11) % 12 + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'a' : 'p'}. m.`, `${proxima} / ${hora}`) }
   if (!reservar.vista) { reservar.vista = true; check('Al elegir la hora se quita el resaltado', !!hora && await C.locator('.elige-hora.espera, .linea-guia').count() === 0 && await C.locator('.linea-turno').count() === 1) }
   const otra = C.locator('.lugar-otra')
   if (!reservar.dirs && cual) { // con una guardada no hay que escribir ni mover el mapa: viene elegida la principal
-    reservar.dirs = true; await C.locator('.lugar-dirs button').first().waitFor()
-    check('Al reservar salen sus direcciones, con la principal ya elegida', await C.locator('.lugar-dirs button').first().getAttribute('aria-checked') === 'true' && await C.locator('.lugar-barrio').count() === 0)
+    reservar.dirs = true; await C.locator('.lugar-elegido').waitFor()
+    check('Al reservar sale su dirección principal en una línea, sin más botones', /Costa del Este/.test(await C.locator('.lugar-elegido').innerText()) && await C.locator('.lugar-barrio, .lugar-dirs, .lugar-aqui, .detalles-cita').count() === 0)
     const antes = C.viewportSize(); await C.setViewportSize({ width: 390, height: 844 })
     await C.waitForTimeout(400); const alto = await C.evaluate(() => [document.scrollingElement.scrollHeight, innerHeight])
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/agenda-entera.png` })
     check('«Elige fecha y hora» cabe completa en un teléfono, sin barra', alto[0] <= alto[1], alto.join('/')); await C.setViewportSize(antes)
+    await C.locator('.lugar-elegido button').click()
+    check('«Cambiar» muestra primero la ubicación actual, luego las guardadas y otra dirección', await C.locator('.lugar-dirs button').first().evaluate((x) => x.className === 'lugar-aqui-lista') && await C.locator('.lugar-dirs [role=radio]').first().getAttribute('aria-checked') === 'true' && await otra.count() === 1)
+    await C.locator('.lugar-dirs [role=radio]').first().click(); check('Al elegir una, vuelve a quedar en una línea', await C.locator('.lugar-elegido').count() === 1 && await C.locator('.lugar-dirs').count() === 0)
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/mis-direcciones.png`, fullPage: true })
   }
   // La primera vez se escribe y queda guardada como Casa; la segunda se reserva con esa
-  if (!cual) { if (await otra.count()) await otra.click(); await C.locator('.lugar-barrio').fill('Costa del Este'); await C.locator('.lugar-casa').fill('PH de prueba, apto 4B') }
+  if (!cual) { if (await C.locator('.lugar-elegido').count()) { await C.locator('.lugar-elegido button').click(); await otra.click() } await C.locator('.lugar-barrio').fill('Costa del Este'); await C.locator('.lugar-casa').fill('PH de prueba, apto 4B') }
   const campo = C.locator('.celular-cita input')
   if (!reservar.celular) {
     reservar.celular = true
@@ -149,24 +158,37 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
     await campo.waitFor(); check('El resumen no tapa el celular', await arriba('.cierre') >= await campo.evaluate((x) => x.getBoundingClientRect().bottom)); await C.locator('.confirma').click(); await C.locator('.cierre .error').waitFor()
     check('Sin celular en la cuenta se pide ahí mismo y no deja seguir', /celular/.test(await C.locator('.cierre .error').innerText()) && await C.locator('.medios').count() === 0)
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/datos-para-reservar.png`, fullPage: true })
-    await campo.fill('6000-0000'); await C.locator('.confirma').click(); await C.locator('.medios').waitFor()
+    await campo.pressSequentially('a5b12c34x567'); await C.locator('.confirma').click(); await C.locator('.cierre .error').waitFor()
+    check('El celular no acepta letras, pone el guion y avisa si no empieza con 6', await campo.inputValue() === '5123-4567' && /empezar con 6/.test(await C.locator('.cierre .error').innerText()) && await C.locator('.medios').count() === 0, await campo.inputValue())
+    await campo.fill(''); await campo.fill('+507 6000 0000'); check('Un número pegado con +507 queda como los de Panamá', await campo.inputValue() === '6000-0000', await campo.inputValue())
+    await C.locator('.confirma').click(); await C.locator('.medios').waitFor()
     const { data } = await cli.from('perfiles').select('telefono').eq('usuario_id', cli.uid).single()
     check('El celular queda guardado en su cuenta', data?.telefono === '6000-0000')
-  } else { check('La segunda vez ya no pide el celular', await campo.count() === 0); await C.locator('.confirma').click() }
+  } else { check('La segunda vez ya no pide el celular: sale en una línea', await campo.count() === 0 && /6000-0001/.test(await C.locator('.celular-guardado').innerText())); await C.locator('.confirma').click() }
   await C.locator('.medios').waitFor(); await C.waitForTimeout(500)
   if (!cual) { // sin medio de pago no hay cita, y salir por la barra de abajo avisa
     const antes = (await ultima())?.id
     check('Sin elegir el pago no se puede confirmar', await C.locator('.confirma').isDisabled())
-    await C.locator('.dock button, nav button').first().click(); await C.locator('.caja-aviso').waitFor()
-    check('Salir por el menú avisa que la cita no está reservada', (await ultima())?.id === antes)
-    await C.locator('.caja-aviso .btn.primario').click()
+    check('De la hora a confirmar no hay barra de abajo ni Dilo', await C.locator('.dock:visible, .dock-accion:visible').count() === 0)
+    const pagoAbajo = await C.evaluate(() => innerHeight - document.querySelector('.cierre').getBoundingClientRect().bottom); check('El resumen del pago queda abajo, a la vista', pagoAbajo >= 0 && pagoAbajo < 40, pagoAbajo)
+    await C.locator('.cabecera .icon-btn').first().click(); await C.locator('.linea-pista').waitFor()
+    check('La flecha vuelve a la hora sin perder lo elegido ni reservar', await C.locator('.cierre .cuando').getAttribute('data-hora') === hora && (await ultima())?.id === antes)
+    await C.locator('.celular-guardado button').click(); check('Al volver, su celular sigue a la vista y «Cambiar» deja corregirlo', await campo.inputValue() === '6000-0000')
+    await campo.fill('60000001'); await C.waitForTimeout(500); await C.locator('.confirma').click(); await C.locator('.medios').waitFor()
+    check('El celular corregido queda en su cuenta', (await cli.from('perfiles').select('telefono').eq('usuario_id', cli.uid).single()).data?.telefono === '6000-0001')
   }
-  await C.locator('.medios button').last().click(); await C.locator('.confirma').click(); await C.locator('.exito').waitFor()
+  await C.locator('.medios button').last().click(); await C.locator('.confirma').click(); await C.locator('.celebracion b').waitFor()
+  const fiesta = await C.evaluate(() => { const b = document.querySelector('.celebracion b'), r = b.getBoundingClientRect(); return { alto: Math.round(r.height / parseFloat(getComputedStyle(b).fontSize) * 10) / 10, cabe: r.left >= 0 && r.right <= innerWidth, logo: document.querySelector('.celebracion .wordmark')?.textContent, detalles: document.querySelectorAll('.celebracion small').length } })
+  check('La pantalla de la mariposa lleva el logo completo, la frase en una línea y dos detalles', fiesta.alto < 1.9 && fiesta.cabe && fiesta.logo === 'for her' && fiesta.detalles === 2, JSON.stringify(fiesta))
+  await C.locator('.exito').waitFor()
   // El resaltado dura 6 segundos: se espera desde ya, para que una consulta lenta no lo deje pasar
   const resaltada = C.locator('.c1-cita.nueva').waitFor({ timeout: 25000 }).then(() => true, () => false)
   const c = await ultima(); check('La cita nace con su medio de pago', !!c.metodo_preferido)
   check('La confirmación no pide otro toque', await C.locator('.cita-lista .pie-paso').count() === 0)
   check('Pasa sola a Citas y resalta la nueva', await resaltada)
+  if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/mis-citas.png` })
+  const tj = (await C.locator('.c1-cita.nueva, .c1-cita').first().innerText()).split('\n').map((x) => x.trim()).filter(Boolean)
+  check('La tarjeta dice dónde es, el estado, la hora, el negocio y la dirección, en ese orden', tj[0] === (c.modalidad === 'domicilio' ? 'A domicilio' : 'En salón') && /Solicitada|Confirmada/.test(tj[1]) && /\d{2}:\d{2}/.test(tj[2]) && tj.length > 5, tj.slice(0, 5).join(' | '))
   return { hora, c }
 }
 
@@ -197,7 +219,7 @@ await paso('Aceptar', async () => {
   check('Al aceptar, la clienta recibe el contacto', (await cli.rpc('contactos_negocio')).data?.some((x) => x.salon_id === val.id))
   check('Pasa a «Tu próxima cita»', await espera(async () => (await P.locator('.pro-proxima').innerText()).includes(a.hora), 9000) > 0, await P.locator('.pro-proxima').innerText().catch(() => 'no hay tarjeta'))
   await P.locator('.pro-proxima').getByText(a.hora).first().click(); const wa = P.locator('.contacto-clienta'); await wa.waitFor()
-  check('La cita aceptada muestra el celular con enlace a WhatsApp', await wa.getAttribute('href') === 'https://wa.me/50760000000')
+  check('La cita aceptada muestra el celular con enlace a WhatsApp', await wa.getAttribute('href') === 'https://wa.me/50760000001')
   if (process.env.PRUEBA_CAPTURAS) { await P.waitForTimeout(700); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/celular-pro.png` }) }
   // Todo lo de apoyo en una fila, y su cita al calendario que ella elija
   const fila = P.locator('.pro-acciones > *'), cajas = await fila.evaluateAll((xs) => xs.map((x) => Math.round(x.getBoundingClientRect().top)))
@@ -255,14 +277,23 @@ await paso('Prender', async () => {
 
 console.log('\n5 · Iniciar, terminar y cobrar')
 await paso('Cobrar', async () => {
-  // «Iniciar» solo sale el mismo día. De noche la cita cae mañana, y la base no deja moverle la hora: esta parte se corre de día.
+  // Las comprobaciones que siguen miran lo de hoy: de noche la cita cae mañana, así que esta parte se corre de día.
   if (new Date(a.c.inicio).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) !== hoy) throw new Error('la cita quedó para mañana; repetir la prueba antes de las 10 p. m.')
   const desliza = P.locator('.pro-desliza'), estadoAhora = async () => (await cita(a.c.id)).estado
   await desliza.scrollIntoViewIfNeeded(); const caja = await desliza.boundingBox(), mitad = caja.y + caja.height / 2
   const arrastrar = async (hasta) => { await P.mouse.move(caja.x + 24, mitad); await P.mouse.down(); await P.mouse.move(caja.x + hasta, mitad, { steps: 8 }); await P.mouse.up(); await P.waitForTimeout(700) }
   await arrastrar(caja.width * .4); check('Deslizar a medias no inicia la cita', await estadoAhora() === 'aceptada')
   await arrastrar(caja.width - 6)
+  // La app pregunta desde 30 minutos antes: se mira si preguntó, porque justo en el límite el reloj de la prueba no coincide
+  const pregunta = P.getByRole('dialog', { name: '¿La atiendes ahora?' }), falta = (new Date(a.c.inicio) - Date.now()) / 6e4
+  const pregunto = await pregunta.waitFor({ timeout: 3000 }).then(() => true, () => false)
+  if (Math.abs(falta - 30) > 1) check('Pregunta solo si faltan más de 30 minutos', pregunto === falta > 30, falta)
+  if (pregunto) {
+    check('Antes de su hora, pregunta y todavía no inicia', /Esta cita es hoy a las \d\d:\d\d/.test(await pregunta.innerText()) && await estadoAhora() === 'aceptada', await pregunta.innerText())
+    await pregunta.getByRole('button', { name: 'Atender ahora' }).click()
+  }
   check('Iniciar guarda «en curso»', await espera(async () => (await cita(a.c.id)).estado === 'en_curso', 9000) > 0)
+  a.c = await cita(a.c.id)   // si se atendió antes, su hora ya es la de ahora
   const fin = P.locator('.pro-proxima').getByRole('button', { name: 'Finalizar servicio' }); await fin.waitFor()
   const col = await fin.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color].join('|')); check('«Finalizar servicio» se lee justo después de iniciar', col === 'rgb(255, 255, 255)|rgb(55, 23, 89)', col)
   const curso = await P.locator('.pro-curso').innerText(); check('En curso muestra servicios, total y hora de fin', /Termina \d\d:\d\d/.test(curso) && /\$\d/.test(curso) && await P.locator('.pro-curso-lista > span').count() > 0, curso)
@@ -384,12 +415,13 @@ await paso('Reprogramar y cancelar', async () => {
 console.log('\n6d · Subir el certificado de un servicio nuevo')
 await paso('Certificado', async () => {
   const { data: cat } = await pro.from('servicios').select('clave'), { data: mios } = await pro.from('servicios_salon').select('servicio_clave').eq('salon_id', val.id)
-  const clave = cat.find((x) => !mios.some((y) => y.servicio_clave === x.clave)).clave
+  const clave = cat.find((x) => !/^depilacion_/.test(x.clave) && !mios.some((y) => y.servicio_clave === x.clave)).clave
   await pro.from('servicios_salon').insert({ salon_id: val.id, servicio_clave: clave, precio_centavos: 2000, duracion_min: 45, a_domicilio: true, en_salon: false })
   await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').waitFor(); await menu(P, 'Servicios')
   const falta = P.locator('.pro-filas li', { has: P.locator('.pro-revision.subir') }); await falta.first().waitFor()
   check('Un servicio sin certificado dice «Subir certificado», no «En revisión»', await falta.count() === 1 && /Subir\s+certificado/.test(await falta.innerText()))
-  { const alto = await falta.first().evaluate((li) => [li.querySelector('.pro-precio').getBoundingClientRect().height, li.querySelector('.pro-fila-cuerpo > span').getBoundingClientRect().height]); check('El precio ocupa el alto de las dos líneas', alto[0] >= alto[1] * .8 && alto[1] < 50, alto.join()) }
+  await P.evaluate(() => document.fonts.ready.then(() => {}))   // recién recargada: sin su letra las líneas miden más
+  { const alto = await falta.first().evaluate((li) => [li.querySelector('.pro-precio').getBoundingClientRect().height, li.querySelector('.pro-fila-cuerpo > span').getBoundingClientRect().height]); check('El precio se ve grande junto a las tres líneas', alto[0] >= alto[1] * .6 && alto[1] < 62, `${alto.join()} · ${await falta.first().innerText()} · ${await falta.first().evaluate((li) => [...li.querySelector('.pro-fila-cuerpo > span').children].map((e) => e.getBoundingClientRect().height).join())}`) }
   if (process.env.PRUEBA_CAPTURAS) { await falta.first().scrollIntoViewIfNeeded(); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/certificado-lista.png` }) }
   await falta.first().locator('.pro-fila-cuerpo').click()
   const hoja = P.locator('.pro-form-hoja'); await hoja.waitFor()
@@ -404,7 +436,30 @@ await paso('Certificado', async () => {
   consultar(`update public.servicios_salon set revision = 'aprobado' where salon_id = ${val.id} and servicio_clave = '${clave}'`, true)
   await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').first().waitFor(); await menu(P, 'Servicios'); await P.locator('.niveles').first().waitFor()
   check('Con el certificado aprobado se enciende solo el escudo de Asociada', await P.locator('.niveles[aria-label="Nivel Asociada: 1 de 4"]').count() === 1 && await P.locator('.niveles i.si').count() === 1)
+  // Tocar un escudo lo explica sin abrir el servicio; tocar el precio abre la edición directo en el precio
+  const conNivel = P.locator('.pro-servicios li', { has: P.locator('.niveles i.si') }).first()
+  await conNivel.locator('.niveles button').first().click(); await P.locator('.pro-nivel').waitFor()
+  check('Tocar el escudo encendido dice «Ya lo tienes» y no abre el servicio', /Ya lo tienes/.test(await P.locator('.pro-nivel').innerText()) && await P.locator('.pro-hoja input').count() === 0)
+  await P.keyboard.press('Escape'); await P.locator('.pro-nivel').waitFor({ state: 'detached' })
+  await conNivel.locator('.niveles button').nth(2).click(); await P.locator('.pro-nivel').waitFor()
+  check('Tocar uno en gris dice qué falta para alcanzarlo', /Por alcanzar[\s\S]*30 reseñas/.test(await P.locator('.pro-nivel').innerText()))
+  await P.keyboard.press('Escape'); await P.locator('.pro-nivel').waitFor({ state: 'detached' })
+  await conNivel.locator('.pro-precio').click(); await P.locator('.pro-form-hoja').waitFor()
+  check('Tocar el precio abre la edición directo en el precio', await espera(async () => await P.evaluate(() => document.activeElement.inputMode) === 'decimal') > 0)
+  await P.keyboard.press('Escape'); await P.locator('.pro-form-hoja').waitFor({ state: 'detached' })
   consultar(`update public.servicios_salon set revision = 'en_revision' where salon_id = ${val.id} and servicio_clave = '${clave}'`, true)
+  // Mechas se separó de Tinte: llega aprobado, apagado y sin precio, y se activa al ponerle el suyo
+  consultar(`delete from public.servicios_salon where salon_id = ${val.id} and servicio_clave = 'mechas'; insert into public.servicios_salon (salon_id, servicio_clave, precio_centavos, duracion_min, activo, revision) values (${val.id}, 'mechas', 0, 180, false, 'aprobado')`, true)
+  check('Un servicio sin precio no se puede mostrar a las clientas', !!(await pro.from('servicios_salon').update({ activo: true }).eq('salon_id', val.id).eq('servicio_clave', 'mechas')).error)
+  await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').first().waitFor(); await menu(P, 'Servicios')
+  const mechas = P.locator('.pro-servicios li', { hasText: 'Mechas' }); await mechas.waitFor()
+  check('Sin precio, la fila dice «Poner precio» y no tiene interruptor', /Poner\s+precio/.test(await mechas.innerText()) && await mechas.getByRole('switch').count() === 0)
+  await mechas.locator('.pro-fila-cuerpo').click(); const conPrecio = P.locator('.pro-form-hoja'); await conPrecio.getByLabel('Precio ($)').pressSequentially('125,55')
+  check('El precio acepta un solo decimal', await conPrecio.getByLabel('Precio ($)').inputValue() === '125.5')
+  await conPrecio.getByRole('button', { name: 'Guardar' }).click(); await conPrecio.waitFor({ state: 'detached' })
+  const puesto = (await pro.from('servicios_salon').select('precio_centavos, activo').eq('salon_id', val.id).eq('servicio_clave', 'mechas').single()).data
+  check('Al poner el precio se activa y se ve con un decimal', puesto?.precio_centavos === 12550 && puesto.activo && (await mechas.locator('.pro-precio').innerText()) === '$125.5' && await mechas.getByRole('switch').count() === 1, JSON.stringify(puesto))
+  consultar(`delete from public.servicios_salon where salon_id = ${val.id} and servicio_clave = 'mechas'`, true)
   // El mismo certificado desde Perfil › Verificación y certificados: una fila por servicio, con estado como los documentos
   await pro.from('certificados').delete().eq('salon_id', val.id).eq('servicio_clave', clave)
   await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').waitFor(); await menu(P, 'Cuenta'); await P.getByRole('button', { name: /Verificación y certificados/ }).click()

@@ -1,6 +1,6 @@
 // Negocios nuevos: For Her revisa sus documentos y activa la cuenta. Abajo, las cuentas activas que todavía deben documentos.
 import { useState } from 'react'
-import { dinero, nombreServ } from '../salon/comun.jsx'
+import { precioServ, nombreServ } from '../salon/comun.jsx'
 import { Cabecera, Cargando, accion, fecha } from './comun.jsx'
 import { CertificadosNegocio, DocumentosNegocio } from './Documentos.jsx'
 import { tx } from '../idiomaPro.js'
@@ -24,7 +24,7 @@ export function Altas(ctx) {
             <tr><th>{tx('Cuenta')}</th><td>{s.duena} · <a className="enlace" href={`mailto:${s.correo}`}>{s.correo}</a></td></tr>
             <tr><th>{tx('Teléfono')}</th><td>{s.telefono || '—'}</td></tr>
             <tr><th>{tx('Dónde')}</th><td>{[s.direccion, s.zona_texto].filter(Boolean).join(', ')} · <a className="enlace" href={`https://www.google.com/maps?q=${s.lat},${s.lng}`} target="_blank" rel="noreferrer">{tx('Ver en el mapa')}</a>{s.ofrece_domicilio && tx(' · a domicilio hasta {0} km', Number(s.radio_km))}</td></tr>
-            <tr><th>{tx('Servicios')}</th><td>{s.servicios.map((x) => `${nombreServ(x.clave)} ${dinero(x.precio)}`).join(' · ') || tx('Ninguno todavía')}</td></tr>
+            <tr><th>{tx('Servicios')}</th><td>{s.servicios.map((x) => `${nombreServ(x.clave)} ${precioServ(x.precio)}`).join(' · ') || tx('Ninguno todavía')}</td></tr>
             <tr><th>{tx('Contrato')}</th><td>{s.contrato ? tx('Aceptado') : tx('Sin aceptar')}</td></tr>
           </tbody></table>
           {doc && <><h3>{tx('Documentos')}</h3><DocumentosNegocio {...{ api, setAviso }} negocio={doc} alCambiar={cargarDocs} /></>}

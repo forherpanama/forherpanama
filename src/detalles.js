@@ -13,9 +13,13 @@ const ESMALTE = [
 export const DETALLES = {
   tinte: [['tipo', [
     ['completo', { es: 'Color completo', en: 'Full color', pt: 'Cor completa' }, /color completo|full color|cor completa|todo el (pelo|cabello)/],
-    ['mechas', { es: 'Mechas o balayage', en: 'Highlights or balayage', pt: 'Mechas ou balayage' }, /\bmechas?\b|mechitas|rayitos|balayage|babylight|ombre|californianas|iluminacion|highlights?|\bluzes\b/],
     ['raiz', { es: 'Retoque de raíz', en: 'Root touch-up', pt: 'Retoque de raiz' }, /\b(raiz|raices|roots?)\b/],
     ['canas', { es: 'Cubrir canas', en: 'Cover grays', pt: 'Cobrir fios brancos' }, /\bcanas\b|gr[ae]y|brancos/]]], LARGO],
+  mechas: [['tipo', [
+    ['balayage', { es: 'Balayage', en: 'Balayage', pt: 'Balayage' }, /balayage/],
+    ['babylights', { es: 'Babylights', en: 'Babylights', pt: 'Babylights' }, /babylight/],
+    ['rayitos', { es: 'Rayitos', en: 'Classic highlights', pt: 'Luzes' }, /rayitos|\bluzes\b/],
+    ['ombre', { es: 'Ombré o californianas', en: 'Ombré', pt: 'Ombré ou californianas' }, /\bombre\b|californianas/]]], LARGO],
   corte: [['tipo', [
     ['puntas', { es: 'Solo las puntas', en: 'Just the ends', pt: 'Só as pontas' }, /puntas|pontas|despunt|\btrim|\bends\b/],
     ['capas', { es: 'Capas o forma', en: 'Layers or shape', pt: 'Camadas ou forma' }, /\bcapas\b|layers|camadas/],
@@ -23,24 +27,24 @@ export const DETALLES = {
   secado: [['tipo', [
     ['liso', { es: 'Liso', en: 'Straight', pt: 'Liso' }, /\blis[oa]|alis|lacio|plancha|straight|chapinha/], ['ondas', { es: 'Con ondas', en: 'With waves', pt: 'Com ondas' }, /\bondas|ondulad|waves|wavy/], ['volumen', { es: 'Con volumen', en: 'With volume', pt: 'Com volume' }, /volume/]]]],
   tratamiento: [['tipo', [
-    ['hidratar', { es: 'Hidratación', en: 'Moisture', pt: 'Hidratação' }, /hidrat|hydrat|moistur|\bsec[oa]\b|resec|\bdry\b/], ['alisar', { es: 'Keratina o alisado', en: 'Keratin or straightening', pt: 'Queratina ou alisamento' }, /[kq]u?erati|alisa|progressiva|straighten|frizz/],
+    ['hidratar', { es: 'Hidratación', en: 'Moisture', pt: 'Hidratação' }, /hidrat|hydrat|moistur|\bsec[oa]\b|resec|\bdry\b/],
     ['reparar', { es: 'Reparar daño', en: 'Repair damage', pt: 'Reparar danos' }, /repar|maltrat|quebrad|cauteriza|damaged|cirugia/]]], LARGO],
   peinado: [['tipo', [
     ['suelto', { es: 'Suelto', en: 'Down', pt: 'Solto' }, /suelto|solto|\bondas\b|waves|rizos|rulos|cachos|curl/], ['recogido', { es: 'Recogido', en: 'Updo', pt: 'Preso' }, /recogido|updo|\bmono\b|coque|preso/], ['trenzas', { es: 'Trenzas', en: 'Braids', pt: 'Tranças' }, /trenz|tranca|braid/]]]],
   maquillaje: [['tipo', [
     ['natural', { es: 'Natural', en: 'Natural', pt: 'Natural' }, /natural|suave|de dia/], ['noche', { es: 'De noche', en: 'Evening glam', pt: 'Para a noite' }, /glam|smokey|maquillaje de noche/], ['evento', { es: 'Para un evento', en: 'For an event', pt: 'Para um evento' }, /boda|fiesta|festa|evento|wedding|party|graduacion|quince/]]]],
   cejas: [['tipo', [
-    ['forma', { es: 'Forma y depilación', en: 'Shape and wax', pt: 'Design e depilação' }, /depil|cera|perfil|forma|wax|shape|design|hilo|thread/], ['color', { es: 'Henna o tinte', en: 'Henna or tint', pt: 'Henna ou tinta' }, /henna|tint|pint/], ['laminado', { es: 'Laminado', en: 'Lamination', pt: 'Laminação' }, /lamina/]]]],
+    ['forma', { es: 'Forma y depilación', en: 'Shape and wax', pt: 'Design e depilação' }, /depil|cera|perfil|forma|wax|shape|design|hilo|thread/], ['color', { es: 'Henna o tinte', en: 'Henna or tint', pt: 'Henna ou tinta' }, /henna|tint|pint/]]]],
   pestanas: [['tipo', [
-    ['naturales', { es: 'Extensiones naturales', en: 'Natural extensions', pt: 'Extensão natural' }, /natural|pelo a pelo|classic/], ['volumen', { es: 'Extensiones con volumen', en: 'Volume extensions', pt: 'Extensão com volume' }, /volume/], ['lifting', { es: 'Lifting', en: 'Lash lift', pt: 'Lifting' }, /lift/]]]],
+    ['naturales', { es: 'Extensiones naturales', en: 'Natural extensions', pt: 'Extensão natural' }, /natural|pelo a pelo|classic/], ['volumen', { es: 'Extensiones con volumen', en: 'Volume extensions', pt: 'Extensão com volume' }, /volume/]]]],
   limpieza_facial: [['tipo', [
     ['grasa', { es: 'Piel grasa', en: 'Oily skin', pt: 'Pele oleosa' }, /(piel|cara) grasa|oily|oleosa/], ['seca', { es: 'Piel seca', en: 'Dry skin', pt: 'Pele seca' }, /(piel|pele|cara) seca|dry skin/], ['sensible', { es: 'Piel sensible', en: 'Sensitive skin', pt: 'Pele sensível' }, /sensi[bt]/]]]],
   depilacion_rostro: [['tipo', [
-    ['bozo', { es: 'Bozo', en: 'Upper lip', pt: 'Buço' }, /bozo|bigote|buco|lip|labio/], ['menton', { es: 'Mentón', en: 'Chin', pt: 'Queixo' }, /menton|barbilla|chin|queixo/], ['completo', { es: 'Rostro completo', en: 'Full face', pt: 'Rosto completo' }, /(rostro|cara|rosto) complet|full face/]]]],
+    ['menton', { es: 'Mentón', en: 'Chin', pt: 'Queixo' }, /menton|barbilla|chin|queixo/], ['completo', { es: 'Rostro completo', en: 'Full face', pt: 'Rosto completo' }, /(rostro|cara|rosto) complet|full face/]]]],
   manicura: [['manos', ESMALTE]],
   pedicura: [['pies', ESMALTE]],
   unas_acrilicas: [['tipo', [
-    ['nuevas', { es: 'Juego nuevo', en: 'New set', pt: 'Aplicação nova' }, /nuev|new|nova/], ['relleno', { es: 'Relleno', en: 'Refill', pt: 'Manutenção' }, /relleno|refill|retoque|manutencao/], ['retiro', { es: 'Retiro', en: 'Removal', pt: 'Remoção' }, /retir|quitar|remov|remocao/]]]],
+    ['nuevas', { es: 'Juego nuevo', en: 'New set', pt: 'Aplicação nova' }, /nuev|new|nova/], ['relleno', { es: 'Relleno', en: 'Refill', pt: 'Manutenção' }, /relleno|refill|retoque|manutencao/]]]],
   diseno_unas: [['tipo', [
     ['sencillo', { es: 'Sencillo', en: 'Simple', pt: 'Simples' }, /sencill|simple|frances|french/], ['elaborado', { es: 'Elaborado', en: 'Detailed', pt: 'Elaborado' }, /elaborad|detailed/]]]],
   depilacion_piernas: [['tipo', [
@@ -50,7 +54,7 @@ export const DETALLES = {
 }
 const gruposDe = (servicios) => servicios.flatMap((s) => (DETALLES[s] ?? []).map(([g, opciones]) => ({ clave: g === 'largo' ? 'largo' : `${s}.${g}`, opciones }))).filter((x, i, xs) => xs.findIndex((y) => y.clave === x.clave) === i)
 
-/** Los detalles que ya venían en la frase (sin tildes): { 'tinte.tipo': 'mechas' } */
+/** Los detalles que ya venían en la frase (sin tildes): { 'mechas.tipo': 'balayage' } */
 export function detallesDe(frase, servicios) {
   const r = {}
   for (const g of gruposDe(servicios)) { const o = g.opciones.find(([, , re]) => re.test(frase)); if (o) r[g.clave] = o[0] }

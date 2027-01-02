@@ -4,9 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { entender, vacio, horasDe, mejorHora } from './entender.js'
 import { detallesDe, preguntasDe, sabidoDe, textoDetalles } from './detalles.js'
 import { medirVoz, puedeMedir } from './finDeVoz.js'
-import { buscarNegocios, sinTildes } from './buscar.js'
+import { enPanama } from './zonas.js'
+import { buscarNegocios, porCercania, sinTildes } from './buscar.js'
 import { servicioNombre } from './i18n.js'
-import { dinero, fechaHora, hora12, hoyPanamaISO, instantePanama, partesDia } from './util.js'
+import { dinero, fechaHora, hora12, hoyPanamaISO, instantePanama, partesDia, cuandoCorto } from './util.js'
 import { FotoPerfil } from './Fotos.jsx'
 import { BotonReservar, GuiaReservar, Previa, useReservar } from './TarjetaNegocio.jsx'
 import { Filtrar } from './Filtrar.jsx'
@@ -94,9 +95,16 @@ export const unirDicho = (trozos) => trozos.map((x) => x.trim()).filter(Boolean)
 // Cómo se ordenan las opciones. Sin pedir nada, por cercanía; el precio es lo que se paga, con la promoción ya aplicada
 const POR = {
   disponibilidad: (a, b) => b.puntaje - a.puntaje,
-  estrellas: (a, b) => (b.prom ?? 0) - (a.prom ?? 0) || a.distancia - b.distancia,
-  precio: (a, b) => (a.total - (a.rebaja ?? 0)) - (b.total - (b.rebaja ?? 0)) || a.distancia - b.distancia,
-  distancia: (a, b) => a.distancia - b.distancia,
+  estrellas: (a, b) => (b.prom ?? 0) - (a.prom ?? 0) || porCercania(a, b),
+  precio: (a, b) => (a.total - (a.rebaja ?? 0)) - (b.total - (b.rebaja ?? 0)) || porCercania(a, b),
+  distancia: porCercania,
+}
+// Por cercanía se ordenan los salones; a domicilio no hay distancia que comparar. Si salen los dos, se turnan para que ninguno tape al otro
+const ordenar = (lista, orden) => {
+  const todas = [...lista].sort(POR[orden])
+  if (orden !== 'distancia') return todas
+  const salon = todas.filter((c) => c.modalidad === 'salon'), casa = todas.filter((c) => c.modalidad !== 'salon')
+  return Array.from({ length: Math.max(salon.length, casa.length) }, (_, i) => [salon[i], casa[i]]).flat().filter(Boolean)
 }
 // Lo que dice la barra de filtro: el orden que de verdad tiene la lista. Vacío si manda otra cosa (la hora o el mayor descuento)
 const ordenPuesto = (r) => (r.elegido ? r.orden : r.pronto ? '' : r.oferta ? (r.servicios.length ? 'precio' : '') : r.orden || 'distancia')
@@ -127,7 +135,7 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar, 
   if (porPrecio) quedan = quedan.map((c) => ({ ...c, promos: promoDe(c) })).sort((a, b) => (a.total - (a.promos[0] ? descuentoAprox(a.promos[0], a.total) : 0)) - (b.total - (b.promos[0] ? descuentoAprox(b.promos[0], b.total) : 0)))
   else if (r.oferta) quedan = turnar(quedan.map((c) => ({ ...c, promos: promoDe(c) })).filter((c) => c.promos.length).sort((a, b) => descuentoAprox(b.promos[0], b.total) / b.total - descuentoAprox(a.promos[0], a.total) / a.total))
   else if (r.sorpresa) quedan = quedan.filter((c) => !evitar.includes(`${c.salon.id}-${c.servicios}`)).sort((a, b) => (b.prom ?? 4) - (a.prom ?? 4) + (Math.random() - 0.5))
-  else quedan.sort(POR[r.orden || 'distancia'])
+  else quedan = ordenar(quedan, r.orden || 'distancia')
   const [da, ha] = horasDe(r)
   const lista = await Promise.all(quedan.slice(0, r.sorpresa ? 5 : r.pronto ? 16 : 8).map(async (c) => {
     // Primero los días en que la promoción vale; si no hay ninguno, el precio de lista
@@ -136,7 +144,7 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar, 
     if (intentos.length) for (const dia of dias) {
       if (!mejorHora(horasLibres(c.salon, c.minutos, dia, mias, false), r)) continue
       if (++consultas > 3) break
-      const { data, error } = await api.rpc('horas_tomadas', { p_salon: c.salon.id, p_dia: dia, p_servicios: c.servicios })
+      const { data, error } = await api.rpc('horas_tomadas', { p_salon: c.salon.id, p_dia: dia, p_servicios: c.servicios, ...(c.modalidad === 'domicilio' && !ubic.aprox && enPanama(ubic) && { p_lat: ubic.lat, p_lng: ubic.lng }) })
       if (error) return null
       let libres = horasLibres(c.salon, c.minutos, dia, [...(data ?? []), ...mias], false)
       for (const promo of intentos) {
@@ -151,7 +159,7 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar, 
     return null
   }))
   let buenas = lista.filter(Boolean)
-  if (r.elegido) buenas.sort(POR[r.orden])
+  if (r.elegido) buenas = ordenar(buenas, r.orden)
   else if (porPrecio) buenas.sort((a, b) => final(a) - final(b) || Number(a.cerca) - Number(b.cerca))
   else if (r.oferta) buenas = turnar(buenas.sort((a, b) => b.rebaja / b.total - a.rebaja / a.total))
   else if (r.pronto) buenas.sort((a, b) => `${a.dia}${a.hora}`.localeCompare(`${b.dia}${b.hora}`))
@@ -232,7 +240,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
     else mover('orden', () => { setSel(idDe(c)); setArriba(idDe(c)) }, { clave: 'orden', scroll: alMapa() })
   }
   // Un pin por negocio, aunque salga con dos servicios
-  const pines = useMemo(() => [...new Map((res?.lista ?? []).map((c) => [c.salon.id, { salon: c.salon, precioDesde: c.total - (c.rebaja ?? 0) }])).values()], [res])
+  const pines = useMemo(() => [...new Map((res?.lista ?? []).filter((c) => c.modalidad === 'salon').map((c) => [c.salon.id, { salon: c.salon, precioDesde: c.total - (c.rebaja ?? 0) }])).values()], [res])
 
   // El navegador corta en la primera pausa. Aquí se sigue escuchando hasta 2 segundos sin recibir nada, o 1,5 si ya dio la frase por terminada (8 para empezar a hablar).
   // En computadora el volumen del micrófono avisa antes que la persona calló: se cierra el micrófono y se busca con las últimas palabras
@@ -315,7 +323,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
   // Una línea por pregunta: título y hasta cuatro respuestas [texto, marcada, al tocar]
   const linea = {
     servicio: () => {
-      const todos = [...new Set([...r.sugiere, ...(r.editar ? r.antes : []), ...COMUNES, ...datos.servicios.map((s) => s.clave)])].filter((k) => datos.servicios.some((s) => s.clave === k)), tres = todos.slice(0, 3), otro = r.servicios.find((k) => !tres.includes(k))
+      const todos = [...new Set([...r.sugiere, ...(r.editar ? r.antes : []), ...COMUNES, ...datos.catalogo.map((s) => s.clave)])].filter((k) => datos.catalogo.some((s) => s.clave === k)), tres = todos.slice(0, 3), otro = r.servicios.find((k) => !tres.includes(k))
       return [f(r.sugiere.length ? 'parecido' : 'cual'), [...tres.map((k) => [servicioNombre(k, lang), r.servicios.includes(k), () => elegirServicio(k)]), [otro ? servicioNombre(otro, lang) : f('otro_serv'), !!otro, null, 'lista', todos.slice(3)]]]
     },
     lugar: () => [f('lugar_q'), ['salon', 'domicilio'].map((m) => [f(m === 'salon' ? 'salon_c' : m), r.modalidad === m, () => marca({ modalidad: r.modalidad === m ? '' : m })])],
@@ -389,15 +397,16 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
           {r.presupuesto > 0 && res.minimo > r.presupuesto && <button className="btn secundario" onClick={() => cambiar({ presupuesto: 0 })}>{f('quitar_pres')}</button>}
           {(r.hora || r.franja || r.desde || r.hasta) && <button className="btn secundario" onClick={() => cambiar({ hora: '', franja: '', desde: '', hasta: '' })}>{f('quitar_hora')}</button>}
           {r.modalidad && <button className="btn secundario" onClick={() => cambiar({ modalidad: '' })}>{f('quitar_lugar', { x: f(r.modalidad === 'salon' ? 'domicilio' : 'salon').toLowerCase() })}</button>}
-          {res.lejos && <button className="btn primario" onClick={() => onEvento({ tipo: 'otro', grupos: [{ rol: 'invitada', cantidad: 1, servicios: r.servicios }], fecha: r.dias[0], hora: r.hora, lugar: r.modalidad || 'salon' })}>{f('ev_btn')}</button>}
+          {res.lejos && !r.servicios.some((k) => datos.servicios.find((s) => s.clave === k)?.solo_adultas) && <button className="btn primario" onClick={() => onEvento({ tipo: 'otro', grupos: [{ rol: 'invitada', cantidad: 1, servicios: r.servicios }], fecha: r.dias[0], hora: r.hora, lugar: r.modalidad || 'salon' })}>{f('ev_btn')}</button>}
         </div>
       )}
       {!preguntar && res?.lista.length > 0 && <>
-        <Filtrar t={t} orden={ordenPuesto(r)} habla={r.habla} onOrden={(k) => filtrar({ ...sinRapida, orden: k, elegido: true })} onHabla={(k) => filtrar({ habla: k })}
+        <Filtrar t={t} sinDistancia={!pines.length} orden={!pines.length && ordenPuesto(r) === 'distancia' ? '' : ordenPuesto(r)} habla={r.habla} onOrden={(k) => filtrar({ ...sinRapida, orden: k, elegido: true })} onHabla={(k) => filtrar({ habla: k })}
           rapidas={['pronto', 'oferta', 'sorpresa'].map((k) => [k, f(k)])} rapida={r.elegido ? '' : ['sorpresa', 'oferta', 'pronto'].find((k) => r[k]) ?? ''} onRapida={rapida} />
         {/* Cuántas hay lo dicen el mapa y la lista; en voz alta sí se anuncia. Solo se escribe si aclara algo */}
         <p className={res.sinOferta && !r.elegido ? 'fr-hallados' : 'solo-voz'} role="status">{res.sinOferta && !r.elegido ? f('sin_oferta') : r.sorpresa ? f('sorp_t') : res.lista.length === 1 ? f('n1') : f('nn', { n: res.lista.length })}</p>
-        <div className="i4-mapa fr-mapa" ref={cajaMapa}><Mapa lang={lang} centro={ubic} radioKm={0} items={pines} seleccionado={abierta?.salon.id} onSelect={(id) => abrir(res.lista.find((c) => c.salon.id === id), true)} /></div>
+        {/* Solo los salones van en el mapa: la profesional a domicilio llega hasta la clienta */}
+        {pines.length > 0 && <div className="i4-mapa fr-mapa" ref={cajaMapa}><Mapa lang={lang} centro={ubic} radioKm={0} items={pines} seleccionado={abierta?.salon.id} onSelect={(id) => abrir(res.lista.find((c) => c.salon.id === id), true)} /></div>}
         {/* La información amplía el salón con sus fotos (tocarlas abre el perfil, sin un enlace que compita con «Reservar»); el botón va directo a la fecha y la hora */}
         <GuiaReservar lang={lang} />
         <ul className="fr-lista i4-lista">
@@ -408,7 +417,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
                   <FotoPerfil src={c.salon.foto} nombre={c.salon.nombre} className="i4-ico" data-vt={`salon-${c.salon.id}|foto`}><b>{c.salon.nombre[0]}</b></FotoPerfil>
                   <span className="i4-txt"><b data-vt={`salon-${c.salon.id}|titulo`}>{c.salon.nombre}{c.salon.es_demo && <i className="ejemplo">{f('ejemplo')}</i>}</b>
                     <small className="fr-serv">{c.servicios.map((k) => servicioNombre(k, lang)).join(' + ')} · <b>{dinero(c.total - (c.rebaja ?? 0))}</b>{c.rebaja > 0 && <> <s aria-label={`${f('antes')} ${dinero(c.total)}`}>{dinero(c.total)}</s></>}</small>
-                    <small>{c.distancia.toFixed(1)} km · {c.prom ? `${c.prom.toFixed(1)} ★` : f('nuevo')} · {f(c.modalidad)}</small>
+                    <small>{c.modalidad === 'domicilio' ? <><b>{cuandoCorto(c, lang, t)}</b> · </> : c.distancia != null && `${c.distancia.toFixed(1)} km · `}{c.prom ? `${c.prom.toFixed(1)} ★` : f('nuevo')} · {f(c.modalidad)}</small>
                     {c.promo && <span className="fr-promo"><I n={c.relampago ? 'pronto' : 'oferta'} s={14} />{c.promo.titulo ?? c.promo.codigo}</span>}</span>
                 </button>
                 <BotonReservar lang={lang} nombre={c.salon.nombre} puesta={tocado === idDe(c)} onReservar={() => reservar(c)} />

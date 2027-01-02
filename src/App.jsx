@@ -26,7 +26,7 @@ import { LineaFicha, ResumenResenas, Certificacion, InfoFicha, textoFicha } from
 import { backend, backendDisponible, errorSesion, avisarConfirmacion, avisarCancelacion, avisarSolicitud } from './backend.js'
 import { useCuentaAlDia } from './cuentaAlDia.js'
 import { registrar } from './claveSegura.js'
-import { PANAMA_CENTRO, distanciaKm, dinero, fechaHora, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio, hora12 } from './util.js'
+import { PANAMA_CENTRO, distanciaKm, dinero, precioServ, fechaHora, fechaLarga, cuandoCorto, partesDia, mesDe, instantePanama, hoyPanamaISO, horarios, promedio, hora12 } from './util.js'
 import { enPanama } from './zonas.js'
 import Mapa, { MapaPunto, direccionDelPunto, mapaDisponible } from './Mapa.jsx'
 import ElegirHora from './ElegirHora.jsx'
@@ -34,7 +34,8 @@ import { useAtras, useCapa } from './atras.js'
 import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esqueleto, Asa, Celebracion } from './movimiento.jsx'
 import { PedirEvento, ListaEventos, DetalleEvento, BarrasEventos, useEventos, eventoVivo } from './Eventos.jsx'
 import { IconoPago } from './MedioPago.jsx'
-import { PUBLICO, contactos, conContacto, direccionCompleta, direccionClara, barrioYCasa, celularValido, linkYappyValido, mediosDe } from './negocio.js'
+import CampoCelular from './CampoCelular.jsx'
+import { PUBLICO, contactos, conContacto, direccionCompleta, direccionClara, barrioYCasa, celularValido, formatoCelular, linkYappyValido, mediosDe } from './negocio.js'
 import './eventos.css'
 import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
 import { ruta } from './legal.js'
@@ -72,6 +73,7 @@ const ICONOS = {
   casa: 'M3 11l9-8 9 8M6 9v11h12V9M10 20v-5h4v5',
   ocasion: 'M12 3l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z',
   atras: 'M15 6l-6 6 6 6',
+  celular: 'M8 2h8a2 2 0 012 2v16a2 2 0 01-2 2H8a2 2 0 01-2-2V4a2 2 0 012-2zM11 18.5h2',
   ubicacion: 'M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   flecha: 'M9 6l6 6-6 6',
   candado: 'M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3', escudo: 'M12 3l7 2.8v5.4c0 4.6-2.9 8-7 9.8-4.1-1.8-7-5.2-7-9.8V5.8zM9 12l2.2 2.2L15.2 10',
@@ -130,7 +132,7 @@ export default function App() {
   const setVerCupones = (v) => setSeccionPerfil(v ? 'cupones' : null)
   const [salonId, setSalonId] = useState(null)
   const [ubic, setUbic] = useState({ ...PANAMA_CENTRO, aprox: true })
-  const [datos, setDatos] = useState({ salones: [], servicios: [], precios: [], equipo: [], resenas: [], cargado: false })
+  const [datos, setDatos] = useState({ salones: [], servicios: [], catalogo: [], precios: [], equipo: [], resenas: [], cargado: false })
   const [aviso, setAviso] = useState('')
   const [verZonas, setVerZonas] = useState(false) // true: inicio por zonas (I3A/I3B)
   const [nuevaCita, setNuevaCita] = useState(false) // true: «Agendar nueva cita» abre salón / domicilio / ocasiones aunque haya citas activas
@@ -214,7 +216,10 @@ export default function App() {
       api.from('fotos_salon').select('salon_id, archivo').eq('uso', 'perfil'),
     ])
     const perfil = Object.fromEntries((fo.data ?? []).map((f) => [f.salon_id, f.archivo]))
+    const ofrecidos = new Set((p.data ?? []).map((x) => x.servicio_clave))
     setDatos({
+      // Para elegir solo salen los servicios que algún negocio tiene prendidos; «servicios» los trae todos, para las citas que ya existen
+      catalogo: (sv.data ?? []).filter((x) => p.error || ofrecidos.has(x.clave)),
       salones: conContacto((s.data ?? []).map((x) => ({ ...x, foto: perfil[x.id] })), contacto.current), servicios: sv.data ?? [], precios: p.data ?? [], equipo: e.data ?? [], resenas: r.data ?? [],
       cargado: true, error: s.error || sv.error,
     })
@@ -370,7 +375,7 @@ export default function App() {
       onAbrir={(c, agenda, det) => abrirSalon(c.salon.id, () => { setRebook(null); setDetalles(det ?? {}); setModalidad(c.modalidad); setElegidos(c.servicios); setCodigo(c.promo?.codigo ?? ''); setPedido({ fecha: c.dia, hora: c.hora, agenda }) })}
       onMapa={(x) => mover('adelante', () => { setElegidos(x.servicios); setDetalles(x.detalles ?? {}); setPedido(x.dias.length === 1 && x.dias[0] <= hoyPanamaISO(27) ? { fecha: x.dias[0], hora: '', agenda: false } : null); setModoElegido(!!x.modalidad); if (x.modalidad) setModalidad(x.modalidad); setDesdeFrase(true); setFrase(false); setNuevaCita(false); setVerZonas(true); setVerRes(true) }, { scroll: 0 })} />
   } else if (tab === 'inicio' && verRes) {
-    contenido = <Resultados {...ctx} modoElegido={modoElegido} servicio={elegidos} luego={luego} onSinLuego={() => setReparto(null)}
+    contenido = <Resultados {...ctx} misHoras={misHoras} modoElegido={modoElegido} servicio={elegidos} luego={luego} onSinLuego={() => setReparto(null)}
       onRepartir={([uno, ...otros]) => mover('fundido', () => { setElegidos(uno.servicios); setReparto({ para: uno.servicios.join(), luego: otros.flatMap((x) => x.servicios) }); if (!uno[modalidad]) setModalidad(uno.salon ? 'salon' : 'domicilio') }, { scroll: 0 })} onAgregar={() => mover('atras', () => { setVerRes(false); setDesdeFrase(false) }, { scroll: 0 })}
       onVolver={() => mover('atras', () => { setVerRes(false); if (desdeFrase) { setDesdeFrase(false); setVerZonas(false); setElegidos([]); setFrase(true) } }, { scroll: 0 })} marcado={marcado} onAbrir={(id, y, agenda) => { abrirSalon(id, () => setPedido((p) => ({ ...p, agenda }))); altura.current = y }} />
   } else if (tab === 'inicio' && !verZonas && !nuevaCita && sesion && (citasActivas.length || eventos?.some(eventoVivo))) {
@@ -580,10 +585,12 @@ const guardarVistas = (uid, ids) => { try { localStorage.setItem(`fh_vistas_${ui
 async function conDireccion(api, citas) {
   const ids = citas.filter((c) => c.modalidad === 'domicilio').map((c) => c.id)
   if (!ids.length) return citas
-  const { data } = await api.from('citas_direccion').select('cita_id, direccion, lat, lng').in('cita_id', ids)
+  const [{ data }, { data: avisos }] = await Promise.all([api.from('citas_direccion').select('cita_id, direccion, lat, lng').in('cita_id', ids), api.from('citas_llegada').select('cita_id, tarde_min, llega_en').in('cita_id', ids)])
+  const camino = new Map((avisos ?? []).map((x) => [x.cita_id, x]))
   const m = new Map((data ?? []).map((x) => [x.cita_id, { direccion_servicio: x.direccion, destino_lat: x.lat, destino_lng: x.lng }]))
-  return citas.map((c) => (m.has(c.id) ? { ...c, ...m.get(c.id) } : c))
+  return citas.map((c) => (m.has(c.id) || camino.has(c.id) ? { ...c, ...m.get(c.id), llegada: camino.get(c.id) } : c))
 }
+const horaDeLlegada = (iso, lang) => hora12(new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'America/Panama', hour: '2-digit', minute: '2-digit' }), lang).join(' ').trim().replace(/\.$/, '') // la frase ya cierra con punto
 const MarcaLinea = () => <span className="i2b-marca"><MariposaCabeza size={30} /><i aria-hidden="true" /><span><Letras /></span></span>
 
 // Mismo botón en los dos inicios: sin cita y con citas activas
@@ -672,6 +679,7 @@ function InicioConCitas({ t, lang, datos, nombre, citas, eventos, onOcasion, onE
 
 /* ---------------------------------------------------------------- inicio */
 // Con la modalidad ya elegida, solo cuentan los precios de esa modalidad
+const soloAdultas = (datos, clave) => !!datos.servicios.find((s) => s.clave === clave)?.solo_adultas
 function preciosDesde(datos, clave, modo) {
   const ps = datos.precios.filter((p) => p.servicio_clave === clave && (!modo || ofreceEn(p, modo))).map((p) => p.precio_centavos)
   return ps.length ? Math.min(...ps) : null
@@ -697,7 +705,7 @@ function PestanasModalidad({ t, modalidad, setModalidad }) {
 function Inicio({ t, lang, datos, modalidad, setModalidad, modoElegido, elegidos, setElegidos, onVolver, onVer }) {
   const [zona, setZona] = useState(null)
   const ver = (m) => { vibrar(); setModalidad(m); onVer() }
-  const serviciosZona = datos.servicios.filter((s) => s.zona === zona)
+  const serviciosZona = datos.catalogo.filter((s) => s.zona === zona)
   const alternar = (c) => { vibrar(); setElegidos((xs) => (xs.includes(c) ? xs.filter((x) => x !== c) : [...xs, c])) }
   const abrirZona = (e, z) => { vibrar(); enfocar(e, () => mover('zona', () => setZona(z), { clave: ['hoja', `zona-${z}`] })) }
   const cerrarZona = () => mover('hoja', () => setZona(null), { clave: ['hoja', `zona-${zona}`] })
@@ -742,8 +750,8 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, modoElegido, elegidos
                 return (
                   <li key={s.clave}>
                     <button className={on ? 'sel' : ''} aria-pressed={on} onClick={() => alternar(s.clave)}>
-                      <span><b>{servicioNombre(s.clave, lang)}</b><small>{s.duracion_min} {t('min')}</small></span>
-                      <span className="desde">{desde != null && `${t('desde')} ${dinero(desde)}`}</span>
+                      <span><b>{servicioNombre(s.clave, lang)}</b><small>{s.duracion_min} {t('min')}{s.solo_adultas && ` · ${t('solo_adultas')}`}</small></span>
+                      <span className="desde">{desde != null && `${t('desde')} ${precioServ(desde)}`}</span>
                       <span className="marca">{on && <Icono n="check" size={16} />}</span>
                     </button>
                   </li>
@@ -773,17 +781,41 @@ function Inicio({ t, lang, datos, modalidad, setModalidad, modoElegido, elegidos
 }
 
 /* ---------------------------------------------------------------- resultados */
+// Primera hora libre de cada profesional a domicilio, para los servicios elegidos. Solo de las que están a la vista y con pocas consultas
+function useProximas({ api, datos, ubic, servicio, mias, lista }) {
+  const [vistas, setVistas] = useState(new Map())
+  const base = [servicio.join(), ubic.lat, ubic.lng, mias.map((c) => c.id).join()].join('|'), ids = servicio.length ? lista.filter((it) => !it.faltan.length && it.aparte !== 'modalidad').map((it) => it.salon.id).join() : ''
+  useEffect(() => {
+    if (!api || !ids) return undefined
+    let viva = true
+    const punto = !ubic.aprox && enPanama(ubic) ? { p_lat: ubic.lat, p_lng: ubic.lng } : {}
+    const buscar = async (id) => {
+      const salon = datos.salones.find((s) => s.id === id), minutos = servicio.reduce((n, k) => n + (datos.precios.find((p) => p.salon_id === id && p.servicio_clave === k)?.duracion_min ?? 0), 0)
+      const dias = Array.from({ length: 14 }, (_, i) => hoyPanamaISO(i)).filter((d) => horasLibres(salon, minutos, d, mias, false).length).slice(0, 3)
+      for (const dia of dias) {
+        const { data, error } = await api.rpc('horas_tomadas', { p_salon: id, p_dia: dia, p_servicios: servicio, ...punto })
+        if (error || !viva) return
+        const hora = horasLibres(salon, minutos, dia, [...(data ?? []), ...mias], false)[0]
+        if (hora) { setVistas((v) => new Map(v).set(`${base}|${id}`, { dia, hora })); return }
+      }
+    }
+    ids.split(',').map(Number).filter((id) => !vistas.has(`${base}|${id}`)).forEach((id) => { buscar(id).catch(() => { /* queda el horario */ }) })
+    return () => { viva = false }
+  }, [api, base, ids]) // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => new Map(ids ? ids.split(',').map((id) => [Number(id), vistas.get(`${base}|${id}`)]) : []), [vistas, base, ids])
+}
+
 // I4A / I4B · Salones o profesionales cerca de ti
-function Resultados({ t, lang, api, datos, modalidad, setModalidad, modoElegido, ubic, pedirUbicacion, servicio, onVolver, onAbrir, luego = [], onSinLuego, onRepartir, onAgregar, marcado }) {
+function Resultados({ t, lang, api, datos, modalidad, setModalidad, modoElegido, ubic, pedirUbicacion, servicio, onVolver, onAbrir, luego = [], onSinLuego, onRepartir, onAgregar, marcado, misHoras = [] }) {
   const [sel, ponerSel] = useState(() => marcado.current)
   const setSel = (id) => { marcado.current = id; ponerSel(id) }
   const [orden, setOrden] = useState('') // vacío: nadie ha filtrado; la lista sale por disponibilidad
   const [habla, setHabla] = useState('') // vacío: todos los idiomas
   const [reordenada, setReordenada] = useState(false) // la entrada escalonada solo se ve la primera vez
-  const radio = modalidad === 'domicilio' ? 12 : 8
+  const aCasa = modalidad === 'domicilio' // la profesional va hasta la clienta: sin mapa ni distancia
 
   const otra = modalidad === 'domicilio' ? 'salon' : 'domicilio'
-  const { completos } = useMemo(() => buscarNegocios({ datos, modalidad, servicio, ubic, orden: orden || 'disponibilidad', habla, lang }), [datos, modalidad, servicio, ubic, orden, habla, lang])
+  const { completos } = useMemo(() => buscarNegocios({ datos, modalidad, servicio, ubic, orden: (aCasa && orden === 'distancia' ? '' : orden) || 'disponibilidad', habla, lang }), [aCasa, datos, modalidad, servicio, ubic, orden, habla, lang])
   // La lista lleva solo a quien ofrece todo. Si nadie, se avisa si en la otra modalidad sí hay, o cómo repartirlo en varias citas
   const [texto, setTexto] = useState('')
   const [todos, setTodos] = useState(false) // la lista empieza corta: las mejores opciones y «Ver más»
@@ -809,6 +841,7 @@ function Resultados({ t, lang, api, datos, modalidad, setModalidad, modoElegido,
 
   const nombres = (cs) => cs.map((c) => servicioNombre(c, lang)).join(' + ')
   const MUESTRA = 5, visibles = buscando || todos || lista.length <= MUESTRA + 1 ? lista : lista.slice(0, MUESTRA)
+  const proximas = useProximas({ api, datos, ubic, servicio, mias: misHoras, lista: aCasa ? visibles : [] })
   const abrirBusca = (si) => mover('fundido', () => { setAbreBusca(si); setTexto(''); setSel(null); setReordenada(true) }, { scroll: 0 })
   const hhmm = (h) => String(h || '').slice(0, 5)
 
@@ -831,10 +864,10 @@ function Resultados({ t, lang, api, datos, modalidad, setModalidad, modoElegido,
         {texto.trim().length > 1 && datos.cargado && <p className="i4-hallados" role="status">{porNombre.length ? t(porNombre.length === 1 ? 'hallado_1' : 'hallados_n').replace('{n}', porNombre.length) : t(modalidad === 'domicilio' ? 'sin_nombre_dom' : 'sin_nombre_salon').replace('{x}', texto.trim())}</p>}
       </>}
       {!buscando && <div className="dos-listas con-filtro">
-        <Filtrar t={t} orden={orden} habla={habla} onOrden={(k) => { vibrar(5); reordenar(() => setOrden(k)) }} onHabla={(k) => { vibrar(5); reordenar(() => setHabla(k)) }} />
+        <Filtrar t={t} sinDistancia={aCasa} orden={aCasa && orden === 'distancia' ? '' : orden} habla={habla} onOrden={(k) => { vibrar(5); reordenar(() => setOrden(k)) }} onHabla={(k) => { vibrar(5); reordenar(() => setHabla(k)) }} />
       </div>}
-      {/* Siempre a la vista, también si nadie ofrece todo; solo se quita mientras se busca por nombre */}
-      {!buscando && <div className="i4-mapa" ref={cajaMapa}><Mapa lang={lang} centro={ubic} radioKm={radio} items={items} seleccionado={sel} onSelect={elegirEnMapa} /></div>}
+      {/* En salón, siempre a la vista, también si nadie ofrece todo; solo se quita mientras se busca por nombre */}
+      {!buscando && !aCasa && <div className="i4-mapa" ref={cajaMapa}><Mapa lang={lang} centro={ubic} radioKm={8} items={items} seleccionado={sel} onSelect={elegirEnMapa} /></div>}
       {!datos.cargado && <Esqueleto n={4} alto={62} />}
       {!buscando && luego.length > 0 && <div className="i4-luego" role="status"><span>{t('reparto_luego')} <b>{nombres(luego)}</b></span><button type="button" onClick={onSinLuego}>{t('quitar')}</button></div>}
       {!buscando && !completos.length && datos.cargado && (
@@ -855,7 +888,7 @@ function Resultados({ t, lang, api, datos, modalidad, setModalidad, modoElegido,
         </div>
       )}
       {lista.length > 0 && <GuiaReservar lang={lang} domicilio={modalidad === 'domicilio'} />}
-      <ul className={`i4-lista ${reordenada ? '' : 'entra'}`} data-grupo>
+      <ul className={`i4-lista ${reordenada ? '' : 'entra'}`} data-grupo ref={aCasa ? cajaMapa : undefined}>
         {visibles.map((it) => (
           <li key={it.salon.id} data-vt={`orden|fila-${it.salon.id}`}>
             <div className={`i4-tarjeta ${it === elegido ? 'sel abierta' : ''}`}>
@@ -865,9 +898,9 @@ function Resultados({ t, lang, api, datos, modalidad, setModalidad, modoElegido,
                 <b data-vt={`salon-${it.salon.id}|titulo`}>{it.salon.nombre}{it.salon.es_demo && <i className="ejemplo">{t('ejemplo')}</i>}</b>
                 {it.persona && <small>{t('con')} <b>{it.persona}</b></small>}
                 {it.aparte && <span className="i4-falta">{it.aparte === 'lejos' ? t('fuera_zona') : t(modalidad === 'domicilio' ? 'solo_salon' : 'solo_domicilio')}</span>}
-                <small>{it.distancia.toFixed(1)} {t('km')} · {it.prom ? `${it.prom.toFixed(1)} ★` : t('nuevo_corto')} · {servicio.length > 1 && !it.faltan.length ? `${t('total')}\u00a0${dinero(it.precioDesde)}` : `${t('desde')}\u00a0${dinero(it.precioDesde)}`}</small>
+                <small>{it.distancia != null && `${it.distancia.toFixed(1)} ${t('km')} · `}{it.prom ? `${it.prom.toFixed(1)} ★` : t('nuevo_corto')} · {servicio.length > 1 && !it.faltan.length ? `${t('total')}\u00a0${dinero(it.precioDesde)}` : `${t('desde')}\u00a0${dinero(it.precioDesde)}`}</small>
                 {it.faltan.length > 0 && <span className="i4-falta">{servicio.length > 1 && <b>{t('n_de_m').replace('{n}', servicio.length - it.faltan.length).replace('{m}', servicio.length)}</b>}{servicio.length > 1 && ' · '}{t('falta')} {it.faltan.map((c) => servicioNombre(c, lang)).join(', ')}</span>}
-                <span>{t('abierto')} · {hhmm(it.salon.hora_apertura)}–{hhmm(it.salon.hora_cierre)}</span>
+                {proximas.get(it.salon.id) ? <span className="i4-proxima">{t('proxima_hora')} <b>{cuandoCorto(proximas.get(it.salon.id), lang, t)}</b></span> : <span>{t('abierto')} · {hhmm(it.salon.hora_apertura)}–{hhmm(it.salon.hora_cierre)}</span>}
               </span>
               </button>
               <BotonReservar lang={lang} nombre={it.salon.nombre} puesta={tocado === it.salon.id} onReservar={() => reservar(it)} />
@@ -978,6 +1011,8 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const [guardarDir, setGuardarDir] = useState(false)
   const [etiquetaDir, setEtiquetaDir] = useState('') // con qué nombre se guarda la nueva; vacío = el propuesto
   const [todasDirs, setTodasDirs] = useState(false)
+  const [cambiaDir, setCambiaDir] = useState(false) // tocó «Cambiar»: salen las demás opciones de lugar
+  const [abreNota, setAbreNota] = useState(false) // tocó «Agregar un detalle»
   const [nota, setNota] = useState(reprogramar?.nota ?? '') // lo que quiere contarle al negocio
   const dichos = (en) => textoDetalles(detalles, elegidos, en)
   const [metodo, setMetodo] = useState(reprogramar?.metodo_preferido ?? '')
@@ -991,6 +1026,10 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const [promo, setPromo] = useState(null)
   const [verCodigo, setVerCodigo] = useState(false)
   const cajaCodigo = useRef(null)
+  // Dónde sería la cita: con eso la base quita las horas a las que la profesional no llegaría. A unos 100 m, para no consultar por cada ajuste
+  const dirElegida = dirs.find((d) => d.id === dirId), suPunto = puntos[dirElegida?.id ?? 'nueva'] ?? (dirElegida?.lat != null ? dirElegida : ubic.aprox || !enPanama(ubic) ? null : ubic)
+  const [aLat, aLng] = modo === 'domicilio' && suPunto ? [suPunto.lat, suPunto.lng].map((x) => Math.round(x * 1000) / 1000) : [null, null]
+  const horaPuesta = useRef(hora); horaPuesta.current = hora
   const cerrarCodigo = () => { setCodigo(''); setCodigoTxt(''); setPromo(null); setVerCodigo(false) }
   const pidiendoCodigo = paso === 'agenda' && !promo?.valido && (verCodigo || !!codigoTxt)
   // Tocar afuera: si está vacío o el código no sirve, se cierra; si escribió uno sin aplicar, se revisa para no perder el descuento
@@ -1010,7 +1049,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const cargarOcupados = useCallback(async () => {
     if (!api || !salonId) return
     // En un salón la hora está libre si alguien del equipo hace esos servicios y no tiene otra cita
-    const { data } = await api.rpc('horas_tomadas', { p_salon: salonId, p_dia: fecha, p_servicios: elegidos, p_pro: pro ? Number(pro) : null, p_reprograma: reprogramar?.id ?? null })
+    const { data } = await api.rpc('horas_tomadas', { p_salon: salonId, p_dia: fecha, p_servicios: elegidos, p_pro: pro ? Number(pro) : null, p_reprograma: reprogramar?.id ?? null, ...(aLat != null && { p_lat: aLat, p_lng: aLng }) })
     const lista = data ?? []
     if (buscaDia) {
       const sal = datos.salones.find((x) => x.id === salonId), i = dias28.indexOf(fecha)
@@ -1023,7 +1062,10 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       setBuscaDia(false)
     }
     setOcupados(lista)
-  }, [api, salonId, fecha, buscaDia, datos, elegidos, reprogramar, pro, mias]) // eslint-disable-line react-hooks/exhaustive-deps
+    // Cambió la dirección y a la hora elegida ya no llegaría: se dice y se elige otra
+    const puesta = horaPuesta.current && modo === 'domicilio' && instantePanama(fecha, horaPuesta.current).getTime()
+    if (puesta && lista.some((o) => o.exacto && new Date(o.inicio).getTime() === puesta)) { setHora(''); setError(t('hora_no_llega')) }
+  }, [api, salonId, fecha, buscaDia, datos, elegidos, reprogramar, pro, mias, aLat, aLng]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (paso === 'agenda') cargarOcupados() }, [paso, cargarOcupados])
   useEffect(() => { if (paso === 'agenda') return cadaTanto(cargarOcupados, 30000) }, [paso, cargarOcupados])
   // El código se valida en el servidor cada vez que cambian los servicios, la fecha o la hora
@@ -1045,6 +1087,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const dirPropuesta = useRef(false), guardarPropuesto = useRef(false)
   // El registro no pide el celular: si falta en su cuenta, se pide aquí una sola vez. null = no hay nada que pedir
   const [celular, setCelular] = useState(null)
+  const [celGuardado, setCelGuardado] = useState('') // el de su cuenta: sale en una línea y se corrige ahí mismo
   const perfilNuevo = useRef(false)
   useEffect(() => {
     if (!api || !uid || paso !== 'agenda') return
@@ -1052,7 +1095,8 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     api.from('perfiles').select('telefono').eq('usuario_id', uid).maybeSingle().then(({ data, error: e }) => {
       if (!vivo || e) return
       perfilNuevo.current = !data
-      setCelular((x) => (celularValido(data?.telefono) ? null : x ?? data?.telefono ?? ''))
+      setCelGuardado(celularValido(data?.telefono) ? formatoCelular(data.telefono) : '')
+      setCelular((x) => (celularValido(data?.telefono) ? null : x ?? formatoCelular(data?.telefono)))
     })
     return () => { vivo = false }
   }, [api, uid, paso])
@@ -1100,11 +1144,13 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   }
   // La calle sola no basta para llegar: falta la casa o el edificio
   const soloCalle = !guardada && !propuesta.current.numero && casa.trim() !== '' && casa.trim() === propuesta.current.calle
+  // Al elegir un lugar se cierran las opciones y queda a la vista solo el elegido
+  const usarDir = (id) => { setError(''); setLugarAviso(''); setCambiaDir(false); setDirId(id) }
   // Donde está ahora es una dirección nueva: no mueve el punto de una guardada
   const puntoAqui = () => {
     if (!navigator.geolocation) { setLugarAviso('sin_ubicacion'); return }
     setLugarAviso('ubicando')
-    navigator.geolocation.getCurrentPosition((p) => { setDirId('nueva'); ponerPunto({ lat: p.coords.latitude, lng: p.coords.longitude }, 'nueva') }, () => setLugarAviso('sin_ubicacion'), { enableHighAccuracy: true, timeout: 8000 })
+    navigator.geolocation.getCurrentPosition((p) => { usarDir('nueva'); ponerPunto({ lat: p.coords.latitude, lng: p.coords.longitude }, 'nueva') }, () => setLugarAviso('sin_ubicacion'), { enableHighAccuracy: true, timeout: 8000 })
   }
   // Una guardada con su punto ya está completa: el mapa solo sale si falta marcarlo o si la dirección es nueva
   const conMapa = hayMapa && !(guardada && guardada.lat != null && guardada.lng != null)
@@ -1139,7 +1185,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   // Solo se puede elegir a quien hace todo lo que pidió
   const pueden = !conEquipo || !elegidos.length || !quienes ? null : new Set(quienes)
   const estilista = equipo.find((e) => String(e.id) === pro)
-  const distancia = distanciaKm(ubic, salon)
+  const distancia = salon.tipo === 'independiente' ? null : distanciaKm(ubic, salon) // ella va hasta la clienta: su barrio no es una distancia
 
   // De la agenda al pago: aquí todavía no se crea nada
   // Sin hora, el botón lleva a la barra de horas y dice qué falta, en vez de quedarse apagado
@@ -1163,12 +1209,12 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
     }
     if (modo === 'domicilio' && hayMapa && !punto) { setError(t('falta_punto')); return }
     if (celular !== null) {
-      if (!celularValido(celular)) { setError(t('falta_celular')); document.querySelector('.celular-cita input')?.focus(); return }
+      if (!celularValido(celular)) { setError(t(celular.trim() ? 'celular_mal' : 'falta_celular')); document.querySelector('.celular-cita input')?.focus(); return }
       setEnviando(true)
       const { error: e } = await api.from('perfiles').upsert({ usuario_id: uid, telefono: celular.trim(), ...(perfilNuevo.current ? { nombre: (sesion.user.name ?? '').slice(0, 60) } : {}) }, { onConflict: 'usuario_id' })
       setEnviando(false)
       if (e) { setError(t('err_general')); return }
-      setCelular(null)
+      setCelGuardado(celular); setCelular(null)
     }
     setPaso('pago')
   }
@@ -1224,10 +1270,11 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const detalle = (
     <>
       <ul className="lineas">
-        {lineas.map((p) => <li key={p.servicio_clave}><span>{servicioNombre(p.servicio_clave, lang)}</span><span>{dinero(p.precio_centavos)}</span></li>)}
+        {lineas.map((p) => <li key={p.servicio_clave}><span>{servicioNombre(p.servicio_clave, lang)}</span><span>{precioServ(p.precio_centavos)}</span></li>)}
         {descuento > 0 && <li className="rebaja"><span>{promo.codigo}</span><span>−{dinero(descuento)}</span></li>}
       </ul>
       <b data-hora={hora} className={hora ? 'cuando' : 'cuando falta'}>{partesDia(fecha, lang).join(' ')} · {hora ? rango : t('elige_hora')}{estilista ? ` · ${estilista.nombre}` : ''}</b>
+      {elegidos.some((c) => soloAdultas(datos, c)) && <small className="otra-cita">{t('solo_adultas')}</small>}
       {faltan.length > 0 && <small className="otra-cita">{t('en_otra_cita')} {nombres(faltan)}</small>}
     </>
   )
@@ -1235,7 +1282,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
 
   // I7 · Pago: último paso antes de reservar
   if (paso === 'pago') return (
-    <section className="paso">
+    <section className="paso reservando">
       <Cabecera titulo={t('como_pagar')} onVolver={() => { setError(''); setPaso('agenda') }} />
       <p className="pago-guia">{t('pago_guia')}</p>
       <Deslizante className="medios" role="radiogroup" aria-label={t('como_pagar')} style={{ '--n': medios.length }}>
@@ -1266,7 +1313,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   // I7b · Cita solicitada
   if (paso === 'listo') return (
     <section className="paso cita-lista">
-      <Celebracion titulo={reprogramar ? t('reprogramada') : t('cita_solicitada')} sub={`${fechaHora(instantePanama(fecha, hora).toISOString(), lang)} · ${salon.nombre}`}><Mariposa size={120} aletea /></Celebracion>
+      <Celebracion titulo={t(reprogramar ? 'celebra_cambio' : 'celebra')} detalles={[fechaLarga(instantePanama(fecha, hora), lang), salon.nombre]}><div className="logo-grande"><Mariposa size={120} aletea /><span className="wordmark rosa">for her</span></div></Celebracion>
       <div className="exito solicitada" role="status">
         <span className="solicitada-ico"><Icono n="check" size={28} /></span>
         <b>{reprogramar ? t('reprogramada') : t('cita_solicitada')}</b>
@@ -1286,7 +1333,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
 
   // I6 · Agenda y confirmación
   if (paso === 'agenda') return (
-    <section className={`paso agenda ${modo === 'domicilio' ? 'en-casa' : ''}`}>
+    <section className={`paso reservando agenda ${delDia.length || (modo === 'domicilio' && (!guardada || conMapa || cambiaDir)) ? 'apretada' : ''}`}>
       <Cabecera titulo={t('elige_fecha_hora')} onVolver={() => (directo ? onVolver() : setPaso('perfil'))} />
       {reprogramar && <p className="cita-actual" role="note"><Icono n="citas" size={20} /><span><b>{t('cita_actual').replace('{f}', fechaHora(reprogramar.inicio, lang))}</b>{t('cita_actual_txt')}</span></p>}
       <div className="fila-titulo">
@@ -1309,23 +1356,34 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       </Deslizante>
       {!buscaDia && <ElegirHora {...{ t, lang, salon, minutos, fecha, slots, hora }} falta={faltaHora && !hora} varios={elegidos.length > 1} key={fecha} ocupados={[...(reprogramar ? ocupados.filter((o) => !o.propia) : ocupados), ...mias]} onHora={setHora} />}
       {modo === 'domicilio' && (
-        <div className={`lugar-servicio ${guardada && !conMapa ? 'lugar-listo' : ''}`} role="group" aria-label={t('direccion_servicio')}>
-          {dirs.length > 0 && <>
-            <b className="lugar-o">{t('mis_dirs')}</b>
-            <div className="lugar-dirs" role="radiogroup" aria-label={t('mis_dirs')}>
-              {dirsVistas.map((d) => (
-                <button key={d.id} type="button" role="radio" aria-checked={dirId === d.id} className={dirId === d.id ? 'sel' : ''} onClick={() => { vibrar(5); setError(''); setLugarAviso(''); setDirId(d.id) }}>
-                  <Icono n={dirId === d.id ? 'check' : 'ubicacion'} size={20} /><span><b>{nombreDir(d.etiqueta)}</b><small>{[d.direccion, d.detalle].filter(Boolean).join(' · ')}</small></span>
-                </button>
-              ))}
+        <div className="lugar-servicio" role="group" aria-label={t('direccion_servicio')}>
+          {guardada && !cambiaDir && (
+            <div className="lugar-elegido"><Icono n="ubicacion" size={20} /><span>{lugarServicio}</span>
+              <button type="button" onClick={() => { vibrar(5); setCambiaDir(true) }} aria-label={`${t('cambiar')}: ${t('direccion_servicio')}`}>{t('cambiar')}</button></div>
+          )}
+          {guardada && cambiaDir && (
+            <div className="lugar-dirs">
+              <button type="button" className="lugar-aqui-lista" disabled={lugarAviso === 'ubicando'} onClick={puntoAqui}><Icono n="ubicacion" size={20} /><span><b>{t(lugarAviso === 'ubicando' ? 'ubicando' : 'usar_aqui')}</b></span></button>
+              <div role="radiogroup" aria-label={t('mis_dirs')}>
+                {dirsVistas.map((d) => {
+                  const suya = d.etiqueta !== 'Otra' // «Otra» no dice nada: se lee la dirección
+                  return (
+                    <button key={d.id} type="button" role="radio" aria-checked={dirId === d.id} className={dirId === d.id ? 'sel' : ''} onClick={() => { vibrar(5); usarDir(d.id) }}>
+                      <Icono n={dirId === d.id ? 'check' : 'ubicacion'} size={20} /><span><b>{suya ? nombreDir(d.etiqueta) : d.direccion}</b><small>{[suya && d.direccion, d.detalle].filter(Boolean).join(' · ')}</small></span>
+                    </button>
+                  )
+                })}
+              </div>
+              {dirsVistas.length < dirs.length && <button type="button" onClick={() => setTodasDirs(true)}><span><b>{t('ver_dirs').replace('{n}', dirs.length)}</b></span></button>}
+              <button type="button" className="lugar-otra" onClick={() => { vibrar(5); usarDir('nueva') }}><span><b>{t('dir_otra')}</b></span></button>
             </div>
-            {dirsVistas.length < dirs.length && <button type="button" className="btn link mini" onClick={() => setTodasDirs(true)}>{t('ver_dirs').replace('{n}', dirs.length)}</button>}
-          </>}
-          <button type="button" className="btn secundario lugar-aqui" disabled={lugarAviso === 'ubicando'} onClick={puntoAqui}><Icono n="ubicacion" size={20} />{t(lugarAviso === 'ubicando' ? 'ubicando' : 'usar_aqui')}</button>
+          )}
+          {!guardada && dirs.length > 0 && <button type="button" className="btn link mini lugar-guardadas" onClick={() => { vibrar(5); usarDir(dirs[0].id); setCambiaDir(true) }}>{t('mis_dirs')}</button>}
+          {!guardada && <button type="button" className="btn secundario lugar-aqui" disabled={lugarAviso === 'ubicando'} onClick={puntoAqui}><Icono n="ubicacion" size={20} />{t(lugarAviso === 'ubicando' ? 'ubicando' : 'usar_aqui')}</button>}
           {conMapa && <MapaPunto key={clavePunto} {...{ lang, punto }} centro={ubic} nombre={t('punto_mapa')} onPunto={(p) => ponerPunto(p)} onSinMapa={() => setHayMapa(false)} />}
           {lugarAviso && lugarAviso !== 'ubicando' ? <p className="error" role="alert">{t(lugarAviso)}</p>
             : conMapa && <p className="lugar-punto">{t(!punto ? 'falta_punto' : propuso && !guardada ? 'punto_revisa' : 'punto_ayuda')}</p>}
-          {guardada ? <button type="button" className="btn link mini lugar-otra" onClick={() => { vibrar(5); setError(''); setLugarAviso(''); setDirId('nueva') }}>{t('dir_otra')}</button> : <>
+          {!guardada && <>
             <p className="lugar-o">{t('dir_a_mano')}</p>
             <input className="caja-input lugar-barrio" value={barrio} maxLength={60} onChange={(e) => { setError(''); setBarrio(e.target.value) }} placeholder={t('dir_barrio')} aria-label={t('dir_barrio')} autoComplete="address-level3" />
             <input className="caja-input lugar-casa" value={casa} maxLength={98} onChange={(e) => { setError(''); setCasa(e.target.value) }} placeholder={t('dir_casa')} aria-label={t('dir_casa')} autoComplete="street-address" />
@@ -1338,15 +1396,23 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           </>}
         </div>
       )}
-      <label className="detalles-cita"><b>{t('detalles_cita')}</b>
-        {dichos(lang).length > 0 && <p>{dichos(lang).join(' · ')}</p>}
-        <input className="caja-input" value={nota} maxLength={NOTA_MAX} onChange={(e) => setNota(e.target.value)} placeholder={t('detalles_ph')} autoComplete="off" /></label>
-      {uid && celular !== null && (
-        <label className="celular-cita"><b>{t('tu_celular')}</b>
-          <input className="caja-input" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="6000-0000" value={celular} onChange={(e) => { setError(''); setCelular(e.target.value) }} />
-          <small>{t('celular_nota')}</small>
-        </label>
-      )}
+      <div className="tus-datos">
+        {uid && celular === null && celGuardado && (
+          <div className="celular-guardado"><Icono n="celular" size={20} /><span>{celGuardado}</span>
+            <button type="button" onClick={() => { vibrar(5); setCelular(celGuardado); requestAnimationFrame(() => document.querySelector('.celular-cita input')?.focus()) }} aria-label={`${t('cambiar')}: ${t('tu_celular')}`}>{t('cambiar')}</button></div>
+        )}
+        {uid && celular !== null && (
+          <label className="celular-cita"><b>{t('tu_celular')}</b>
+            <CampoCelular className="caja-input" value={celular} onChange={(v) => { setError(''); setCelular(v) }} />
+            <small>{t('celular_nota')}</small>
+          </label>
+        )}
+        {abreNota || nota || dichos(lang).length > 0 ? (
+          <label className="detalles-cita"><b>{t('detalles_cita')}</b>
+            {dichos(lang).length > 0 && <p>{dichos(lang).join(' · ')}</p>}
+            <input className="caja-input" value={nota} maxLength={NOTA_MAX} autoFocus={abreNota} onChange={(e) => { setAbreNota(true); setNota(e.target.value) }} placeholder={t('detalles_ph')} autoComplete="off" /></label>
+        ) : <button type="button" className="agrega-detalle" onClick={() => { vibrar(5); setAbreNota(true) }}>{t('mas_detalle')}</button>}
+      </div>
       <div className={`cierre ${modo === 'domicilio' ? 'suelto' : ''}`}>
         {avisoChoca}
         {error && <p className="error" role="alert">{error}</p>}
@@ -1413,9 +1479,9 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
             const on = elegidos.includes(p.servicio_clave)
             return (
               <li key={p.servicio_clave}>
-                <span><b>{servicioNombre(p.servicio_clave, lang)}</b><small>{p.duracion_min} {t('min')}</small></span>
+                <span><b>{servicioNombre(p.servicio_clave, lang)}</b><small>{p.duracion_min} {t('min')}{soloAdultas(datos, p.servicio_clave) && ` · ${t('solo_adultas')}`}</small></span>
                 <span className="precio-mas">
-                  <b>{dinero(p.precio_centavos)}</b>
+                  <b>{precioServ(p.precio_centavos)}</b>
                   <button className={`mas ${on ? 'sel' : ''}`} aria-pressed={on} aria-label={`${on ? t('quitar') : t('agregar')} ${servicioNombre(p.servicio_clave, lang)}`} onClick={() => alternar(p.servicio_clave)}>
                     {on ? <Icono n="check" size={16} /> : '+'}
                   </button>
@@ -1453,7 +1519,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           ))}
         </ul>
       )}
-      {pestana === 'certificacion' && <Certificacion {...{ lang, salon, precios }} />}
+      {pestana === 'certificacion' && <Certificacion {...{ api, lang, salon, precios }} />}
       {pestana === 'info' && <InfoFicha {...{ t, lang, salon, distancia }} />}
 
       <div className="barra-total">
@@ -1547,32 +1613,33 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
         {lista.map((c, i) => {
           const s = datos.salones.find((x) => x.id === c.salon_id)
           const pro = datos.equipo.find((e) => e.id === c.profesional_id)
-          const notas = datos.resenas.filter((r) => r.salon_id === c.salon_id), prom = promedio(notas)
+          const aCasa = c.modalidad === 'domicilio'
+          // Dónde es la cita: la dirección de la clienta o la del salón. La de una independiente que atendía en su local se ve cuando ya aceptó
+          const donde = aCasa ? c.direccion_servicio : s && (s.tipo !== 'independiente' || ['aceptada', 'en_curso'].includes(c.estado)) ? s.direccion || s.zona_texto : ''
           const proxima = pestana === 'proximas'
           const abiertaEsta = abierta === c.id
           return (
             <li key={c.id} data-vt={`cita-${c.id}|tarjeta`} className={`c1-cita ${proxima && i === 0 ? 'destacada' : ''} ${nueva === c.id ? 'nueva' : ''}`}>
-              <div className="c1-fecha">
-                <b>{etiquetaCita(c, lang, t)}</b>
-                <span className={`chip-estado e-${porCerrar(c) ? 'no_show' : c.estado}`}>{t(`est_${vencida(c) ?? c.estado}`)}</span>
+              <div className={`c1-cinta ${activas.includes(c.estado) && !vencida(c) ? '' : 'cerrada'}`}><b>{aCasa ? <IconoDomicilio alto={30} /> : <IconoSalon ancho={28} alto={26} />}{t(aCasa ? 'lugar_dom' : 'cinta_salon')}</b>
+                <span className={`c1-estado e-${porCerrar(c) ? 'no_show' : c.estado}`}>{t(`est_${vencida(c) ?? c.estado}`)}</span>
               </div>
-              <p className="c1-lugar">{s?.nombre}{c.modalidad === 'domicilio' ? ` · ${t('lugar_dom')}${c.direccion_servicio ? `: ${c.direccion_servicio}` : ''}` : ` · ${t('en_salon')}`}{pro ? ` · ${pro.nombre}` : ''}</p>
-              {proxima && s && c.modalidad !== 'domicilio' && (s.tipo !== 'independiente' ? activas.includes(c.estado) : ['aceptada', 'en_curso'].includes(c.estado)) && <div className="c1-ir"><span>{s.direccion || s.zona_texto}</span><ComoLlegar t={t} salon={s} /></div>}
-              {proxima && s && c.modalidad === 'domicilio' && activas.includes(c.estado) && <p className="c1-viene"><IconoDomicilio alto={24} />{t('viene_a_ti')}</p>}
+              <b className="c1-cuando">{etiquetaCita(c, lang, t)}</b>
+              <p className="c1-lugar">{[s?.nombre, pro?.nombre].filter(Boolean).join(' · ')}</p>
+              {donde && <div className="c1-ir"><span>{donde}</span>{proxima && !aCasa && activas.includes(c.estado) && <ComoLlegar t={t} salon={s} />}</div>}
+              {proxima && s && !avisada(c) && !aCasa && (
+                <div className="c1-mapa"><Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo /></div>
+              )}
+              {proxima && aCasa && c.llegada && c.estado === 'aceptada' && <p className="c1-viene"><b role="status">{t(c.llegada.tarde_min ? 'llega_tarde' : 'en_camino').replace('{h}', horaDeLlegada(c.llegada.llega_en, lang))}</b></p>}
               {proxima && ['aceptada', 'en_curso'].includes(c.estado) && (s?.telefono || s?.yappy) && <p className="c1-contacto">{s.telefono && <a href={`https://wa.me/${paraWa(s.telefono)}`} target="_blank" rel="noreferrer">WhatsApp {s.telefono}</a>}{s.yappy && <span>Yappy {s.yappy}</span>}</p>}
-              {s && <div className="c1-estrellas">{prom ? <><Estrellas valor={prom} size={15} /><span>{prom.toFixed(1)} · {notas.length} {t('resenas')}</span></> : <span>{t('nuevo')}</span>}</div>}
               {c.estado === 'cancelada' && c.cancelada_por === 'negocio' && <p className="i4-aviso" role="status">{t(`cancelo_${['imprevisto', 'no_llego', 'agenda'].includes(c.motivo_cancelacion) ? c.motivo_cancelacion : 'negocio'}`).replace('{n}', s?.nombre ?? '')}</p>}
               {vencida(c) && <p className="i4-aviso" role="status">{t(porCerrar(c) ? 'nota_por_cerrar' : `cancelo_${c.motivo_cancelacion}`).replace('{n}', s?.nombre ?? '')}</p>}
               {c.estado === 'rechazada' && <p className="i4-aviso" role="status">{t(`rechazo_${c.motivo_cancelacion ?? 'otro'}`).replace('{n}', s?.nombre ?? '')}</p>}
               {!c.pagada && c.metodo_preferido === 'yappy' && ['aceptada', 'en_curso', 'completada'].includes(c.estado) && s && <PagarYappy {...{ t, s, setAviso }} total={c.precio_centavos} />}
-              {proxima && s && !avisada(c) && c.modalidad !== 'domicilio' && (
-                <div className="c1-mapa"><Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo /></div>
-              )}
               <div className="c2-detalle">
                 <ul className="lineas">
                   {serviciosDe(c).map((k) => {
                     const p = datos.precios.find((x) => x.salon_id === c.salon_id && x.servicio_clave === k)
-                    return <li key={k}><span>{servicioNombre(k, lang)}</span><span>{p ? dinero(p.precio_centavos) : ''}</span></li>
+                    return <li key={k}><span>{servicioNombre(k, lang)}</span><span>{p ? precioServ(p.precio_centavos) : ''}</span></li>
                   })}
                 </ul>
                 {c.descuento_centavos > 0 && <ul className="lineas descuento"><li><span>{t('promo_aplicada')} · {c.codigo_promocion}</span><span>−{dinero(c.descuento_centavos)}</span></li></ul>}

@@ -89,6 +89,8 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
     const { error: eB } = await bd.rpc('bloqueos_terminados'); if (eB) console.error('bloqueos', eB.code, eB.message)
     // Antes de repartir: quien sigue «Ocupada» sin citas recibe un recordatorio al día
     const { error: eO } = await bd.rpc('ocupadas_recordar'); if (eO) console.error('ocupadas', eO.code, eO.message)
+    // A quien va a domicilio: «es hora de salir», una vez por cita
+    const { error: eS } = await bd.rpc('salidas_avisar'); if (eS) console.error('salidas', eS.code, eS.message)
     // Vacía la bandeja por tandas: con una sola de 20, en un pico el aviso más nuevo esperaba a la siguiente persona
     let entregados = 0
     for (let tanda = 0; tanda < 5; tanda++) {

@@ -170,7 +170,7 @@ function ElegirServicios({ t, e, lang, datos, g, onCambio, onCerrar }) {
     <div className="hoja-fondo" onClick={onCerrar}><div className="hoja" data-vt="hoja|hoja" role="dialog" aria-label={e('elegir_serv')} onClick={(x) => x.stopPropagation()}>
       <Asa onCerrar={onCerrar} />
       <div className="hoja-cab"><h3>{nombresRol(e, g)}</h3><button className="cerrar-x" aria-label={t('cerrar')} onClick={onCerrar}>×</button></div>
-      <ListaServicios textos={[t('abrir_todos'), t('cerrar_todos')]} items={datos.servicios.map((s) => ({ clave: s.clave, zona: s.zona, nombre: servicioNombre(s.clave, lang) }))} zonas={ZONAS.map((z) => [z, t(z)])} valor={g.servicios} onElegir={alternar} tope={6} />
+      <ListaServicios textos={[t('abrir_todos'), t('cerrar_todos')]} items={datos.catalogo.filter((s) => !s.solo_adultas).map((s) => ({ clave: s.clave, zona: s.zona, nombre: servicioNombre(s.clave, lang) }))} zonas={ZONAS.map((z) => [z, t(z)])} valor={g.servicios} onElegir={alternar} tope={6} />
       <div className="hoja-pie"><button className="btn primario" disabled={!g.servicios.length} onClick={onCerrar}>{g.servicios.length ? e('listo') : e('falta_serv')}</button></div>
     </div></div>
   )
@@ -189,7 +189,7 @@ function Negocios({ e, lang, datos, ubic, evento, pedidos, elegidos, ya = [], ma
       const on = elegidos.includes(s.id), precios = datos.precios.filter((p) => p.salon_id === s.id)
       return <li key={s.id}><button className={on ? 'sel' : ''} aria-pressed={on} disabled={!on && elegidos.length >= max} onClick={() => alternar(s.id)}>
         <FotoPerfil src={s.foto} nombre={s.nombre} className="ev-foto"><b>{s.nombre[0]}</b></FotoPerfil>
-        <span><b>{s.nombre}</b><small>{prom ? `${prom.toFixed(1)} ★ (${nRes})` : e('nuevo')} · {distancia.toFixed(1)} km</small><small className={faltan.length ? 'parte' : 'todo'}>{faltan.length ? e('parte', { a: pedidos.length - faltan.length, b: pedidos.length }) : e('todo')}</small><small>{e('estimado', { x: dinero(estimado(evento.grupos, precios)) })}</small></span>
+        <span><b>{s.nombre}</b><small>{prom ? `${prom.toFixed(1)} ★ (${nRes})` : e('nuevo')} {distancia != null && ` · ${distancia.toFixed(1)} km`}</small><small className={faltan.length ? 'parte' : 'todo'}>{faltan.length ? e('parte', { a: pedidos.length - faltan.length, b: pedidos.length }) : e('todo')}</small><small>{e('estimado', { x: dinero(estimado(evento.grupos, precios)) })}</small></span>
         <i className="ev-marca">{on && <I n="check" s={16} />}</i></button></li> })}</ul>
     {lista.length > 0 && <p className="nota">{e('estimado_nota')}</p>}
   </>

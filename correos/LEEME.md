@@ -10,6 +10,7 @@ Correos en español, inglés y portugués, con el mismo diseño de marca.
 | Cita solicitada, confirmada o no aceptada | `correos/cita-solicitada.*.html`, `cita-confirmada.*.html`, `cita-rechazada.*.html` | Servidor de la app |
 | Cita cancelada por el negocio o por la clienta | `correos/cita-cancelada.*.html`, `cita-cancelada-clienta.*.html` | Servidor de la app |
 | Cambio de horario pedido o no aceptado | `correos/cita-reprogramada.*.html`, `cita-cambio-rechazado.*.html` | Servidor de la app |
+| La profesional avisa que va con retraso | `correos/cita-tarde.*.html` | Servidor de la app |
 | Recordatorio el día antes | `correos/cita-recordatorio.*.html` | Servidor de la app |
 
 - Remitente: `citas@` del dominio, con el nombre «For Her Panamá».

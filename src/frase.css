@@ -70,6 +70,11 @@
 .fp-cert { display: flex; flex-direction: column; gap: 20px; padding-bottom: 90px; } .fp-cert section { display: flex; flex-direction: column; gap: 8px; } .fp-cert h3 { font-size: 15px; } .fp-cert p { margin: 0; } .fp-cert section > small { font-size: 12.5px; line-height: 1.4; }
 .fp-cert ul, .fp-cert ol { list-style: none; margin: 0; padding: 0; } .fp-cert li, .fp-cert section > p { display: flex; gap: 12px; align-items: flex-start; padding: 9px 0; font-size: 14px; } .fp-cert li + li { border-top: 1px solid var(--borde); } .fp-cert li > span:last-child, .fp-cert section > p > span { display: flex; flex-direction: column; gap: 1px; } .fp-cert li small, .fp-cert section > p small { font-size: 12.5px; line-height: 1.35; } .fp-cert svg { flex: none; color: var(--gris); } .fp-si svg { color: var(--verde); }
 .escudo { flex: none; overflow: visible; margin: 7px 9px; }
+/* El nivel que ya tiene, en grande */
+.fp-su { display: flex; align-items: center; gap: 18px; padding: 18px 16px; border-radius: 20px; background: var(--fucsia-claro); } .fp-su .escudo { margin: 12px 14px; } .fp-su b { display: block; font-size: 24px; line-height: 1.2; } .fp-su span { font-size: 14px; }
+.fp-cert .fp-ver { display: flex; align-items: center; gap: 7px; font-size: 14px; } .fp-ver.fp-si b { color: var(--verde); }
+/* Cada nivel en dos renglones: nombre grande y detalle en una sola línea */
+.fp-cert .fp-niveles li { align-items: center; gap: 10px; } .fp-niveles .escudo { margin: 6px 7px; } .fp-cert .fp-niveles b { font-size: 17px; } .fp-cert .fp-niveles small { font-size: clamp(11.5px, 3.3vw, 13px); }
 .info-salon > p { margin: 0 0 6px; line-height: 1.45; } .info-salon dl { margin: 0 0 12px; } .info-salon dl > div { display: grid; grid-template-columns: 118px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--borde); } .info-salon dt { color: var(--gris); } .info-salon dd { margin: 0; }
 @media (max-height: 700px) { .perfil-salon .portada { height: 180px; } }
 

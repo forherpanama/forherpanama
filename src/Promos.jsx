@@ -3,6 +3,7 @@ import { useRefrescar } from './barraSuperior.js'
 import { CabezaMarca } from './Cabeza.jsx'
 import { useCallback, useEffect, useState } from 'react'
 import { servicioNombre } from './i18n.js'
+import { atiendeEnZona } from './buscar.js'
 import { dinero, distanciaKm } from './util.js'
 import { mover, Esqueleto } from './movimiento.jsx'
 
@@ -78,7 +79,9 @@ export default function Promociones({ t, lang, api, datos, sesion, ubic, onReser
   if (['cabello', 'rostro', 'manos_pies', 'cuerpo'].includes(filtro)) lista = lista.filter((p) => !p.servicios.length || p.servicios.some((k) => zonaDe(k) === filtro))
   if (filtro === 'hoy') lista = lista.filter((p) => p.valida_desde <= hoy && (!p.dias_semana.length || p.dias_semana.includes(dow)))
   if (filtro === 'domicilio') lista = lista.filter((p) => p.solo_domicilio || !p.salon_id || datos.salones.find((s) => s.id === p.salon_id)?.ofrece_domicilio)
-  if (filtro === 'cerca') lista = lista.filter((p) => !p.salon_id || distanciaKm(ubic, datos.salones.find((s) => s.id === p.salon_id) ?? ubic) < 6)
+  // A domicilio, «cerca» es que atienda en la zona de la clienta
+  const cerca = (s) => !s || (s.tipo === 'independiente' ? atiendeEnZona(s, distanciaKm(ubic, s)) : distanciaKm(ubic, s) < 6)
+  if (filtro === 'cerca') lista = lista.filter((p) => !p.salon_id || cerca(datos.salones.find((s) => s.id === p.salon_id)))
   const salonDe = (p) => datos.salones.find((s) => s.id === p.salon_id)
 
   if (abierta) {
@@ -121,7 +124,7 @@ export default function Promociones({ t, lang, api, datos, sesion, ubic, onReser
               <span className="promo-txt">
                 <small>{t(`tp_${p.tipo}`)}</small>
                 <b data-vt={`promo-${p.id}|titulo`}>{p.titulo}</b>
-                <small>{s ? `${s.nombre} · ${distanciaKm(ubic, s).toFixed(1)} ${t('km')}` : t('todos_salones')}{p.hora_desde ? ` · ${p.hora_desde.slice(0, 5)} a ${p.hora_hasta.slice(0, 5)}` : ''}{p.valida_hasta ? ` · ${t('valida_hasta')} ${fechaCorta(p.valida_hasta, lang)}` : ''}</small>
+                <small>{s ? [s.nombre, s.tipo !== 'independiente' && `${distanciaKm(ubic, s).toFixed(1)} ${t('km')}`].filter(Boolean).join(' · ') : t('todos_salones')}{p.hora_desde ? ` · ${p.hora_desde.slice(0, 5)} a ${p.hora_hasta.slice(0, 5)}` : ''}{p.valida_hasta ? ` · ${t('valida_hasta')} ${fechaCorta(p.valida_hasta, lang)}` : ''}</small>
               </span>
               <span className="promo-ver">{p.tipo === 'cupon' ? t('usar') : t('ver')}</span>
             </button>

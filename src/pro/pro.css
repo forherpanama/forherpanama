@@ -325,7 +325,6 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 .pro-desliza[aria-busy="true"] .pro-desliza-tecla svg { animation: pro-latido .5s ease-in-out infinite alternate; }
 @keyframes pro-pide { 0%, 60%, 100% { transform: none; } 30% { transform: translateX(4px); } }
 .pro-desliza:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.pro-despues { margin: 0; height: 70px; display: grid; place-items: center; border: 1px dashed rgb(255 255 255 / .4); border-radius: 6px; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .pro-desliza-tecla { transition: none; } .pro-desliza-tecla svg { animation: none; } }
 @media (max-width: 379px) { .pro-encendido { width: 142px; grid-template-columns: 58px 1fr; } .pro-placa { font-size: 14px; } .pro-cabeza { gap: 8px; } }
 
@@ -407,17 +406,38 @@ a.pro-opcion { color: inherit; text-decoration: none; } .alta .nota a { color: #
 .pro-vista-info { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--borde); } .pro-vista-info p { margin: 4px 0 0; }
 .pro-por-cerrar { background: #fff; border: 1px solid var(--borde); border-radius: 12px; margin-bottom: 12px; padding-bottom: 10px; } .pro-por-cerrar .pro-cita { border: 0; margin: 0; } .pro-por-cerrar .pro-responder, .pro-detalle .pro-responder { margin: 0; } .pro-por-cerrar .pro-responder { padding: 0 10px; } .pro-por-cerrar .pro-responder .boton:only-child { grid-column: 1 / -1; }
 
-/* Servicios: nombre y duración en dos líneas, barra, estado y precio del alto de las dos líneas. Las mismas columnas en todas las filas */
-.pro-servicios, .pro-servicios li { --precio: clamp(20px, calc(120px / var(--n)), 38px); }
-.pro-servicios { --col: calc(var(--precio) * var(--n) * .58); } /* la columna la fija el precio más largo; cada precio se agranda según sus cifras */
-.pro-servicios li { position: relative; padding-right: 0; }
-.pro-servicios .pro-fila-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 112px var(--col); align-items: center; gap: 10px; padding: 13px 14px; }
+/* Servicios: nombre, tiempo y nivel en tres líneas; barra; estado o interruptor con su palabra, y precio. Las mismas columnas en todas las filas.
+   --nom es el nombre más largo y --hueco, el aire igual a los dos lados de la barra. El precio queda solo a la derecha y baja de tamaño solo si sus cifras no caben en lo que sobra */
+.pro-servicios li { --nom: 140px; --est: 86px; --hueco: clamp(9px, calc(9px + (100vw - 390px) * .1), 13px); --lado: 14px; container-type: inline-size; position: relative; padding-right: 0; }
+.pro-servicios li:has(.pro-sw) { --est: 50px; } /* el interruptor ocupa menos que «Subir certificado» */
+.pro-servicios .pro-fila-cuerpo { --precio: clamp(15px, calc((100cqw - 2 * var(--lado) - var(--nom) - var(--est) - 3 * var(--hueco) - 2px) / (var(--n) * .55)), 38px); display: grid; grid-template-columns: var(--nom) minmax(0, 1fr) auto; align-items: center; gap: var(--hueco); padding: 15px var(--lado); }
+.pro-servicios .pro-fila-cuerpo > span b, .pro-servicios .pro-fila-cuerpo > span small { line-height: 1.15; } /* la fila mide igual aunque la letra todavía no haya cargado */
+/* Los escudos van encima de la fila, cada uno con su zona de toque; en la fila queda su sitio */
+.pro-sitio-niveles { height: 21px; }
+.pro-servicios .niveles { position: absolute; left: calc(var(--lado) - 6px); bottom: 5px; gap: 0; padding: 0; } .pro-servicios .niveles .escudo { width: 15px; height: 15px; }
+.niveles.tocables button { display: grid; place-items: center; width: 30px; height: 39px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pro-nivel-cab { display: flex; align-items: center; gap: 24px; padding: 14px 10px 6px 16px; } .pro-nivel-cab > i { display: flex; filter: grayscale(1); opacity: .5; } .pro-nivel-cab > i.si { filter: none; opacity: 1; } .pro-nivel-cab .escudo { overflow: visible; }
+.pro-nivel-cab > div { display: grid; gap: 4px; justify-items: start; } .pro-nivel-cab b { font-size: 17px; } .pro-nivel-cab small { color: var(--gris); font-size: 14px; } .pro-nivel-cab em { font-style: normal; font-size: 12.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: #EEEAF0; color: var(--gris); } .pro-nivel-cab em.si { background: var(--fucsia); color: #fff; }
+.pro-nivel h3 { margin: 8px 0 0; font-size: 15px; } .pro-nivel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; } .pro-nivel li { position: relative; padding-left: 26px; font-size: 15px; line-height: 1.35; } .pro-nivel li small { margin-left: 8px; color: var(--fucsia); font-weight: 600; }
+.pro-nivel li::before { content: ''; position: absolute; left: 6px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: #B9ABBF; } .pro-nivel li.si::before { left: 5px; top: 2px; width: 5px; height: 10px; border: solid var(--fucsia); border-width: 0 2.2px 2.2px 0; border-radius: 0; background: none; transform: rotate(42deg); }
 .pro-servicios .pro-precio { font-size: var(--precio); line-height: 1; letter-spacing: -.02em; text-align: right; font-variant-numeric: tabular-nums; color: var(--ciruela); }
-.pro-serv-estado { align-self: stretch; display: flex; align-items: center; min-height: 36px; padding-left: 12px; border-left: 1.5px solid #DCCFDD; font-style: normal; }
-.pro-serv-estado .pro-revision { display: flex; align-items: center; gap: 6px; margin: 0; line-height: 1.2; text-align: left; } .pro-serv-estado svg { flex: none; }
-.pro-serv-estado .subir, .pro-serv-estado .mal { padding: 5px 8px 5px 6px; }
-.pro-servicios .pro-sw { position: absolute; top: 50%; margin-top: -14px; right: calc(14px + var(--col) + 10px + 112px - 13.5px - 46px); }
-@media (max-width: 379px) { .pro-servicios, .pro-servicios li { --precio: clamp(18px, calc(102px / var(--n)), 34px); } .pro-servicios .pro-fila-cuerpo > span b { font-size: 14px; } .pro-servicios .pro-fila-cuerpo { gap: 8px; padding: 13px 12px; grid-template-columns: minmax(0, 1fr) 99px var(--col); } .pro-serv-estado { padding-left: 8px; } .pro-serv-estado svg { width: 15px; } .pro-serv-estado .pro-revision { gap: 4px; font-size: 11.5px; } .pro-servicios .pro-sw { right: calc(12px + var(--col) + 8px + 99px - 9.5px - 46px); } }
-/* La duración y, al lado, los escudos del nivel (src/niveles.css) */
-.pro-serv-dato { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; }
-@media (max-width: 379px) { .pro-serv-dato { column-gap: 5px; } }
+.pro-serv-estado { align-self: stretch; display: flex; align-items: center; min-height: 36px; padding-left: var(--hueco); border-left: 1.5px solid #DCCFDD; font-style: normal; }
+.pro-serv-estado .pro-revision { display: flex; align-items: center; gap: 4px; margin: 0; padding: 4px 7px; font-size: 11px; line-height: 1.2; text-align: left; white-space: nowrap; } .pro-serv-estado svg { flex: none; width: 14px; height: 14px; }
+.pro-serv-estado .subir, .pro-serv-estado .mal { white-space: normal; width: min-content; padding: 4px 7px 4px 5px; }
+/* El interruptor y, debajo, su palabra: así se sabe si está activo sin depender del color */
+.pro-servicios .pro-sw { position: absolute; top: 50%; margin-top: -23px; left: calc(var(--lado) + var(--nom) + 2 * var(--hueco) + 1.5px); }
+.pro-serv-estado small { width: 46px; margin-top: 32px; font-size: 11px; line-height: 14px; font-weight: 600; text-align: center; color: var(--fucsia); }
+/* Apagado: nombre y precio en gris; el interruptor y «Inactivo» se leen completos */
+.pro-servicios .apagado .pro-fila-cuerpo { opacity: 1; } .pro-servicios .apagado .pro-fila-cuerpo > span, .pro-servicios .apagado .pro-precio, .pro-servicios .apagado .niveles { opacity: .42; } .apagado .pro-serv-estado small { color: var(--gris); }
+@media (max-width: 479px) { .pro-servicios .pro-fila-cuerpo > span b { font-size: 14.5px; } }
+@media (max-width: 379px) { .pro-servicios li { --nom: 132px; --hueco: 7px; --lado: 12px; } .pro-servicios .pro-fila-cuerpo > span b { font-size: 14px; } }
+@media (min-width: 480px) { .pro-servicios li { --nom: 148px; --hueco: 20px; } }
+@media (max-width: 339px) { .pro-servicios li { --nom: 120px; } .pro-servicios li:not(:has(.pro-sw)) { --est: 70px; } .pro-serv-estado svg { display: none; } .pro-serv-estado .subir, .pro-serv-estado .mal { padding: 4px 6px; } }
+
+/* Atender antes de la hora: el cruce con otra cita se ve antes de decidir */
+.adelantar { display: grid; gap: 12px; margin-top: 12px; }
+.adelantar p { margin: 0; }
+.adelantar-cruce { background: #FDECEC; color: #A3200D; border-radius: 10px; padding: 10px 12px; font-weight: 600; }
+/* El camino a la próxima cita: una línea y, si toca, un solo botón */
+.pro-camino { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; font-size: 14px; line-height: 1.3; } .pro-camino span b { display: block; }
+.pro-camino .boton { flex: none; min-height: 36px; padding: 0 12px; font-size: 13px; }
