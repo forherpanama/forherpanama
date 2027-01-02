@@ -424,6 +424,17 @@ await paso('Certificado', async () => {
   consultar(`update public.servicios_salon set revision = 'aprobado' where salon_id = ${val.id} and servicio_clave = '${clave}'`, true)
   await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').first().waitFor(); await menu(P, 'Servicios'); await P.locator('.niveles').first().waitFor()
   check('Con el certificado aprobado se enciende solo el escudo de Asociada', await P.locator('.niveles[aria-label="Nivel Asociada: 1 de 4"]').count() === 1 && await P.locator('.niveles i.si').count() === 1)
+  // Tocar un escudo lo explica sin abrir el servicio; tocar el precio abre la edición directo en el precio
+  const conNivel = P.locator('.pro-servicios li', { has: P.locator('.niveles i.si') }).first()
+  await conNivel.locator('.niveles button').first().click(); await P.locator('.pro-nivel').waitFor()
+  check('Tocar el escudo encendido dice «Ya lo tienes» y no abre el servicio', /Ya lo tienes/.test(await P.locator('.pro-nivel').innerText()) && await P.locator('.pro-hoja input').count() === 0)
+  await P.keyboard.press('Escape'); await P.locator('.pro-nivel').waitFor({ state: 'detached' })
+  await conNivel.locator('.niveles button').nth(2).click(); await P.locator('.pro-nivel').waitFor()
+  check('Tocar uno en gris dice qué falta para alcanzarlo', /Por alcanzar[\s\S]*30 reseñas/.test(await P.locator('.pro-nivel').innerText()))
+  await P.keyboard.press('Escape'); await P.locator('.pro-nivel').waitFor({ state: 'detached' })
+  await conNivel.locator('.pro-precio').click(); await P.locator('.pro-form-hoja').waitFor()
+  check('Tocar el precio abre la edición directo en el precio', await espera(async () => await P.evaluate(() => document.activeElement.inputMode) === 'decimal') > 0)
+  await P.keyboard.press('Escape'); await P.locator('.pro-form-hoja').waitFor({ state: 'detached' })
   consultar(`update public.servicios_salon set revision = 'en_revision' where salon_id = ${val.id} and servicio_clave = '${clave}'`, true)
   // Mechas se separó de Tinte: llega aprobado, apagado y sin precio, y se activa al ponerle el suyo
   consultar(`delete from public.servicios_salon where salon_id = ${val.id} and servicio_clave = 'mechas'; insert into public.servicios_salon (salon_id, servicio_clave, precio_centavos, duracion_min, activo, revision) values (${val.id}, 'mechas', 0, 180, false, 'aprobado')`, true)

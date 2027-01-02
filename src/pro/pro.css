@@ -412,7 +412,14 @@ a.pro-opcion { color: inherit; text-decoration: none; } .alta .nota a { color: #
 .pro-servicios li:has(.pro-sw) { --est: 50px; } /* el interruptor ocupa menos que «Subir certificado» */
 .pro-servicios .pro-fila-cuerpo { --precio: clamp(15px, calc((100cqw - 2 * var(--lado) - var(--nom) - var(--est) - 3 * var(--hueco) - 2px) / (var(--n) * .55)), 38px); display: grid; grid-template-columns: var(--nom) minmax(0, 1fr) auto; align-items: center; gap: var(--hueco); padding: 15px var(--lado); }
 .pro-servicios .pro-fila-cuerpo > span b, .pro-servicios .pro-fila-cuerpo > span small { line-height: 1.15; } /* la fila mide igual aunque la letra todavía no haya cargado */
-.pro-servicios .niveles { align-self: flex-start; margin-top: 2px; }
+/* Los escudos van encima de la fila, cada uno con su zona de toque; en la fila queda su sitio */
+.pro-sitio-niveles { height: 21px; }
+.pro-servicios .niveles { position: absolute; left: calc(var(--lado) - 6px); bottom: 5px; gap: 0; padding: 0; } .pro-servicios .niveles .escudo { width: 15px; height: 15px; }
+.niveles.tocables button { display: grid; place-items: center; width: 30px; height: 39px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pro-nivel-cab { display: flex; align-items: center; gap: 24px; padding: 14px 10px 6px 16px; } .pro-nivel-cab > i { display: flex; filter: grayscale(1); opacity: .5; } .pro-nivel-cab > i.si { filter: none; opacity: 1; } .pro-nivel-cab .escudo { overflow: visible; }
+.pro-nivel-cab > div { display: grid; gap: 4px; justify-items: start; } .pro-nivel-cab b { font-size: 17px; } .pro-nivel-cab small { color: var(--gris); font-size: 14px; } .pro-nivel-cab em { font-style: normal; font-size: 12.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: #EEEAF0; color: var(--gris); } .pro-nivel-cab em.si { background: var(--fucsia); color: #fff; }
+.pro-nivel h3 { margin: 8px 0 0; font-size: 15px; } .pro-nivel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; } .pro-nivel li { position: relative; padding-left: 26px; font-size: 15px; line-height: 1.35; } .pro-nivel li small { margin-left: 8px; color: var(--fucsia); font-weight: 600; }
+.pro-nivel li::before { content: ''; position: absolute; left: 6px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: #B9ABBF; } .pro-nivel li.si::before { left: 5px; top: 2px; width: 5px; height: 10px; border: solid var(--fucsia); border-width: 0 2.2px 2.2px 0; border-radius: 0; background: none; transform: rotate(42deg); }
 .pro-servicios .pro-precio { font-size: var(--precio); line-height: 1; letter-spacing: -.02em; text-align: right; font-variant-numeric: tabular-nums; color: var(--ciruela); }
 .pro-serv-estado { align-self: stretch; display: flex; align-items: center; min-height: 36px; padding-left: var(--hueco); border-left: 1.5px solid #DCCFDD; font-style: normal; }
 .pro-serv-estado .pro-revision { display: flex; align-items: center; gap: 4px; margin: 0; padding: 4px 7px; font-size: 11px; line-height: 1.2; text-align: left; white-space: nowrap; } .pro-serv-estado svg { flex: none; width: 14px; height: 14px; }
@@ -421,7 +428,7 @@ a.pro-opcion { color: inherit; text-decoration: none; } .alta .nota a { color: #
 .pro-servicios .pro-sw { position: absolute; top: 50%; margin-top: -23px; left: calc(var(--lado) + var(--nom) + 2 * var(--hueco) + 1.5px); }
 .pro-serv-estado small { width: 46px; margin-top: 32px; font-size: 11px; line-height: 14px; font-weight: 600; text-align: center; color: var(--fucsia); }
 /* Apagado: nombre y precio en gris; el interruptor y «Inactivo» se leen completos */
-.pro-servicios .apagado .pro-fila-cuerpo { opacity: 1; } .pro-servicios .apagado .pro-fila-cuerpo > span, .pro-servicios .apagado .pro-precio { opacity: .42; } .apagado .pro-serv-estado small { color: var(--gris); }
+.pro-servicios .apagado .pro-fila-cuerpo { opacity: 1; } .pro-servicios .apagado .pro-fila-cuerpo > span, .pro-servicios .apagado .pro-precio, .pro-servicios .apagado .niveles { opacity: .42; } .apagado .pro-serv-estado small { color: var(--gris); }
 @media (max-width: 479px) { .pro-servicios .pro-fila-cuerpo > span b { font-size: 14.5px; } }
 @media (max-width: 379px) { .pro-servicios li { --nom: 132px; --hueco: 7px; --lado: 12px; } .pro-servicios .pro-fila-cuerpo > span b { font-size: 14px; } }
 @media (min-width: 480px) { .pro-servicios li { --nom: 148px; --hueco: 20px; } }

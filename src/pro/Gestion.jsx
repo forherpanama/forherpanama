@@ -1,10 +1,11 @@
 // For Her Pro · lo que la profesional independiente maneja sola: servicios, promociones y su perfil.
 // Usa las mismas tablas y reglas que el panel web del salón.
 import { Niveles } from '../Niveles.jsx'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { mover, vibrar } from '../movimiento.jsx'
 import { Ico, itemsServ, TODOS, ZONAS, DIAS, dinero, precioServ, unDecimal, nombreServ, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
 import { Hoja } from './Hoja.jsx'
+import { Nivel } from './Nivel.jsx'
 import { IconoZona } from '../IconosInicio.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
 import { avisarEquipo } from '../alta/Alta.jsx'
@@ -36,6 +37,10 @@ const nivelDe = (s, entregado) => (entregado && (s.revision ?? 'aprobado') === '
 const Subir = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15.5V4.5M7.5 9L12 4.5 16.5 9M4.5 15.5v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.5" /></svg>
 // Aprobado pero sin precio (Mechas, al separarse de Tinte): se activa al ponerle el suyo
 const sinPrecio = (s) => !s.precio_centavos && (s.revision ?? 'aprobado') === 'aprobado'
+// Lo que le pasa hoy al certificado de un servicio
+const estadoCert = (s, entregado) => ((s.revision ?? 'aprobado') === 'aprobado' ? 'aprobado' : s.revision === 'rechazado' ? 'corregir' : entregado ? 'revision' : 'subir')
+// Tocar el precio, o una fila a la que le falta, abre la edición directo en el precio
+const enPrecio = (e, s) => sinPrecio(s) || (e.detail > 0 && e.clientX >= e.currentTarget.querySelector('.pro-precio').getBoundingClientRect().left - 12)
 function EstadoServicio({ s, entregado }) {
   const mal = s.revision === 'rechazado'
   if (sinPrecio(s)) return <i className="pro-serv-estado"><em className="pro-revision subir"><span>{tx('Poner precio')}</span></em></i>
@@ -76,17 +81,19 @@ export function Servicios({ api, d, salon, cargar, setAviso }) {
             <h2 className="pro-sub con-zona"><IconoZona zona={z} size={26} />{nombre}</h2>
             <ul className="pro-filas pro-servicios">{lista.map((s) => (
               <li key={s.servicio_clave} style={{ '--n': Math.max(3, precioServ(s.precio_centavos).length) }} className={s.activo || s.revision === 'rechazado' || sinPrecio(s) ? '' : 'apagado'}>
-                <button className="pro-fila-cuerpo" onClick={() => setHoja(s)}>
-                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)}</small><Niveles n={nivelDe(s, entregado(s))} /></span>
+                <button className="pro-fila-cuerpo" onClick={(e) => setHoja({ ...s, enPrecio: enPrecio(e, s) })}>
+                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)}</small><i className="pro-sitio-niveles" /></span>
                   <EstadoServicio s={s} entregado={entregado(s)} />
                   <b className="pro-precio">{s.precio_centavos ? precioServ(s.precio_centavos) : ''}</b>
                 </button>
+                <Niveles n={nivelDe(s, entregado(s))} onTocar={(i) => setHoja({ nivel: i, s })} />
                 {(s.revision ?? 'aprobado') === 'aprobado' && !sinPrecio(s) && <Interruptor on={s.activo} onCambio={() => alternar(s)} etiqueta={tx('{0} visible en la app', nombreServ(s.servicio_clave))} />}
               </li>))}</ul>
           </div>
         )
       })}
-      {hoja && <EditarServicio {...{ api, salon, cargar, setAviso, faltan, d }} s={hoja} onCerrar={() => setHoja(null)} />}
+      {hoja?.s && <Nivel s={hoja.s} i={hoja.nivel} n={nivelDe(hoja.s, entregado(hoja.s))} estado={estadoCert(hoja.s, entregado(hoja.s))} onCerrar={() => setHoja(null)} onSubir={() => setHoja(hoja.s)} />}
+      {hoja && !hoja.s && <EditarServicio {...{ api, salon, cargar, setAviso, faltan, d }} s={hoja} onCerrar={() => setHoja(null)} />}
     </section>
   )
 }
@@ -103,6 +110,8 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, d, s, onCerrar }
   const [archivo, setArchivo] = useState(null)
   const [enviando, setEnviando] = useState(false)
   useEffect(() => { if (pendiente && !s.nuevo) api.from('certificados').select('nombre, created_at').eq('salon_id', salon.id).eq('servicio_clave', s.servicio_clave).maybeSingle().then(({ data }) => setSubido(data)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const campoPrecio = useRef(null)
+  useEffect(() => { if (s.enPrecio) { campoPrecio.current?.focus(); campoPrecio.current?.select() } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const elegir = (c) => { vibrar(5); setClave(c.clave); setF({ precio: String((c.precio_base_centavos ?? 0) / 100), duracion_min: c.duracion_min ?? 45, descripcion: '', a_domicilio: true, en_salon: false, pide_anticipo: false }) }
 
   async function guardar(e) {
@@ -149,7 +158,7 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, d, s, onCerrar }
           {adultas && <p className="nota">{tx('Solo para mayores de 18 años. No subas fotos de este servicio.')}</p>}
           {!s.nuevo && sinPrecio(s) && <p className="nota">{tx('Pon tu precio y guarda: así se activa.')}</p>}
           <div className="dos">
-            <label>{tx('Precio ($)')}<input inputMode="decimal" value={f.precio} onChange={(e) => setF({ ...f, precio: unDecimal(e.target.value) })} /></label>
+            <label>{tx('Precio ($)')}<input ref={campoPrecio} inputMode="decimal" value={f.precio} onChange={(e) => setF({ ...f, precio: unDecimal(e.target.value) })} /></label>
             <label>{tx('Duración')}<select value={f.duracion_min} onChange={(e) => setF({ ...f, duracion_min: e.target.value })}>{[...new Set([...DURACIONES, Number(f.duracion_min)])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{duracion(m)}</option>)}</select></label>
           </div>
           <label>{tx('Qué incluye (opcional)')}<input maxLength={140} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} placeholder={tx('Limado, cutícula y esmalte')} /></label>
