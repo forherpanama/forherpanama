@@ -1,6 +1,7 @@
 // «Dilo» en un navegador real: cada opción que ofrece se toca y se compara con lo que se pidió. Salones e independientes por separado.
 // Solo mira: no entra con ninguna cuenta ni reserva. Sirve en local (npm run pruebas) y en el sitio de pruebas:
-//   SITIO_URL=https://… node scripts/qa-filtros.mjs      CORRIDAS=5 repite cada escenario 5 veces (2 si no se dice)
+//   SITIO_URL=https://… node scripts/qa-filtros.mjs      SOLO='Hora|Rango' corre esos escenarios, para repartirlos en varias ventanas
+//   CORRIDAS=5 repite cada escenario 5 veces (2 si no se dice)
 // Cada corrida cambia el servicio, el día y la hora. En cada opción se toca «Reservar» y se lee la fecha y la hora que abre la agenda.
 import { hoyPanamaISO, partesDia } from '../src/util.js'
 import { entender } from '../src/entender.js'
@@ -22,7 +23,9 @@ async function abrir({ punto = CERCA, tarda = 0 } = {}) {
 }
 const quieto = async (p) => { await p.waitForTimeout(250); await p.locator('.fr-lista li, .fr-nada, .fr-preguntas').first().waitFor(); await p.waitForTimeout(400) }
 const di = async (p, frase) => { if (!await p.locator('.fr-linea textarea').count()) { await p.locator('.fr-pedido button').click(); await p.locator('.fr-linea textarea').waitFor() } await p.locator('.fr-linea textarea').fill(frase); await p.keyboard.press('Enter'); await quieto(p); if (await p.locator('.fr-preguntas').count()) { await p.locator('.fr-preguntas > .btn').click(); await quieto(p) } }
-const ordena = async (p, k) => { await p.locator('.fr .filtrar select').selectOption(k); await p.waitForTimeout(1500) }
+// El orden nuevo ya llegó: la lista deja de estar atenuada
+const listo = async (p) => { await p.waitForTimeout(200); await p.locator('.fr-lista[aria-busy=false], .fr-nada').first().waitFor({ timeout: 30000 }); await p.waitForTimeout(600) }
+const ordena = async (p, k) => { await p.locator('.fr .filtrar select').selectOption(k); await listo(p) }
 const lista = (p) => p.evaluate(() => [...document.querySelectorAll('.fr-lista .i4-tarjeta')].map((x) => { const t = x.querySelector('.i4-txt').innerText; return { nombre: x.querySelector('.i4-txt > b').firstChild.textContent, texto: t.replace(/\u00a0/g, ' '), km: Number(/([\d.]+) km/.exec(t)?.[1] ?? NaN), precio: Number(/\$([\d.,]+)/.exec(t)[1].replace(',', '')), prom: Number(/([\d.]+) ★/.exec(t)?.[1] ?? 0) } }))
 const aviso = (p) => p.locator('.fr-hallados').allInnerTexts().then((x) => x.join(' ').replace(/\u00a0/g, ' '))
 const volver = async (p) => { await p.locator('button[aria-label=Volver]').first().click(); await p.locator('.fr-lista li').first().waitFor(); await p.waitForTimeout(350) }
@@ -79,16 +82,17 @@ async function corrida(p, [esc, frase, orden], lugar, i) {
   const t = anota(esc, lugar, mal1, f); if (cerca) t.avisos++; if (!xs.length) t.vacias = (t.vacias ?? 0) + 1
   if (CAPTURAS && cerca && i === 0) await p.screenshot({ path: `${CAPTURAS}/filtros-${lugar}-cerca.png` })
 }
-const cola = ESCENARIOS.flatMap((e) => ['salones', 'independientes'].map((l) => [e, l]))
+const SOLO = new RegExp(process.env.SOLO ?? '.')
+const cola = ESCENARIOS.filter(([x]) => SOLO.test(x)).flatMap((e) => ['salones', 'independientes'].map((l) => [e, l]))
 const seguro = async (esc, lugar, f) => { try { await f() } catch (e) { anota(esc, lugar, [`se detuvo: ${e.message.split('\n')[0]} ${/qa-filtros\.mjs:\d+/g.exec(e.stack)?.[0] ?? ''}`], ''); return false } return true }
-await Promise.all([...Array.from({ length: 4 }, async () => {
+await Promise.all([...Array.from({ length: 3 }, async () => {
   let p = await abrir()
   while (cola.length) { const [e, l] = cola.shift(); for (let i = 0; i < N; i++) if (!await seguro(e[0], l, () => corrida(p, e, l, i))) { await p.context().close(); p = await abrir() } }
 }), (async () => {
   // La misma distancia en la lista y en el perfil, también si la ubicación llega tarde; y la tarjeta tocada se amplía sin cambiar el orden
-  for (let i = 0; i < N; i++) await seguro('Distancia igual en lista y perfil', 'salones', async () => {
+  if (SOLO.test('Distancia igual')) for (let i = 0; i < N; i++) await seguro('Distancia igual en lista y perfil', 'salones', async () => {
     const p = await abrir({ punto: i % 2 ? CERCA : LEJOS, tarda: i < 3 ? 4000 : 0 }), f = `${de(SERV, i)} ${de(DIAS, i)} en la tarde en un salón`, fallos = []
-    await di(p, f); await p.locator('.fr-lista .i4-marcar').nth(1).click(); await p.waitForTimeout(i < 3 ? 6000 : 1500)
+    await di(p, f); await p.locator('.fr-lista .i4-marcar').nth(1).click(); await p.waitForTimeout(i < 3 ? 5000 : 900); await listo(p)
     const xs = await lista(p); if (!sube(xs.map((c) => c.km))) fallos.push(`orden ${xs.map((c) => c.km)}`)
     if (await p.locator('.abierta').count() !== 1) fallos.push('no quedó una tarjeta ampliada')
     const k = await p.evaluate(() => [...document.querySelectorAll('.fr-lista .i4-tarjeta')].findIndex((x) => x.matches('.abierta')))
