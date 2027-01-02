@@ -121,6 +121,7 @@ await paso('4c · Resultados: una caja de texto, el filtro y el mapa arriba', as
   check('Y «Ver opciones» se ve sin desplazarse', await cabe(A) >= 0, await cabe(A))
   await A.locator('[data-pide=lugar] button', { hasText: 'Domicilio' }).or(A.locator('[data-pide=lugar] button').nth(1)).first().click(); await responde(A, 'Ver opciones')
   check('El cambio se aplica', (await entendido(A)).includes('A domicilio') && !(await entendido(A)).includes('En salón'), (await entendido(A)).join())
+  check('A domicilio no hay mapa ni distancia: la profesional va hasta ella', await A.locator('.fr-mapa').count() === 0 && !/\d km/.test(await A.locator('.fr-lista').innerText()) && await A.locator('.fr .filtrar option[value=distancia]').count() === 0)
   await di(A, 'masaje mañana a las 5 pm con 60 dólares'); await verOpciones(A); await A.locator('.fr-pedido button').click(); await A.locator('.fr-preguntas').waitFor()
   check('La hora exacta y el presupuesto también se pueden cambiar', /5:00/.test(await A.locator('[data-pide=hora] .sel').innerText()) && await A.locator('[data-pide=otros] button').count() === 1)
 })

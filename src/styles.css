@@ -406,10 +406,17 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 .c1 .c1-cita .nota { line-height: 1.3; }
 
 /* C1: fecha y lugar primero; mapa 25 % más bajo; detalle siempre visible */
-.c1-fecha { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.c1-fecha b { font-size: 17px; font-weight: 700; color: var(--ciruela); }
+/* Encabezado de la cita: el tipo en grande y el estado en una pestaña, como la de un navegador. Fucsia si sigue en pie, gris si ya terminó */
+.c1-cita { overflow: hidden; }
+.c1-cinta { --tab: var(--fucsia); display: flex; align-items: flex-end; justify-content: space-between; margin: -10px -12px 8px; border-bottom: 4px solid var(--tab); }
+.c1-cinta.cerrada { --tab: var(--gris); }
+.c1-cinta b { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 0 6px 12px; color: var(--tab); font-size: min(6.2vw, 25px); line-height: 30px; white-space: nowrap; } .c1-cinta svg { flex: none; }
+.c1-cinta .c1-estado { position: relative; align-self: stretch; display: grid; place-items: center; min-width: 32%; padding: 0 12px; border-radius: 14px 0 0; background: var(--tab); color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; }
+@media (max-width: 345px) { .c1-cinta b { gap: 5px; font-size: 18px; } .c1-cinta .c1-estado { padding: 0 9px; font-size: 13px; } }
+.c1-cinta .c1-estado::before { content: ''; position: absolute; right: 100%; bottom: 0; width: 12px; height: 12px; background: radial-gradient(circle at 0 0, transparent 11.5px, var(--tab) 12px); }
+.c1-cuando { font-size: 20px; line-height: 1.25; }
 .c1-lugar { margin: 0; font-size: 14px; font-weight: 500; color: var(--ciruela); }
-.c1 .c2-detalle { gap: 4px; }
+.c1 .c2-detalle { gap: 4px; border-top: 1px solid var(--borde); margin-top: 6px; padding-top: 8px; }
 .c1 .c2-detalle .fila-total { font-size: 15px; }
 
 /* Promociones (P1, P2), canje de código y billetera (U2) */
@@ -439,7 +446,6 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 .codigo-grande b { font-size: 22px; letter-spacing: 2px; color: var(--fucsia); }
 .lineas.descuento li { color: var(--verde); font-weight: 700; }
 /* Mis citas v26: mapa más bajo y textos más legibles */
-.c1-fecha b { font-size: 20px; }
 .c1-lugar { font-size: 16px; font-weight: 600; }
 .c1 .lineas li { font-size: 15.5px; }
 .c1 .c2-detalle .fila-total { font-size: 18px; }
@@ -523,7 +529,6 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 .i2a-volver { position: absolute; left: 16px; top: 18px; }
 /* Mis citas: el mapa mide lo mismo haya una cita o varias (unas seis líneas de texto) */
 .c1-mapa .mapa { height: 132px; border-radius: 10px; }
-.c1-estrellas { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--gris); }
 @media (max-height: 700px) { .i2a-cab { padding: 14px 16px 10px; gap: 12px; } .i2a-cab h2 { font-size: 25px; gap: 5px; } }
 
 .check a { color: var(--fucsia); }
@@ -792,7 +797,7 @@ html { scroll-padding-top: 78px; }
 
 /* Citas sin ninguna próxima */
 .c1-vacia { display: grid; justify-items: center; gap: 14px; padding: 48px 16px 24px; text-align: center; color: var(--fucsia); } .c1-vacia p { margin: 0; font-size: 18px; font-weight: 500; color: var(--ciruela); } .c1-vacia .btn { width: 100%; min-height: 52px; justify-content: center; font-size: 17px; }
-.c1-viene { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px; line-height: 1.3; color: var(--ciruela); } .c1-viene > svg { flex: none; color: var(--fucsia); }
+.c1-viene { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px; line-height: 1.3; color: var(--ciruela); } 
 .choca.con-boton { display: grid; gap: 10px; margin: 0; padding: 12px 14px; font-size: 15px; } .choca.con-boton p { margin: 0; } .choca.con-boton .btn { justify-self: start; }
 
 /* Botón Eventos dentro del inicio con citas activas */
@@ -803,3 +808,4 @@ html { scroll-padding-top: 78px; }
 .bienvenida::before { content: ''; flex: 1; }
 .bienvenida .con-aws { flex: 1; }
 .con-aws { display: flex; align-items: flex-end; justify-content: center; min-height: 60px; }
+.i4-proxima b { color: var(--fucsia-osc); }
