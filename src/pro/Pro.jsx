@@ -37,6 +37,7 @@ import { useAvisos, Franja, InvitarAvisos, Bandeja, Campanita } from '../Avisos.
 import { FotoPerfil } from '../Fotos.jsx'
 import { citasAlDia, quitarPush } from '../avisosCliente.js'
 import { porCerrar, vencida } from '../citaVencida.js'
+import { Camino, noAlcanza } from './Camino.jsx'
 import { PreguntaAdelantar, atenderAhora, esTemprano, seCruza } from '../Adelantar.jsx'
 import { Cotizador, ESTADO_EVENTO, tituloEvento } from '../salon/Cotizador.jsx'
 import { fechaEvento } from '../Eventos.jsx'
@@ -297,7 +298,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       q = q.in('id', [0, ...new Set(mias.map((x) => x.cita_id))])
     }
     const nada = Promise.resolve({ data: [] })
-    const [ci, re, bl, sv, cat, pm, cj, sa, ev, ft, ce, cc, dc] = await Promise.all([
+    const [ci, re, bl, sv, cat, pm, cj, sa, ev, ft, ce, cc, dc, tr, cm, lg] = await Promise.all([
       q,
       api.from('resenas').select('*').eq('salon_id', salon.id).order('created_at', { ascending: false }),
       api.from('bloqueos').select('*').eq('salon_id', salon.id).gte('fin', new Date().toISOString()).order('inicio'),
@@ -311,15 +312,20 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
       indep ? api.from('certificados').select('servicio_clave').eq('salon_id', salon.id) : nada,
       indep ? api.from('notas_clienta').select('clienta_id, nota').eq('salon_id', salon.id) : nada,
       indep && !salon.es_demo ? api.from('documentos_negocio').select('tipo, estado').eq('salon_id', salon.id) : nada,
+      indep ? api.rpc('mis_traslados', { p_salon: salon.id }) : nada,
+      indep ? api.rpc('como_me_muevo', { p_salon: salon.id }) : nada,
+      indep ? api.from('citas_llegada').select('cita_id, tarde_min, llega_en, avisada_en').gte('avisada_en', new Date(Date.now() - 864e5).toISOString()) : nada,
     ])
     // La disponibilidad es la de la base de datos, también si se cambió desde otro teléfono
     if (typeof sa.data?.activo === 'boolean' && !sinSoltar.current) negocio.current.activo = sa.data.activo
     if (typeof sa.data?.verificado === 'boolean') { negocio.current.verificado = sa.data.verificado; negocio.current.alta = sa.data.alta }
     // Ve lo que le toca a ella: sus servicios y su hora
-    const todas = citasAlDia(api, ci.data ?? [])
+    if (cm.data?.[0]) Object.assign(negocio.current, cm.data[0])
+    const llegadas = new Map((lg.data ?? []).map((x) => [x.cita_id, x]))
+    const todas = citasAlDia(api, ci.data ?? []).map((c) => (llegadas.has(c.id) ? { ...c, llegada: llegadas.get(c.id) } : c))
     const citas = indep ? todas : todas.map((c) => { const xs = mias.filter((x) => x.cita_id === c.id); return xs.length ? { ...c, servicios: xs.map((x) => x.servicio_clave), servicio_clave: xs[0].servicio_clave, inicio: xs[0].inicio, fin: xs.at(-1).fin, fin_cita: c.fin, inicio_cita: c.inicio } : c }).sort((a, b) => a.inicio.localeCompare(b.inicio))
     const ids = new Set(citas.map((c) => c.id))
-    const nuevo = { foto: ft.data?.[0]?.archivo ?? null, eventos: (ev.data ?? []).filter((x) => x.solicitud_id), citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [], certificados: ce.data ?? [], notas: cc.data ?? [], sinEntregar: indep && !salon.es_demo && dc.data ? porEntregar(salon.tipo, dc.data).length : 0 }
+    const nuevo = { traslados: new Map((Array.isArray(tr.data) ? tr.data : []).map((x) => [x.cita_id, x])), foto: ft.data?.[0]?.archivo ?? null, eventos: (ev.data ?? []).filter((x) => x.solicitud_id), citas, resenas: (re.data ?? []).filter((r) => indep || ids.has(r.cita_id)), bloqueos: (bl.data ?? []).filter((b) => indep || !b.profesional_id || b.profesional_id === modo.equipo_id), servicios: sv.data ?? [], catalogo: cat.data ?? [], promociones: pm.data ?? [], canjes: cj.data ?? [], certificados: ce.data ?? [], notas: cc.data ?? [], sinEntregar: indep && !salon.es_demo && dc.data ? porEntregar(salon.tipo, dc.data).length : 0 }
     if (animar || primera.current) mover(primera.current ? 'fundido' : 'orden', () => { setD(nuevo); setTocada(null) }, { clave: 'orden' })
     else setD(nuevo)
     primera.current = false
@@ -524,7 +530,7 @@ function EnCurso({ c, indep, donde, abrir }) {
   )
 }
 
-function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
+function Proxima({ c, sigue, d, api, cargar, setAviso, indep, salon, cambiar, abrir, noPuedo }) {
   const dia = diaDe(c.inicio), esHoy = dia === hoyISO(), enCurso = c.estado === 'en_curso'
   const cuando = esHoy ? '' : dia === sumarDias(hoyISO(), 1) ? tx('Mañana · ') : `${fechaLarga(dia).replace(/^./, (x) => x.toUpperCase())} · `
   return (
@@ -534,8 +540,10 @@ function Proxima({ c, indep, salon, cambiar, abrir, noPuedo }) {
         <b>{cuando}{horaDe(c.inicio)} · {nombresCita(c)}</b>
         <span>{c.clienta_nombre || tx('Clienta')} · {c.modalidad === 'domicilio' ? (c.direccion_servicio || tx('A domicilio')) : salon.nombre}</span>
       </button>}
+      {!enCurso && <Camino {...{ api, c, cargar, setAviso }} t={d.traslados.get(c.id)} />}
       {enCurso ? <div className="pro-principal"><Avanzar visto c={c} indep={indep} cambiar={cambiar} abrir={abrir} /></div>
         : <Deslizar key={c.id} texto={tx('Desliza para iniciar')} nombre={tx('Deslizar para iniciar')} onListo={() => cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))} />}
+      {enCurso && sigue && <Camino {...{ api, cargar, setAviso }} c={sigue} t={d.traslados.get(sigue.id)} sigue />}
       {!enCurso && <div className="pro-secundarias">
         <Ruta {...{ c, salon }} className="boton" />
         {indep && <button className="pro-no-puedo" onClick={() => noPuedo(c.id)}>{tx('No puedo atender')}</button>}
@@ -596,7 +604,7 @@ function Agenda({ sesion, abrirEvento, d, indep, modo, salon, cambiar, abrir, se
       {indep && salon.alta === 'en_revision' && <Pasos {...{ d, salon, irA }} />}
       {(!indep || salon.alta !== 'en_revision' || proxima) && (
         <div className="pro-mando">
-          {enBloqueo ? <PanelBloqueo b={bloqueo} proxima={proxima} porResponder={porResponder} abrir={abrir} onBloqueo={setVerBloqueo} /> : proxima ? <Proxima {...{ c: proxima, indep, salon, cambiar, abrir, noPuedo }} /> : <Esperando {...{ indep, salon, porResponder }} />}
+          {enBloqueo ? <PanelBloqueo b={bloqueo} proxima={proxima} porResponder={porResponder} abrir={abrir} onBloqueo={setVerBloqueo} /> : proxima ? <Proxima {...{ c: proxima, sigue: pendientes.find((x) => x.estado === 'aceptada' && x.id !== proxima.id), d, api, cargar, setAviso, indep, salon, cambiar, abrir, noPuedo }} /> : <Esperando {...{ indep, salon, porResponder }} />}
         </div>
       )}
       {indep && salon.alta !== 'en_revision' && !d.servicios.some((s) => s.activo) && <button className="pro-pendiente" onClick={() => irA('servicios')}><span><b>{tx('Agrega tus servicios')}</b><small>{tx('Sin servicios activos las clientas no pueden reservarte.')}</small></span><Ico n="der" /></button>}
@@ -660,7 +668,7 @@ function Solicitudes({ d, indep, abrir, cambiar, noPuedo }) {
                     <button className="pro-sol-no" aria-label={tx('Rechazar la solicitud de {0}', quien)} onClick={() => noPuedo(c.id)}><svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg></button>
                     <button className="pro-sol-si" aria-label={tx('Aceptar la solicitud de {0}', quien)} onClick={() => cambiar(c, { estado: 'aceptada' }, tx('Cita de {0} confirmada', quien))}><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>
                   </>}
-                  {(antesDe(c, d) || c.nota) && <p className="pro-sol-nota">{antesDe(c, d) && <b>{antesDe(c, d)}</b>}{c.nota && <span>{c.nota}</span>}</p>}
+                  {(antesDe(c, d) || c.nota || noAlcanza(d.traslados.get(c.id))) && <p className="pro-sol-nota">{noAlcanza(d.traslados.get(c.id)) && <b>{noAlcanza(d.traslados.get(c.id))}</b>}{antesDe(c, d) && <b>{antesDe(c, d)}</b>}{c.nota && <span>{c.nota}</span>}</p>}
                 </article>
               )
             })}
@@ -927,6 +935,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
         {antesDe(c, d) && <p className="pro-antes">{antesDe(c, d)}</p>}
         <p>{c.clienta_nombre || tx('Clienta')}{c.modalidad !== 'domicilio' && ` · ${tx('En salón')}`}</p>
         {c.modalidad === 'domicilio' && <p>{verDireccion ? (c.direccion_servicio || tx('Dirección por confirmar')) : tx('{0} · verás la dirección exacta al aceptar.', c.direccion_servicio || tx('A domicilio'))}</p>}
+        {['solicitada', 'aceptada'].includes(c.estado) && !sinCerrar && noAlcanza(d.traslados.get(c.id)) && <p className="pro-antes">{noAlcanza(d.traslados.get(c.id))}</p>}
         {c.nota && <p className="nota"><b>{tx('Detalles de la clienta')}:</b> {c.nota}</p>}
         {/* Al cobrar, el total va grande junto al botón: aquí solo queda el descuento, si hubo */}
         {(indep || c.precio_centavos != null) && (!cobrando || c.descuento_centavos > 0) && (

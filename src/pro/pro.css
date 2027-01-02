@@ -431,3 +431,6 @@ a.pro-opcion { color: inherit; text-decoration: none; } .alta .nota a { color: #
 .adelantar { display: grid; gap: 12px; margin-top: 12px; }
 .adelantar p { margin: 0; }
 .adelantar-cruce { background: #FDECEC; color: #A3200D; border-radius: 10px; padding: 10px 12px; font-weight: 600; }
+/* El camino a la próxima cita: una línea y, si toca, un solo botón */
+.pro-camino { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; font-size: 14px; line-height: 1.3; } .pro-camino span b { display: block; }
+.pro-camino .boton { flex: none; min-height: 36px; padding: 0 12px; font-size: 13px; }

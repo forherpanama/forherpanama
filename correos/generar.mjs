@@ -26,6 +26,7 @@ const CITAS = {
   // Sin fecha destacada: la clienta no tiene ninguno de los dos horarios
   cambio_rechazado: (l) => cita(l, T.CAMBIO_RECHAZADO[l], { filas: [[T.CAMBIO_RECHAZADO[l].nuevo, HORARIO], [T.CAMBIO_RECHAZADO[l].antes, '{{antes}}'], ...conQuien(T.CAMBIO_RECHAZADO[l])], boton: [T.CAMBIO_RECHAZADO[l].boton, '{{urlInicio}}'] }),
   recordatorio: (l) => completa(l, T.RECORDATORIO[l]),
+  tarde: (l) => completa(l, T.TARDE[l]),
   solicitada: (l) => completa(l, T.SOLICITADA[l]),
   rechazada: (l) => cancelada(l, T.RECHAZADA[l]),
 }

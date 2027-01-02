@@ -57,6 +57,8 @@ export const avisarSolicitud = (api, citaId) => avisar(api, citaId, '/api/cita-s
 // Cancelar, rechazar o reprogramar: el servidor decide si toca correo para la clienta y cuál. Lo llama quien hizo el cambio.
 export const avisarCancelacion = (api, citaId) => { entregarAvisos(api); return avisar(api, citaId, '/api/cita-cancelada') }
 // La atendieron antes de su hora: la clienta recibe un correo, por si fue un error
+// La profesional va con retraso: correo a la clienta con la hora a la que llega (una vez por cita)
+export const avisarRetraso = (api, citaId) => avisar(api, citaId, '/api/cita-tarde')
 export const avisarAdelanto = (api, citaId) => avisar(api, citaId, '/api/cita-adelantada')
 async function avisar(api, citaId, ruta) {
   if (DEMO) return

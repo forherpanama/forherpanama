@@ -585,10 +585,12 @@ const guardarVistas = (uid, ids) => { try { localStorage.setItem(`fh_vistas_${ui
 async function conDireccion(api, citas) {
   const ids = citas.filter((c) => c.modalidad === 'domicilio').map((c) => c.id)
   if (!ids.length) return citas
-  const { data } = await api.from('citas_direccion').select('cita_id, direccion, lat, lng').in('cita_id', ids)
+  const [{ data }, { data: avisos }] = await Promise.all([api.from('citas_direccion').select('cita_id, direccion, lat, lng').in('cita_id', ids), api.from('citas_llegada').select('cita_id, tarde_min, llega_en').in('cita_id', ids)])
+  const camino = new Map((avisos ?? []).map((x) => [x.cita_id, x]))
   const m = new Map((data ?? []).map((x) => [x.cita_id, { direccion_servicio: x.direccion, destino_lat: x.lat, destino_lng: x.lng }]))
-  return citas.map((c) => (m.has(c.id) ? { ...c, ...m.get(c.id) } : c))
+  return citas.map((c) => (m.has(c.id) || camino.has(c.id) ? { ...c, ...m.get(c.id), llegada: camino.get(c.id) } : c))
 }
+const horaDeLlegada = (iso, lang) => hora12(new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'America/Panama', hour: '2-digit', minute: '2-digit' }), lang).join(' ').trim().replace(/\.$/, '') // la frase ya cierra con punto
 const MarcaLinea = () => <span className="i2b-marca"><MariposaCabeza size={30} /><i aria-hidden="true" /><span><Letras /></span></span>
 
 // Mismo botón en los dos inicios: sin cita y con citas activas
@@ -999,6 +1001,10 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const [promo, setPromo] = useState(null)
   const [verCodigo, setVerCodigo] = useState(false)
   const cajaCodigo = useRef(null)
+  // Dónde sería la cita: con eso la base quita las horas a las que la profesional no llegaría. A unos 100 m, para no consultar por cada ajuste
+  const dirElegida = dirs.find((d) => d.id === dirId), suPunto = puntos[dirElegida?.id ?? 'nueva'] ?? (dirElegida?.lat != null ? dirElegida : ubic.aprox || !enPanama(ubic) ? null : ubic)
+  const [aLat, aLng] = modo === 'domicilio' && suPunto ? [suPunto.lat, suPunto.lng].map((x) => Math.round(x * 1000) / 1000) : [null, null]
+  const horaPuesta = useRef(hora); horaPuesta.current = hora
   const cerrarCodigo = () => { setCodigo(''); setCodigoTxt(''); setPromo(null); setVerCodigo(false) }
   const pidiendoCodigo = paso === 'agenda' && !promo?.valido && (verCodigo || !!codigoTxt)
   // Tocar afuera: si está vacío o el código no sirve, se cierra; si escribió uno sin aplicar, se revisa para no perder el descuento
@@ -1018,7 +1024,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
   const cargarOcupados = useCallback(async () => {
     if (!api || !salonId) return
     // En un salón la hora está libre si alguien del equipo hace esos servicios y no tiene otra cita
-    const { data } = await api.rpc('horas_tomadas', { p_salon: salonId, p_dia: fecha, p_servicios: elegidos, p_pro: pro ? Number(pro) : null, p_reprograma: reprogramar?.id ?? null })
+    const { data } = await api.rpc('horas_tomadas', { p_salon: salonId, p_dia: fecha, p_servicios: elegidos, p_pro: pro ? Number(pro) : null, p_reprograma: reprogramar?.id ?? null, ...(aLat != null && { p_lat: aLat, p_lng: aLng }) })
     const lista = data ?? []
     if (buscaDia) {
       const sal = datos.salones.find((x) => x.id === salonId), i = dias28.indexOf(fecha)
@@ -1031,7 +1037,10 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
       setBuscaDia(false)
     }
     setOcupados(lista)
-  }, [api, salonId, fecha, buscaDia, datos, elegidos, reprogramar, pro, mias]) // eslint-disable-line react-hooks/exhaustive-deps
+    // Cambió la dirección y a la hora elegida ya no llegaría: se dice y se elige otra
+    const puesta = horaPuesta.current && modo === 'domicilio' && instantePanama(fecha, horaPuesta.current).getTime()
+    if (puesta && lista.some((o) => o.exacto && new Date(o.inicio).getTime() === puesta)) { setHora(''); setError(t('hora_no_llega')) }
+  }, [api, salonId, fecha, buscaDia, datos, elegidos, reprogramar, pro, mias, aLat, aLng]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (paso === 'agenda') cargarOcupados() }, [paso, cargarOcupados])
   useEffect(() => { if (paso === 'agenda') return cadaTanto(cargarOcupados, 30000) }, [paso, cargarOcupados])
   // El código se valida en el servidor cada vez que cambian los servicios, la fecha o la hora
@@ -1590,7 +1599,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
               </div>
               <p className="c1-lugar">{s?.nombre}{c.modalidad === 'domicilio' ? ` · ${t('lugar_dom')}${c.direccion_servicio ? `: ${c.direccion_servicio}` : ''}` : ` · ${t('en_salon')}`}{pro ? ` · ${pro.nombre}` : ''}</p>
               {proxima && s && c.modalidad !== 'domicilio' && (s.tipo !== 'independiente' ? activas.includes(c.estado) : ['aceptada', 'en_curso'].includes(c.estado)) && <div className="c1-ir"><span>{s.direccion || s.zona_texto}</span><ComoLlegar t={t} salon={s} /></div>}
-              {proxima && s && c.modalidad === 'domicilio' && activas.includes(c.estado) && <p className="c1-viene"><IconoDomicilio alto={24} />{t('viene_a_ti')}</p>}
+              {proxima && s && c.modalidad === 'domicilio' && activas.includes(c.estado) && <p className="c1-viene"><IconoDomicilio alto={24} />{c.llegada && c.estado === 'aceptada' ? <b role="status">{t(c.llegada.tarde_min ? 'llega_tarde' : 'en_camino').replace('{h}', horaDeLlegada(c.llegada.llega_en, lang))}</b> : t('viene_a_ti')}</p>}
               {proxima && ['aceptada', 'en_curso'].includes(c.estado) && (s?.telefono || s?.yappy) && <p className="c1-contacto">{s.telefono && <a href={`https://wa.me/${paraWa(s.telefono)}`} target="_blank" rel="noreferrer">WhatsApp {s.telefono}</a>}{s.yappy && <span>Yappy {s.yappy}</span>}</p>}
               {s && <div className="c1-estrellas">{prom ? <><Estrellas valor={prom} size={15} /><span>{prom.toFixed(1)} · {notas.length} {t('resenas')}</span></> : <span>{t('nuevo')}</span>}</div>}
               {c.estado === 'cancelada' && c.cancelada_por === 'negocio' && <p className="i4-aviso" role="status">{t(`cancelo_${['imprevisto', 'no_llego', 'agenda'].includes(c.motivo_cancelacion) ? c.motivo_cancelacion : 'negocio'}`).replace('{n}', s?.nombre ?? '')}</p>}
