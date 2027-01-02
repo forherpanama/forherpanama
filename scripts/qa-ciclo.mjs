@@ -121,13 +121,19 @@ async function buscar() {
   }
 }
 async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
-  await buscar(); await C.locator('.i4-lista .i4-tarjeta', { hasText: NOMBRE }).first().locator('.n-reservar').click()
+  await buscar(); const fila = C.locator('.i4-lista .i4-tarjeta', { hasText: NOMBRE }).first(), proxima = await fila.locator('.i4-proxima b').innerText({ timeout: 9000 }).then((x) => x.replace(/\u00a0/g, ' '), () => '')
+  if (!reservar.vista) {
+    check('A domicilio, la lista sale sin mapa ni distancia y con la próxima hora de cada una', await C.locator('.i4-mapa').count() === 0 && !/\d km/.test(await C.locator('.i4-lista').innerText()) && proxima !== '', proxima)
+    if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/lista-domicilio.png` })
+  }
+  await fila.locator('.n-reservar').click()
   await C.locator('.linea-pista').waitFor()
   if (!reservar.vista) check('Sin hora elegida, la barra sale resaltada y con la guía', await C.locator('.elige-hora.espera .linea-guia').count() === 1 && await C.locator('.linea-turno').count() === 0)
   if (!reservar.vista && process.env.PRUEBA_CAPTURAS) { await C.waitForTimeout(500); await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/elegir-hora.png` }) }
   // 0 = la primera libre (el botón + la propone); -1 = la última: se toca el final de la barra
   if (cual) { const r = await C.locator('.linea-pista').boundingBox(); await C.locator('.linea-pista').click({ position: { x: r.width - 3, y: 20 } }) } else await C.locator('.linea-mando button').last().click()
   const hora = await C.locator('.cierre .cuando').getAttribute('data-hora')
+  if (!cual && proxima.startsWith('Hoy')) { const [h, m] = hora.split(':').map(Number); check('La próxima hora de la lista es la primera libre de la agenda', proxima === `Hoy ${(h + 11) % 12 + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'a' : 'p'}. m.`, `${proxima} / ${hora}`) }
   if (!reservar.vista) { reservar.vista = true; check('Al elegir la hora se quita el resaltado', !!hora && await C.locator('.elige-hora.espera, .linea-guia').count() === 0 && await C.locator('.linea-turno').count() === 1) }
   const otra = C.locator('.lugar-otra')
   if (!reservar.dirs && cual) { // con una guardada no hay que escribir ni mover el mapa: viene elegida la principal
@@ -171,12 +177,18 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
     await campo.fill('60000001'); await C.waitForTimeout(500); await C.locator('.confirma').click(); await C.locator('.medios').waitFor()
     check('El celular corregido queda en su cuenta', (await cli.from('perfiles').select('telefono').eq('usuario_id', cli.uid).single()).data?.telefono === '6000-0001')
   }
-  await C.locator('.medios button').last().click(); await C.locator('.confirma').click(); await C.locator('.exito').waitFor()
+  await C.locator('.medios button').last().click(); await C.locator('.confirma').click(); await C.locator('.celebracion b').waitFor()
+  const fiesta = await C.evaluate(() => { const b = document.querySelector('.celebracion b'), r = b.getBoundingClientRect(); return { alto: Math.round(r.height / parseFloat(getComputedStyle(b).fontSize) * 10) / 10, cabe: r.left >= 0 && r.right <= innerWidth, logo: document.querySelector('.celebracion .wordmark')?.textContent, detalles: document.querySelectorAll('.celebracion small').length } })
+  check('La pantalla de la mariposa lleva el logo completo, la frase en una línea y dos detalles', fiesta.alto < 1.9 && fiesta.cabe && fiesta.logo === 'for her' && fiesta.detalles === 2, JSON.stringify(fiesta))
+  await C.locator('.exito').waitFor()
   // El resaltado dura 6 segundos: se espera desde ya, para que una consulta lenta no lo deje pasar
   const resaltada = C.locator('.c1-cita.nueva').waitFor({ timeout: 25000 }).then(() => true, () => false)
   const c = await ultima(); check('La cita nace con su medio de pago', !!c.metodo_preferido)
   check('La confirmación no pide otro toque', await C.locator('.cita-lista .pie-paso').count() === 0)
   check('Pasa sola a Citas y resalta la nueva', await resaltada)
+  if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/mis-citas.png` })
+  const tj = (await C.locator('.c1-cita.nueva, .c1-cita').first().innerText()).split('\n').map((x) => x.trim()).filter(Boolean)
+  check('La tarjeta dice dónde es, el estado, la hora, el negocio y la dirección, en ese orden', tj[0] === (c.modalidad === 'domicilio' ? 'A domicilio' : 'En salón') && /Solicitada|Confirmada/.test(tj[1]) && /\d{2}:\d{2}/.test(tj[2]) && tj.length > 5, tj.slice(0, 5).join(' | '))
   return { hora, c }
 }
 

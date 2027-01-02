@@ -25,6 +25,17 @@ export function fechaHora(iso, lang) {
     timeZone: 'America/Panama', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
   })
 }
+// «Domingo 3 de enero · 6:00 p. m.»
+export function fechaLarga(iso, lang) {
+  const d = new Date(iso), en = { timeZone: 'America/Panama' }, l = LOCALES[lang] || 'es-PA'
+  const dia = d.toLocaleDateString(l, { ...en, weekday: 'long', day: 'numeric', month: 'long' }).replace(/^(\S+?),/, lang === 'en' ? '$1,' : '$1')
+  return `${dia.charAt(0).toUpperCase() + dia.slice(1)} · ${d.toLocaleTimeString(l, { ...en, hour: 'numeric', minute: '2-digit' })}`
+}
+// «Hoy 3:30 p. m.», «Mañana 9:00 a. m.», «Lun 4 · 9:00 a. m.»
+export function cuandoCorto({ dia, hora }, lang, t) {
+  const h = hora12(hora, lang).join(' ').trim().replace(/ /g, '\u00a0'), [sem, num] = partesDia(dia, lang)
+  return dia === hoyPanamaISO(0) ? `${t('hoy')} ${h}` : dia === hoyPanamaISO(1) ? `${t('manana_dia')} ${h}` : `${sem.charAt(0).toUpperCase() + sem.slice(1)} ${num} · ${h}`
+}
 // Día de la semana corto y número, por separado, para los botones de fecha
 export function partesDia(fechaISO, lang) {
   const d = new Date(`${fechaISO}T12:00:00-05:00`)
