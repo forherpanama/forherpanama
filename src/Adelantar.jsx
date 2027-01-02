@@ -1,5 +1,5 @@
 // Atender una cita antes de su hora. Hasta 30 minutos antes se inicia sin preguntar; con más anticipación, una sola confirmación.
-// La base cuida la misma regla: migrations/20270214090000_atender_antes.sql
+// La base cuida la misma regla: migrations/20270215090000_atender_antes.sql
 import { diaDe, hoyISO, sumarDias, fechaLarga, horaDe } from './salon/comun.jsx'
 import { tx } from './idiomaPro.js'
 

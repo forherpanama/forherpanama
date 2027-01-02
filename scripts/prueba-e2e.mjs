@@ -86,8 +86,8 @@ const ponCelular = (c, id, telefono = '6000-0000') => c.from('perfiles').upsert(
   const casaBuena = { direccion_servicio: 'Costa del Este, PH de prueba, apto 4B' }
   await ponCelular(u.mariana.c, u.mariana.id, ''); const sinCel = await pide(casaBuena)
   check('Sin celular en la cuenta no se crea la cita', /Falta tu celular/.test(sinCel.error?.message ?? ''), sinCel.error?.message)
-  await ponCelular(u.mariana.c, u.mariana.id, '123'); const corto = await pide(casaBuena)
-  check('Un celular incompleto tampoco sirve', /Falta tu celular/.test(corto.error?.message ?? ''), corto.error?.message)
+  const acepta = []; for (const x of ['123', '265-1234', '5123-4567', '6123-45678', 'seis mil', '+5072651234', '6123-4567', '61234567', '+507 6123-4567', '+573001234567']) if (!(await ponCelular(u.mariana.c, u.mariana.id, x)).error) acepta.push(x)
+  check('El celular: 8 números que empiezan con 6, o de otro país con + y su código', acepta.join() === '6123-4567,61234567,+507 6123-4567,+573001234567', acepta.join())
   for (const k of ['laura', 'sofia', 'mariana']) { const { error } = await ponCelular(u[k].c, u[k].id); check(`${u[k].nombre} guarda su celular`, !error, error?.message) }
   for (const [que, d] of [['sin dirección', {}], ['con solo «Panamá»', { direccion_servicio: 'Ciudad de Panamá, Panamá' }]]) { const r = await pide(d); check(`A domicilio ${que} no se crea la cita`, /Falta la dirección/.test(r.error?.message ?? ''), r.error?.message) }
 }
