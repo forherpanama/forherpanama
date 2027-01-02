@@ -6,7 +6,7 @@ import { avisarConfirmacion, avisarCancelacion, avisarAdelanto } from '../backen
 import { entregarAvisos } from '../avisosCliente.js'
 import { DEMO } from '../demo.js'
 import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
-import { ContactoClienta, useCelular } from '../ContactoClienta.jsx'
+import { ContactoClienta, useContacto } from '../ContactoClienta.jsx'
 import { porCerrar, vencida } from '../citaVencida.js'
 import { PreguntaAdelantar, atenderAhora, esTemprano, seCruza } from '../Adelantar.jsx'
 import { tx } from '../idiomaPro.js'
@@ -67,7 +67,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
   const [medio, setMedio] = useState(() => [cita.metodo_pago, cita.metodo_preferido].find((k) => METODOS[k]) ?? '')
   const [corrige, setCorrige] = useState(false)   // pago ya registrado: cambiar el medio o quitarlo
   const cobrable = ['aceptada', 'en_curso', 'completada'].includes(cita.estado)
-  const hist = historialClienta(d, cita), celular = useCelular(api, cita)
+  const hist = historialClienta(d, cita), { celular } = useContacto(api, cita)
   const lineas = serviciosDe(cita).map((k) => ({ k, p: d.servicios.find((s) => s.servicio_clave === k) }))
   const conCuenta = !!cita.clienta_id && cita.origen !== 'manual'
 

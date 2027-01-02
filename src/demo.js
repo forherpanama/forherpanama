@@ -136,6 +136,7 @@ export const apiDemo = {
       return { data: null, error: null }
     }
     if (nombre === 'celular_de_cita') return { data: '6000-0000', error: null }
+    if (nombre === 'lugar_de_cita') return { data: 'Casa', error: null }
     if (nombre === 'atender_ahora') {
       const c = datos().citas.find((x) => x.id === p.p_cita), salto = +new Date(c.inicio) - Date.now(), antes = (x) => new Date(+new Date(x) - salto).toISOString()
       for (const t of (datos().cita_tareas ?? []).filter((x) => x.cita_id === c.id)) Object.assign(t, { inicio: antes(t.inicio), fin: antes(t.fin) })

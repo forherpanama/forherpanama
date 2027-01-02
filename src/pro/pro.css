@@ -101,12 +101,10 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-proxima-datos span { font-size: 14px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .pro-proxima-datos:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 6px; }
 .pro-proxima small { color: #E2D3F3; text-transform: uppercase; letter-spacing: 1px; font-size: 11px; font-weight: 700; }
-.pro-proxima .pro-proxima-datos { gap: 6px; padding-top: 4px; } .pro-proxima .pro-proxima-datos b { font-size: 24px; letter-spacing: -.3px; } .pro-proxima .pro-proxima-datos span { font-size: 16px; } .pro-proxima .pro-proxima-datos small { font-size: 12px; }
 .pro-proxima b { font-size: 17px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .pro-principal { display: flex; justify-content: center; }
 .pro-secundarias { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .pro-principal .boton { width: 100%; height: 70px; min-height: 70px; border-radius: 6px; justify-content: center; font-weight: 500; }
-.pro-secundarias > span { display: flex; gap: 6px; } .pro-secundarias .pro-wa { width: 44px; padding: 0; justify-content: center; } .pro-wa svg { width: 17px; height: 17px; }
 .pro-secundarias .boton { position: relative; font-size: 13px; line-height: 1; padding: 0 9px; min-height: 28px; height: 28px; }
 /* El botón se ve plano, pero el área que se toca mide 44 px */
 .pro-secundarias .boton::after { content: ''; position: absolute; inset: -8px 0; }
@@ -161,7 +159,6 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 .pro-hoja header h2 { margin: 0; font-size: 18px; }
 .pro-detalle, .pro-form-hoja { display: flex; flex-direction: column; gap: 10px; }
 .pro-detalle p { margin: 0; }
-.pro-datos-cita { display: flex; align-items: center; gap: 12px; } .pro-datos-cita > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .pro-detalle .estado { align-self: flex-start; }
 .pro-form-hoja label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }
 .pro-form-hoja .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -401,8 +398,6 @@ html:root select.lista-uno { background-image: url("data:image/svg+xml,%3Csvg xm
 a.pro-opcion { color: inherit; text-decoration: none; } .alta .nota a { color: #4C2478; font-weight: 500; }
 
 /* Detalle de la cita: las acciones de apoyo van en una sola fila, del mismo tamaño */
-.pro-acciones { display: flex; gap: 8px; }
-.pro-acciones .boton { flex: 1 1 0; min-width: 0; min-height: 56px; padding: 6px 8px; flex-direction: column; justify-content: center; gap: 2px; text-align: center; font-size: 14px; line-height: 1.2; color: var(--ciruela); text-decoration: none; white-space: normal; }
 .pro-sol:has(.pro-sol-nota) { flex-wrap: wrap; } .pro-sol-nota { flex: 0 0 100%; margin: 0; padding-top: 9px; border-top: 1px solid var(--borde); font-size: 14px; line-height: 1.35; } .pro-sol-nota b { display: block; color: var(--fucsia); } .pro-sol-nota span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .pro-fila + div > .pro-sub.con-zona { margin-top: 22px; } .pro-antes { font-weight: 600; color: var(--fucsia); }
 .pro-vista-info { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--borde); } .pro-vista-info p { margin: 4px 0 0; }
@@ -444,7 +439,24 @@ a.pro-opcion { color: inherit; text-decoration: none; } .alta .nota a { color: #
 .pro-camino { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; margin: 0; font-size: 14px; line-height: 1.3; } .pro-camino > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pro-camino .boton { flex: none; min-height: 36px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
 /* En la tarjeta principal: con el camino a la vista, hora y dirección van en una línea cada una si hace falta */
-.pro-proxima { box-sizing: border-box; height: 100%; } .pro-proxima > * { flex: none; } .pro-proxima > :first-child { flex: 1 1 0; min-height: 0; overflow: hidden; } .pro-proxima .pro-secundarias { height: 28px; } .pro-proxima:has(.pro-camino) .pro-proxima-datos b { -webkit-line-clamp: 1; overflow-wrap: anywhere; }
+.pro-proxima { box-sizing: border-box; height: 100%; } .pro-proxima > * { flex: none; } .pro-proxima > :first-child { flex: 1 1 0; min-height: 0; overflow: hidden; } .pro-proxima .pro-secundarias { height: 28px; } 
 .pro-principal ~ .pro-camino { min-height: 28px; margin-top: 4px; } .pro-principal ~ .pro-camino .boton { position: relative; height: 28px; min-height: 28px; } .pro-principal ~ .pro-camino .boton::after { content: ''; position: absolute; inset: -8px 0; }
 .pro-camino i { font-style: normal; } @media (max-width: 359px) { .pro-camino i { display: none; } }
 @media (max-width: 379px) { .pro-camino { font-size: 13px; gap: 6px; } .pro-camino .boton { padding: 0 9px; font-size: 12px; } }
+
+/* La cita, igual que en la tarjeta de la clienta: servicio y estado; tres líneas junto al WhatsApp; total y decisión */
+.pro-estado-linea { flex: none; display: flex; align-items: center; gap: 7px; } .pro-estado-linea::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--gris); } .pro-estado-linea.e-solicitada::before { background: #E59A1C; } .pro-estado-linea:is(.e-aceptada, .e-en_curso, .e-completada)::before { background: #1E8449; }
+.pro-estado-linea .estado { padding: 0; background: none; color: inherit; font-size: 14px; font-weight: 500; }
+.pro-hoja header h2 { flex: 1; min-width: 0; } .pro-hoja header .icono { flex: none; }
+.pro-datos-cita { display: flex; align-items: center; gap: 12px; min-height: 68px; } .pro-datos-cita > div, .pro-proxima-info > button { flex: 1; min-width: 0; }
+.pro-datos-cita b { display: block; } .pro-datos-cita span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pro-datos-cita .entera { white-space: normal; }
+.pro-cuando, .pro-proxima .pro-cuando { font-size: min(6.15vw, 24px); line-height: 1.25; letter-spacing: -.3px; }
+.pro-lineas { border-top: 1px solid var(--borde); padding-top: 10px; } .pro-lineas p { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; line-height: 1.4; } .pro-lineas .menos { color: var(--gris); } .pro-lineas .total { font-size: 18px; font-weight: 700; } .pro-lineas small { display: block; margin-top: 2px; font-size: 13px; color: var(--gris); }
+.pro-detalle .pro-responder { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; } .pro-detalle .pro-responder .boton { min-height: 50px; padding: 6px 8px; border-radius: 12px; font-size: 14.5px; line-height: 1.15; text-align: center; } .pro-detalle .pro-responder .suave { background: var(--fucsia-claro); border-color: var(--fucsia-borde); color: var(--fucsia); }
+.pro-ruta { border-top: 1px solid var(--borde); padding-top: 6px; } .pro-detalle .pro-ruta .boton.texto { min-height: 44px; padding: 0; color: var(--fucsia); text-decoration: none; }
+.pro-proxima-info { position: relative; display: flex; } .pro-proxima-info .pro-proxima-datos { gap: 2px; justify-content: flex-start; } .pro-proxima-info .contacto-clienta { position: absolute; right: 0; top: 38px; border: 0; } .pro-proxima-info:has(.contacto-clienta) .pro-proxima-datos > :not(.pro-proxima-alto) { padding-right: 78px; }
+.pro-proxima-info .pro-proxima-datos > span:not(.pro-proxima-alto) { display: block; white-space: nowrap; text-overflow: ellipsis; margin-top: 2px; } .pro-proxima-info .pro-cuando { -webkit-line-clamp: 1; }
+.pro-proxima-info .pro-proxima-datos .pro-proxima-alto { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; margin-bottom: 8px; } .pro-proxima-info .pro-proxima-datos .pro-estado-linea { display: flex; overflow: visible; } .pro-proxima-alto strong { min-width: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pro-proxima .pro-estado-linea::before { background: #7BE0A3; } .pro-proxima .pro-estado-linea .estado { font-size: 14px; }
+@media (max-width: 359px) { .pro-cuando, .pro-proxima .pro-cuando { font-size: 18px; } .pro-datos-cita { gap: 8px; } .pro-detalle .pro-responder .boton { font-size: 13px; padding: 6px 4px; } }
+/* Con el camino a la vista, la primera línea se ajusta para que todo quepa en el mismo alto */
+.pro-proxima:has(.pro-camino) .pro-proxima-info .pro-proxima-datos .pro-proxima-alto { min-height: 22px; margin-bottom: 4px; } .pro-proxima:has(.pro-camino) .contacto-clienta { top: 28px; }
