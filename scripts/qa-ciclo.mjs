@@ -272,8 +272,11 @@ await paso('Cobrar', async () => {
   const arrastrar = async (hasta) => { await P.mouse.move(caja.x + 24, mitad); await P.mouse.down(); await P.mouse.move(caja.x + hasta, mitad, { steps: 8 }); await P.mouse.up(); await P.waitForTimeout(700) }
   await arrastrar(caja.width * .4); check('Deslizar a medias no inicia la cita', await estadoAhora() === 'aceptada')
   await arrastrar(caja.width - 6)
-  if (new Date(a.c.inicio) > Date.now() + 31 * 6e4) {
-    const pregunta = P.getByRole('dialog', { name: '¿La atiendes ahora?' }); await pregunta.waitFor()
+  // La app pregunta desde 30 minutos antes: se mira si preguntó, porque justo en el límite el reloj de la prueba no coincide
+  const pregunta = P.getByRole('dialog', { name: '¿La atiendes ahora?' }), falta = (new Date(a.c.inicio) - Date.now()) / 6e4
+  const pregunto = await pregunta.waitFor({ timeout: 3000 }).then(() => true, () => false)
+  if (Math.abs(falta - 30) > 1) check('Pregunta solo si faltan más de 30 minutos', pregunto === falta > 30, falta)
+  if (pregunto) {
     check('Antes de su hora, pregunta y todavía no inicia', /Esta cita es hoy a las \d\d:\d\d/.test(await pregunta.innerText()) && await estadoAhora() === 'aceptada', await pregunta.innerText())
     await pregunta.getByRole('button', { name: 'Atender ahora' }).click()
   }
