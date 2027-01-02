@@ -2,7 +2,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { servicioNombre } from './i18n.js'
 import { textoEventos } from './eventosTexto.js'
-import { TIPOS, SUGERIDOS, ROLES, MAX_NEGOCIOS, totalPersonas, serviciosPedidos, estimado, paraWhatsApp } from './eventos.js'
+import { TIPOS, SUGERIDOS, ROLES, MAX_NEGOCIOS, totalPersonas, serviciosPedidos, estimado } from './eventos.js'
+import CampoCelular from './CampoCelular.jsx'
+import { celularValido, enlaceTelefono, esFijo } from './negocio.js'
 import { buscarNegocios } from './buscar.js'
 import { entregarAvisos } from './avisosCliente.js'
 import { dinero, hoyPanamaISO } from './util.js'
@@ -85,7 +87,7 @@ export function PedirEvento({ t, lang, api, sesion, datos, ubic, modalidad, setA
     if (p === 1) { if (!f.tipo) return e('que_celebras'); if (!f.fecha || f.fecha < minFecha) return e('falta', { x: e('f_fecha') }); if (!f.hora) return e('falta', { x: e('f_hora') }) }
     if (p === 1 && f.lugar === 'domicilio') { if (f.zona.trim().length < 2) return e('falta', { x: e('f_zona') }); if (f.direccion.trim().length < 3) return e('falta', { x: e('f_dir') }) }
     if (p === 2 && (!f.grupos.length || f.grupos.some((g) => !g.servicios.length))) return e('falta', { x: e('f_serv') })
-    if (p === 3 && f.contacto.replace(/\D/g, '').length < 7) return e('falta', { x: e('f_contacto') })
+    if (p === 3 && !celularValido(f.contacto)) return f.contacto ? e('celular_mal') : e('falta', { x: e('f_contacto') })
     return ''
   }
   const seguir = () => { const x = falta(f.paso); if (x) { setError(x); return } mover('adelante', () => poner({ paso: f.paso + 1 }), { scroll: 0 }) }
@@ -147,7 +149,7 @@ export function PedirEvento({ t, lang, api, sesion, datos, ubic, modalidad, setA
           <label>{e('presupuesto')}<input inputMode="decimal" value={f.presupuesto} onChange={(x) => poner({ presupuesto: x.target.value.replace(/[^\d.]/g, '').slice(0, 8) })} /></label>
           <label>{e('notas')}<textarea rows={3} maxLength={500} placeholder={e('notas_ej')} value={f.notas} onChange={(x) => poner({ notas: x.target.value })} /></label>
           <label>{e('contacto_nombre')}<input value={f.contacto_nombre} maxLength={80} autoComplete="name" onChange={(x) => poner({ contacto_nombre: x.target.value })} /></label>
-          <label>{e('contacto')}<input type="tel" value={f.contacto} maxLength={20} autoComplete="tel" onChange={(x) => poner({ contacto: x.target.value })} /><small>{e('contacto_nota')}</small></label>
+          <label>{e('contacto')}<CampoCelular value={f.contacto} onChange={(v) => poner({ contacto: v })} /><small>{e('contacto_nota')}</small></label>
         </div>
       </>}
 
@@ -278,7 +280,7 @@ export function DetalleEvento({ t, lang, api, ev, datos, ubic, setAviso, cargar,
         <div className="hoja-cab"><h3>{ver.negocio}</h3><button className="cerrar-x" aria-label={t('cerrar')} onClick={() => setVer(null)}>×</button></div>
         <Cotizacion {...{ e, lang, c: ver }} />
         <Pasos {...{ e, lang, c: ver }} />
-        <div className="hoja-pie">{ver.telefono && <a className="btn secundario" href={`https://wa.me/${paraWhatsApp(ver.telefono)}`} target="_blank" rel="noreferrer">{e('escribir')}</a>}{abierta && <button className="btn primario" onClick={() => { setConfirma(ver); setVer(null) }}>{e('elegir_esta')}</button>}</div></div></div>}
+        <div className="hoja-pie">{ver.telefono && <a className="btn secundario" href={enlaceTelefono(ver.telefono)} target="_blank" rel="noreferrer">{e(esFijo(ver.telefono) ? 'llamar' : 'escribir')}</a>}{abierta && <button className="btn primario" onClick={() => { setConfirma(ver); setVer(null) }}>{e('elegir_esta')}</button>}</div></div></div>}
 
       {confirma && <div className="hoja-fondo" onClick={() => setConfirma(null)}><div className="hoja" role="alertdialog" aria-label={e('titulo')} onClick={(x) => x.stopPropagation()}><Asa onCerrar={() => setConfirma(null)} />
         {confirma === 'cancelar' ? <><h3>{e('cancelar_q')}</h3><p>{e('cancelar_nota')}</p><button className="btn primario" disabled={ocupado} onClick={() => hacer('cancelar_evento', { p_solicitud: ev.id }, e('e_cancelada'))}>{e('cancelar_si')}</button><button className="btn secundario" onClick={() => setConfirma(null)}>{e('conservar')}</button></>
@@ -316,7 +318,7 @@ function Confirmado({ e, lang, ev, c, compartir }) {
       {c.anticipo_centavos > 0 && <span className="ev-anticipo">{c.anticipo_recibido ? <><I n="check" s={16} />{e('pagado')}</> : <><b>{e('por_pagar', { x: dinero(c.anticipo_centavos) })}</b><small>{e('paga', { y: c.yappy ? e('yappy', { y: c.yappy }) : '' })}</small></>}</span>}</div>
     <Pasos {...{ e, lang, c }} />
     <div className="ev-acciones">{c.cronograma?.length > 0 && <button className="btn secundario" onClick={() => compartir(c)}>{e('compartir')}</button>}
-      {c.telefono && <a className="btn primario" href={`https://wa.me/${paraWhatsApp(c.telefono)}?text=${encodeURIComponent(`${nombreEvento(ev, e)} · ${fechaEvento(ev.fecha, lang)}`)}`} target="_blank" rel="noreferrer">{e('escribir')}</a>}</div>
+      {c.telefono && <a className="btn primario" href={enlaceTelefono(c.telefono, `${nombreEvento(ev, e)} · ${fechaEvento(ev.fecha, lang)}`)} target="_blank" rel="noreferrer">{e(esFijo(c.telefono) ? 'llamar' : 'escribir')}</a>}</div>
     <Cotizacion {...{ e, lang, c }} />
   </>
 }

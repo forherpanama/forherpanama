@@ -483,6 +483,23 @@ await paso('Certificado', async () => {
   await pro.from('servicios_salon').delete().eq('salon_id', val.id).eq('servicio_clave', clave)
 })
 
+console.log('\n6b · El celular del negocio, igual que el de la clienta')
+await paso('Celular del negocio', async () => {
+  const telDe = async () => (await pro.rpc('contactos_negocio')).data.find((x) => x.salon_id === val.id)?.telefono ?? null
+  const antes = await telDe(), { data: pf } = await pro.from('perfiles').select('telefono').eq('usuario_id', pro.uid).maybeSingle()
+  for (const [donde, aviso, lee] of [[/Cómo me pagan/, '.pro-form-hoja .error', telDe], [/Nombre, celular y correo/, null, async () => (await pro.from('perfiles').select('telefono').eq('usuario_id', pro.uid).single()).data.telefono]]) {
+    await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').waitFor(); await menu(P, 'Cuenta'); await P.getByRole('button', { name: donde }).click()
+    const hoja = P.locator('.pro-form-hoja'), campo = hoja.locator('input[type=tel]'), guardar = hoja.getByRole('button', { name: 'Guardar' }); await campo.waitFor()
+    if (!aviso && !await hoja.locator('input').first().inputValue()) await hoja.locator('input').first().fill('Prueba')
+    await campo.fill(''); await campo.pressSequentially('ab51234567'); const mal = await campo.inputValue(); await guardar.click()
+    const dice = aviso ? P.locator(aviso) : P.getByText(/empezar con 6/).first(); await dice.waitFor()
+    if (process.env.PRUEBA_CAPTURAS) await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/celular-negocio-${aviso ? 'cobros' : 'datos'}.png` })
+    await campo.fill(''); await campo.pressSequentially('61234567'); const bien = await campo.inputValue(); await guardar.click()
+    check(`${aviso ? 'WhatsApp del negocio' : 'Celular personal'}: sin letras, guion solo, avisa y guarda`, mal === '5123-4567' && bien === '6123-4567' && await espera(async () => await lee() === '6123-4567', 9000) > 0, `${mal} ${bien}`)
+  }
+  await pro.from('salones').update({ telefono: antes }).eq('id', val.id); if (pf) await pro.from('perfiles').update({ telefono: pf.telefono }).eq('usuario_id', pro.uid)
+})
+
 console.log('\n7 · Salón: la solicitud llega al panel web')
 await paso('Salón', async () => {
   const S = await pagina('salon', 1360, 850); const ini = new Date(Date.now() + 6 * 864e5); ini.setUTCHours(16, Math.floor(Math.random() * 12) * 5, 0, 0)
@@ -505,6 +522,10 @@ await paso('Salón', async () => {
   check('Aceptar en el panel guarda «aceptada»', await espera(async () => (await due.from('citas').select('estado').eq('id', x.id).single()).data.estado === 'aceptada', 9000) > 0)
   const { data: aj } = await pro.from('citas').select('id').eq('id', x.id); check('La profesional independiente no ve citas del salón', aj.length === 0)
   await cli.from('citas').update({ estado: 'cancelada' }).eq('id', x.id)
+  await S.goto(`${SITIO}/salon/#ajustes`); await S.reload(); const tel = S.locator('.formulario input[type=tel]').first(); await tel.waitFor(); await tel.fill(''); await tel.pressSequentially('2251234')
+  const fijo = await tel.inputValue(); await tel.fill(''); await tel.pressSequentially('612345'); await S.locator('.formulario').first().getByRole('button', { name: /Guardar/ }).click()
+  await S.getByText(/o un teléfono fijo/).first().waitFor(); check('El salón escribe un fijo o un celular, y un número incompleto no se guarda', fijo === '225-1234', fijo)
+  if (process.env.PRUEBA_CAPTURAS) await S.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/celular-negocio-salon.png` })
   await due.auth.twoFactor.disable({ password: PASS })   // deja la cuenta de prueba como estaba
   check('Si la clienta cancela, el salón lo recibe', (await due.from('citas').select('estado').eq('id', x.id).single()).data.estado === 'cancelada')
 })

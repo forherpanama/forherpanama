@@ -1,5 +1,7 @@
 // Eventos y grupos: tablero (alto nivel) y detalle con cotización (bajo nivel)
 import { useState } from 'react'
+import CampoCelular from '../CampoCelular.jsx'
+import { celularMal } from '../negocio.js'
 import { Ico, Kpi, Modal, dinero, TIPOS_EVENTO, diaDe, horaDe, ACTIVAS, inicioMes, instante } from './comun.jsx'
 import { Bloquear } from './Agenda.jsx'
 import { Cotizador, ESTADO_EVENTO, tituloEvento } from './Cotizador.jsx'
@@ -20,6 +22,7 @@ export default function Eventos(ctx) {
   const actual = sel && d.eventos.find((e) => e.id === sel)
 
   async function crear(f) {
+    if (celularMal(f.contacto)) { setAviso(tx('El celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.')); return }
     const { data, error } = await api.from('eventos').insert({ salon_id: salon.id, clienta_id: null, ...f }).select().single()
     if (error) { setAviso(tx('No se pudo crear: ') + (error.message ?? '')); return }
     setAviso(tx('Evento creado')); await recargar(); setNuevo(false); setSel(data.id)
@@ -72,7 +75,7 @@ function NuevoEvento({ onCerrar, onCrear }) {
           <label>{tx('Personas')}<input inputMode="numeric" value={f.personas} onChange={(e) => setF({ ...f, personas: e.target.value })} /></label></div>
         <div className="tres">{f.lugar === 'domicilio' && <label>{tx('Lugar')}<select value={f.lugar} onChange={(e) => setF({ ...f, lugar: e.target.value })}><option value="salon">{tx('En salón')}</option><option value="domicilio">{tx('A domicilio')}</option></select></label>}
           <label>{tx('Contacto')}<input value={f.contacto_nombre} maxLength={80} onChange={(e) => setF({ ...f, contacto_nombre: e.target.value })} placeholder={tx('Nombre')} /></label>
-          <label>WhatsApp<input value={f.contacto} maxLength={40} onChange={(e) => setF({ ...f, contacto: e.target.value })} /></label></div>
+          <label>WhatsApp<CampoCelular autoComplete="off" value={f.contacto} onChange={(v) => setF({ ...f, contacto: v })} /></label></div>
         <div className="acciones"><button className="boton primario">{tx('Crear evento')}</button><button type="button" className="boton" onClick={onCerrar}>{tx('Cancelar')}</button></div>
       </form>
     </Modal>
@@ -89,6 +92,7 @@ function Detalle({ api, d, salon, ev, onCerrar, recargar, setAviso }) {
   const choques = quienes.map((e) => ({ e, citas: d.citas.filter((c) => c.profesional_id === e.id && ACTIVAS.includes(c.estado) && diaDe(c.inicio) === f.fecha) })).filter((x) => x.citas.length)
 
   async function guardar(cambios = {}, msg = tx('Evento guardado')) {
+    if (celularMal(f.contacto, ev.contacto)) { setAviso(tx('El celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.')); return false }
     const fila = {
       tipo: f.tipo, titulo: f.titulo, fecha: f.fecha, hora: f.hora || null, lugar: f.lugar, direccion: f.direccion ?? null, personas: Number(f.personas) || 1,
       contacto_nombre: f.contacto_nombre ?? '', contacto: f.contacto ?? '', prueba_fecha: f.prueba_fecha || null, notas: f.notas ?? '',
@@ -115,7 +119,7 @@ function Detalle({ api, d, salon, ev, onCerrar, recargar, setAviso }) {
           {f.lugar === 'domicilio' && <label>{tx('Lugar')}<select value={f.lugar} onChange={(e) => setF({ ...f, lugar: e.target.value })}><option value="salon">{tx('En salón')}</option><option value="domicilio">{tx('A domicilio')}</option></select></label>}
           {f.lugar === 'domicilio' && <label>{tx('Dirección')}<input value={f.direccion ?? ''} maxLength={200} onChange={(e) => setF({ ...f, direccion: e.target.value })} /></label>}
           <label>{tx('Contacto')}<input value={f.contacto_nombre ?? ''} maxLength={80} onChange={(e) => setF({ ...f, contacto_nombre: e.target.value })} /></label>
-          <label>WhatsApp<input value={f.contacto ?? ''} maxLength={40} onChange={(e) => setF({ ...f, contacto: e.target.value })} /></label>
+          <label>WhatsApp<CampoCelular autoComplete="off" value={f.contacto ?? ''} onChange={(v) => setF({ ...f, contacto: v })} /></label>
         </div>
         <fieldset><legend>{tx('Servicios por persona')}</legend>
           <table className="tabla editable">
@@ -149,7 +153,7 @@ function Detalle({ api, d, salon, ev, onCerrar, recargar, setAviso }) {
         <p className="nota">{tx('El pago se acuerda entre la clienta y el salón; For Her no cobra.')}</p>
         <div className="acciones">
           <button type="button" className="boton" onClick={() => guardar()}>{tx('Guardar')}</button>
-          {['nueva', 'cotizada'].includes(ev.estado) && <button type="button" className="boton primario" disabled={!total} onClick={async () => { await guardar({ estado: 'cotizada' }, tx('Cotización marcada como enviada')); if (wa) window.open(wa, '_blank', 'noopener') }}>{tx('Enviar cotización')}{wa ? tx(' por WhatsApp') : ''}</button>}
+          {['nueva', 'cotizada'].includes(ev.estado) && <button type="button" className="boton primario" disabled={!total} onClick={async () => { const fue = await guardar({ estado: 'cotizada' }, tx('Cotización marcada como enviada')); if (wa && fue !== false) window.open(wa, '_blank', 'noopener') }}>{tx('Enviar cotización')}{wa ? tx(' por WhatsApp') : ''}</button>}
           {ev.estado === 'cotizada' && <button type="button" className="boton primario" onClick={() => guardar({ estado: 'confirmada' }, tx('Evento confirmado'))}>{tx('Confirmar evento')}</button>}
           {ev.estado === 'confirmada' && <button type="button" className="boton primario" onClick={() => guardar({ estado: 'realizada' }, tx('Evento realizado'))}>{tx('Marcar realizado')}</button>}
           {['nueva', 'cotizada'].includes(ev.estado) && <button type="button" className="boton texto" onClick={() => guardar({ estado: 'rechazada' }, tx('Evento rechazado'))}>{tx('Rechazar')}</button>}
