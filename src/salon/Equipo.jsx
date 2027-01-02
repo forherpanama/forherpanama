@@ -1,5 +1,7 @@
 // Equipo: colaboradoras, especialidades, horarios, reglas de agenda y acceso
 import { useState } from 'react'
+import CampoCelular from '../CampoCelular.jsx'
+import { celularMal } from '../negocio.js'
 import { Ico, itemsServ, TODOS, ZONAS, Kpi, nombreServ, diaDe, hoyISO, sumarDias, diaSemana, minDelDia, aMin, DIAS, ROLES, ACTIVAS, inicioMes } from './comun.jsx'
 import { hace, tareasDe } from './Cita.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
@@ -88,6 +90,7 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
 
   async function guardar() {
     const { telefono, ausencias, ...ficha } = f
+    if (celularMal(telefono, e.telefono)) { setAviso(tx('El celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.')); return }
     let { error } = await api.from('equipo').update(ficha).eq('id', e.id)
     if (!error && (telefono !== (e.telefono ?? '') || ausencias !== (e.ausencias ?? ''))) ({ error } = await api.from('equipo_privado').upsert({ equipo_id: e.id, telefono: telefono.trim(), ausencias: ausencias.trim() }, { onConflict: 'equipo_id' }))
     if (error) { setAviso(tx('No se pudo guardar: ') + (error.message ?? '')); return }
@@ -104,7 +107,7 @@ function Ficha({ api, d, e, salon, recargar, setAviso }) {
       <div className="formulario">
         <div className="tres">
           <label>{tx('Nombre para la app')}<input value={f.nombre} maxLength={60} onChange={(x) => setF({ ...f, nombre: x.target.value })} /></label>
-          <label>{tx('Contacto (WhatsApp)')}<input value={f.telefono} maxLength={20} onChange={(x) => setF({ ...f, telefono: x.target.value })} placeholder="6000-0000" /></label>
+          <label>{tx('Contacto (WhatsApp)')}<CampoCelular autoComplete="off" value={f.telefono} onChange={(v) => setF({ ...f, telefono: v })} /></label>
           <label>{tx('Título')}<input value={f.especialidad} maxLength={120} onChange={(x) => setF({ ...f, especialidad: x.target.value })} placeholder={tx('Estilista · corte y peinado')} /></label>
         </div>
         <fieldset><legend>{tx('Especialidades (servicios que puede hacer)')}</legend>

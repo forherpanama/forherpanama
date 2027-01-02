@@ -5,6 +5,7 @@ import { ListaServicios } from '../ListaServicios.jsx'
 import CitaDetalle, { hace, tareasDe } from './Cita.jsx'
 import { acomodar } from './acomodar.js'
 import { calcularValor, sugerencias } from './Valor.jsx'
+import { porCerrar } from '../citaVencida.js'
 import { tx } from '../idiomaPro.js'
 
 const ALTO = 26 // px por media hora
@@ -19,8 +20,8 @@ export default function Agenda(ctx) {
   const [bloquear, setBloquear] = useState(false)
 
   const equipo = d.equipo.filter((e) => e.activo)
-  const visibles = (dia) => d.citas.filter((c) => diaDe(c.inicio) === dia && !['cancelada', 'rechazada'].includes(c.estado))
-  const activas = visibles(fecha).filter((c) => ACTIVAS.includes(c.estado)).length
+  const visibles = (dia) => d.citas.filter((c) => diaDe(c.inicio) === dia && (c.cancelada_por === 'sistema' || !['cancelada', 'rechazada'].includes(c.estado)))
+  const activas = visibles(fecha).filter((c) => ACTIVAS.includes(c.estado) && !porCerrar(c)).length
   const lunes = sumarDias(fecha, -((diaSemana(fecha) + 6) % 7))
   const semana = [0, 1, 2, 3, 4, 5, 6].map((i) => sumarDias(lunes, i))
   const tramo = (c) => { const ini = minDelDia(c.inicio); return { ini, fin: Math.min(1440, c.fin ? ini + Math.round((new Date(c.fin) - new Date(c.inicio)) / 60000) : ini + 30) } }
@@ -32,9 +33,10 @@ export default function Agenda(ctx) {
   for (let m = apertura; m < cierre; m += 30) filas.push(m)
 
   const ahora = Date.now()
-  const noLlegaron = d.citas.filter((c) => c.estado === 'aceptada' && new Date(c.inicio).getTime() < ahora - 15 * 60000 && diaDe(c.inicio) === hoyISO())
+  const sinCerrar = d.citas.filter((c) => c.estado === 'aceptada' && porCerrar(c))
+  const noLlegaron = d.citas.filter((c) => c.estado === 'aceptada' && !porCerrar(c) && new Date(c.inicio).getTime() < ahora - 15 * 60000 && diaDe(c.inicio) === hoyISO())
   const solicitudes = d.citas.filter((c) => c.estado === 'solicitada').sort((a, b) => a.inicio.localeCompare(b.inicio))
-  const eventosNuevos = d.eventos.filter((e) => e.estado === 'nueva')
+  const eventosNuevos = d.eventos.filter((e) => e.estado === 'nueva' && e.fecha >= hoyISO())
   const mes = calcularValor(d, `${hoyISO().slice(0, 7)}-01`, sumarDias(hoyISO(), 1))
   const sugs = useMemo(() => sugerencias(d, salon), [d, salon])
 
@@ -51,7 +53,7 @@ export default function Agenda(ctx) {
         style={{ top, height, ...(juntas && { left: `calc(2px + ${ancho} * ${carril})`, right: 'auto', width: `calc(${ancho} - 2px)` }) }}>
         {juntas ? <><b>{horaDe(inicio)}</b><b>{que}</b></> : <b>{horaDe(inicio)} · {que}</b>}
         <span className={juntas && height < 46 ? 'solo-lector' : undefined}>{c.clienta_nombre || tx('Clienta')} · {c.modalidad === 'domicilio' ? 'domicilio' : tx('salón')}</span>
-        <Estado e={c.estado} />
+        <Estado e={c.estado} c={c} />
       </button>
     )
   }
@@ -131,12 +133,16 @@ export default function Agenda(ctx) {
         <aside className="columna-lateral">
           <div className="tarjeta">
             <h2>{tx('Solicitudes y avisos')}</h2>
-            {!solicitudes.length && !noLlegaron.length && !eventosNuevos.length && <p className="nota">{tx('Todo al día.')}</p>}
+            {!solicitudes.length && !noLlegaron.length && !sinCerrar.length && !eventosNuevos.length && <p className="nota">{tx('Todo al día.')}</p>}
             {solicitudes.slice(0, 4).map((c) => (
               <div key={c.id} className="aviso"><div><b>{nombresCita(c)} · {horaDe(c.inicio)}</b><small>{fechaLarga(diaDe(c.inicio))} · {c.modalidad === 'domicilio' ? tx('a domicilio') : tx('en salón')}</small></div>
                 <button className="boton chico primario" onClick={() => setAbierta(c)}>{tx('Asignar')}</button></div>
             ))}
             {solicitudes.length > 4 && <button className="boton texto" onClick={() => ir('solicitudes')}>{tx('Ver las ')}{solicitudes.length}{tx(' solicitudes')}</button>}
+            {sinCerrar.map((c) => (
+              <div key={c.id} className="aviso alerta"><div><b>{nombresCita(c)} · {horaDe(c.inicio)}</b><small>{fechaLarga(diaDe(c.inicio))} · {tx('ciérrala o se cancelará sola')}</small></div>
+                <button className="boton chico" onClick={() => setAbierta(c)}>{tx('Cerrar')}</button></div>
+            ))}
             {noLlegaron.map((c) => (
               <div key={c.id} className="aviso alerta"><div><b>{nombresCita(c)} · {horaDe(c.inicio)}</b><small>{tx('No llegó (15 min de tolerancia)')}</small></div>
                 <button className="boton chico" onClick={() => setAbierta(c)}>{tx('Resolver')}</button></div>

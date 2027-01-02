@@ -35,7 +35,7 @@ function marcar(claves) {
 let actual = null
 // tipo: fundido (pestañas) · adelante / atras (entrar y salir de un detalle) · hoja · orden · exito · splash
 export function mover(tipo, cambio, { clave = [], scroll = null } = {}) {
-  const aplicar = () => { flushSync(cambio); if (scroll != null) window.scrollTo(0, scroll) }
+  const aplicar = () => { flushSync(cambio); const y = typeof scroll === 'function' ? scroll() : scroll; if (y != null) window.scrollTo(0, y) }
   if (!document.startViewTransition || sinMovimiento()) { aplicar(); return }
   const claves = [].concat(clave)
   marcar(claves)
@@ -202,8 +202,8 @@ export function Asa({ onCerrar }) {
   )
 }
 
-// Momento de éxito: el fondo se desenfoca y solo queda nítida la confirmación
-export function Celebracion({ titulo, sub, children }) {
+// Momento de éxito: fondo liso con la marca, una frase en una línea y los detalles en pequeño
+export function Celebracion({ titulo, detalles = [], children }) {
   const [fase, setFase] = useState('ver') // ver · sale · fin
   useEffect(() => { vibrar([12, 60, 24]); const id = setTimeout(() => setFase('sale'), 2300); return () => clearTimeout(id) }, [])
   // Primero se va el mensaje y después el fondo: así nunca se enciman dos textos
@@ -212,10 +212,7 @@ export function Celebracion({ titulo, sub, children }) {
   return (
     <div className={`celebracion${fase === 'sale' ? ' sale' : ''}`} onClick={() => setFase('sale')}>
       <div className="celebracion-caja">
-        <span className="celebracion-marca">{children}
-          <svg viewBox="0 0 24 24" className="check-dibujo" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-        </span>
-        <b>{titulo}</b>{sub && <small>{sub}</small>}
+        {children}<b role="status">{titulo}</b>{detalles.map((x) => <small key={x}>{x}</small>)}
       </div>
     </div>
   )

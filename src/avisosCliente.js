@@ -1,5 +1,6 @@
 // Lado del navegador de los avisos: aceptar push, quitarlo y pedir al servidor que entregue la bandeja.
 import { DEMO } from './demo.js'
+import { alDia, pasoPendiente } from './citaVencida.js'
 
 export const APP = typeof window !== 'undefined' && window.location.pathname.startsWith('/salon') ? 'salon' : 'pro'
 const ALCANCE = `/${APP}/`
@@ -17,6 +18,13 @@ async function llamar(api, ruta) {
 }
 // Se llama después de pedir, cancelar o calificar. No bloquea: si falla, el aviso sigue en la bandeja.
 export const entregarAvisos = (api) => { llamar(api, 'despachar') }
+// Toda lista de citas pasa por aquí al cargarse: sale con las vencidas ya cerradas y, si alguna falta en la base, se le pide al servidor una sola vez
+const pedidas = new Set()
+export function citasAlDia(api, citas) {
+  const nuevas = citas.map((c) => [c.id, pasoPendiente(c)]).filter(([id, p]) => p && !pedidas.has(`${id}${p}`))
+  if (nuevas.length) { nuevas.forEach(([id, p]) => pedidas.add(`${id}${p}`)); entregarAvisos(api) }
+  return citas.map((c) => alDia(c))
+}
 export const probarAviso = (api) => llamar(api, 'prueba')
 
 const equipo = () => {

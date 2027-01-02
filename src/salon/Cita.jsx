@@ -1,12 +1,21 @@
 // Detalle de una cita y acciones del salón (usado en Agenda, Solicitudes y Clientas)
 import { METODOS } from '../negocio.js'
 import { useState } from 'react'
-import { Modal, Estado, Ico, dinero, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, motivoError, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
-import { avisarConfirmacion, avisarCancelacion } from '../backend.js'
+import { Modal, Estado, Ico, dinero, precioServ, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, motivoError, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
+import { avisarConfirmacion, avisarCancelacion, avisarAdelanto } from '../backend.js'
+import { entregarAvisos } from '../avisosCliente.js'
 import { DEMO } from '../demo.js'
 import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
+import { ContactoClienta, useContacto } from '../ContactoClienta.jsx'
+import { porCerrar, vencida } from '../citaVencida.js'
+import { PreguntaAdelantar, atenderAhora, esTemprano, seCruza } from '../Adelantar.jsx'
 import { tx } from '../idiomaPro.js'
 
+const NOTA_VENCIDA = {
+  por_cerrar: tx('Esta cita ya pasó. Dinos si la atendiste o si la clienta no llegó: 24 horas después de terminar se cierra sola.'),
+  sin_respuesta: tx('Pasó la hora sin que respondieras y la cita se canceló sola.'),
+  sin_cierre: tx('Pasaron 24 horas sin cerrarla y se canceló sola.'),
+}
 const NO_PUEDE = tx('Esa persona no está libre a esa hora o no hace ese servicio.')
 
 // Quién hace un servicio: las marcadas en el servicio; si no hay, las que lo tienen en su ficha; una ficha vacía hace de todo
@@ -54,10 +63,11 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
   const [motivo, setMotivo] = useState('')
   const [reportando, setReportando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
+  const [adelanta, setAdelanta] = useState(false)   // iniciarla antes de su hora: espera el sí
   const [medio, setMedio] = useState(() => [cita.metodo_pago, cita.metodo_preferido].find((k) => METODOS[k]) ?? '')
   const [corrige, setCorrige] = useState(false)   // pago ya registrado: cambiar el medio o quitarlo
   const cobrable = ['aceptada', 'en_curso', 'completada'].includes(cita.estado)
-  const hist = historialClienta(d, cita)
+  const hist = historialClienta(d, cita), { celular } = useContacto(api, cita)
   const lineas = serviciosDe(cita).map((k) => ({ k, p: d.servicios.find((s) => s.servicio_clave === k) }))
   const conCuenta = !!cita.clienta_id && cita.origen !== 'manual'
 
@@ -71,20 +81,27 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
   async function guardarReparto() {
     setOcupado(true); const error = await repartir(); setOcupado(false)
     if (error) { setAviso(motivoError(error, NO_PUEDE) || tx('No se pudo asignar')); return }
+    if (!DEMO) entregarAvisos(api)   // quien la recibe y quien la suelta se enteran al momento
     setCambio({}); setAviso(tx('Asignación guardada')); await recargar(); if (!inline) onCerrar()
   }
-  async function cambiar(cambios, ok) {
+  async function cambiar(cambios, ok, confirmada = false) {
+    if (cambios.estado === 'en_curso' && !confirmada && esTemprano(cita)) { setAdelanta(true); return }
     setOcupado(true)
     const e1 = await repartir()
     if (e1) { setOcupado(false); setAviso(motivoError(e1, NO_PUEDE) || tx('No se pudo asignar')); return }
-    const { error } = await api.from('citas').update(cambios).eq('id', cita.id)
-    setOcupado(false)
+    const { error } = await (confirmada ? atenderAhora(api, cita) : api.from('citas').update(cambios).eq('id', cita.id))
+    setOcupado(false); setAdelanta(false)
     if (error) { setAviso(tx('No se pudo guardar: ') + motivoError(error, tx('revisa la cita e intenta otra vez.'))); return }
     if (cambios.estado === 'aceptada') avisarConfirmacion(api, cita.id)
-    if ((cambios.estado === 'cancelada' && cita.estado === 'aceptada') || (cambios.estado === 'rechazada' && cita.cambio_de_agendada)) avisarCancelacion(api, cita.id)
+    if (['cancelada', 'rechazada'].includes(cambios.estado) && cita.origen !== 'manual') avisarCancelacion(api, cita.id)
+    if (confirmada && cita.origen !== 'manual') avisarAdelanto(api, cita.id)
     setAviso(ok); await recargar(); if (!inline) onCerrar()
   }
+  // Con quién se cruzaría: solo las citas donde participa alguna de las colaboradoras de esta
+  const deEllas = new Set(tareas.map(deQuien).filter(Boolean))
+  const suyas = () => d.citas.filter((c) => tareasDe(d, c).some((t) => deEllas.has(t.equipo_id)))
 
+  if (adelanta) return <Modal titulo={tx('¿La atiendes ahora?')} onCerrar={() => setAdelanta(false)} ancho={440}><p className="nota">{serviciosDe(cita).map(nombreServ).join(' + ')} · {cita.clienta_nombre || tx('Clienta')}</p><PreguntaAdelantar c={cita} ocupado={ocupado} cruce={seCruza(cita, suyas())} clase="acciones" onSi={() => cambiar({ estado: 'en_curso' }, tx('Cita en curso'), true)} onNo={() => setAdelanta(false)} /></Modal>
   if (reportando) return <Modal titulo={tx('Reportar un problema')} onCerrar={() => setReportando(false)}><p className="nota">{cita.clienta_nombre || tx('Clienta')} · {fechaCorta(cita.inicio)} {horaDe(cita.inicio)}</p><FormReporte api={api} cita={cita} clase="opciones-pro" onVolver={() => setReportando(false)} onListo={(x) => { setAviso(x); setReportando(false) }} /></Modal>
 
   return (
@@ -95,14 +112,18 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
           <b>{cita.clienta_nombre || tx('Clienta')}</b>
           <small>{hist.nueva ? tx('Clienta nueva') : tx('Recurrente · {0} visitas', hist.atendidas)} · {hist.noShows}{tx(' no show')}{hist.noShows === 1 ? '' : 's'}</small>
         </div>
-        <Estado e={cita.estado} />
+        <Estado e={cita.estado} c={cita} />
+        <ContactoClienta {...{ celular }} />
       </div>
+      {vencida(cita) && <p className="nota">{NOTA_VENCIDA[vencida(cita)]}</p>}
       <table className="tabla datos">
         <tbody>
           <tr><th>{tx('Fecha y hora')}</th><td>{fechaCorta(cita.inicio)} · {horaDe(cita.inicio)}–{horaDe(cita.fin ?? cita.inicio)}</td></tr>
+          {celular && <tr><th>{tx('Celular')}</th><td>{celular}</td></tr>}
           <tr><th>{tx('Lugar')}</th><td>{cita.modalidad === 'domicilio' ? tx('A domicilio · {0}', cita.direccion_servicio ?? '') : tx('En salón')}</td></tr>
           <tr><th>{tx('Origen')}</th><td>{cita.origen === 'manual' ? tx('Cita manual del salón') : tx('Reservada por For Her')}</td></tr>
-          {lineas.map(({ k, p }) => <tr key={k}><th>{nombreServ(k)}</th><td>{p ? tx('{0} min · {1}', p.duracion_min, dinero(p.precio_centavos)) : '—'}</td></tr>)}
+          {lineas.map(({ k, p }) => <tr key={k}><th>{nombreServ(k)}</th><td>{p ? tx('{0} min · {1}', p.duracion_min, precioServ(p.precio_centavos)) : '—'}</td></tr>)}
+          {cita.nota && <tr><th>{tx('Detalles de la clienta')}</th><td>{cita.nota}</td></tr>}
           {cita.estado === 'rechazada' && cita.motivo_cancelacion && <tr><th>{tx('Motivo del rechazo')}</th><td>{MOTIVOS_RECHAZO[cita.motivo_cancelacion]}</td></tr>}
           {cita.descuento_centavos > 0 && <tr><th>{tx('Promoción · ')}{cita.codigo_promocion}</th><td>−{dinero(cita.descuento_centavos)}</td></tr>}
           <tr className="total"><th>{tx('Total')}</th><td>{dinero(cita.precio_centavos)}</td></tr>
@@ -141,9 +162,9 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
         {['aceptada', 'en_curso'].includes(cita.estado) && sinGuardar && (
           <button className="boton" disabled={ocupado} onClick={guardarReparto}>{tx('Guardar asignación')}</button>
         )}
-        {cita.estado === 'aceptada' && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'en_curso' }, cita.modalidad === 'domicilio' ? tx('Marcada en camino') : tx('Cita en curso'))}>{cita.modalidad === 'domicilio' ? tx('En camino') : tx('Iniciar')}</button>}
-        {['aceptada', 'en_curso'].includes(cita.estado) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'completada' }, tx('Cita atendida'))}>{tx('Marcar atendida')}</button>}
-        {cita.estado === 'aceptada' && <button className="boton texto" disabled={ocupado} onClick={() => cambiar({ estado: 'cancelada' }, tx('Cita cancelada'))}>{tx('Cancelar cita')}</button>}
+        {cita.estado === 'aceptada' && !porCerrar(cita) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'en_curso' }, cita.modalidad === 'domicilio' ? tx('Marcada en camino') : tx('Cita en curso'))}>{cita.modalidad === 'domicilio' ? tx('En camino') : tx('Iniciar')}</button>}
+        {['aceptada', 'en_curso'].includes(cita.estado) && !esTemprano(cita) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'completada' }, tx('Cita atendida'))}>{tx('Marcar atendida')}</button>}
+        {cita.estado === 'aceptada' && !porCerrar(cita) && <button className="boton texto" disabled={ocupado} onClick={() => cambiar({ estado: 'cancelada' }, tx('Cita cancelada'))}>{tx('Cancelar cita')}</button>}
       </div>
 
       {rechazando && cita.estado === 'solicitada' && (

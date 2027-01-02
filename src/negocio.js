@@ -22,6 +22,23 @@ const VACIAS = new Set(['panama', 'ciudad', 'city', 'cidade', 'provincia', 'dist
 const datosDir = (x) => (x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((p) => p && !VACIAS.has(p)).length
 export const direccionClara = (dir) => datosDir(dir) >= 3
 export const barrioYCasa = (barrio, casa) => datosDir(barrio) >= 1 && datosDir(casa) >= 2
+// Celular tal como se escribe: solo números. El de Panamá lleva 8 y su guion se pone solo (6123-4567); uno de otro país empieza con + y su código
+// Con «fijo» acepta también un teléfono fijo de Panamá, de 7 números (225-1234): solo para el teléfono de un salón
+export const formatoCelular = (x, fijo = false) => {
+  const v = (x ?? '').trim(), n = v.replace(/\D/g, ''), panama = (fijo ? /^507(?=[2-9])/ : /^507(?=6)/).test(n) && (v[0] === '+' || n.length > 8)
+  if (v[0] === '+' && !panama) return `+${n.slice(0, 15)}`
+  const d = (panama ? n.slice(3) : n).slice(0, 8)
+  if (fijo && d[0] !== '6') return d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3, 7)}` : d
+  return d.length > 4 ? `${d.slice(0, 4)}-${d.slice(4)}` : d
+}
+// La base exige lo mismo: celular_valido, en migrations/20270214090000_celular_de_panama.sql
+export const celularValido = (x) => { const v = formatoCelular(x); return v[0] === '+' ? /^\+[1-9]\d{8,14}$/.test(v) && !v.startsWith('+507') : /^6\d{3}-\d{4}$/.test(v) }
+const fijoValido = (x) => /^[2-57-9]\d{2}-\d{4}$/.test(formatoCelular(x, true))
+// Al guardar solo se revisa lo que cambió: un número viejo no impide guardar lo demás
+export const celularMal = (x, antes = '', fijo = false) => { const v = (x ?? '').trim(); return !!v && v !== (antes ?? '').trim() && !celularValido(v) && !(fijo && fijoValido(v)) }
+// Un fijo no tiene WhatsApp: se llama
+export const esFijo = (x) => !celularValido(x) && fijoValido(x)
+export const enlaceTelefono = (x, texto = '') => { const n = String(x ?? '').replace(/\D/g, '').replace(/^(?=\d{7,8}$)/, '507'); return esFijo(x) ? `tel:+${n}` : `https://wa.me/${n}${texto && `?text=${encodeURIComponent(texto)}`}` }
 export const paraMapa = (dir) => (dir ?? '').split(' · ')[0]
 
 // Link de pago de Yappy: solo se acepta el dominio de Yappy (la base de datos exige lo mismo)

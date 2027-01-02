@@ -9,7 +9,7 @@
 //   PRUEBA_PASSWORD="$(openssl rand -base64 18)" node scripts/prueba-e2e.mjs
 import { PUBLICO } from '../src/negocio.js'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
-import { exigirAmbienteDePrueba } from './pruebas/entorno.mjs'
+import { consultar, exigirAmbienteDePrueba } from './pruebas/entorno.mjs'
 
 const URL = process.env.AMPLIFY_BACKEND_URL
 const KEY = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
@@ -79,6 +79,18 @@ const manana = new Date(Date.now() + 86400000 - 5 * 3600000).toISOString().slice
 const mins = String(Math.floor(Math.random() * 6) * 5).padStart(2, '0')
 const aMediodia = (dias) => new Date(`${new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10)}T${10 + Math.floor(Math.random() * 6)}:${String(Math.floor(Math.random() * 12) * 5).padStart(2, '0')}:00-05:00`).toISOString()   // dentro del horario
 const t10 = new Date(`${manana}T10:${mins}:00-05:00`).toISOString()
+// El registro no pide el celular: sin él la base no crea la cita, y a domicilio tampoco sin una dirección que sirva
+const ponCelular = (c, id, telefono = '6000-0000') => c.from('perfiles').upsert({ usuario_id: id, telefono }, { onConflict: 'usuario_id' })
+{
+  const pide = (mas) => u.mariana.c.from('citas').insert({ salon_id: valeria.id, servicio_clave: servVal.servicio_clave, inicio: new Date(`${manana}T15:${mins}:00-05:00`).toISOString(), modalidad: 'domicilio', metodo_preferido: 'efectivo', clienta_nombre: u.mariana.nombre, ...mas }).select('id')
+  const casaBuena = { direccion_servicio: 'Costa del Este, PH de prueba, apto 4B' }
+  await ponCelular(u.mariana.c, u.mariana.id, ''); const sinCel = await pide(casaBuena)
+  check('Sin celular en la cuenta no se crea la cita', /Falta tu celular/.test(sinCel.error?.message ?? ''), sinCel.error?.message)
+  const acepta = []; for (const x of ['123', '265-1234', '5123-4567', '6123-45678', 'seis mil', '+5072651234', '6123-4567', '61234567', '+507 6123-4567', '+573001234567']) if (!(await ponCelular(u.mariana.c, u.mariana.id, x)).error) acepta.push(x)
+  check('El celular: 8 números que empiezan con 6, o de otro país con + y su código', acepta.join() === '6123-4567,61234567,+507 6123-4567,+573001234567', acepta.join())
+  for (const k of ['laura', 'sofia', 'mariana']) { const { error } = await ponCelular(u[k].c, u[k].id); check(`${u[k].nombre} guarda su celular`, !error, error?.message) }
+  for (const [que, d] of [['sin dirección', {}], ['con solo «Panamá»', { direccion_servicio: 'Ciudad de Panamá, Panamá' }]]) { const r = await pide(d); check(`A domicilio ${que} no se crea la cita`, /Falta la dirección/.test(r.error?.message ?? ''), r.error?.message) }
+}
 const t11 = new Date(`${manana}T11:${mins}:00-05:00`).toISOString()
 const t15 = new Date(`${manana}T15:${mins}:00-05:00`).toISOString()
 
@@ -207,7 +219,7 @@ const pasos = [
   ['completa la cita', { estado: 'completada' }],
 ]
 for (const [n, cambios] of pasos) {
-  const { error } = await duena.from('citas').update(cambios).eq('id', r1.data.id).select()
+  const { error } = cambios.estado === 'en_curso' ? await duena.rpc('atender_ahora', { p_cita: r1.data.id }) : await duena.from('citas').update(cambios).eq('id', r1.data.id).select()
   check(`La dueña ${n}`, !error, error?.message)
 }
 const salto = await duena.from('citas').update({ estado: 'solicitada' }).eq('id', r1.data.id).select()
@@ -217,11 +229,27 @@ check('La dueña acepta la cita de Sofía', !eAcepta2, eAcepta2?.message)
 const cancel = await u.sofia.c.from('citas').update({ estado: 'cancelada' }).eq('id', r2.data.id).select()
 check('Sofía cancela su cita', !cancel.error && cancel.data?.[0]?.estado === 'cancelada', cancel.error?.message)
 const pro = u['duena-domicilio'].c
+const lugarDe = async (c, id) => (await c.rpc('lugar_de_cita', { p_cita: id })).data ?? null
+const suDireccion = 'Costa del Este, PH de prueba, apto 1A'   // antes de aceptar, la cita solo guarda el barrio
+const oficina = await u.mariana.c.from('direcciones').insert({ etiqueta: 'Oficina', direccion: suDireccion }).select('id').single()
+check('Antes de aceptar, la profesional no sabe si es casa u oficina', !oficina.error && await lugarDe(pro, r3.data.id) === null, oficina.error?.message)
+const celularDe = async (c, id) => (await c.rpc('celular_de_cita', { p_cita: id })).data ?? null
+check('Antes de aceptar, la profesional no recibe el celular', await celularDe(pro, r3.data.id) === null)
+check('Al cancelarse, el salón deja de ver el celular', await celularDe(duena, r2.data.id) === null)
 for (const cambios of [{ estado: 'aceptada' }, { estado: 'en_curso' }, { pagada: true, metodo_pago: 'efectivo' }, { estado: 'completada' }]) {
-  const { error } = await pro.from('citas').update(cambios).eq('id', r3.data.id).select()
+  const { error } = cambios.estado === 'en_curso' ? await pro.rpc('atender_ahora', { p_cita: r3.data.id }) : await pro.from('citas').update(cambios).eq('id', r3.data.id).select()
   check(`La profesional a domicilio: ${JSON.stringify(cambios)}`, !error, error?.message)
   if (cambios.estado === 'aceptada') { const x = await puntoDe(pro); check('Al aceptar, la profesional recibe el punto exacto', x?.destino_lat === 9.0123 && x.destino_lng === -79.4712, JSON.stringify(x)) }
+  if (cambios.estado === 'aceptada') {
+    check('Al aceptar, la profesional recibe el celular de la clienta', await celularDe(pro, r3.data.id) === '6000-0000')
+    check('Nadie más lo recibe: otra dueña, otra clienta ni sin sesión', await celularDe(duena, r3.data.id) === null && await celularDe(u.laura.c, r3.data.id) === null && !!(await anon.rpc('celular_de_cita', { p_cita: r3.data.id })).error)
+    check('Al aceptar, la profesional ve si va a la casa o a la oficina', await lugarDe(pro, r3.data.id) === 'Oficina')
+    check('Nadie más lo ve, y la lista de direcciones sigue cerrada', await lugarDe(duena, r3.data.id) === null && !!(await anon.rpc('lugar_de_cita', { p_cita: r3.data.id })).error && !(await pro.from('direcciones').select('id')).data?.length)
+    check('La profesional no puede leer el perfil de la clienta', !(await pro.from('perfiles').select('telefono').eq('usuario_id', u.mariana.id)).data?.length)
+  }
 }
+check('Terminada la cita, el celular deja de verse', await celularDe(pro, r3.data.id) === null)
+check('Terminada la cita, el lugar también', await lugarDe(pro, r3.data.id) === null); await u.mariana.c.from('direcciones').delete().eq('id', oficina.data?.id ?? 0)
 
 console.log('\n6 · Reseñas de 5 estrellas')
 const res1 = await u.laura.c.from('resenas').insert({
@@ -241,6 +269,19 @@ check('Mariana califica a la profesional a domicilio con 5 estrellas', !res3.err
 const mia = (c) => u.mariana.c.from('resenas').update(c).eq('id', res3.data.id).select('estrellas, etiquetas').single()
 const baja = await mia({ estrellas: 2, etiquetas: ['mej_trato', 'mej_puntual', 'etq_precio', 'inventada'] }); check('Con 2 estrellas solo se guardan temas por mejorar', baja.data?.etiquetas?.join() === 'mej_puntual,mej_trato', JSON.stringify(baja))
 const sube = await mia({ estrellas: 5 }); check('Al subir a 5 estrellas no quedan temas por mejorar', sube.data?.etiquetas?.length === 0, JSON.stringify(sube)); await mia({ estrellas: 5, etiquetas: ['etq_limpieza', 'etq_precio'] })
+// Nivel Asociada de un salón: solo con todos sus documentos aprobados. Se prueba en una transacción que se deshace
+if (process.env.PRUEBA_BD_URL) {
+  const r = consultar(`begin;
+    insert into public.salones(nombre, tipo, lat, lng, ofrece_salon, verificado, activo, es_demo) values ('Prueba Asociada', 'salon', 8.9, -79.5, true, false, true, false);
+    create temp table s as select id from public.salones where nombre = 'Prueba Asociada';
+    insert into public.documentos_negocio(salon_id, tipo, estado) select id, t, 'aprobado' from s, unnest(array['aviso_operacion', 'ruc', 'identidad']) t;
+    update public.salones set verificado = true where id = (select id from s);
+    select 'completo ' || public.salon_asociado(id) from s;
+    update public.documentos_negocio set estado = 'rechazado' where salon_id = (select id from s) and tipo = 'ruc';
+    select 'falta uno ' || public.salon_asociado(id) from s; rollback;`, true)
+  check('Un salón es Asociada solo con todos sus documentos aprobados', /completo true/.test(r) && /falta uno false/.test(r), r)
+}
+check('Sin sesión se puede preguntar si un salón es Asociada, y un ejemplo no lo es', (await anon.rpc('salon_asociado', { p_salon: casa.id })).data === false)
 check('Nadie fuera de la administración ve los temas por negocio', !!(await duena.rpc('admin_temas')).error && !!(await anon.rpc('admin_temas')).error)
 const resp = await duena.from('resenas').update({ respuesta_salon: '¡Gracias, Laura! (respuesta de prueba)' }).eq('id', res1.data.id).select()
 check('La dueña responde la reseña', !resp.error && resp.data?.length === 1, resp.error?.message)
@@ -276,6 +317,7 @@ const servEv = precios.filter((p) => p.salon_id === casa.id)[0].servicio_clave
 const otro = abiertos.find((x) => x.id !== casa.id && precios.some((p) => p.salon_id === x.id && p.servicio_clave === servEv))
 const pedido = { tipo: 'boda', titulo: 'Evento (prueba)', fecha: fechaEv, hora: '16:00', lugar: 'salon', grupos: [{ rol: 'novia', cantidad: 1, servicios: [servEv] }, { rol: 'dama', cantidad: 3, servicios: [servEv] }], contacto: '6000-0000', contacto_nombre: 'Sofía (prueba)', idioma: 'es' }
 const sol = await u.sofia.c.rpc('pedir_cotizaciones', { p_evento: pedido, p_negocios: [casa.id, otro.id] })
+check('Lo que es solo para mayores de edad no entra en un evento', /Revisa las personas/.test((await u.sofia.c.rpc('pedir_cotizaciones', { p_evento: { ...pedido, grupos: [{ rol: 'invitada', cantidad: 1, servicios: ['depilacion_intima'] }] }, p_negocios: [casa.id] })).error?.message ?? ''))
 check('Una clienta pide cotización de un evento a dos negocios', !sol.error && sol.data > 0, sol.error?.message)
 check('No se puede pedir un evento para hoy', !!(await u.sofia.c.rpc('pedir_cotizaciones', { p_evento: { ...pedido, fecha: new Date().toISOString().slice(0, 10) }, p_negocios: [casa.id] })).error)
 check('La clienta no lee la tabla interna de los negocios', !((await u.sofia.c.from('eventos').select('id, notas').eq('solicitud_id', sol.data)).data?.length))
@@ -286,6 +328,27 @@ check('El salón no puede confirmarlo por la clienta', !!(await duena.from('even
 check('El salón no puede cambiar lo que pidió la clienta', !!(await duena.from('eventos').update({ personas: 1 }).eq('id', idEv).select()).error)
 const cot = await duena.from('eventos').update({ estado: 'cotizada', total_centavos: 20000, anticipo_centavos: 6000, valida_hasta: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), detalle: [{ rol: 'novia', cantidad: 1, servicios: [servEv], quien: [1], precio: '200' }], notas: 'nota interna', hora_inicio: '12:00' }).eq('id', idEv).select()
 check('La dueña cotiza el evento', !cot.error && cot.data?.length === 1, cot.error?.message)
+// El celular válido también en negocios, equipo y eventos; el salón admite además un fijo
+{
+  const probar = async (guardar) => { const va = []; for (const x of ['123', '5123-4567', '225-1234', '6123-4567', '']) if (!(await guardar(x)).error) va.push(x || 'vacío'); return va.join() }
+  const telDe = async (c, id) => (await c.rpc('contactos_negocio')).data?.find((x) => x.salon_id === id)?.telefono ?? null
+  const { data: indep } = await pro.from('salones').select('id').eq('owner_id', (await pro.auth.getSession()).data.session.user.id).eq('tipo', 'independiente').single()
+  for (const [c, id, nombre, espera] of [[duena, casa.id, 'El salón guarda un celular o un fijo', '225-1234,6123-4567,vacío'], [pro, indep.id, 'La independiente guarda solo un celular', '6123-4567,vacío']]) {
+    const antes = await telDe(c, id), va = await probar((telefono) => c.from('salones').update({ telefono }).eq('id', id))
+    await c.from('salones').update({ telefono: antes }).eq('id', id); check(nombre, va === espera, va)
+  }
+  const segundo = async (c, id) => { const va = []; for (const x of ['6123-4567', '225-1234']) if (!(await c.from('salones').update({ telefono_fijo: x }).eq('id', id)).error) va.push(x); return va.join() }
+  check('El segundo número del salón solo puede ser un fijo', await segundo(duena, casa.id) === '225-1234')
+  check('La dueña lee su fijo y nadie lo lee desde la tabla', (await duena.rpc('contactos_negocio')).data?.find((x) => x.salon_id === casa.id)?.telefono_fijo === '225-1234' && !!(await duena.from('salones').select('telefono_fijo').limit(1)).error && !!(await anon.from('salones').select('telefono_fijo').limit(1)).error)
+  check('La independiente no lleva teléfono fijo', await segundo(pro, indep.id) === '')
+  await duena.from('salones').update({ telefono_fijo: null }).eq('id', casa.id)
+  const { data: [col] } = await duena.from('equipo').select('id').eq('salon_id', casa.id).limit(1), { data: pv } = await duena.from('equipo_privado').select('*').eq('equipo_id', col.id)
+  const deElla = await probar((telefono) => duena.from('equipo_privado').upsert({ equipo_id: col.id, ausencias: '', ...pv?.[0], telefono }, { onConflict: 'equipo_id' }))
+  if (pv?.[0]) await duena.from('equipo_privado').upsert(pv[0], { onConflict: 'equipo_id' }); check('El contacto de la colaboradora es un celular', deElla === '6123-4567,vacío', deElla)
+  const man = await duena.from('eventos').insert({ salon_id: casa.id, clienta_id: null, tipo: 'boda', titulo: 'Manual (prueba)', fecha: fechaEv, lugar: 'salon', personas: 1, contacto: '123' }).select()
+  check('El evento manual rechaza un WhatsApp que no es celular', /Celular no válido/.test(man.error?.message ?? ''), man.error?.message)
+  const malo = await u.sofia.c.rpc('pedir_cotizaciones', { p_evento: { ...pedido, contacto: '225-1234' }, p_negocios: [casa.id] }); check('El pedido de un evento también', /Celular no válido/.test(malo.error?.message ?? ''), malo.error?.message)
+}
 const verEv = async () => ((await u.sofia.c.rpc('mis_eventos', {})).data ?? []).find((x) => x.id === sol.data)
 const miEv = await verEv(), miCot = miEv?.cotizaciones.find((c) => c.id === idEv)
 check('La clienta ve el precio, sin las notas internas del salón', miCot?.total_centavos === 20000 && !JSON.stringify(miEv).includes('nota interna') && !('quien' in (miCot?.lineas?.[0] ?? { quien: 1 })))
@@ -381,16 +444,34 @@ for (const x of precios.filter((y) => y.salon_id === casa.id)) if ((await anon.r
 const citaP = await u.mariana.c.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: casa.id, servicio_clave: suServ, inicio: inicioP }).select().single()
 check('Clienta reserva para la prueba Pro', !!citaP.data, citaP.error?.message)
 await duena.from('citas').update({ estado: 'aceptada', profesional_id: ficha.id }).eq('id', citaP.data.id)
+check('El salón ve el celular de la cita aceptada y la colaboradora no', await celularDe(duena, citaP.data.id) === '6000-0000' && await celularDe(esti, citaP.data.id) === null)
 const { data: citasEsti } = await esti.from('citas').select('id, salon_id, profesional_id')
 check('La estilista ve solo sus citas', citasEsti?.length >= 1 && citasEsti.every((c) => c.profesional_id === ficha.id), `(${citasEsti?.length})`)
 const cobro = await esti.from('citas').update({ pagada: true, metodo_pago: 'efectivo' }).eq('id', citaP.data.id).select()
 check('La estilista NO puede registrar cobros', !!cobro.error || !cobro.data?.length)
 const cancela = await esti.from('citas').update({ estado: 'cancelada' }).eq('id', citaP.data.id).select()
 check('La estilista NO puede cancelar', !!cancela.error || !cancela.data?.length)
-const ini = await esti.from('citas').update({ estado: 'en_curso' }).eq('id', citaP.data.id).select()
+const e0 = (await esti.rpc('atender_ahora', { p_cita: citaP.data.id })).error, ini = { error: e0, ...(await esti.from('citas').select('estado').eq('id', citaP.data.id)) }
 check('La estilista inicia su cita', ini.data?.[0]?.estado === 'en_curso', ini.error?.message)
 const fin = await esti.from('citas').update({ estado: 'completada' }).eq('id', citaP.data.id).select()
 check('La estilista termina su cita', fin.data?.[0]?.estado === 'completada', fin.error?.message)
+{ // Avisos del equipo: a quien recibe la cita, a quien la suelta y si se cancela
+  let par = null
+  for (const x of precios.filter((y) => y.salon_id === casa.id)) { const { data: q } = await anon.rpc('equipo_que_hace', { p_salon: casa.id, p_servicios: [x.servicio_clave] }); const otra = q?.find((id) => id !== ficha.id); if (!par && otra && q.includes(ficha.id)) par = { clave: x.servicio_clave, otra } }
+  const c = par && await u.laura.c.from('citas').insert({ salon_id: casa.id, servicio_clave: par.clave, inicio: aMediodia(600 + Math.floor(Math.random() * 60)), profesional_id: ficha.id, metodo_preferido: 'efectivo', clienta_nombre: u.laura.nombre }).select().single()
+  check('Cita para probar los avisos del equipo', !!c?.data, c?.error?.message ?? 'sin servicio compartido')
+  const id = c?.data?.id, pasar = (a) => duena.rpc('asignar_cita', { p_cita: id, p_reparto: { [par.clave]: a } })
+  const tipos = async () => ((await esti.from('notificaciones').select('tipo').eq('cita_id', id)).data ?? []).map((n) => n.tipo).sort().join()
+  await duena.from('citas').update({ estado: 'aceptada' }).eq('id', id)
+  check('Al confirmar, la estilista recibe su aviso', await tipos() === 'cita_asignada', await tipos())
+  const delSalon = (await duena.from('notificaciones').select('tipo, leida_en').eq('cita_id', id).eq('tipo', 'cita_agendada')).data
+  check('El salón también recibe «Cita agendada»', delSalon?.length === 1 && !!delSalon[0].leida_en, JSON.stringify(delSalon))
+  const p1 = await pasar(par.otra); check('Si la cita pasa a otra persona, quien la tenía recibe su aviso', !p1.error && await tipos() === 'cita_reasignada', p1.error?.message ?? await tipos())
+  const p2 = await pasar(ficha.id); check('Si se la devuelven, le llega otra vez', !p2.error && await tipos() === 'cita_asignada', p2.error?.message ?? await tipos())
+  await u.laura.c.from('citas').update({ estado: 'cancelada' }).eq('id', id)
+  check('Si se cancela, la estilista recibe su aviso', await tipos() === 'cita_asignada,cita_cancelada', await tipos())
+  check('Nadie puede pedir los avisos internos del equipo', !!(await esti.rpc('equipo_de_cita', { p_cita: id })).error && !!(await esti.rpc('avisar_equipo_quitado', { p_cita: id, p_antes: [] })).error)
+}
 const { data: vinDuena } = await duena.from('vinculos_pro').select('usuario_id').eq('equipo_id', ficha.id)
 check('La dueña ve el vínculo en Equipo', vinDuena?.[0]?.usuario_id === idEsti)
 await duena.from('vinculos_pro').delete().eq('equipo_id', ficha.id)
@@ -409,14 +490,14 @@ console.log('\n12 · Certificados: un servicio nuevo de una independiente queda 
 const vc = u['duena-domicilio'].c
 const { data: catal } = await anon.from('servicios').select('clave')
 const { data: deVal } = await vc.from('servicios_salon').select('servicio_clave').eq('salon_id', valeria.id)
-const libre = catal.find((x) => !deVal.some((y) => y.servicio_clave === x.clave))?.clave
+const libre = catal.find((x) => !/^depilacion_/.test(x.clave) && !deVal.some((y) => y.servicio_clave === x.clave))?.clave
 const nv = await vc.from('servicios_salon').insert({ salon_id: valeria.id, servicio_clave: libre, precio_centavos: 2000, duracion_min: 45, a_domicilio: true, en_salon: false, revision: 'aprobado' }).select().single()
 check('Nace "en revisión" aunque la app mande otra cosa', nv.data?.revision === 'en_revision', nv.error?.message)
 const auto = await vc.from('servicios_salon').update({ revision: 'aprobado' }).eq('salon_id', valeria.id).eq('servicio_clave', libre).select()
 check('La profesional NO puede aprobarse sola', auto.data?.[0]?.revision !== 'aprobado')
 const { data: publico } = await anon.from('servicios_salon').select('servicio_clave').eq('salon_id', valeria.id).eq('servicio_clave', libre)
 check('Las clientas no lo ven', publico?.length === 0)
-const noRes = await u.laura.c.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: valeria.id, servicio_clave: libre, inicio: new Date(Date.now() + 9 * 86400000).toISOString(), modalidad: 'domicilio', direccion_servicio: 'Prueba' })
+const noRes = await u.laura.c.from('citas').insert({ metodo_preferido: 'efectivo', salon_id: valeria.id, servicio_clave: libre, inicio: new Date(Date.now() + 9 * 86400000).toISOString(), modalidad: 'domicilio', direccion_servicio: 'Obarrio, calle 50, casa 1' })
 check('Las clientas no lo pueden reservar', !!noRes.error)
 const cert = await vc.from('certificados').insert({ salon_id: valeria.id, servicio_clave: libre, nombre: 'prueba.jpg', archivo: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==' })
 check('La profesional sube su certificado', !cert.error, cert.error?.message)
@@ -438,6 +519,7 @@ if (SITIO) {
   // Buzón simulador de Amazon SES: acepta el envío sin que llegue a nadie
   const buzon = nuevo()
   const eb = await buzon.auth.signIn.email({ email: 'success@simulator.amazonses.com', password: PASS })
+  await ponCelular(buzon, (await buzon.auth.getSession()).data?.session?.user?.id)
   check('Cuenta del buzón simulador lista', !eb.error, eb.error?.message)
   // Cierra las que dejaron corridas anteriores: el tope es de 15 solicitudes abiertas por cuenta
   if (eb.data?.user?.id) await buzon.from('citas').update({ estado: 'cancelada' }).eq('clienta_id', eb.data.user.id).eq('estado', 'solicitada')
@@ -449,6 +531,9 @@ if (SITIO) {
     return `${r.status} ${(await r.json().catch(() => ({}))).resultado}`
   }
   const x = async (n, esperado, valor) => check(n, valor === esperado, valor)
+  await x('El negocio NO dispara el correo de la solicitud', '403 no_es_tuya', await avisar(duena, cb.data.id, 'cita-solicitada'))
+  await x('Al pedir la cita, el correo se envía', '200 enviado', await avisar(buzon, cb.data.id, 'cita-solicitada'))
+  await x('El correo de la solicitud no se envía dos veces', '200 ya_enviado', await avisar(buzon, cb.data.id, 'cita-solicitada'))
   await x('Sin aceptar todavía no se envía', '200 no_aplica', await avisar(duena, cb.data.id))
   await duena.from('citas').update({ estado: 'aceptada' }).eq('id', cb.data.id)
   await x('La clienta NO puede disparar el correo', '403 no_es_tuya', await avisar(buzon, cb.data.id))
@@ -461,12 +546,13 @@ if (SITIO) {
   check('El salón cancela con motivo', cn.data?.cancelada_por === 'negocio' && cn.data?.motivo_cancelacion === 'imprevisto', cn.error?.message)
   await x('La clienta NO puede disparar el correo de cancelación', '403 no_es_tuya', await avisar(buzon, cb.data.id, 'cita-cancelada'))
   await x('Al cancelar el negocio, el correo se envía', '200 enviado', await avisar(duena, cb.data.id, 'cita-cancelada'))
-  // Cambios sobre una cita ya agendada: correo. Rechazo de una solicitud nueva: solo en la app.
+  // Todo cambio de la cita lleva correo, estuviera confirmada o no
   const otra = async (dias, mas = {}) => (await buzon.from('citas').insert({ salon_id: casa.id, servicio_clave: servCasa.servicio_clave, inicio: aMediodia(dias + Math.floor(Math.random() * 20)), metodo_preferido: 'efectivo', clienta_nombre: 'Buzón (prueba)', idioma: 'es', ...mas }).select().single()).data
   const poner = (c, id, cambios) => c.from('citas').update(cambios).eq('id', id).select().single()
   const s1 = await otra(400)
   await poner(duena, s1.id, { estado: 'rechazada', motivo_cancelacion: 'ocupada' })
-  await x('Rechazar una solicitud nueva NO envía correo', '200 no_aplica', await avisar(duena, s1.id, 'cita-cancelada'))
+  await x('La clienta NO dispara el correo del rechazo', '403 no_es_tuya', await avisar(buzon, s1.id, 'cita-cancelada'))
+  await x('Rechazar una solicitud nueva envía correo', '200 enviado', await avisar(duena, s1.id, 'cita-cancelada'))
   const s2 = await otra(425); await poner(duena, s2.id, { estado: 'aceptada' })
   const s3 = await otra(450, { reprogramada_de: s2.id }); await poner(buzon, s2.id, { estado: 'cancelada' })
   check('El cambio de horario queda ligado a la cita agendada', s3?.reprogramada_de === s2.id && s3.cambio_de_agendada === true)
@@ -480,7 +566,12 @@ if (SITIO) {
   const s4 = await otra(475); await poner(duena, s4.id, { estado: 'aceptada' }); await poner(buzon, s4.id, { estado: 'cancelada' })
   await x('Si la clienta cancela una cita agendada, recibe su correo', '200 enviado', await avisar(buzon, s4.id, 'cita-cancelada'))
   const s5 = await otra(500); await poner(buzon, s5.id, { estado: 'cancelada' })
-  await x('Retirar una solicitud sin confirmar NO envía correo', '200 no_aplica', await avisar(buzon, s5.id, 'cita-cancelada'))
+  await x('Cancelar una solicitud sin confirmar envía correo', '200 enviado', await avisar(buzon, s5.id, 'cita-cancelada'))
+  await x('Una cita cancelada ya no lleva correo de solicitud', '200 no_aplica', await avisar(buzon, s5.id, 'cita-solicitada'))
+  const s7 = await otra(550), s8 = await otra(575, { reprogramada_de: s7.id }); await poner(buzon, s7.id, { estado: 'cancelada' })
+  await x('Cambiar la hora de una solicitud sin confirmar envía correo', '200 enviado', await avisar(buzon, s8.id, 'cita-cancelada'))
+  await x('El cambio de hora no manda además el de solicitud', '200 no_aplica', await avisar(buzon, s8.id, 'cita-solicitada'))
+  await poner(buzon, s8.id, { estado: 'cancelada' })
   const s6 = await otra(525, { reprogramada_de: cb.data.id })
   check('No se puede ligar a una cita que ya no está abierta', s6?.reprogramada_de === null && s6.cambio_de_agendada === false)
   await poner(buzon, s6.id, { estado: 'cancelada' })
@@ -566,6 +657,20 @@ console.log('\nNotificaciones a los negocios')
   }
   await laura.c.from('citas').update({ estado: 'cancelada' }).eq('id', c.data?.id)
   n = (await suyas()).data
+  // La profesional independiente: constancia al aceptar y correo en su idioma
+  const val = u['duena-domicilio'], { data: suyo } = await val.c.from('servicios_salon').select('servicio_clave').eq('salon_id', valeria.id).eq('activo', true).eq('revision', 'aprobado').limit(1).single()
+  const pedir1 = async (mas = {}) => (await laura.c.from('citas').insert({ salon_id: valeria.id, servicio_clave: suyo?.servicio_clave, inicio: aMediodia(360 + Math.floor(Math.random() * 200)), modalidad: 'domicilio', direccion_servicio: 'Obarrio, calle 50, casa 1', metodo_preferido: 'efectivo', clienta_nombre: laura.nombre, ...mas }).select().single())
+  const p1 = await pedir1(); check('Solicitud a la profesional', !!p1.data, p1.error?.message)
+  await val.c.from('citas').update({ estado: 'aceptada' }).eq('id', p1.data?.id)
+  const p2 = await pedir1({ reprogramada_de: p1.data?.id }); await laura.c.from('citas').update({ estado: 'cancelada' }).eq('id', p1.data?.id)
+  await val.c.from('citas').update({ estado: 'aceptada' }).eq('id', p2.data?.id)
+  const av = (await val.c.from('notificaciones').select('*').in('cita_id', [p1.data?.id, p2.data?.id])).data ?? [], ag = av.filter((x) => x.tipo === 'cita_agendada')
+  check('Al aceptar, la profesional recibe «Cita agendada», ya leída y sin push', ag.length === 2 && ag.every((x) => x.leida_en && x.canales.push === 0), JSON.stringify(av.map((x) => [x.tipo, x.canales])))
+  check('Al aceptar un cambio, el aviso trae la hora anterior', new Date(ag.find((x) => x.cita_id === p2.data?.id)?.datos.antes).getTime() === new Date(p1.data?.inicio).getTime())
+  check('La cita agendada no lleva dirección ni teléfono', !/direccion|telefono|Obarrio/.test(JSON.stringify(ag)))
+  check('Guarda el idioma de sus correos', !(await val.c.from('ajustes_avisos').upsert({ usuario_id: val.id, idioma: 'pt' }, { onConflict: 'usuario_id' })).error && !!(await val.c.from('ajustes_avisos').upsert({ usuario_id: val.id, idioma: 'fr' }, { onConflict: 'usuario_id' })).error)
+  check('Nadie cambia el idioma de otra cuenta', !!(await laura.c.from('ajustes_avisos').upsert({ usuario_id: val.id, idioma: 'en' }, { onConflict: 'usuario_id' })).error)
+  await val.c.from('ajustes_avisos').update({ idioma: 'es' }).eq('usuario_id', val.id); await laura.c.from('citas').update({ estado: 'cancelada' }).eq('id', p2.data?.id)
   check('Si la clienta cancela, la dueña recibe otro aviso y la solicitud queda leída', n?.length === 2 && n[1].tipo === 'cancelo_clienta' && !!n[0].leida_en, JSON.stringify(n?.map((x) => x.tipo)))
 }
 

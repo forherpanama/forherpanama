@@ -1,6 +1,9 @@
 // Piezas comunes del panel del salón
 import { servicioNombre } from '../i18n.js'
+import { precioServ, unDecimal } from '../util.js'
+export { precioServ, unDecimal }
 import { tx, LANG, LOCALE } from '../idiomaPro.js'
+import { porCerrar, vencida } from '../citaVencida.js'
 
 export const TZ = 'America/Panama'
 export const ZONAS = { cabello: tx('Cabello'), rostro: tx('Rostro'), manos_pies: tx('Uñas'), cuerpo: tx('Cuerpo') }
@@ -39,6 +42,7 @@ export const aHHMM = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${St
 export const inicioMes = (desplazar = 0) => { const h = hoyISO(); const [y, m] = h.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + desplazar, 1)); return d.toISOString().slice(0, 7) }
 
 const PATHS = {
+  inicio: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', // la misma casa de For Her
   agenda: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4',
   sillas: 'M7 3h10v9H7zM4 10v5h16v-5M12 15v5M8 21h8',
   solicitudes: 'M4 13l2.5-8h11L20 13v6H4zM4 13h5l1.5 2.5h3L15 13h5',
@@ -87,7 +91,9 @@ export function Modal({ titulo, onCerrar, children, ancho = 560 }) {
   )
 }
 
-export function Estado({ e }) { return <span className={`estado es-${e}`}>{ESTADOS[e] ?? e}</span> }
+// Con la cita completa dice también si se cerró sola o si falta cerrarla
+export const VENCIDAS = { sin_respuesta: tx('Sin respuesta'), sin_cierre: tx('Sin cerrar'), por_cerrar: tx('Por cerrar') }
+export function Estado({ e, c }) { return <span className={`estado es-${c && porCerrar(c) ? 'no_show' : e}`}>{VENCIDAS[c && vencida(c)] ?? ESTADOS[e] ?? e}</span> }
 
 export function Estrellas({ v }) {
   return <span className="estrellas" aria-label={tx('{0} de 5', v)}>{'★★★★★'.slice(0, Math.round(v))}<span>{'★★★★★'.slice(Math.round(v))}</span></span>
@@ -96,7 +102,7 @@ export function Estrellas({ v }) {
 export const TODOS = [tx('Abrir todos'), tx('Cerrar todos')]   // botón de <ListaServicios>
 // Servicios del negocio listos para <ListaServicios>: nombre, zona del catálogo y, si se pide, el precio
 export const itemsServ = (d, lista, precio) => lista.map((s) => ({ clave: s.servicio_clave, nombre: nombreServ(s.servicio_clave),
-  zona: d.catalogo?.find((c) => c.clave === s.servicio_clave)?.zona, detalle: precio ? dinero(s.precio_centavos) : null }))
+  zona: d.catalogo?.find((c) => c.clave === s.servicio_clave)?.zona, detalle: precio ? precioServ(s.precio_centavos) : null }))
 
 // Por qué se rechaza una solicitud: obligatorio, la clienta lo ve y sirve para medir reservas perdidas
 export const MOTIVOS_RECHAZO = { ocupada: tx('Ya no tengo ese horario'), zona: tx('No llego a esa zona'), servicio: tx('No puedo hacer ese servicio'), imprevisto: tx('Tuve un imprevisto'), otro: tx('Otro motivo') }

@@ -1,15 +1,15 @@
 /* Cómo responden los botones al ratón y al toque, en las cuatro plataformas */
 :root { --resorte-boton: cubic-bezier(.34, 1.4, .5, 1); }
 /* Con ratón o lápiz, los botones responden antes de tocarlos. En pantallas táctiles :hover se queda pegado: ahí responde el toque */
-.btn.mini:active:not(:disabled), .c1-ir a:active, .fr-rapidas button:active, .fr-accion button:active, .falta-pago button:active, .medios button:active, .lateral nav a:active, .icono:active { transform: scale(.94); transition-duration: .07s; }
-.c1-ir a, .fr-rapidas button, .fr-accion button, .falta-pago button, .medios button, .lateral nav a, .icono, .confirma, .dock-accion, .ev-lista button, .lista-bandeja button, .tarjeta-evento, .pro-sol-no, .pro-sol-si { transition: transform .22s var(--resorte-boton), background-color .2s, border-color .2s, box-shadow .2s, opacity .2s; }
+.btn.mini:active:not(:disabled), .fr-rapidas button:active, .falta-pago button:active, .medios button:active, .lateral nav a:active, .icono:active { transform: scale(.94); transition-duration: .07s; }
+.fr-rapidas button, .falta-pago button, .medios button, .lateral nav a, .icono, .confirma, .dock-accion, .ev-lista button, .lista-bandeja button, .tarjeta-evento, .pro-sol-no, .pro-sol-si { transition: transform .22s var(--resorte-boton), background-color .2s, border-color .2s, box-shadow .2s, opacity .2s; }
 @media (hover: hover) and (pointer: fine) {
   :is(.btn, .boton):not(:disabled):not(.link):not(.texto):hover:not(:active) { transform: scale(1.04); box-shadow: 0 6px 16px -6px rgba(43, 27, 46, .32); }
   /* Botones que llenan una fila: crecen poco para no montarse en el vecino ni en el borde de la tarjeta */
   :is(.c1-acciones .btn, .btn.ancho, .caja-aviso .btn.primario, .hoja-pie .btn, .barra-total .btn):not(:disabled):hover:not(:active) { transform: scale(1.012); }
   :is(.btn.link, .boton.texto, .enlace):not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; }
   :is(.mas, .icon-btn, .icono, .pro-sol-no, .pro-sol-si, .dock-accion):not(:disabled):hover:not(:active) { transform: scale(1.1); }
-  :is(.chip-claro, .chip-oscuro, .horas button, .fr-rapidas button, .falta-pago button, .medios button, .c1-ir a, .confirma):not(:disabled):hover:not(:active) { transform: scale(1.04); }
+  :is(.chip-claro, .chip-oscuro, .horas button, .fr-rapidas button, .falta-pago button, .medios button, .confirma):not(:disabled):hover:not(:active) { transform: scale(1.04); }
   :is( .i2b-barra, .i3-zona, .i4-tarjeta, .lista-promos button, .ev-lista button, .opcion, .pro-opcion, .pro-cita-cuerpo, .lista-bandeja button, .tarjeta-evento):hover:not(:active) { transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgba(43, 27, 46, .35); }
 }
 @media (prefers-reduced-motion: reduce) { :is(.btn, .boton, .mas, .icon-btn, .icono, button, a):is(:hover, :active) { transform: none !important; } }
@@ -23,3 +23,11 @@ button.cerrar-x { display: grid; place-items: center; width: 36px; height: 36px;
 :is(button.cerrar-x, .icono[aria-label="Cerrar"]):focus-visible { background: var(--fucsia-claro); border-color: var(--fucsia); color: var(--fucsia-osc); }
 :is(button.cerrar-x, .icono[aria-label="Cerrar"]):active { background: var(--fucsia); border-color: var(--fucsia); color: #fff; transform: scale(.94); transition-duration: .05s; }
 button.cierra-codigo { border-radius: 50%; transition: background-color .18s, color .18s; } @media (hover: hover) and (pointer: fine) { button.cierra-codigo:hover { background: var(--fucsia-claro); color: var(--fucsia-osc); } } button.cierra-codigo:active { background: var(--fucsia); color: #fff; }
+
+/* Lo blanco que se toca o agrupa datos va en #fff, con borde y una sombra muy suave, para que se distinga del fondo rosa.
+   :where no pesa: si un elemento ya define su sombra, manda la suya */
+:where(.btn:not(.link, .primario, .wa), .icon-btn, .opcion, .mod-opcion, .zona, .lista-servicios button, .dias button, .horas button, .navegar-semana button, .i2a-opcion, .i2b-barra, .i2b-caja, .i3-zona,
+  .i4-tarjeta, .i4-modo, .i4-buscador, .chip-claro, .filas-equipo button, .lista-promos li > button, .promo-filtro select, .caja, .cita, .tarjeta-perfil, .equipo li, .medios, .ls, .lugar-chips button, .lugar-dirs button,
+  .ev-tipos button, .ev-pasos button, .ev-negocios button, .ev-lista button, .ev-tarjeta, .ev-grupos li, .fr-preguntas fieldset button, .fr-preguntas label, .hoja-zonas button, .hoja-servicios button,
+  .pro-tira button, .pro-opcion, .pro-lista button, .pro-cita, .pro-kpis div, .pro-resena, .pro-menu, .pro-filas, .pro-promo, .pro-opciones, .pro-vista, .pro-faq, .pro-inicio, .pro-por-cerrar, .pro-motivos label,
+  .tarjeta, .kpi, .tarjeta-pro, .columna-tablero, .lista-elegir button, .tarjeta-evento, .segmento) { box-shadow: 0 2px 6px rgb(43 27 46 / .08); }

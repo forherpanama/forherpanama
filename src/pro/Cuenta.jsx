@@ -1,5 +1,8 @@
 // Mi cuenta en For Her Pro: se abre desde el círculo de la cabecera (independiente) o desde Perfil (estilista de salón).
-import { linkYappy, linkYappyValido } from '../negocio.js'
+import { MEDIOS_TRASLADO } from './Camino.jsx'
+import { conCertificado } from '../documentos.js'
+import CampoCelular from '../CampoCelular.jsx'
+import { celularMal, linkYappy, linkYappyValido } from '../negocio.js'
 import { useCallback, useEffect, useState } from 'react'
 import { ElegirIdiomas, listaIdiomas } from '../Idiomas.jsx'
 import { EditorFotos, FotoPerfil } from '../Fotos.jsx'
@@ -10,7 +13,7 @@ import { CertificadosPro, Documentos } from '../Documentos.jsx'
 import { Bandeja } from '../Avisos.jsx'
 import { ElegirLugar } from '../alta/Alta.jsx'
 import { lugar } from '../zonas.js'
-import { Ico, dinero, nombreServ } from '../salon/comun.jsx'
+import { Ico, precioServ, nombreServ } from '../salon/comun.jsx'
 import { tx, LOCALE } from '../idiomaPro.js'
 import { SelectorIdioma } from '../SelectorIdioma.jsx'
 
@@ -22,7 +25,7 @@ export function Cuenta({ api, sesion, modo, modos, elegir, indep, salon, d, foto
   const [sub, ponerSub] = useState(seccion ?? null)
   const abrir = (k) => { vibrar(5); mover(k ? 'adelante' : 'atras', () => ponerSub(k), { scroll: 0 }) }
   const nombre = sesion.user.name || sesion.user.email
-  const enRevision = d.servicios.filter((s) => s.revision === 'en_revision' && d.certificados.some((c) => c.servicio_clave === s.servicio_clave)).length
+  const enRevision = d.servicios.filter((s) => s.revision === 'en_revision' && conCertificado(d.certificados, s.servicio_clave, d.servicios)).length
   const Fila = ({ k, ico, sub: nota, onClick, children }) => <li><button onClick={onClick ?? (() => abrir(k))}><Ico n={ico} size={22} /><span><b>{children ?? TITULOS[k]}</b><small>{nota}</small></span><Ico n="der" /></button></li>
   if (sub) {
     const comun = { api, sesion, salon, d, indep, foto, cargar, setAviso, avisos, verAviso, volver: () => abrir(null) }
@@ -96,23 +99,26 @@ function Fotos({ api, salon, setAviso, cargar }) {
 }
 function Atencion(p) {
   const s = p.salon
-  const { f, set, guardar, ...x } = useNegocio(p, { zona_texto: s.zona_texto ?? '', radio_km: String(s.radio_km ?? 5), hora_apertura: hhmm(s.hora_apertura, '09:00'), hora_cierre: hhmm(s.hora_cierre, '18:00') })
+  const { f, set, guardar, ...x } = useNegocio(p, { zona_texto: s.zona_texto ?? '', radio_km: String(s.radio_km ?? 5), hora_apertura: hhmm(s.hora_apertura, '09:00'), hora_cierre: hhmm(s.hora_cierre, '18:00'), transporte: s.transporte ?? 'carro', traslado_extra_min: s.traslado_extra_min ?? 0 })
   const km = Number(String(f.radio_km).replace(',', '.'))
   return <form className="pro-form-hoja" onSubmit={(e) => guardar(e, () => (!(km >= 1 && km <= 60) ? tx('Escribe hasta cuántos kilómetros llegas (de 1 a 60).') : f.hora_cierre <= f.hora_apertura ? tx('La hora de cierre debe ser después de la de inicio.') : ''), { ...f, radio_km: km, zona_texto: f.zona_texto.trim(), ...(f.zona_texto !== s.zona_texto ? lugar(f.zona_texto) ?? {} : {}) })}>
     <p className="nota">{tx('Como profesional vas siempre a donde la clienta.')} {tx('¿Tienes un local?')} <a href="/salon/">{tx('Regístralo como salón')}</a></p>
     <ElegirLugar valor={f.zona_texto} onCambio={(v) => set('zona_texto', v)} />
     <label>{tx('Voy hasta (km)')}<input inputMode="decimal" value={f.radio_km} onChange={(e) => set('radio_km', e.target.value)} /></label>
+    <fieldset><legend>{tx('Cómo te mueves')}</legend><div className="pro-chips" role="radiogroup" aria-label={tx('Cómo te mueves')}>{MEDIOS_TRASLADO.map(([k, x]) => <button type="button" role="radio" key={k} aria-checked={f.transporte === k} className={`chip ${f.transporte === k ? 'sel' : ''}`} onClick={() => { vibrar(5); set('transporte', k) }}>{x}</button>)}</div>
+      <small>{tx('Dejamos tiempo de camino entre tus citas, según la distancia y la hora.')}</small></fieldset>
+    <label>{tx('Tiempo extra entre citas')}<select value={f.traslado_extra_min} onChange={(e) => set('traslado_extra_min', Number(e.target.value))}><option value={0}>{tx('Sin tiempo extra')}</option><option value={15}>15 min</option><option value={30}>30 min</option></select></label>
     <div className="dos"><label>{tx('Empiezas')}<input type="time" value={f.hora_apertura} onChange={(e) => set('hora_apertura', e.target.value)} /></label><label>{tx('Terminas')}<input type="time" value={f.hora_cierre} onChange={(e) => set('hora_cierre', e.target.value)} /></label></div>
-    <p className="nota">{tx('Es el mismo horario todos los días. Para un descanso o un día libre, usa Agenda › Bloquear.')}</p>
+    <p className="nota">{tx('Es el mismo horario todos los días. Para un descanso o un día libre, usa Inicio › Bloquear.')}</p>
     <Pie {...x} /></form>
 }
 function Cobros(p) {
   const { f, set, guardar, ...x } = useNegocio(p, { yappy: p.salon.yappy ?? '', yappy_link: p.salon.yappy_link ?? '', telefono: p.salon.telefono ?? '', medios_pago: p.salon.medios_pago ?? ['efectivo', 'tarjeta_local'] })
-  return <form className="pro-form-hoja" onSubmit={(e) => guardar(e, () => (f.yappy_link.trim() && !linkYappyValido(linkYappy(f.yappy_link)) ? tx('Ese enlace no es de Yappy. Debe verse así: https://link.yappy.com.pa/…') : !f.yappy.trim() && !f.yappy_link.trim() && !f.medios_pago.length ? tx('Marca al menos un medio de pago.') : ''), { yappy: f.yappy.trim(), yappy_link: linkYappy(f.yappy_link) || null, telefono: f.telefono.trim(), medios_pago: f.medios_pago })}>
+  return <form className="pro-form-hoja" onSubmit={(e) => guardar(e, () => (f.yappy_link.trim() && !linkYappyValido(linkYappy(f.yappy_link)) ? tx('Ese enlace no es de Yappy. Debe verse así: https://link.yappy.com.pa/…') : !f.yappy.trim() && !f.yappy_link.trim() && !f.medios_pago.length ? tx('Marca al menos un medio de pago.') : celularMal(f.telefono, p.salon.telefono) ? tx('El celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.') : ''), { yappy: f.yappy.trim(), yappy_link: linkYappy(f.yappy_link) || null, telefono: f.telefono.trim(), medios_pago: f.medios_pago })}>
     <label>{tx('Tu Yappy')}<input value={f.yappy} maxLength={40} onChange={(e) => set('yappy', e.target.value)} placeholder={tx('@tunegocio o celular')} /></label>
     <label>{tx('Link de pago de Yappy (opcional)')}<input inputMode="url" autoCapitalize="none" autoCorrect="off" value={f.yappy_link} maxLength={320} onChange={(e) => set('yappy_link', e.target.value)} placeholder="https://link.yappy.com.pa/…" /><small>{tx('En Yappy Comercial, abre Link de pago y copia tu enlace. Con él, la clienta paga con un toque. Yappy te cobra 1 % + ITBMS por cada pago recibido.')}</small></label>
     <fieldset><legend>{tx('También acepto')}</legend>{[['efectivo', tx('Efectivo')], ['tarjeta_local', tx('Tarjeta en persona')], ['transferencia', tx('Transferencia bancaria')], ['ach_xpress', tx('ACH Xpress')]].map(([k, txt]) => <label key={k} className="pro-check"><input type="checkbox" checked={f.medios_pago.includes(k)} onChange={(e) => set('medios_pago', e.target.checked ? [...f.medios_pago, k] : f.medios_pago.filter((x) => x !== k))} />{txt}</label>)}<small>{tx('La clienta elige uno al reservar. Para transferencias, dale tu cuenta por WhatsApp.')}</small></fieldset>
-    <label>{tx('WhatsApp de tu negocio')}<input type="tel" value={f.telefono} maxLength={20} onChange={(e) => set('telefono', e.target.value)} placeholder="6000-0000" /><small>{tx('Lo ven las clientas para coordinar contigo.')}</small></label>
+    <label>{tx('WhatsApp de tu negocio')}<CampoCelular value={f.telefono} onChange={(v) => set('telefono', v)} /><small>{tx('Lo ven las clientas para coordinar contigo.')}</small></label>
     <p className="nota">{tx('La clienta te paga directo a ti. For Her no guarda ese dinero ni te pide datos del banco.')}</p>
     <Pie {...x} /></form>
 }
@@ -122,28 +128,31 @@ function VistaClienta({ salon, foto, d }) {
   const falta = [!foto && tx('una foto de perfil'), !salon.descripcion && tx('tu presentación'), !salon.yappy && tx('tu Yappy'), !servicios.length && tx('al menos un servicio')].filter(Boolean)
   return <>
     <article className="pro-vista"><FotoPerfil src={foto} className="pro-vista-foto" style={{ background: salon.color }}>{salon.nombre[0]}</FotoPerfil><h2>{salon.nombre}</h2>
-      <p>{prom ? tx('{0} ★ · {1} reseñas', prom, d.resenas.length) : tx('Nueva en For Her')} · {salon.zona_texto || tx('Sin zona')}</p><p>{salon.descripcion || tx('Aún no escribes tu presentación.')}</p><p className="nota">{tx('Habla ')}{listaIdiomas(salon.idiomas)}</p>
-      <ul>{servicios.map((s) => <li key={s.servicio_clave}><span>{nombreServ(s.servicio_clave)}<small>{s.duracion_min}{tx(' min')}</small></span><b>{dinero(s.precio_centavos)}</b></li>)}</ul></article>
+      <p>{prom ? tx('{0} ★ · {1} reseñas', prom, d.resenas.length) : tx('Nueva en For Her')}</p>
+      <ul>{servicios.map((s) => <li key={s.servicio_clave}><span>{nombreServ(s.servicio_clave)}<small>{s.duracion_min}{tx(' min')}</small></span><b>{precioServ(s.precio_centavos)}</b></li>)}</ul>
+      {/* Mismo orden que ve la clienta: primero los servicios; lo demás está en «Info» */}
+      <div className="pro-vista-info"><b>{tx('Info')}</b><p>{salon.descripcion || tx('Aún no escribes tu presentación.')}</p><p className="nota">{salon.zona_texto || tx('Sin zona')} · {tx('Habla ')}{listaIdiomas(salon.idiomas)}</p></div></article>
     {falta.length > 0 && <p className="pro-tip">{tx('Para verte mejor, agrega ')}{falta.join(', ').replace(/, ([^,]*)$/, `${tx(' y ')}$1`)}.</p>}
-    {!salon.activo && <p className="pro-tip">{tx('Ahora estás como «Ocupada»: las clientas no te ven hasta que lo enciendas en Agenda.')}</p>}
+    {!salon.activo && <p className="pro-tip">{tx('Ahora estás como «Ocupada»: las clientas no te ven hasta que lo enciendas en Inicio.')}</p>}
   </>
 }
 
-function Datos({ api, sesion, setAviso, volver }) {
+function Datos({ api, sesion, indep, salon, setAviso, volver }) {
   const [perfil, guardar] = usePerfil(api, sesion)
-  const [f, setF] = useState(null)
-  useEffect(() => { if (perfil) setF({ nombre: perfil.nombre ?? '', apellido: perfil.apellido ?? '', telefono: perfil.telefono ?? '' }) }, [perfil])
+  const [f, setF] = useState(null), [error, setError] = useState('')
+  useEffect(() => { if (perfil) setF({ nombre: perfil.nombre ?? '', apellido: perfil.apellido ?? '', telefono: perfil.telefono || (indep && salon.telefono) || '' }) }, [perfil]) // ya dio su celular al crear el negocio: no lo escribe dos veces
   if (!f) return <p className="nota">{tx('Cargando…')}</p>
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   async function enviar(e) {
     e.preventDefault()
     if (!f.nombre.trim()) { setAviso(tx('Escribe tu nombre')); return }
+    if (celularMal(f.telefono, perfil.telefono)) { setError(tx('El celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.')); return }
     const er = await guardar({ nombre: f.nombre.trim(), apellido: f.apellido.trim(), telefono: f.telefono.trim() })
     setAviso(er ? tx('No se pudo guardar. Revisa los datos.') : tx('Datos guardados')); if (!er) volver()
   }
   return <form className="pro-form-hoja" onSubmit={enviar}>
     <div className="dos"><label>{tx('Nombre')}<input value={f.nombre} maxLength={60} autoComplete="given-name" onChange={set('nombre')} /></label><label>{tx('Apellido')}<input value={f.apellido} maxLength={60} autoComplete="family-name" onChange={set('apellido')} /></label></div>
-    <label>{tx('Celular personal')}<input type="tel" value={f.telefono} maxLength={20} autoComplete="tel" onChange={set('telefono')} placeholder="6000-0000" /><small>{tx('Solo lo usa For Her para contactarte. El de tu negocio está en Cómo me pagan.')}</small></label>
+    <label>{tx('Celular personal')}<CampoCelular value={f.telefono} onChange={(v) => { setError(''); setF({ ...f, telefono: v }) }} />{error && <p className="error" role="alert">{error}</p>}<small>{tx('Solo lo usa For Her para contactarte. El de tu negocio está en Cómo me pagan.')}</small></label>
     <label>{tx('Correo de tu cuenta')}<input value={sesion.user.email} readOnly /><small>{tx('Para cambiarlo, escríbenos a info@forherpanama.com.')}</small></label>
     <button className="boton primario grande">{tx('Guardar')}</button></form>
 }
@@ -161,15 +170,15 @@ function Preferencias({ indep }) {
   const [abre, setAbre] = useState(() => (localStorage.getItem(ABRE_EN) === 'negocio' ? 'negocio' : 'agenda'))
   return <div className="pro-form-hoja">
     <SelectorIdioma etiqueta />
-    <fieldset><legend>{tx('Al abrir la app, mostrar')}</legend><div className="pro-chips">{[['agenda', tx('Agenda')], ['negocio', indep ? tx('Negocio') : tx('Trabajo')]].map(([k, x]) => <button type="button" key={k} className={`chip ${abre === k ? 'sel' : ''}`} aria-pressed={abre === k} onClick={() => { localStorage.setItem(ABRE_EN, k); setAbre(k); vibrar(5) }}>{x}</button>)}</div></fieldset>
+    <fieldset><legend>{tx('Al abrir la app, mostrar')}</legend><div className="pro-chips">{[['agenda', tx('Inicio')], ['negocio', indep ? tx('Negocio') : tx('Trabajo')]].map(([k, x]) => <button type="button" key={k} className={`chip ${abre === k ? 'sel' : ''}`} aria-pressed={abre === k} onClick={() => { localStorage.setItem(ABRE_EN, k); setAbre(k); vibrar(5) }}>{x}</button>)}</div></fieldset>
     <label className="pro-check"><input type="checkbox" checked={vib} onChange={(e) => { ponerVibracion(e.target.checked); setVib(e.target.checked); vibrar(20) }} />{tx('Vibrar al tocar los botones')}</label>
     <p className="nota">{tx('Se guardan en este teléfono. Los avisos de solicitudes se ajustan en Notificaciones.')}</p></div>
 }
 const FAQ = [
-  [tx('¿Cómo dejo de recibir solicitudes?'), tx('En Agenda, toca el botón de encendido hasta que diga «Ocupada». Tus citas confirmadas siguen igual.')],
+  [tx('¿Cómo dejo de recibir solicitudes?'), tx('En Inicio, toca el botón de encendido hasta que diga «Ocupada». Tus citas confirmadas siguen igual.')],
   [tx('No puedo llegar a una cita'), tx('En la tarjeta de tu próxima cita toca «No puedo atender», elige el motivo y la clienta recibe el aviso.')],
   [tx('¿Cómo agrego un servicio?'), tx('En Servicios, súmalo con su precio y duración. Si pide certificado, adjúntalo: aparece en la app cuando For Her lo aprueba.')],
-  [tx('¿Cómo bloqueo un descanso?'), tx('En Agenda, toca «Bloquear». Las clientas no verán ese horario.')],
+  [tx('¿Cómo bloqueo un descanso?'), tx('En Inicio, toca «Bloquear». Las clientas no verán ese horario.')],
   [tx('¿Cuándo me pagan?'), tx('La clienta te paga a ti, por Yappy o en persona, al terminar la cita. Regístralo con «Finalizar servicio».')],
 ]
 function Ayuda({ api, sesion, setAviso }) {

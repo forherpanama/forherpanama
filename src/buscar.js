@@ -1,10 +1,18 @@
 import { distanciaKm, promedio } from './util.js'
 
+// La independiente va hasta la clienta: el barrio que registró no dice dónde está. Su distancia no se muestra (null) ni la ordena;
+// por dentro solo sirve para saber si atiende en la zona de la clienta. Frente a un salón cuenta como una distancia media
+const MEDIA_KM = 3
+const km = (x) => x.distancia ?? MEDIA_KM
+export const porCercania = (a, b) => km(a) - km(b) || (b.puntaje ?? 0) - (a.puntaje ?? 0)
+const kmDe = (s, d) => (s.tipo === 'independiente' ? null : d)
+export const atiendeEnZona = (s, d) => d <= Number(s.radio_km) + 3
+
 const POR = {
   disponibilidad: (a, b) => b.puntaje - a.puntaje,
-  estrellas: (a, b) => (b.prom ?? 0) - (a.prom ?? 0) || a.distancia - b.distancia,
+  estrellas: (a, b) => (b.prom ?? 0) - (a.prom ?? 0) || porCercania(a, b),
   precio: (a, b) => a.precioDesde - b.precioDesde,
-  distancia: (a, b) => a.distancia - b.distancia,
+  distancia: porCercania,
 }
 
 // Un servicio cuenta solo si el negocio lo ofrece en esa modalidad (un salón, en su local; una profesional, a domicilio)
@@ -25,7 +33,8 @@ export function buscarNegocios({ datos, modalidad, servicio = [], ubic, orden = 
     const ofrecidos = datos.precios.filter((p) => p.salon_id === s.id && ofreceEn(p, modalidad) && (!servicio.length || servicio.includes(p.servicio_clave)))
     if (!ofrecidos.length) continue
     const d = distanciaKm(ubic, s)
-    if (modalidad === 'domicilio' && d > Number(s.radio_km) + 3) continue
+    if (modalidad === 'domicilio' && !atiendeEnZona(s, d)) continue
+    const distancia = kmDe(s, d)
     const faltan = servicio.filter((c) => !ofrecidos.some((p) => p.servicio_clave === c))
     const precioDesde = servicio.length > 1
       ? ofrecidos.reduce((n, p) => n + p.precio_centavos, 0)
@@ -33,11 +42,11 @@ export function buscarNegocios({ datos, modalidad, servicio = [], ubic, orden = 
     const rs = datos.resenas.filter((r) => r.salon_id === s.id)
     const prom = promedio(rs)
     // Disponibilidad: 0,5 cercanía + 0,3 calificación + 0,2 horario (todas abren hoy en la demo)
-    const puntaje = 0.5 * (1 - Math.min(d, 15) / 15) + 0.3 * ((prom ?? 4) / 5) + 0.2
-    ;(faltan.length ? parciales : completos).push({ salon: s, distancia: d, precioDesde, prom, nRes: rs.length, puntaje, faltan })
+    const puntaje = 0.5 * (1 - Math.min(distancia ?? MEDIA_KM, 15) / 15) + 0.3 * ((prom ?? 4) / 5) + 0.2
+    ;(faltan.length ? parciales : completos).push({ salon: s, distancia, precioDesde, prom, nRes: rs.length, puntaje, faltan })
   }
-  // Con la app en inglés o portugués, primero quienes hablan ese idioma
-  const suyo = (x) => (lang === 'es' || (x.salon.idiomas ?? []).includes(lang) ? 0 : 1)
+  // Con la app en inglés o portugués, primero quienes hablan ese idioma, salvo que haya elegido un orden: ese se respeta
+  const suyo = (x) => (lang === 'es' || orden !== 'disponibilidad' || (x.salon.idiomas ?? []).includes(lang) ? 0 : 1)
   completos.sort((a, b) => suyo(a) - suyo(b) || POR[orden](a, b))
   parciales.sort((a, b) => a.faltan.length - b.faltan.length || suyo(a) - suyo(b) || POR[orden](a, b))
   return { completos, parciales }
@@ -88,14 +97,14 @@ export function buscarPorNombre({ datos, texto, modalidad, servicio = [], ubic }
     const precios = datos.precios.filter((p) => p.salon_id === s.id && ofreceEn(p, modoDe(s, modalidad)))
     if (!precios.length) continue
     const suyos = precios.filter((p) => servicio.includes(p.servicio_clave))
-    const rs = datos.resenas.filter((r) => r.salon_id === s.id), distancia = distanciaKm(ubic, s)
+    const rs = datos.resenas.filter((r) => r.salon_id === s.id), d = distanciaKm(ubic, s)
     const aqui = modalidad === 'salon' ? s.ofrece_salon : s.ofrece_domicilio
     salida.push({
-      salon: s, distancia, prom: promedio(rs), nRes: rs.length, persona: persona?.nombre ?? '',
+      salon: s, distancia: kmDe(s, d), prom: promedio(rs), nRes: rs.length, persona: persona?.nombre ?? '',
       precioDesde: suyos.length > 1 ? suyos.reduce((n, p) => n + p.precio_centavos, 0) : Math.min(...(suyos.length ? suyos : precios).map((p) => p.precio_centavos)),
       faltan: servicio.filter((c) => !precios.some((p) => p.servicio_clave === c)),
-      aparte: !aqui ? 'modalidad' : modalidad === 'domicilio' && distancia > Number(s.radio_km) + 3 ? 'lejos' : '',
+      aparte: !aqui ? 'modalidad' : modalidad === 'domicilio' && !atiendeEnZona(s, d) ? 'lejos' : '',
     })
   }
-  return salida.sort((a, b) => Boolean(a.persona) - Boolean(b.persona) || Boolean(a.aparte) - Boolean(b.aparte) || a.distancia - b.distancia)
+  return salida.sort((a, b) => Boolean(a.persona) - Boolean(b.persona) || Boolean(a.aparte) - Boolean(b.aparte) || porCercania(a, b))
 }

@@ -1,6 +1,8 @@
 // Salones y profesionales independientes: listado con sus números y ficha para administrarlos.
 import { useState } from 'react'
-import { Ico, Kpi, dinero, nombreServ } from '../salon/comun.jsx'
+import CampoCelular from '../CampoCelular.jsx'
+import { celularMal } from '../negocio.js'
+import { Ico, Kpi, dinero, precioServ, nombreServ } from '../salon/comun.jsx'
 import { ElegirIdiomas, listaIdiomas } from '../Idiomas.jsx'
 import { EditorFotos } from '../Fotos.jsx'
 import { TablaCitas } from './Citas.jsx'
@@ -59,11 +61,11 @@ export function Negocio(ctx) {
           <tr><th>{tx('Dónde atiende')}</th><td>{[s.ofrece_salon && tx('En el salón'), s.ofrece_domicilio && tx('A domicilio, hasta {0} km', Number(s.radio_km))].filter(Boolean).join(' · ')}</td></tr>
           <tr><th>{tx('Horario')}</th><td>{s.hora_apertura.slice(0, 5)} a {s.hora_cierre.slice(0, 5)}</td></tr>
           <tr><th>{tx('Idiomas')}</th><td>{listaIdiomas(s.idiomas)}</td></tr>
-          <tr><th>{tx('Teléfono')}</th><td>{s.telefono || '—'}</td></tr>{s.direccion && <tr><th>{tx('Dirección')}</th><td>{s.direccion}</td></tr>}
+          <tr><th>{tx('Teléfono')}</th><td>{[s.telefono, s.telefono_fijo].filter(Boolean).join(' · ') || '—'}</td></tr>{s.direccion && <tr><th>{tx('Dirección')}</th><td>{s.direccion}</td></tr>}
         </tbody></table></div></>}
       {tab === 'citas' && <TablaCitas api={api} args={{ p_dias: 90, p_salon: id }} sinNegocio />}
       {tab === 'servicios' && <div className="tarjeta adm-tabla"><table className="tabla"><thead><tr><th>{tx('Servicio')}</th><th className="num">{tx('Precio')}</th><th className="num">{tx('Duración')}</th><th>{tx('Dónde')}</th><th className="num">{tx('Atendidos')}</th><th>{tx('Revisión')}</th><th>{tx('En la app')}</th></tr></thead><tbody>
-        {x.servicios.map((v) => <tr key={v.clave}><td>{nombreServ(v.clave)}</td><td className="num">{dinero(v.precio)}</td><td className="num">{v.duracion} min</td><td>{[v.en_salon && tx('Salón'), v.a_domicilio && tx('Domicilio')].filter(Boolean).join(tx(' y ')) || '—'}</td><td className="num">{v.atendidas}</td>
+        {x.servicios.map((v) => <tr key={v.clave}><td>{nombreServ(v.clave)}</td><td className="num">{v.precio ? precioServ(v.precio) : tx('Sin precio')}</td><td className="num">{v.duracion} min</td><td>{[v.en_salon && tx('Salón'), v.a_domicilio && tx('Domicilio')].filter(Boolean).join(tx(' y ')) || '—'}</td><td className="num">{v.atendidas}</td>
           <td>{v.revision === 'aprobado' ? tx('Aprobado') : <a className="enlace" href="#certificados">{v.revision === 'en_revision' ? tx('En revisión') : tx('Rechazado')}</a>}</td>
           <td>{v.revision !== 'aprobado' ? tx('Aún no se ve') : <Interruptor on={v.activo} si={tx('Visible')} no={tx('En pausa')} nombre={tx('{0} en la app', nombreServ(v.clave))} onCambio={() => hacer('servicio_visible', id, { servicio: v.clave, valor: !v.activo }, v.activo ? tx('Servicio en pausa') : tx('Servicio visible'))} />}</td></tr>)}
       </tbody></table></div>}
@@ -81,15 +83,17 @@ export function Negocio(ctx) {
 function Configuracion({ s, guardar }) {
   const [f, setF] = useState({ nombre: s.nombre, descripcion: s.descripcion, zona_texto: s.zona_texto, direccion: s.direccion, telefono: s.telefono ?? '', hora_apertura: s.hora_apertura.slice(0, 5), hora_cierre: s.hora_cierre.slice(0, 5), radio_km: String(s.radio_km), idiomas: s.idiomas ?? ['es'] })
   const [ocupado, setOcupado] = useState(false)
+  const [mal, setMal] = useState('')
   const campo = (k, txt, extra = {}) => <label>{txt}<input value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...extra} /></label>
   return (
-    <form className="tarjeta adm-form" onSubmit={async (e) => { e.preventDefault(); setOcupado(true); await guardar({ ...f, radio_km: Number(f.radio_km) || 0 }); setOcupado(false) }}>
+    <form className="tarjeta adm-form" onSubmit={async (e) => { e.preventDefault(); if (celularMal(f.telefono, s.telefono, s.tipo === 'salon')) { setMal(s.tipo === 'salon' ? tx('Escribe un celular (6123-4567) o un teléfono fijo (225-1234). Si es de otro país, empieza con + y su código.') : tx('El celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.')); return } setOcupado(true); await guardar({ ...f, radio_km: Number(f.radio_km) || 0 }); setOcupado(false) }}>
       <p className="nota">{tx('Estos datos también los edita el negocio. Tus cambios quedan en Actividad.')}</p>
-      <div className="adm-campos">{campo('nombre', tx('Nombre'), { required: true, minLength: 2 })}{campo('telefono', tx('Teléfono'), { type: 'tel' })}{campo('zona_texto', tx('Zona'))}{campo('direccion', tx('Dirección'))}{campo('hora_apertura', tx('Abre'), { type: 'time', required: true })}{campo('hora_cierre', tx('Cierra'), { type: 'time', required: true })}</div>
+      <div className="adm-campos">{campo('nombre', tx('Nombre'), { required: true, minLength: 2 })}<label>{tx('Teléfono')}<CampoCelular autoComplete="off" fijo={s.tipo === 'salon'} value={f.telefono} onChange={(v) => { setMal(''); setF({ ...f, telefono: v }) }} /></label>{campo('zona_texto', tx('Zona'))}{campo('direccion', tx('Dirección'))}{campo('hora_apertura', tx('Abre'), { type: 'time', required: true })}{campo('hora_cierre', tx('Cierra'), { type: 'time', required: true })}</div>
       <label>{tx('Descripción')}<textarea rows={3} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} /></label>
       <div className="herramientas izquierda"><small className="nota">{s.tipo === 'salon' ? tx('Salón: atiende solo en su local.') : tx('Profesional: atiende siempre a domicilio.')}</small>
         {s.tipo !== 'salon' && <label className="adm-filtro">{tx('Hasta ')}<input className="corto" type="number" min="1" max="60" value={f.radio_km} onChange={(e) => setF({ ...f, radio_km: e.target.value })} /> km</label>}</div>
       <div className="herramientas izquierda"><b>{tx('Idiomas')}</b><ElegirIdiomas valor={f.idiomas} onCambio={(x) => setF({ ...f, idiomas: x })} /></div>
+      {mal && <p className="error" role="alert">{mal}</p>}
       <div><button className="boton primario" disabled={ocupado || !f.idiomas.length}>{tx('Guardar cambios')}</button></div>
     </form>
   )

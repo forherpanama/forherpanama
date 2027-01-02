@@ -1,8 +1,10 @@
 // Alta de un negocio real: profesional independiente (For Her Pro) o salón (panel web).
 import { correoConfirmado } from '../CorreoConfirmado.jsx'
 import { useEffect, useState } from 'react'
-import { LUGARES, lugar, enPanama } from '../zonas.js'
-import { nombreServ, ZONAS } from '../salon/comun.jsx'
+import CampoCelular from '../CampoCelular.jsx'
+import { celularValido } from '../negocio.js'
+import { LUGARES, lugar, enPanama, barrioCercano } from '../zonas.js'
+import { nombreServ, unDecimal, ZONAS } from '../salon/comun.jsx'
 import './alta.css'
 import { tx } from '../idiomaPro.js'
 
@@ -20,15 +22,16 @@ export function ElegirLugar({ valor, onCambio, onPunto, punto, conPunto }) {
     setEstado(tx('Buscando tu ubicación…'))
     navigator.geolocation.getCurrentPosition((p) => {
       const x = { lat: p.coords.latitude, lng: p.coords.longitude }
-      if (!enPanama(x)) { setEstado(tx('Tu ubicación está fuera de Panamá. Usamos el centro del barrio.')); return }
-      onPunto(x); setEstado(tx('Listo: el mapa mostrará este punto.'))
+      if (!enPanama(x)) { setEstado(tx('Tu ubicación está fuera de Panamá. Elige tu barrio en la lista.')); return }
+      const barrio = barrioCercano(x); onCambio(barrio)
+      if (conPunto) { onPunto(x); setEstado(tx('Listo: {0}. El mapa mostrará este punto.', barrio)) } else setEstado(tx('Listo: {0}. No guardamos tu ubicación exacta.', barrio))
     }, () => setEstado(tx('No se pudo leer. Revisa el permiso o deja el barrio.')), { enableHighAccuracy: true, timeout: 10000 })
   }
   return <>
+    <div className="alta-punto"><button type="button" className="boton" onClick={aqui}>{conPunto ? (punto ? tx('Volver a ubicar') : tx('Estoy en el local: usar mi ubicación')) : tx('Usar mi ubicación actual')}</button>{(estado || conPunto) && <small role="status">{estado || tx('Así el mapa muestra tu puerta y no el centro del barrio.')}</small>}</div>
     <label>{tx('Barrio o ciudad')}<select required value={lugar(valor) ? valor : ''} onChange={(e) => onCambio(e.target.value)}>
       <option value="" disabled>{valor && !lugar(valor) ? tx('{0} (elige el más cercano)', valor) : tx('Elige el más cercano')}</option>
       {LUGARES.map(([g, l]) => <optgroup key={g} label={g}>{l.map(([n]) => <option key={n}>{n}</option>)}</optgroup>)}</select></label>
-    {conPunto && <div className="alta-punto"><button type="button" className="boton" onClick={aqui}>{punto ? tx('Volver a ubicar') : tx('Estoy en el local: usar mi ubicación')}</button><small role="status">{estado || tx('Opcional. Así el mapa muestra tu puerta y no el centro del barrio.')}</small></div>}
   </>
 }
 
@@ -50,7 +53,7 @@ export function Alta({ api, tipo, sesion, onListo, onVolver }) {
   function seguir(e) {
     e.preventDefault()
     const km = Number(String(f.radio_km).replace(',', '.'))
-    const mal = f.nombre.trim().length < 2 ? tx('Escribe el nombre de tu negocio.') : f.telefono.replace(/\D/g, '').length < 7 ? tx('Escribe tu celular o WhatsApp.') : !lugar(f.zona_texto) ? tx('Elige tu barrio o ciudad.')
+    const mal = f.nombre.trim().length < 2 ? tx('Escribe el nombre de tu negocio.') : !f.telefono ? tx('Escribe tu celular o WhatsApp.') : !celularValido(f.telefono) ? tx('El celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.') : !lugar(f.zona_texto) ? tx('Elige tu barrio o ciudad.')
       : !salon && !(km >= 1 && km <= 60) ? tx('Escribe hasta cuántos kilómetros llegas (de 1 a 60).')
         : salon && f.direccion.trim().length < 3 ? tx('Escribe la dirección donde atiendes.') : f.hora_cierre <= f.hora_apertura ? tx('La hora de cierre debe ser después de la de inicio.') : ''
     if (mal) { setError(mal); return }
@@ -75,7 +78,7 @@ export function Alta({ api, tipo, sesion, onListo, onVolver }) {
       <h1>{paso === 1 ? (salon ? tx('Registra tu salón') : tx('Crea tu perfil profesional')) : tx('Tus servicios y precios')}</h1>
       {paso === 1 ? <form onSubmit={seguir} noValidate>
         <label>{salon ? tx('Nombre del salón') : tx('Nombre con el que te verán')}<input value={f.nombre} maxLength={60} onChange={(e) => set('nombre', e.target.value)} placeholder={salon ? 'Salón Azahar' : 'Uñas por Marta'} /></label>
-        <label>{tx('Celular o WhatsApp')}<input type="tel" value={f.telefono} maxLength={20} autoComplete="tel" onChange={(e) => set('telefono', e.target.value)} placeholder="6000-0000" /></label>
+        <label>{tx('Celular o WhatsApp')}<CampoCelular value={f.telefono} onChange={(v) => set('telefono', v)} /></label>
         <p className="nota">{salon ? <>{tx('Las clientas van a tu local.')} {tx('¿También vas a domicilio?')} <a href="/pro/">{tx('Crea tu perfil de profesional')}</a></> : <>{tx('Como profesional vas siempre a donde la clienta.')} {tx('¿Tienes un local?')} <a href="/salon/">{tx('Regístralo como salón')}</a></>}</p>
         {!salon && <p className="nota">{tx('Este perfil es para quien no es empleada de un salón. Si trabajas en el salón de otra persona, entra con el código que te dio.')}</p>}
         <ElegirLugar valor={f.zona_texto} onCambio={(v) => set('zona_texto', v)} punto={punto} onPunto={setPunto} conPunto={salon} />
@@ -90,7 +93,7 @@ export function Alta({ api, tipo, sesion, onListo, onVolver }) {
         <p className="nota">{tx('Toca los que ofreces. Los precios son una sugerencia: cámbialos por los tuyos.')}</p>
         {Object.entries(ZONAS).map(([z, nombre]) => { const l = cat.filter((c) => c.zona === z); return l.length > 0 && <div key={z}><h2>{nombre}</h2><ul className="alta-serv">{l.map((c) => { const x = elegidos[c.clave]; return (
           <li key={c.clave} className={x ? 'sel' : ''}><label className="alta-check"><input type="checkbox" checked={!!x} onChange={() => alternar(c)} />{nombreServ(c.clave)}</label>
-            {x && <div className="alta-dos"><label>{tx('Precio ($)')}<input inputMode="decimal" value={x.precio} onChange={(e) => cambiar(c.clave, 'precio', e.target.value)} /></label><label>{tx('Minutos')}<input inputMode="numeric" value={x.min} onChange={(e) => cambiar(c.clave, 'min', e.target.value)} /></label></div>}</li>) })}</ul></div> })}
+            {x && <div className="alta-dos"><label>{tx('Precio ($)')}<input inputMode="decimal" value={x.precio} onChange={(e) => cambiar(c.clave, 'precio', unDecimal(e.target.value))} /></label><label>{tx('Minutos')}<input inputMode="numeric" value={x.min} onChange={(e) => cambiar(c.clave, 'min', e.target.value)} /></label></div>}</li>) })}</ul></div> })}
         <p className="nota">{salon ? tx('Después entrega tus documentos. For Her los revisa y activa tu salón.') : tx('Después entrega tus documentos y el certificado de cada servicio. For Her los revisa y activa tu perfil.')}</p>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="boton primario grande" disabled={ocupado}>{ocupado ? tx('Guardando…') : salon ? tx('Registrar mi salón') : tx('Crear mi perfil')}</button>

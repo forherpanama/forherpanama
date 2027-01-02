@@ -35,7 +35,7 @@ select s.id, t.c, t.tp, t.ti, t.ks, t.dt, t.v, t.ds, t.h1::time, t.h2::time, s.t
     ('Paola Masajes%','PAOLA15','promo_mes','−15 % en masaje de lunes a miércoles',array['masaje'],'porcentaje',15,'{1,2,3}',null,null),
     ('Andrea Peinados%','ANDREA10','promo_mes','−10 % en peinado y maquillaje',array['peinado','maquillaje'],'porcentaje',10,'{}',null,null),
     ('Gabriela Faciales%','GABYFACIAL','promo_mes','Limpieza facial a $38',array['limpieza_facial'],'precio_fijo',3800,'{}',null,null),
-    ('Daniela Corte%','DANITINTE','promo_mes','−$10 en tinte y mechas',array['tinte'],'monto',1000,'{}',null,null),
+    ('Daniela Corte%','DANITINTE','promo_mes','−$10 en tinte',array['tinte'],'monto',1000,'{}',null,null),
     ('Orquídea%','ORQUIDEA15','promo_mes','−15 % en uñas acrílicas',array['unas_acrilicas'],'porcentaje',15,'{}',null,null),
     ('Brillo%','BRILLO10','promo_mes','−10 % en masaje y exfoliación',array['masaje','exfoliacion'],'porcentaje',10,'{}',null,null),
     ('Perla%','PERLACORTE','promo_mes','−$4 en corte',array['corte'],'monto',400,'{}',null,null),

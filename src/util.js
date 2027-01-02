@@ -10,6 +10,11 @@ export function distanciaKm(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h))
 }
 
+/** Precio de un servicio: sin decimales o con uno ($22, $125.5). Uno guardado con dos se muestra completo, para que sea lo que se cobra */
+export const precioServ = (c) => (c % 100 === 0 || c % 10 !== 0 ? dinero(c) : `$${(c / 100).toFixed(1)}`)
+/** Lo que se escribe en una casilla de precio de servicio: hasta 4 cifras y un decimal */
+export const unDecimal = (x) => String(x).replace(',', '.').match(/^\d{0,4}(?:\.\d?)?/)[0]
+
 export function dinero(centavos) {
   return `$${(centavos / 100).toFixed(centavos % 100 === 0 ? 0 : 2)}`
 }
@@ -19,6 +24,17 @@ export function fechaHora(iso, lang) {
   return new Date(iso).toLocaleString(LOCALES[lang] || 'es-PA', {
     timeZone: 'America/Panama', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
   })
+}
+// «Domingo 3 de enero · 6:00 p. m.»
+export function fechaLarga(iso, lang) {
+  const d = new Date(iso), en = { timeZone: 'America/Panama' }, l = LOCALES[lang] || 'es-PA'
+  const dia = d.toLocaleDateString(l, { ...en, weekday: 'long', day: 'numeric', month: 'long' }).replace(/^(\S+?),/, lang === 'en' ? '$1,' : '$1')
+  return `${dia.charAt(0).toUpperCase() + dia.slice(1)} · ${d.toLocaleTimeString(l, { ...en, hour: 'numeric', minute: '2-digit' })}`
+}
+// «Hoy 3:30 p. m.», «Mañana 9:00 a. m.», «Lun 4 · 9:00 a. m.»
+export function cuandoCorto({ dia, hora }, lang, t) {
+  const h = hora12(hora, lang).join(' ').trim().replace(/ /g, '\u00a0'), [sem, num] = partesDia(dia, lang)
+  return dia === hoyPanamaISO(0) ? `${t('hoy')} ${h}` : dia === hoyPanamaISO(1) ? `${t('manana_dia')} ${h}` : `${sem.charAt(0).toUpperCase() + sem.slice(1)} ${num} · ${h}`
 }
 // Día de la semana corto y número, por separado, para los botones de fecha
 export function partesDia(fechaISO, lang) {
@@ -50,6 +66,15 @@ export function horarios(apertura, cierre, duracionMin, fechaISO) {
     if (instantePanama(fechaISO, hhmm).getTime() > Date.now() + 30 * 60 * 1000) out.push(hhmm)
   }
   return out
+}
+
+// Horas libres de un día para esa duración: dentro del horario del negocio y sin cruzarse con lo ocupado
+export function horasLibres(salon, minutos, dia, ocupados, reprograma) {
+  if (!minutos) return []
+  return horarios(salon.hora_apertura.slice(0, 5), salon.hora_cierre.slice(0, 5), minutos, dia).filter((h) => {
+    const ini = instantePanama(dia, h).getTime(), fin = ini + minutos * 60000
+    return !ocupados.some((o) => (o.exacto ? new Date(o.inicio).getTime() === ini : !(reprograma && o.propia) && new Date(o.inicio).getTime() < fin && ini < new Date(o.fin ?? o.inicio).getTime() + (o.fin ? 0 : 1800000)))
+  })
 }
 
 // Hora corta en el formato de cada idioma: ['12:30', 'p. m.']; en portugués va en 24 h

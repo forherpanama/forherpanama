@@ -14,7 +14,7 @@
 .cal-negocio { margin: 0; text-align: center; color: var(--gris); } .cal-centro .hoja-cab h3 { flex: 1; } .cal-etiquetas { justify-content: center; } .cal-centro .cal-revisar { align-self: center; }
 /* Aire entre el título, el nombre y las etiquetas. Las etiquetas empiezan blancas y quedan rosadas al tocarlas */
 .cal-centro .cal-negocio { margin: 16px 0 8px; } .cal-centro .cal-etiquetas { margin: 18px -6px 10px; gap: 12px 6px; }
-.cal-centro .cal-etiquetas .btn-chip { min-height: 40px; padding: 6px 11px; border: 1.5px solid #E2D5DE; background: #fff; color: var(--ciruela); font-size: 13px; transition: background-color .18s, border-color .18s, color .18s, transform .22s var(--resorte); }
+.cal-centro .cal-etiquetas .btn-chip { min-height: 40px; padding: 6px 11px; border: 1.5px solid var(--borde); background: #fff; color: var(--ciruela); font-size: 13px; transition: background-color .18s, border-color .18s, color .18s, transform .22s var(--resorte); }
 .cal-centro .cal-etiquetas .btn-chip.sel { background: #FCE4F1; border-color: #FCE4F1; color: var(--fucsia-osc); } .cal-centro .cal-etiquetas .btn-chip:active { transform: scale(.95); }
 .cal-centro .cal-etiquetas .btn-chip:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }
 @media (max-width: 380px) { .cal-centro .cal-etiquetas { gap: 12px 5px; } .cal-centro .cal-etiquetas .btn-chip { font-size: 12px; padding-inline: 8px; } }
@@ -33,3 +33,7 @@
 .reporte { display: flex; flex-direction: column; gap: 14px; } .reporte .cal-texto { width: 100%; } .reporte fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } .reporte legend { padding: 0; margin-bottom: 8px; font-weight: 700; } .reporte .nota { margin: 0; } .reporte-911 { margin: 0; padding: 12px 14px; border-radius: 12px; background: #FDECEC; color: #8A1C1C; font-size: 15px; } .reporte-911 a { color: inherit; font-weight: 700; }
 .reportar { align-self: center; justify-self: center; min-height: 44px; margin-top: 10px; padding: 0 14px; border: 0; background: none; color: #6E5E6B; font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .reportar:hover { color: #2B1B2E; }
 .nota-servicio { display: grid; gap: 4px; justify-items: start; margin: 8px 0 0; padding: 12px 14px; border-radius: 12px; background: #FBF4F8; font-size: 15px; } .nota-servicio b { font-size: 13px; font-weight: 500; color: #6E5E6B; } .nota-servicio small { font-size: 13px; color: #6E5E6B; } .nota-servicio .cal-texto { width: 100%; } .nota-servicio .cal-comentar { padding-inline: 0; } .nota-botones { display: flex; gap: 8px; margin-top: 6px; }
+/* WhatsApp de la clienta: el mismo cuadro que ve la clienta en su tarjeta */
+.contacto-clienta, .contacto-clienta:visited { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 68px; height: 68px; border: 1.5px solid var(--borde); border-radius: 16px; background: #fff; color: #25D366; transition: transform .22s ease; } .contacto-clienta:active { transform: scale(.94); }
+.contacto-clienta svg { width: 34px; height: 34px; } .ficha-clienta .contacto-clienta { width: 52px; height: 52px; border-radius: 13px; } .ficha-clienta .contacto-clienta svg { width: 27px; height: 27px; }
+.contacto-clienta:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }

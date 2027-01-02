@@ -3,7 +3,7 @@
 // hacen que cada dueña vea y opere solo su salón.
 import { useAvisos, Franja, InvitarAvisos, Bandeja, Campanita } from '../Avisos.jsx'
 import { enlaceAviso } from '../avisosTexto.js'
-import { quitarPush } from '../avisosCliente.js'
+import { citasAlDia, quitarPush } from '../avisosCliente.js'
 import { PuertaLegal } from '../PuertaLegal.jsx'
 import { Suspendido } from './Suspendido.jsx'
 import { Alta } from '../alta/Alta.jsx'
@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { backend, backendDisponible } from '../backend.js'
 import { useCuentaAlDia } from '../cuentaAlDia.js'
 import { Mariposa } from '../Marca.jsx'
-import { Ico, ACTIVAS, inicioMes } from './comun.jsx'
+import { Ico, ACTIVAS, hoyISO, inicioMes } from './comun.jsx'
 import Agenda from './Agenda.jsx'
 import Sillas from './Sillas.jsx'
 import Solicitudes from './Solicitudes.jsx'
@@ -27,6 +27,7 @@ import Promociones from './Promociones.jsx'
 import { PUBLICO, contactos, conContacto } from '../negocio.js'
 import { Splash, Entrar, DosPasos, ConfigurarDosPasos, VERIFICACION_OBLIGATORIA } from './Acceso.jsx'
 import { tx, LANG } from '../idiomaPro.js'
+import { cadaTanto } from '../cadaTanto.js'
 
 const SECCIONES = [
   ['agenda', tx('Agenda')], ['sillas', tx('Puestos')], ['solicitudes', tx('Solicitudes')], ['avisos', tx('Notificaciones')], ['equipo', tx('Equipo')], ['servicios', tx('Servicios')],
@@ -117,18 +118,18 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
       api.from('sillas_equipo').select('*').eq('salon_id', salon.id),
     ])
     setD({
-      catalogo: cat.data ?? [], servicios: ss.data ?? [], equipo: eq.data ?? [], citas: ci.data ?? [], resenas: re.data ?? [],
+      catalogo: cat.data ?? [], servicios: ss.data ?? [], equipo: eq.data ?? [], citas: citasAlDia(api, ci.data ?? []), resenas: re.data ?? [],
       notas: ca.data ?? [], eventos: ev.data ?? [], bloqueos: bl.data ?? [], visitas: vi.data ?? [], nps: np.data ?? [], promociones: pr.data ?? [], canjes: cj.data ?? [], vinculos: vp.data ?? [], invitaciones: ip.data ?? [], tareas: ta.data ?? [], sillas: si.data ?? [], sillasEquipo: se.data ?? [],
     })
   }, [api, salon.id])
-  useEffect(() => { cargar(); const id = setInterval(cargar, 30000); return () => clearInterval(id) }, [cargar])
+  useEffect(() => { cargar(); return cadaTanto(cargar, 30000) }, [cargar])
 
   const avisos = useAvisos({ api, sesion, salonId: salon.id, onNuevo: cargar, onAbrir: (url) => { cargar(); if (url.hash) ir(url.hash.slice(1)) } })
   const verAviso = (n) => { avisos.leer(n.leida_en ? [] : [n.id]); ir(enlaceAviso(n, 'salon').split('#')[1]) }
 
-  const pendientes = d ? d.citas.filter((c) => c.estado === 'solicitada').length + d.eventos.filter((e) => e.estado === 'nueva').length : 0
+  const pendientes = d ? d.citas.filter((c) => c.estado === 'solicitada').length + d.eventos.filter((e) => e.estado === 'nueva' && e.fecha >= hoyISO()).length : 0
   const sinResponder = d ? d.resenas.filter((r) => !r.respuesta_salon).length : 0
-  const insignias = { solicitudes: pendientes, avisos: avisos.sinLeer, resenas: sinResponder, eventos: d ? d.eventos.filter((e) => e.estado === 'nueva').length : 0 }
+  const insignias = { solicitudes: pendientes, avisos: avisos.sinLeer, resenas: sinResponder, eventos: d ? d.eventos.filter((e) => e.estado === 'nueva' && e.fecha >= hoyISO()).length : 0 }
 
   const ctx = { avisos, verAviso, api, sesion, salon, d, recargar: cargar, setAviso, ir, sesion }
   const Vista = { agenda: Agenda, sillas: Sillas, solicitudes: Solicitudes, avisos: Notificaciones, equipo: Equipo, servicios: Servicios, eventos: Eventos, promociones: Promociones, clientas: Clientas, resenas: Resenas, valor: Valor, ajustes: Ajustes }[seccion] ?? Agenda
@@ -157,7 +158,7 @@ function Panel({ api, sesion, salon, salones, seccion, ir, elegirSalon, onSalonC
         <div className="pie-lateral">
           <a href="/" target="_blank" rel="noreferrer"><Ico n="app" />{tx('Ver la app de clientas')}</a>
           <button onClick={onSalir}><Ico n="salir" />{tx('Cerrar sesión')}</button>
-          <div className="firma"><Mariposa size={22} /><span>{tx('For Her para salones')}</span></div>
+          <div className="firma"><Mariposa size={24} /><span>{tx('For Her para salones')}</span></div>
         </div>
       </aside>
       <main className="principal">

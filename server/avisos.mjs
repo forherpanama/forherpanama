@@ -6,29 +6,35 @@
 //   POST /api/avisos/barrer     Para Amazon EventBridge (encabezado x-avisos-clave): lo mismo que despachar, sin sesión.
 import { timingSafeEqual } from 'node:crypto'
 import { sendNotification, setVapidDetails } from 'web-push'
-import { textoAviso, enlaceAviso, llevaCorreo, URGENTES } from '../src/avisosTexto.js'
+import { textoAviso, datosAviso, porqueAviso, estadoAviso, enlaceAviso, llevaCorreo, URGENTES } from '../src/avisosTexto.js'
+import { correoQueToca } from './correoQueToca.mjs'
+import { plantilla, escapar, puntoHora, partesFecha } from './plantilla.mjs'
+import { registrarTextos } from '../src/idiomaPro.js'
+import en from '../src/idiomaPro.en.js'
+import pt from '../src/idiomaPro.pt.js'
+
+registrarTextos('en', en); registrarTextos('pt', pt)
 
 const PUBLICA = process.env.AVISOS_PUBLICA, PRIVADA = process.env.AVISOS_PRIVADA, CLAVE = process.env.AVISOS_CLAVE
 const hayPush = Boolean(PUBLICA && PRIVADA)
 if (hayPush) setVapidDetails(`mailto:${process.env.CITAS_RESPONDER || 'info@forherpanama.com'}`, PUBLICA, PRIVADA)
 const PERMITIDOS = /^https:\/\/(fcm\.googleapis\.com|web\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)\//
-const escapar = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
-export function correoAviso(n, salon, app, SITIO) {
-  const { titulo, texto, boton } = textoAviso(n), url = SITIO + enlaceAviso(n, app)
+// For Her Pro va en morado; el salón, con la marca For Her. El diseño es el mismo de todos los correos (plantilla.mjs)
+export function correoAviso(n, salon, app, SITIO, { lang = 'es', total = '' } = {}) {
+  const { titulo, texto, boton } = textoAviso(n, lang), url = SITIO + enlaceAviso(n, app), filas = datosAviso(n, lang, total).map(([c, k, v]) => [c, k, ['inicio', 'antes'].includes(c) ? puntoHora(v) : v]), porque = porqueAviso(lang)
+  const [estado, frase] = estadoAviso(n, lang), cuando = filas.length ? partesFecha(n.datos.inicio, lang) : undefined, mensaje = (cuando ? frase ?? '' : n.evento_id ? puntoHora(texto) : texto).replace(/^./, (x) => x.toUpperCase())
   return {
     subject: `${titulo} · ${salon}`.replace(/[\r\n]+/g, ' '),
-    text: [titulo, texto, '', `${boton}: ${url}`, '', 'Puedes apagar estos correos en Notificaciones.'].join('\n'),
-    html: `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="margin:0;background:#FCE6F1;font-family:Ubuntu,Arial,sans-serif;color:#2B1B2E">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:520px;border-radius:20px"><tr><td style="padding:32px">
-<img src="${SITIO}/web/img/correo/logo-2.png" width="120" alt="For Her" style="display:block;margin-bottom:24px;padding:12px 18px;border-radius:14px;background:#D9047F;color:#ffffff"><p style="margin:0 0 6px;font-size:14px;color:#6E5E6B">${escapar(salon)}</p>
-<h1 style="margin:0 0 10px;font-size:24px;line-height:1.25">${escapar(titulo)}</h1><p style="margin:0 0 24px;font-size:16px;line-height:1.5">${escapar(texto)}</p>
-<a href="${escapar(url)}" style="display:inline-block;padding:14px 26px;border-radius:999px;background:#D9047F;color:#ffffff;font-weight:700;text-decoration:none">${escapar(boton)}</a>
-<p style="margin:28px 0 0;font-size:13px;color:#6E5E6B">Recibes este correo porque atiendes con For Her. Puedes apagarlo en Notificaciones.</p></td></tr></table></td></tr></table></body></html>`,
+    text: [titulo, mensaje, ...filas.map(([, k, v]) => `${k}: ${v}`), '', `${boton}: ${url}`, '', porque].filter((x, i) => x || i > 1).join('\n'),
+    html: plantilla({
+      marca: app === 'pro' ? 'pro' : 'forher', lang, sitio: SITIO, previa: escapar(mensaje), destinatario: escapar(salon), estado: estado && [estado[0], escapar(estado[1])], titulo: escapar(titulo), texto: escapar(mensaje),
+      cuando, filas: filas.filter(([c]) => c !== 'inicio').map(([, k, v]) => [escapar(k), escapar(v)]), boton: [escapar(boton), escapar(url)], porque: escapar(porque),
+    }),
   }
 }
 
-export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO, recordar }) {
+export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO, escribirClienta }) {
   async function empujar(bd, usuario, carga, opciones) {
     if (!hayPush) return { enviados: 0, reintentar: false, dispositivos: 0 }
     const { data } = await bd.from('dispositivos_push').select('*').eq('usuario_id', usuario)
@@ -49,10 +55,11 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
   async function entregar(bd, n) {
     const canales = { ...(n.canales ?? {}) }; let pendiente = false
     const [{ data: aj }, { data: salon }] = await Promise.all([
-      bd.from('ajustes_avisos').select('push, correo').eq('usuario_id', n.usuario_id).maybeSingle(),
+      bd.from('ajustes_avisos').select('push, correo, idioma').eq('usuario_id', n.usuario_id).maybeSingle(),
       bd.from('salones').select('nombre, tipo').eq('id', n.salon_id).maybeSingle(),
     ])
-    const { titulo, texto, boton } = textoAviso(n)
+    const { titulo, texto, boton } = textoAviso(n, aj?.idioma)
+    const app = n.rol === 'estilista' || salon?.tipo === 'independiente' ? 'pro' : 'salon'
     if (canales.push === undefined && aj?.push !== false) {
       const r = await empujar(bd, n.usuario_id, (app) => ({ titulo, texto, boton, enlace: enlaceAviso(n, app), etiqueta: `fh-${n.evento_id ? 'e' + n.evento_id : n.cita_id ? 'c' + n.cita_id : n.tipo}`, urgente: URGENTES.includes(n.tipo) }))
       if (r.reintentar && !r.enviados) pendiente = true; else canales.push = r.enviados
@@ -61,7 +68,12 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
       try {
         const para = await correoDe(n.usuario_id)
         if (!para) canales.correo = 'cuenta_de_prueba'
-        else { await enviarCorreo({ to: para, ...correoAviso(n, salon?.nombre ?? 'For Her', n.rol === 'estilista' || salon?.tipo === 'independiente' ? 'pro' : 'salon', SITIO) }); canales.correo = 'enviado' }
+        else {
+          // El total es asunto del negocio: a la estilista del salón no se le manda
+          const { data: cita } = n.cita_id && n.rol === 'negocio' ? await bd.from('citas').select('precio_centavos').eq('id', n.cita_id).maybeSingle() : {}
+          const total = cita?.precio_centavos != null ? `$${(cita.precio_centavos / 100).toFixed(2)}` : ''
+          await enviarCorreo({ to: para, ...correoAviso(n, salon?.nombre ?? 'For Her', app, SITIO, { lang: aj?.idioma, total }) }); canales.correo = 'enviado'
+        }
       } catch (e) { console.error('correo aviso', n.id, e.code, e.responseCode); pendiente = true }
     }
     const listo = !pendiente || n.intentos >= 4
@@ -71,10 +83,14 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
 
   async function despachar() {
     const bd = servicio()
+    // Primero, las citas cuya hora ya pasó: se cierran solas y las solicitudes sin respuesta llevan correo a la clienta
+    const { data: sinRespuesta, error: eV } = await bd.rpc('citas_vencer'); if (eV) console.error('vencidas', eV.code, eV.message)
     // Quien estaba «Ocupada» y terminó un bloqueo vuelve a «Disponible»
     const { error: eB } = await bd.rpc('bloqueos_terminados'); if (eB) console.error('bloqueos', eB.code, eB.message)
     // Antes de repartir: quien sigue «Ocupada» sin citas recibe un recordatorio al día
     const { error: eO } = await bd.rpc('ocupadas_recordar'); if (eO) console.error('ocupadas', eO.code, eO.message)
+    // A quien va a domicilio: «es hora de salir», una vez por cita
+    const { error: eS } = await bd.rpc('salidas_avisar'); if (eS) console.error('salidas', eS.code, eS.message)
     // Vacía la bandeja por tandas: con una sola de 20, en un pico el aviso más nuevo esperaba a la siguiente persona
     let entregados = 0
     for (let tanda = 0; tanda < 5; tanda++) {
@@ -88,8 +104,8 @@ export function crearAvisos({ servicio, conSesion, enviarCorreo, correoDe, SITIO
     // Recordatorio del día antes. Va también en cada uso normal de la app: el programador solo asegura que salga si nadie la abre
     const { data: porRecordar, error: eR } = await bd.rpc('recordatorios_tomar', { p_max: 20 })
     if (eR) console.error('recordatorios', eR.code, eR.message)
-    const rec = await Promise.allSettled((porRecordar ?? []).map((c) => recordar(bd, c)))
-    rec.filter((x) => x.status === 'rejected').forEach((x) => console.error('recordatorio', x.reason?.message))
+    const rec = await Promise.allSettled([...(porRecordar ?? []).map((c) => escribirClienta(bd, c, 'recordatorio')), ...(sinRespuesta ?? []).map((c) => escribirClienta(bd, c, correoQueToca(c)))])
+    rec.filter((x) => x.status === 'rejected').forEach((x) => console.error('correo a la clienta', x.reason?.message))
     await bd.rpc('limpiar_seguridad'); await bd.rpc('vencer_direcciones')   // borra direcciones de citas con más de 7 días
     const { error: eD } = await bd.rpc('vencer_documentos'); if (eD) console.error('documentos', eD.code, eD.message)   // y copias de documentos ya revisados
     return [200, `entregados_${entregados}${porRecordar?.length ? `_recordadas_${porRecordar.length}` : ''}`]

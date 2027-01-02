@@ -5,7 +5,7 @@ import { textoAviso } from './avisosTexto.js'
 import { DEMO } from './demo.js'
 import { vibrar } from './movimiento.jsx'
 import { APP, SONIDO, activarPush, entregarAvisos, estadoPush, probarAviso, quitarPush, renovarPush, sonar, sonidoActivo } from './avisosCliente.js'
-import { tx } from './idiomaPro.js'
+import { tx, LANG } from './idiomaPro.js'
 
 const LUEGO = 'fh-avisos-luego'
 export const Campanita = ({ size = 22 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 2H4.4zM10 21h4" /></svg>
@@ -36,6 +36,13 @@ export function useAvisos({ api, sesion, salonId, rol = 'negocio', onNuevo, onAb
     document.addEventListener('visibilitychange', ver); navigator.serviceWorker?.addEventListener('message', msj)
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', ver); navigator.serviceWorker?.removeEventListener('message', msj) }
   }, [cargar, api])
+  // Los correos y avisos llegan en el idioma que la persona usa en la app
+  const usuario = sesion.user.id
+  useEffect(() => {
+    api.from('ajustes_avisos').select('idioma').eq('usuario_id', usuario).maybeSingle().then(({ data, error }) => {
+      if (!error && (data?.idioma ?? 'es') !== LANG) api.from('ajustes_avisos').upsert({ usuario_id: usuario, idioma: LANG }, { onConflict: 'usuario_id' }).then(() => {})
+    })
+  }, [api, usuario])
   useEffect(() => { if (!franja) return; const id = setTimeout(() => setFranja(null), 12000); return () => clearTimeout(id) }, [franja])
   const sinLeer = lista.filter((n) => !n.leida_en)
   useEffect(() => { try { if (sinLeer.length) navigator.setAppBadge?.(sinLeer.length); else navigator.clearAppBadge?.() } catch { /* sin contador en el ícono */ } }, [sinLeer.length])
@@ -108,7 +115,7 @@ function AjustesAvisos({ api, sesion }) {
     <div className="av-ajustes">
       <Interruptor titulo={tx('Notificaciones push')} nota={NOTA[a.estado] ?? tx('Revisando…')} on={a.estado === 'activo'} disabled={a.ocupado || !['activo', 'inactivo'].includes(a.estado)} onCambio={push} />
       {a.estado === 'instalar' && <PasosIPhone />}
-      <Interruptor titulo={tx('Correo de respaldo')} nota={tx('Solicitudes, cancelaciones y eventos a {0}', sesion.user.email)} on={correo} disabled={DEMO} onCambio={guardarCorreo} />
+      <Interruptor titulo={tx('Correo de respaldo')} nota={tx('Solicitudes, citas agendadas, cambios y cancelaciones a {0}', sesion.user.email)} on={correo} disabled={DEMO} onCambio={guardarCorreo} />
       <Interruptor titulo={tx('Sonido')} nota={tx('Cuando la pantalla está abierta. Se guarda en este dispositivo.')} on={sonido} onCambio={(on) => { localStorage.setItem(SONIDO, on ? 'si' : 'no'); setSonido(on); if (on) sonar() }} />
       {a.estado === 'activo' && <button className="boton" onClick={probar}>{tx('Enviarme una prueba')}</button>}
       {a.nota && <p className="nota" role="status">{a.nota}</p>}

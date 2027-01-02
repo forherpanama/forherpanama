@@ -29,6 +29,13 @@ export function useGaleria(api, salonId) {
   return fotos
 }
 
+// Vista rápida dentro de una lista: hasta cuatro fotos pequeñas. El espacio se reserva mientras cargan, para que nada salte.
+export function FotosPequenas({ api, salonId, vacio }) {
+  const fotos = useGaleria(api, salonId), cuatro = fotos?.slice(0, 4)
+  if (fotos && !fotos.length) return <span className="fotos-sin">{vacio}</span>
+  return <span className="fotos-mini" data-n={cuatro?.length ?? 4}>{(cuatro ?? [1, 2, 3, 4]).map((f) => (f.id ? <Foto key={f.id} src={f.archivo} alt="" draggable="false" /> : <i key={f} />))}</span>
+}
+
 // Carrusel deslizable: con el dedo en el teléfono, con flechas en la computadora.
 export function Carrusel({ fotos, nombre }) {
   const pista = useRef(null)
@@ -111,7 +118,7 @@ export function EditorFotos({ api, salon, setAviso }) {
         ))}
         {filas && galeria.length < 8 && <li className="fotos-mas"><label>{ocupado ? tx('Subiendo…') : tx('+ Agregar fotos')}<input type="file" accept="image/*" multiple disabled={ocupado} onChange={(e) => { agregar([...e.target.files]); e.target.value = '' }} /></label></li>}
       </ul>
-      <small className="fotos-nota">{tx('Usa fotos tuyas o con permiso de quien aparece. For Her puede retirar las que no correspondan.')}</small>
+      <small className="fotos-nota">{tx('Usa fotos tuyas o con permiso de quien aparece. No subas fotos de depilación íntima. For Her puede retirar las que no correspondan.')}</small>
     </div>
   )
 }

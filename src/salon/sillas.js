@@ -16,9 +16,9 @@ export function nivelFalta(min) {
 
 // Dónde se hace cada servicio; los que no están aquí van en la silla de peluquería
 const PUESTO = Object.fromEntries([
-  ...['manicura', 'unas_acrilicas', 'diseno_unas'].map((k) => [k, 'mesa']),
+  ...['manicura', 'unas_gel', 'unas_acrilicas', 'diseno_unas', 'retiro_unas'].map((k) => [k, 'mesa']),
   ['pedicura', 'pedicure'],
-  ...['pestanas', 'limpieza_facial', 'depilacion_rostro', 'depilacion_piernas', 'depilacion_axilas', 'masaje', 'exfoliacion'].map((k) => [k, 'camilla']),
+  ...['laminado_cejas', 'pestanas', 'lifting_pestanas', 'limpieza_facial', 'depilacion_rostro', 'depilacion_bozo', 'depilacion_piernas', 'depilacion_brazos', 'depilacion_axilas', 'depilacion_bikini', 'depilacion_intima', 'depilacion_completa', 'masaje', 'drenaje_linfatico', 'exfoliacion', 'bronceado'].map((k) => [k, 'camilla']),
 ])
 const NOMBRE = { silla: (n) => tx('Silla {0}', n), mesa: (n) => tx('Mesa {0}', n), pedicure: (n) => tx('Pedicure {0}', n), camilla: (n) => tx('Camilla {0}', n) }
 

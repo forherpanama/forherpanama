@@ -1,0 +1,9 @@
+/* Escudos del nivel de cada servicio: a color el alcanzado, gris y tenue el que falta */
+.niveles { display: inline-flex; gap: 5px; padding: 2px; }
+.niveles i { display: flex; filter: grayscale(1); opacity: .45; }
+.niveles i.si { filter: none; opacity: 1; }
+.niveles .escudo { flex: none; overflow: visible; margin: 0; }
+/* El mismo gris a la vista en los cuatro */
+.niveles .n0:not(.si), .niveles .n1:not(.si) { opacity: .8; }
+.niveles .n2:not(.si), .niveles .n3:not(.si) { opacity: .34; }
+@media (max-width: 379px) { .niveles { gap: 3.5px; padding: 2px 0 2px 1px; } .niveles .escudo { width: 11px; height: 11px; } }

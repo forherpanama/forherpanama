@@ -1,13 +1,15 @@
 // For Her Pro · lo que la profesional independiente maneja sola: servicios, promociones y su perfil.
 // Usa las mismas tablas y reglas que el panel web del salón.
-import { useEffect, useState } from 'react'
+import { Niveles } from '../Niveles.jsx'
+import { useEffect, useRef, useState } from 'react'
 import { mover, vibrar } from '../movimiento.jsx'
-import { Ico, itemsServ, TODOS, ZONAS, DIAS, ACTIVAS, dinero, nombreServ, serviciosDe, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
+import { Ico, itemsServ, TODOS, ZONAS, DIAS, dinero, precioServ, unDecimal, nombreServ, hoyISO, sumarDias, fechaLarga } from '../salon/comun.jsx'
 import { Hoja } from './Hoja.jsx'
+import { Nivel } from './Nivel.jsx'
 import { IconoZona } from '../IconosInicio.jsx'
 import { ListaServicios } from '../ListaServicios.jsx'
 import { avisarEquipo } from '../alta/Alta.jsx'
-import { leerArchivo } from '../documentos.js'
+import { certificadoDe, conCertificado, leerArchivo } from '../documentos.js'
 import { tx } from '../idiomaPro.js'
 
 const usarHoja = () => {
@@ -28,12 +30,30 @@ function Cuantos({ n, uno, varios }) {
   return <h2 className="pro-cuantos"><b>{n}</b> <span>{a} <br />{b}</span></h2>
 }
 
+// Asociada se alcanza con el certificado de ese servicio aprobado
+const nivelDe = (s, entregado) => (entregado && (s.revision ?? 'aprobado') === 'aprobado' ? 1 : 0)
+
+// A la derecha de la barra: qué le falta al servicio para activarse. Si ya está aprobado, ahí va su interruptor
+const Subir = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15.5V4.5M7.5 9L12 4.5 16.5 9M4.5 15.5v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.5" /></svg>
+// Aprobado pero sin precio (Mechas, al separarse de Tinte): se activa al ponerle el suyo
+const sinPrecio = (s) => !s.precio_centavos && (s.revision ?? 'aprobado') === 'aprobado'
+// Lo que le pasa hoy al certificado de un servicio
+const estadoCert = (s, entregado) => ((s.revision ?? 'aprobado') === 'aprobado' ? 'aprobado' : s.revision === 'rechazado' ? 'corregir' : entregado ? 'revision' : 'subir')
+// Tocar el precio, o una fila a la que le falta, abre la edición directo en el precio
+const enPrecio = (e, s) => sinPrecio(s) || (e.detail > 0 && e.clientX >= e.currentTarget.querySelector('.pro-precio').getBoundingClientRect().left - 12)
+function EstadoServicio({ s, entregado }) {
+  const mal = s.revision === 'rechazado'
+  if (sinPrecio(s)) return <i className="pro-serv-estado"><em className="pro-revision subir"><span>{tx('Poner precio')}</span></em></i>
+  if ((s.revision ?? 'aprobado') === 'aprobado') return <i className="pro-serv-estado"><small>{s.activo ? tx('Activo') : tx('Inactivo')}</small></i>
+  if (!mal && entregado) return <i className="pro-serv-estado"><em className="pro-revision">{tx('En revisión')}</em></i>
+  return <i className="pro-serv-estado"><em className={`pro-revision ${mal ? 'mal' : 'subir'}`}><Subir /><span>{mal ? tx('Corregir certificado') : tx('Subir certificado')}</span></em></i>
+}
+
 export function Servicios({ api, d, salon, cargar, setAviso }) {
   const [hoja, setHoja] = usarHoja()
   const zonaDe = (k) => d.catalogo.find((c) => c.clave === k)?.zona
   const faltan = d.catalogo.filter((c) => !d.servicios.some((s) => s.servicio_clave === c.clave))
-  const veces = {}
-  for (const c of d.citas.filter((x) => [...ACTIVAS, 'completada'].includes(x.estado))) for (const k of serviciosDe(c)) veces[k] = (veces[k] || 0) + 1
+  const entregado = (s) => conCertificado(d.certificados, s.servicio_clave, d.servicios)
 
   async function alternar(s) {
     vibrar()
@@ -52,44 +72,53 @@ export function Servicios({ api, d, salon, cargar, setAviso }) {
           <p>{tx('Elige lo que haces, pon tu precio y cuánto te toma. Sube tu certificado y, cuando For Her lo apruebe, las clientas cerca de ti lo podrán reservar.')}</p>
           <button className="boton primario grande" onClick={() => setHoja({ nuevo: true })}>{tx('Agregar servicio')}</button>
         </div>
-      ) : <p className="nota pro-intro">{tx('Apaga un servicio cuando no quieras recibir citas de ese tipo. Los nuevos se publican cuando For Her revisa tu certificado.')}</p>}
+      ) : null}
       {Object.entries(ZONAS).map(([z, nombre]) => {
         const lista = d.servicios.filter((s) => zonaDe(s.servicio_clave) === z)
         if (!lista.length) return null
         return (
           <div key={z}>
             <h2 className="pro-sub con-zona"><IconoZona zona={z} size={26} />{nombre}</h2>
-            <ul className="pro-filas">{lista.map((s) => (
-              <li key={s.servicio_clave} className={s.activo || s.revision === 'rechazado' ? '' : 'apagado'}>
-                <button className="pro-fila-cuerpo" onClick={() => setHoja(s)}>
-                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)} · {tx('A domicilio')}{veces[s.servicio_clave] ? ` · ${veces[s.servicio_clave]} ${veces[s.servicio_clave] === 1 ? tx('cita') : tx('citas')}` : ''}</small>{s.revision === 'en_revision' && (d.certificados.some((c) => c.servicio_clave === s.servicio_clave) ? <em className="pro-revision">{tx('En revisión')}</em> : <em className="pro-revision subir">{tx('Sube tu certificado')}</em>)}{s.revision === 'rechazado' && <em className="pro-revision mal">{tx('Falta corregir: ')}{s.revision_nota}</em>}</span>
-                  <b className="pro-precio">{dinero(s.precio_centavos)}</b>
+            <ul className="pro-filas pro-servicios">{lista.map((s) => (
+              <li key={s.servicio_clave} style={{ '--n': Math.max(3, precioServ(s.precio_centavos).length) }} className={s.activo || s.revision === 'rechazado' || sinPrecio(s) ? '' : 'apagado'}>
+                <button className="pro-fila-cuerpo" onClick={(e) => setHoja({ ...s, enPrecio: enPrecio(e, s) })}>
+                  <span><b>{nombreServ(s.servicio_clave)}</b><small>{duracion(s.duracion_min)}</small><i className="pro-sitio-niveles" /></span>
+                  <EstadoServicio s={s} entregado={entregado(s)} />
+                  <b className="pro-precio">{s.precio_centavos ? precioServ(s.precio_centavos) : ''}</b>
                 </button>
-                {(s.revision ?? 'aprobado') === 'aprobado' && <Interruptor on={s.activo} onCambio={() => alternar(s)} etiqueta={tx('{0} visible en la app', nombreServ(s.servicio_clave))} />}
+                <Niveles n={nivelDe(s, entregado(s))} onTocar={(i) => setHoja({ nivel: i, s })} />
+                {(s.revision ?? 'aprobado') === 'aprobado' && !sinPrecio(s) && <Interruptor on={s.activo} onCambio={() => alternar(s)} etiqueta={tx('{0} visible en la app', nombreServ(s.servicio_clave))} />}
               </li>))}</ul>
           </div>
         )
       })}
-      {hoja && <EditarServicio {...{ api, salon, cargar, setAviso, faltan }} s={hoja} onCerrar={() => setHoja(null)} />}
+      {hoja?.s && <Nivel s={hoja.s} i={hoja.nivel} n={nivelDe(hoja.s, entregado(hoja.s))} estado={estadoCert(hoja.s, entregado(hoja.s))} onCerrar={() => setHoja(null)} onSubir={() => setHoja(hoja.s)} />}
+      {hoja && !hoja.s && <EditarServicio {...{ api, salon, cargar, setAviso, faltan, d }} s={hoja} onCerrar={() => setHoja(null)} />}
     </section>
   )
 }
 
-function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
+function EditarServicio({ api, salon, cargar, setAviso, faltan, d, s, onCerrar }) {
   const [clave, setClave] = useState(s.nuevo ? '' : s.servicio_clave)
-  const [f, setF] = useState(s.nuevo ? null : { precio: String(s.precio_centavos / 100), duracion_min: s.duracion_min, descripcion: s.descripcion ?? '', a_domicilio: true, en_salon: false, pide_anticipo: !!s.pide_anticipo })
+  const [f, setF] = useState(s.nuevo ? null : { precio: s.precio_centavos ? String(s.precio_centavos / 100) : '', duracion_min: s.duracion_min, descripcion: s.descripcion ?? '', a_domicilio: true, en_salon: false, pide_anticipo: !!s.pide_anticipo })
   const [error, setError] = useState('')
-  const pendiente = s.nuevo || (s.revision ?? 'aprobado') !== 'aprobado'
+  // Con otra zona de depilación aprobada no hace falta otro certificado; con uno en revisión, ese mismo sirve
+  const hermanos = d.servicios.filter((x) => clave && x.servicio_clave !== clave && certificadoDe(x.servicio_clave) === certificadoDe(clave))
+  const cubierto = s.nuevo && hermanos.some((x) => (x.revision ?? 'aprobado') === 'aprobado'), otro = hermanos.find((x) => x.revision === 'en_revision' && d.certificados.some((c) => c.servicio_clave === x.servicio_clave))
+  const pendiente = !cubierto && (s.nuevo || (s.revision ?? 'aprobado') !== 'aprobado')
   const [subido, setSubido] = useState(null) // certificado que For Her ya tiene
   const [archivo, setArchivo] = useState(null)
   const [enviando, setEnviando] = useState(false)
   useEffect(() => { if (pendiente && !s.nuevo) api.from('certificados').select('nombre, created_at').eq('salon_id', salon.id).eq('servicio_clave', s.servicio_clave).maybeSingle().then(({ data }) => setSubido(data)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const campoPrecio = useRef(null)
+  useEffect(() => { if (s.enPrecio) { campoPrecio.current?.focus(); campoPrecio.current?.select() } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const elegir = (c) => { vibrar(5); setClave(c.clave); setF({ precio: String((c.precio_base_centavos ?? 0) / 100), duracion_min: c.duracion_min ?? 45, descripcion: '', a_domicilio: true, en_salon: false, pide_anticipo: false }) }
 
   async function guardar(e) {
     e.preventDefault(); setError('')
     const fila = { precio_centavos: Math.round(Number(String(f.precio).replace(',', '.')) * 100), duracion_min: Number(f.duracion_min), descripcion: f.descripcion.trim(), a_domicilio: f.a_domicilio, en_salon: f.en_salon, pide_anticipo: f.pide_anticipo }
     if (!(fila.precio_centavos > 0)) { setError(tx('Escribe un precio mayor que cero.')); return }
+    if (sinPrecio(s) && !s.nuevo) fila.activo = true
     let datos = null
     if (archivo) { try { datos = await leerArchivo(archivo) } catch (er) { setError(er.message); return } }
     setEnviando(true)
@@ -105,11 +134,12 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
       if (!r.error) avisarEquipo(api, salon.id, 'certificado')
     }
     setEnviando(false); vibrar([10, 40, 16])
-    setAviso(sinCert ? tx('Servicio guardado, pero el certificado no subió. Ábrelo y súbelo de nuevo.') : datos ? tx('{0}: certificado enviado a For Her', nombreServ(clave)) : s.nuevo ? tx('{0} guardado: sube tu certificado para publicarlo', nombreServ(clave)) : tx('Servicio guardado'))
+    setAviso(sinCert ? tx('Servicio guardado, pero el certificado no subió. Ábrelo y súbelo de nuevo.') : datos ? tx('{0}: certificado enviado a For Her', nombreServ(clave)) : cubierto ? tx('{0}: visible en la app', nombreServ(clave)) : s.nuevo && !otro ? tx('{0} guardado: sube tu certificado para publicarlo', nombreServ(clave)) : tx('Servicio guardado'))
     await cargar(); onCerrar()
   }
 
-  const certificado = pendiente && <fieldset className="pro-cert"><legend>{tx('Tu certificado')}</legend>
+  const adultas = d.catalogo.find((c) => c.clave === clave)?.solo_adultas
+  const certificado = pendiente && otro && !subido && s.revision !== 'rechazado' ? <p className="nota">{tx('Tu certificado de {0} también vale para este servicio. Está en revisión.', nombreServ(otro.servicio_clave))}</p> : pendiente && <fieldset className="pro-cert"><legend>{tx('Tu certificado')}</legend>
       {s.revision === 'rechazado' && <p className="error">{s.revision_nota}</p>}
       <p className="nota">{subido ? (s.revision === 'rechazado' ? tx('Sube uno corregido para que lo revisemos de nuevo.') : tx('Ya lo recibimos y está en revisión. Puedes reemplazarlo.')) : tx('For Her lo revisa y publica el servicio. Solo lo ve el equipo de For Her.')}</p>
       <label className="boton pro-subir">{archivo ? archivo.name : subido ? tx('Reemplazar foto o PDF') : tx('Subir foto o PDF')}<input type="file" accept="image/*,application/pdf" onChange={(e) => { setError(''); setArchivo(e.target.files[0] ?? null) }} /></label>
@@ -124,8 +154,11 @@ function EditarServicio({ api, salon, cargar, setAviso, faltan, s, onCerrar }) {
       ) : (
         <form className="pro-form-hoja" onSubmit={guardar}>
           {!s.nuevo && certificado}
+          {s.nuevo && <p className="nota">{tx('El precio y la duración son una sugerencia: cámbialos por los tuyos.')}{cubierto && ` ${tx('Tu certificado de depilación ya está aprobado y vale para todas las zonas.')}`}</p>}
+          {adultas && <p className="nota">{tx('Solo para mayores de 18 años. No subas fotos de este servicio.')}</p>}
+          {!s.nuevo && sinPrecio(s) && <p className="nota">{tx('Pon tu precio y guarda: así se activa.')}</p>}
           <div className="dos">
-            <label>{tx('Precio ($)')}<input inputMode="decimal" value={f.precio} onChange={(e) => setF({ ...f, precio: e.target.value })} /></label>
+            <label>{tx('Precio ($)')}<input ref={campoPrecio} inputMode="decimal" value={f.precio} onChange={(e) => setF({ ...f, precio: unDecimal(e.target.value) })} /></label>
             <label>{tx('Duración')}<select value={f.duracion_min} onChange={(e) => setF({ ...f, duracion_min: e.target.value })}>{[...new Set([...DURACIONES, Number(f.duracion_min)])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{duracion(m)}</option>)}</select></label>
           </div>
           <label>{tx('Qué incluye (opcional)')}<input maxLength={140} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} placeholder={tx('Limado, cutícula y esmalte')} /></label>

@@ -21,7 +21,7 @@ if (!VER) {
   const { data: [sofia] } = await pros[0].c.from('salones').select(PUBLICO).like('nombre', 'Sofía Peinados%')
   const como = (q) => { try { const o = sql(`do $x$ begin perform set_config('request.jwt.claims', json_build_object('sub', (select owner_id from public.salones where id = ${sofia.id}), 'role', 'authenticated')::text, true); ${q}; if not found then raise exception 'sin permiso'; end if; end $x$;`); return { ok: /DO/.test(o), error: { message: o } } } catch (e) { return { ok: false, error: { message: String(e.stderr || e.message).slice(-300) } } } }
   pros.unshift({ n: 'Sofía', c: null, s: sofia, como })
-  const clis = []; for (const n of CLIS) clis.push(Object.assign(await entra(`clienta-${n}@example.com`), { nombre: n[0].toUpperCase() + n.slice(1) }))
+  const clis = []; for (const n of CLIS) { const c = await entra(`clienta-${n}@example.com`); await c.from('perfiles').upsert({ usuario_id: c.uid, telefono: '6000-0000' }, { onConflict: 'usuario_id' }); clis.push(Object.assign(c, { nombre: n[0].toUpperCase() + n.slice(1) })) }
   for (const { n, c, s, como } of pros) {
     console.log(`\n${n} · ${s.nombre} (cierra ${s.hora_cierre})`)
     // Bloqueos repetidos de hoy: queda uno (los de Sofía los quita su dueña desde la app)
@@ -38,6 +38,7 @@ if (!VER) {
       }
     }
     const pon = async (id, x) => { if (c) return c.from('citas').update(x).eq('id', id).select().single(); const q = como(`update public.citas set ${Object.entries(x).map(([k, v]) => `${k} = '${v}'`).join(', ')} where id = ${id}`); return { data: q.ok ? { ...x } : null, error: q.error } }
+    const empieza = (id) => c ? c.rpc('atender_ahora', { p_cita: id }) : como(`select public.atender_ahora(${id})`)   // aunque falte para su hora
     const ve = async (r) => (await r.cl.from('citas').select('estado').eq('id', r.id).single()).data?.estado
     const a = await reservar(0), b = await reservar(1)
     const bi = new Date(t).toISOString(), bf = new Date(t + 1800000).toISOString()
@@ -45,11 +46,11 @@ if (!VER) {
     check(`Bloqueado: ${h(bi)}–${h(bf)} Merienda`, !bl.error, bl.error?.message)
     const cc = await reservar(2), dd = await reservar(3)
     for (const r of [a, b, cc, dd]) check(`${r?.cl.nombre} pide ${r?.servicio_clave} a las ${r && h(r.inicio)}: por confirmar`, r?.estado === 'solicitada')
-    const choca = await clis[3].from('citas').insert({ salon_id: s.id, servicio_clave: sv[0].servicio_clave, servicios: [sv[0].servicio_clave], inicio: bi, modalidad: 'domicilio', direccion_servicio: 'Obarrio', metodo_preferido: 'efectivo', clienta_nombre: 'Elena' }).select()
+    const choca = await clis[3].from('citas').insert({ salon_id: s.id, servicio_clave: sv[0].servicio_clave, servicios: [sv[0].servicio_clave], inicio: bi, modalidad: 'domicilio', direccion_servicio: 'Obarrio, PH de prueba', metodo_preferido: 'efectivo', clienta_nombre: 'Elena' }).select()
     check('Nadie puede reservar en las horas bloqueadas', !!choca.error)
     for (const r of [a, b, cc]) { const q = await pon(r.id, { estado: 'aceptada' }); check(`${n} acepta a ${r.cl.nombre}: pendiente`, q.data?.estado === 'aceptada' && await ve(r) === 'aceptada', q.error?.message) }
-    let q = await pon(a.id, { estado: 'en_curso' }); q = await pon(a.id, { estado: 'completada', pagada: true, metodo_pago: 'efectivo' }); check(`${n} atiende y cobra a ${a.cl.nombre}: atendida`, q.data?.estado === 'completada' && q.data.pagada && await ve(a) === 'completada', q.error?.message)
-    q = await pon(b.id, { estado: 'en_curso' }); check(`${n} inicia a ${b.cl.nombre}: en curso`, q.data?.estado === 'en_curso' && await ve(b) === 'en_curso', q.error?.message)
+    await empieza(a.id); let q = await pon(a.id, { estado: 'completada', pagada: true, metodo_pago: 'efectivo' }); check(`${n} atiende y cobra a ${a.cl.nombre}: atendida`, q.data?.estado === 'completada' && q.data.pagada && await ve(a) === 'completada', q.error?.message)
+    q = await empieza(b.id); check(`${n} inicia a ${b.cl.nombre}: en curso`, await ve(b) === 'en_curso', q.error?.message)
     check(`${dd.cl.nombre} sigue por confirmar`, await ve(dd) === 'solicitada')
     const av = await a.cl.from('notificaciones').select('tipo').eq('cita_id', a.id); check(`${a.cl.nombre} recibe sus avisos en la campana`, ['cita_confirmada', 'cita_completada'].every((x) => av.data?.some((y) => y.tipo === x)), JSON.stringify(av.data ?? av.error))
   }

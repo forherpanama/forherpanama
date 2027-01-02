@@ -61,18 +61,14 @@
 [data-mov="zona"]::view-transition-new(hoja):only-child { animation-duration: .54s; }
 .enfocando > :not(.en-foco) { filter: blur(4px); opacity: .5; pointer-events: none; }
 .en-foco { box-shadow: 0 14px 34px -14px color-mix(in srgb, var(--fucsia) 55%, transparent); }
-.celebracion { position: fixed; inset: 0; z-index: 1800; display: grid; place-items: center; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); background: rgba(255, 248, 251, .97); animation: aparecer .3s ease-out both; }
+.celebracion { position: fixed; inset: 0; z-index: 1800; display: grid; place-items: center; background: var(--fondo); animation: aparecer .3s ease-out both; }
 .celebracion.sale { animation: celebracion-sale .22s ease-in .18s both; }
 .celebracion.sale .celebracion-caja { animation: celebracion-sale .16s ease-out both; }
 @keyframes celebracion-sale { to { opacity: 0; } }
-.celebracion-caja { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 24px; max-width: 340px; animation: brota .55s var(--resorte) both; }
-.celebracion-caja > b { font-size: 24px; } .celebracion-caja small { font-size: 15px; line-height: 1.45; }
-.celebracion-marca { position: relative; display: grid; margin-bottom: 8px; }
-.check-dibujo { position: absolute; right: -14px; bottom: -8px; width: 44px; height: 44px; padding: 8px; border-radius: 50%; background: #1E7F4F; border: 3px solid #fff; animation: brota .45s .35s var(--resorte) both; }
-.check-dibujo path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; animation: dibujar .4s .6s ease-out both; }
+.celebracion-caja { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 24px; max-width: 100%; animation: brota .55s var(--resorte) both; }
+.celebracion-caja > b { font-size: min(5.7vw, 26px); white-space: nowrap; margin-bottom: 4px; } .celebracion-caja > small { font-size: 14px; line-height: 1.4; }
 @keyframes aparecer { from { opacity: 0 } }
 @keyframes brota { from { opacity: 0; transform: scale(.7) } }
-@keyframes dibujar { from { stroke-dashoffset: 24 } }
 
 /* La mariposa aletea en los momentos de marca */
 .aletea { animation: aleteo .62s ease-in-out 3 alternate; transform-origin: 50% 50%; }
@@ -122,8 +118,7 @@ button, .btn { -webkit-tap-highlight-color: transparent; }
 .contenido .cabecera, .i2b-cab, .i3-cab, .pro-cab { will-change: transform, opacity; }
 [data-asienta] :is(.contenido .cabecera, .i2b-cab, .i3-cab, .pro-cab) { transition: transform .42s cubic-bezier(.3, .1, .2, 1), opacity .42s cubic-bezier(.3, .1, .2, 1); }
 [data-asienta] .pro-sec > header { transition: top .42s cubic-bezier(.3, .1, .2, 1); }
-.contenido .cabecera::before, .i2b-cab::before, .i3-cab::before, .pro-cab::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -16px; background: linear-gradient(#fff calc(100% - 26px), rgba(255, 255, 255, 0)); opacity: 0; transition: opacity .3s; pointer-events: none; }
-.pro-cab::before { background: linear-gradient(var(--fondo) calc(100% - 26px), rgba(255, 248, 251, 0)); }
+.contenido .cabecera::before, .i2b-cab::before, .i3-cab::before, .pro-cab::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -16px; background: linear-gradient(var(--fondo) calc(100% - 26px), rgba(255, 248, 251, 0)); opacity: 0; transition: opacity .3s; pointer-events: none; }
 [data-bajo] :is(.contenido .cabecera, .i2b-cab, .i3-cab, .pro-cab)::before { opacity: 1; }
 [data-oculta] :is(.i2b-cab, .i3-cab, .pro-cab):not(:focus-within), [data-oculta] .contenido .cabecera:not(:has(> .icon-btn), :focus-within) { pointer-events: none; }
 [data-bajo] .pro-sec > header { background-color: rgba(255, 248, 251, .94); }

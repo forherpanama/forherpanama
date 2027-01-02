@@ -1,15 +1,17 @@
-// Servidor de For Her (/api): correo de cita confirmada y reseñas para el sitio web.
+// Servidor de For Her (/api): correos de las citas y reseñas para el sitio web.
 //   GET /api/resenas   Reseñas públicas de negocios reales (nunca de los salones de ejemplo).
-//   POST /api/cita-confirmada y /api/cita-cancelada  { cita_id }   Authorization: Bearer <sesión de la dueña>
-// Lo llama la app cuando el salón o la profesional acepta la cita. El servidor vuelve a revisar todo:
-// que quien llama sea la dueña, que la cita esté aceptada y que no se haya enviado antes.
+//   POST /api/cita-solicitada, /api/cita-confirmada, /api/cita-cancelada, /api/cita-adelantada y /api/cita-tarde  { cita_id }   Authorization: Bearer <sesión>
+// Los llama la app de quien hizo el cambio. El servidor vuelve a revisar todo:
+// que le toque a quien llama, cómo quedó la cita y que no se haya enviado antes.
 import { createServer } from 'node:http'
 import nodemailer from 'nodemailer'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { createServerAdmin } from '@aws-amplifygen3/auth-js/server'
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import { correoCita, SITIO } from './correo.mjs'
+import { correoQueToca } from './correoQueToca.mjs'
 import { crearAvisos } from './avisos.mjs'
+import { plantilla, escapar } from './plantilla.mjs'
 import { crearCodigo } from './codigo.mjs'
 import { PUBLICO, contactos, conContacto } from '../src/negocio.js'
 import { VERSION } from '../src/version.js'
@@ -45,7 +47,7 @@ const avisos = crearAvisos({
   enviarCorreo: (m) => correo().sendMail({ from: process.env.CITAS_DE, replyTo: process.env.CITAS_RESPONDER || undefined, ...m }),
   correoDe, SITIO,
   // La cita ya viene apartada y con su aviso en la app; aquí solo falta el correo. Si falla, se libera para el próximo intento.
-  recordar: async (bd, cita) => {
+  escribirClienta: async (bd, cita, tipo) => {
     const { data: perfil } = await bd.from('perfiles').select('avisos').eq('usuario_id', cita.clienta_id).maybeSingle()
     if (perfil?.avisos?.correo === false) return
     try {
@@ -53,8 +55,9 @@ const avisos = crearAvisos({
       if (!para) return
       const { data: salon, error } = await bd.from('salones').select('nombre, direccion, zona_texto, lat, lng').eq('id', cita.salon_id).single()
       if (error) throw error
-      await correo().sendMail({ from: process.env.CITAS_DE, replyTo: process.env.CITAS_RESPONDER || undefined, to: para, ...correoCita(cita, salon, 'recordatorio') })
-    } catch (e) { await bd.from('correos_cita').delete().eq('cita_id', cita.id).eq('tipo', 'recordatorio'); throw e }
+      const { data: anterior } = cita.reprogramada_de ? await bd.from('citas').select('inicio').eq('id', cita.reprogramada_de).maybeSingle() : {}
+      await correo().sendMail({ from: process.env.CITAS_DE, replyTo: process.env.CITAS_RESPONDER || undefined, to: para, ...correoCita(cita, salon, tipo, anterior?.inicio) })
+    } catch (e) { await bd.from('correos_cita').delete().eq('cita_id', cita.id).eq('tipo', tipo); throw e }
   },
 })
 
@@ -103,18 +106,13 @@ async function revision(req) {
   const { error: ya } = await servicio.from('avisos_equipo').insert({ salon_id: id, motivo })
   if (ya) return [200, 'ya_enviado']
   const asunto = `${motivo === 'negocio' ? (s.tipo === 'salon' ? 'Salón nuevo' : 'Profesional nueva') : motivo === 'documentos' ? 'Documentos por revisar' : 'Certificado por revisar'}: ${s.nombre}`.replace(/[\r\n]+/g, ' ')
+  const url = `${SITIO}/admin/#${motivo === 'certificado' ? 'certificados' : 'altas'}`
   try {
     await correo().sendMail({ from: process.env.CITAS_DE, to: process.env.CITAS_RESPONDER || 'info@forherpanama.com', subject: asunto,
-      text: [asunto, s.zona_texto, '', `Revísalo aquí: ${SITIO}/admin/#${motivo === 'certificado' ? 'certificados' : 'altas'}`].join('\n') })
+      text: [asunto, s.zona_texto, '', `Revísalo aquí: ${url}`].join('\n'),
+      html: plantilla({ sitio: SITIO, destinatario: 'Administración', estado: ['espera', 'Por revisar'], titulo: escapar(asunto), texto: 'Espera tu revisión para seguir adelante.', filas: [['Nombre', s.nombre], ['Zona', s.zona_texto]].filter(([, v]) => v).map(([k, v]) => [k, escapar(v)]), boton: ['Revisar', url], porque: 'Recibes este correo porque administras For Her.' }) })
     return [200, 'enviado']
   } catch (e) { console.error('revision', id, e.code); await servicio.from('avisos_equipo').delete().eq('salon_id', id).eq('motivo', motivo); return [502, 'envio'] }
-}
-
-// Qué correo le toca a la clienta según cómo quedó la cita. Rechazar una solicitud nueva no lleva correo: se avisa en la app.
-export function correoQueToca(c) {
-  if (c.estado === 'cancelada' && c.estaba_agendada) return c.cancelada_por === 'negocio' ? 'cancelada' : 'cancelada_clienta'
-  if (c.cambio_de_agendada) return { solicitada: 'reprogramada', rechazada: 'cambio_rechazado' }[c.estado] ?? null
-  return null
 }
 
 async function correoDeCita(req, ruta) {
@@ -134,18 +132,21 @@ async function correoDeCita(req, ruta) {
   // La base ya validó la firma del token en las dos lecturas de arriba.
   const yo = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).sub
   if (!salon || !yo) return [403, 'no_es_tuya']
-  const tipo = ruta === 'cancelada' ? correoQueToca(cita) : cita.estado === 'aceptada' ? 'confirmada' : null
+  const { data: llegada } = ruta === 'tarde' ? await suya.from('citas_llegada').select('tarde_min, llega_en').eq('cita_id', id).maybeSingle() : {}
+  const tipo = ruta === 'tarde' ? (cita.estado === 'aceptada' && llegada?.tarde_min > 0 ? 'tarde' : null) : ruta === 'solicitada' ? (cita.estado === 'solicitada' && !cita.reprogramada_de ? 'solicitada' : null) : ruta === 'cancelada' ? correoQueToca(cita) : ruta === 'adelantada' ? (cita.inicio_agendado ? 'adelantada' : null) : cita.estado === 'aceptada' ? 'confirmada' : null
   // Lo que hace el negocio lo avisa el negocio; lo que hace la clienta, la clienta
-  if ((['cancelada_clienta', 'reprogramada'].includes(tipo) ? cita.clienta_id : salon.owner_id) !== yo) return tipo || ![cita.clienta_id, salon.owner_id].includes(yo) ? [403, 'no_es_tuya'] : [200, 'no_aplica']
-  let antes = null
-  if (cita.reprogramada_de) {
+  // Quien atiende antes de la hora puede ser una colaboradora: basta con que la base le deje ver la cita
+  if (tipo !== 'adelantada' && (['solicitada', 'cancelada_clienta', 'reprogramada'].includes(tipo) ? cita.clienta_id : salon.owner_id) !== yo) return tipo || ![cita.clienta_id, salon.owner_id].includes(yo) ? [403, 'no_es_tuya'] : [200, 'no_aplica']
+  if (tipo === 'tarde') cita.llega_en = llegada.llega_en
+  let antes = tipo === 'adelantada' ? cita.inicio_agendado : null
+  if (cita.reprogramada_de && tipo !== 'adelantada') {
     const { data: anterior } = await suya.from('citas').select('inicio, estado').eq('id', cita.reprogramada_de).maybeSingle()
     antes = anterior?.inicio ?? null
     if (['reprogramada', 'cambio_rechazado'].includes(tipo) && anterior?.estado !== 'cancelada') return [200, 'no_aplica']
   }
   // Si la canceló para cambiar el horario, el correo que sale es el del cambio
   if (tipo === 'cancelada_clienta' && (await suya.from('citas').select('id').eq('reprogramada_de', id).limit(1)).data?.length) return [200, 'no_aplica']
-  if (!tipo || cita.origen === 'manual' || new Date(cita.inicio) < new Date()) return [200, 'no_aplica']
+  if (!tipo || cita.origen === 'manual' || (!['adelantada', 'tarde'].includes(tipo) && new Date(cita.inicio) < new Date())) return [200, 'no_aplica']
 
   const servicio = createClient(URL_BD, { awsCredentialsProvider: fromNodeProviderChain() })
   const { data: perfil } = await servicio.from('perfiles').select('avisos').eq('usuario_id', cita.clienta_id).maybeSingle()
@@ -206,8 +207,11 @@ const servidor = createServer(async (req, res) => {
   }
   try {
     const ruta = req.url.split('?')[0]
+    if (ruta === '/api/cita-solicitada') r = req.method === 'POST' ? await correoDeCita(req, 'solicitada') : [405, 'metodo']
     if (ruta === '/api/cita-confirmada') r = req.method === 'POST' ? await correoDeCita(req, 'confirmada') : [405, 'metodo']
     if (ruta === '/api/cita-cancelada') r = req.method === 'POST' ? await correoDeCita(req, 'cancelada') : [405, 'metodo']
+    if (ruta === '/api/cita-tarde') r = req.method === 'POST' ? await correoDeCita(req, 'tarde') : [405, 'metodo']
+    if (ruta === '/api/cita-adelantada') r = req.method === 'POST' ? await correoDeCita(req, 'adelantada') : [405, 'metodo']
     if (ruta === '/api/revision') r = req.method === 'POST' ? await revision(req) : [405, 'metodo']
     if (ruta === '/api/admin/dos-pasos') r = req.method === 'POST' ? await dosPasos(req) : [405, 'metodo']
     if (ruta === '/api/admin/codigo') r = req.method === 'POST' ? await codigoAdmin(req) : [405, 'metodo']

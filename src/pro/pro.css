@@ -59,7 +59,7 @@ body { font-size: 15px; background: var(--fondo); }
 /* Sección de hoy, tres piezas: saludo, encendido (a la derecha, en esas dos líneas) y la cita a todo el ancho */
 .pro-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 30px; }
 .pro-cabeza .pro-quien { margin: 0; min-width: 0; }
-.pro-mando { display: grid; grid-auto-rows: minmax(260px, auto); margin-bottom: 16px; }
+.pro-mando { display: grid; /* Misma altura en todos los estados: lo de dentro se acomoda, la tarjeta no crece */ grid-auto-rows: 292px; margin-bottom: 16px; }
 .pro-encendido { flex: none; width: 157px; height: 52px; display: grid; grid-template-columns: 65px 1fr; gap: 2px; }
 .pro-tecla { width: 100%; padding: 0; border: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 12px 0 0 12px; display: grid; place-items: center; background: linear-gradient(160deg, #35303b, #131017); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); }
 .pro-placa { border-radius: 0 12px 12px 0; padding: 0 4px; display: grid; place-items: center; text-align: center; white-space: nowrap; font-size: 15px; line-height: 1.15; font-weight: 700; letter-spacing: -.2px; cursor: default; user-select: none; -webkit-user-select: none; transition: background-color .25s, color .25s; }
@@ -80,13 +80,13 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-reactivada p { margin: 0; } .pro-reactivada b { display: block; font-size: 15px; } .pro-reactivada small { display: block; font-size: 13px; line-height: 1.3; color: inherit; }
 .pro-reactivada .boton { min-height: 44px; padding: 0 14px; border-color: #0B5E28; background: #fff; color: #0B5E28; font-size: 14px; white-space: nowrap; } .pro-reactivada .cerrar { width: 40px; height: 44px; border: 0; background: none; color: inherit; font-size: 22px; cursor: pointer; }
 /* Bloqueada: mate, sin neón. 30 % tecla negra para desbloquear y 70 % placa amarilla con el detalle, como el botón de disponibilidad */
-.pro-bloqueada { min-width: 0; height: 260px; display: grid; grid-template-columns: 30% 1fr; gap: 3px; color: #1A1A1A; }
+.pro-bloqueada { min-width: 0; height: 100%; box-sizing: border-box; display: grid; grid-template-columns: 30% 1fr; gap: 3px; color: #1A1A1A; }
 .pro-bloqueada .quita { container-type: inline-size; min-width: 0; padding: 0 4px; border: 0; border-radius: 12px 0 0 12px; background: #1A1A1A; color: #FFC20E; font: inherit; font-size: clamp(13px, 3.7vw, 16px); font-weight: 700; letter-spacing: -.2px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; -webkit-tap-highlight-color: transparent; } .pro-bloqueada .quita span { font-size: 14.04cqi; line-height: 1.15; } .pro-bloqueada .quita svg { width: 79.2cqi; height: 79.2cqi; transition: transform .12s; } .pro-bloqueada .quita:active { background: #000; } .pro-bloqueada .quita:active svg { transform: scale(.92); }
 @media (hover: hover) and (pointer: fine) { .pro-bloqueada .quita:hover svg { transform: scale(1.06); } }
 .pro-bloqueada .placa { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 18px 14px 16px 16px; border-radius: 0 12px 12px 0; background: #FFC20E; }
-.pro-bloqueada .cual { min-width: 0; } .pro-bloqueada .cual > * { display: block; } .pro-bloqueada small { font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: inherit; } .pro-bloqueada .cual b { margin: 7px 0 6px; font-size: clamp(26px, 8.4vw, 35px); line-height: 1.08; letter-spacing: -.5px; white-space: nowrap; } .pro-bloqueada .cual .motivo { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.2px; }
+.pro-bloqueada .cual { min-width: 0; } .pro-bloqueada .cual > * { display: block; } .pro-bloqueada small { font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: inherit; } .pro-bloqueada .cual b { margin: 7px 0 6px; font-size: clamp(26px, 8.4vw, 35px); line-height: 1.08; letter-spacing: -.5px; white-space: nowrap; } .pro-bloqueada .cual .motivo { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 16px; line-height: 1.3; font-weight: 400; overflow-wrap: anywhere; }
 .pro-bloqueada .avance i { display: block; height: 10px; border-radius: 8px; background: rgb(26 26 26 / .2); overflow: hidden; } .pro-bloqueada .avance u { display: block; height: 100%; border-radius: 8px; background: #1A1A1A; transition: width .6s; } .pro-bloqueada .avance span { display: block; margin-top: 6px; font-size: 16px; line-height: 1.25; font-weight: 500; }
-.pro-bloqueada .sigue { margin: 0; padding: 10px 0 0; border: 0; border-top: 1.5px solid #1A1A1A; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 1.35; text-align: left; } .pro-bloqueada button.sigue { cursor: pointer; } .pro-bloqueada button:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }
+.pro-bloqueada .sigue { margin: 0; padding: 10px 0 0; border: 0; border-top: 1.5px solid #1A1A1A; background: none; color: inherit; font: inherit; font-size: 13px; line-height: 1.35; text-align: left; } .pro-bloqueada .sigue span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pro-bloqueada button.sigue { cursor: pointer; } .pro-bloqueada button:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }
 .pro-tecla[aria-busy="true"] .pro-aro { animation: pro-latido .7s ease-in-out infinite alternate; }
 @keyframes pro-latido { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .pro-aro, .pro-placa { transition: none; } .pro-tecla[aria-busy="true"] .pro-aro { animation: none; opacity: .5; } }
@@ -101,11 +101,10 @@ body { font-size: 15px; background: var(--fondo); }
 .pro-proxima-datos span { font-size: 14px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .pro-proxima-datos:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 6px; }
 .pro-proxima small { color: #E2D3F3; text-transform: uppercase; letter-spacing: 1px; font-size: 11px; font-weight: 700; }
-.pro-proxima .pro-proxima-datos { gap: 6px; padding-top: 4px; } .pro-proxima .pro-proxima-datos b { font-size: 24px; letter-spacing: -.3px; } .pro-proxima .pro-proxima-datos span { font-size: 16px; } .pro-proxima .pro-proxima-datos small { font-size: 12px; }
 .pro-proxima b { font-size: 17px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.pro-principal { display: flex; justify-content: center; margin: 2px 0; }
+.pro-principal { display: flex; justify-content: center; }
 .pro-secundarias { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.pro-principal .boton { width: 100%; min-height: 70px; border-radius: 6px; justify-content: center; font-size: 17px; font-weight: 700; }
+.pro-principal .boton { width: 100%; height: 70px; min-height: 70px; border-radius: 6px; justify-content: center; font-weight: 500; }
 .pro-secundarias .boton { position: relative; font-size: 13px; line-height: 1; padding: 0 9px; min-height: 28px; height: 28px; }
 /* El botón se ve plano, pero el área que se toca mide 44 px */
 .pro-secundarias .boton::after { content: ''; position: absolute; inset: -8px 0; }
@@ -113,8 +112,8 @@ body { font-size: 15px; background: var(--fondo); }
 /* «Finalizar servicio»: siempre blanco y del mismo tamaño. Con el cursor crecen solo el ícono y el texto; al presionar, se hunde */
 .pro-proxima .boton.primario, .pro-proxima .boton.primario:is(:hover, :focus, :active) { background: #fff; color: var(--fucsia-osc); border: 1px solid #fff; transform: none !important; }
 .pro-principal .boton.primario { gap: 10px; box-shadow: 0 2px 0 rgb(74 0 42 / .55); }
-.pro-fin { display: inline-flex; align-items: center; gap: 13px; font-size: 22px; line-height: 1.1; white-space: nowrap; transition: transform .18s ease; } .pro-fin svg { width: 40px; height: 40px; flex: none; }
-@media (max-width: 339px) { .pro-fin { font-size: 19px; gap: 10px; } .pro-fin svg { width: 34px; height: 34px; } }
+.pro-fin { display: inline-flex; align-items: center; gap: 13px; font-size: clamp(18px, 5.4vw, 22px); line-height: 1.1; white-space: nowrap; transition: transform .18s ease; } .pro-fin svg { width: 40px; height: 40px; flex: none; }
+@media (max-width: 339px) { .pro-fin { gap: 10px; } .pro-fin svg { width: 34px; height: 34px; } }
 @media (hover: hover) and (pointer: fine) { .pro-principal .boton.primario:hover .pro-fin { transform: scale(1.13); } }
 .pro-principal .boton.primario:focus-visible .pro-fin { transform: scale(1.13); }
 @media (prefers-reduced-motion: reduce) { .pro-fin { transition: none; } }
@@ -139,7 +138,7 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 
 .pro-resena { background: #fff; border: 1px solid var(--borde); border-radius: 14px; padding: 12px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
 .pro-resena p { margin: 0; }
-.pro-respuesta { background: var(--fondo); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+.pro-respuesta { background: var(--relleno); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
 .pro-responder { display: flex; gap: 6px; }
 .pro-responder input { flex: 1; }
 
@@ -164,7 +163,7 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 .pro-form-hoja label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }
 .pro-form-hoja .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pro-form-hoja input { padding: 11px 12px; width: 100%; }
-.pro-total-det { background: var(--fondo); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.pro-total-det { background: var(--relleno); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
 .pro-total-det b { font-size: 18px; }
 .pro-cobro { border-top: 1px solid var(--borde); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 
@@ -241,7 +240,7 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 @media (max-width: 379px) { .pro-secundarias .boton, .pro-proxima .pro-no-puedo { font-size: 12px; } .pro-secundarias .boton { padding: 0 7px; } }
 .pro-proxima .pro-no-puedo:focus-visible { outline: 2px solid #fff; border-radius: 8px; }
 .pro-motivos { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; } .pro-motivos legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
-.pro-motivos label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid #CDBBC7; border-radius: 12px; cursor: pointer; }
+.pro-motivos label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid #CDBBC7; background: #fff; border-radius: 12px; cursor: pointer; }
 .pro-motivos label.sel { border-color: var(--fucsia); background: var(--fucsia-claro); } .pro-motivos input { accent-color: var(--fucsia); width: 18px; height: 18px; }
 
 /* «Cómo llegar» y «No puedo atender» respiran respecto de «Iniciar», con el mismo margen a la izquierda y abajo */
@@ -325,7 +324,6 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 .pro-desliza[aria-busy="true"] .pro-desliza-tecla svg { animation: pro-latido .5s ease-in-out infinite alternate; }
 @keyframes pro-pide { 0%, 60%, 100% { transform: none; } 30% { transform: translateX(4px); } }
 .pro-desliza:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.pro-despues { margin: 0; height: 70px; display: grid; place-items: center; border: 1px dashed rgb(255 255 255 / .4); border-radius: 6px; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .pro-desliza-tecla { transition: none; } .pro-desliza-tecla svg { animation: none; } }
 @media (max-width: 379px) { .pro-encendido { width: 142px; grid-template-columns: 58px 1fr; } .pro-placa { font-size: 14px; } .pro-cabeza { gap: 8px; } }
 
@@ -342,12 +340,12 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 
 /* Cita en curso */
 .pro-curso { display: block; width: 100%; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; } .pro-curso:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 6px; }
-.pro-curso-alto { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; }
-.pro-curso-quien { display: flex; align-items: center; gap: 12px; margin-top: 4px; } .pro-curso-quien > span { min-width: 0; display: grid; gap: 1px; font-size: 14px; line-height: 1.35; color: #EDE3F8; } .pro-curso-quien b { font-size: 18px; color: #fff; overflow-wrap: anywhere; }
+.pro-curso-alto { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; line-height: 18px; } .pro-curso-alto small { font-size: 12px; line-height: 18px; }
+.pro-curso-quien { display: flex; align-items: center; gap: 12px; margin-top: 4px; } .pro-curso-quien > span { min-width: 0; display: grid; gap: 1px; font-size: 14px; line-height: 1.35; color: #EDE3F8; } .pro-curso-quien b { font-size: 18px; color: #fff; } .pro-curso-quien b, .pro-curso-quien span span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pro-curso-quien i { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--fucsia-osc); display: grid; place-items: center; font-style: normal; font-size: 21px; font-weight: 700; }
 .pro-curso-que { display: flex; align-items: center; margin-top: 8px; border-top: 1px solid rgb(255 255 255 / .35); padding: 7px 0 2px; }
-.pro-curso-lista { flex: 1; min-width: 0; display: grid; gap: 6px; padding-right: 12px; font-size: 17px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
-.pro-curso-total { flex: none; align-self: stretch; box-sizing: border-box; width: 118px; min-height: 72px; border-left: 1px solid rgb(255 255 255 / .35); display: flex; flex-direction: column; align-items: flex-end; justify-content: center; font-size: 14px; line-height: 1.35; color: #EDE3F8; } .pro-curso ~ .pro-principal .boton { min-height: 66px; } .pro-curso-total strong { font-size: 30px; line-height: 1.15; color: #fff; white-space: nowrap; }
+.pro-curso-lista { flex: 1; min-width: 0; display: grid; gap: 4px; padding-right: 12px; font-size: 17px; font-weight: 500; line-height: 1.35; } .pro-curso-lista > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pro-curso-total { flex: none; align-self: stretch; box-sizing: border-box; width: 118px; height: 52px; border-left: 1px solid rgb(255 255 255 / .35); display: flex; flex-direction: column; align-items: flex-end; justify-content: center; font-size: 14px; line-height: 1.35; color: #EDE3F8; } .pro-curso-total strong { font-size: 30px; line-height: 1.15; color: #fff; white-space: nowrap; }
 .pro-curso-total strong.largo { font-size: 23px; line-height: 1.6; }
 @media (max-width: 359px) { .pro-curso-lista { font-size: 15px; } .pro-curso-total { width: 108px; } }
 /* Encabezado de Servicios y Promociones: la cantidad como título y «Agregar» fácil de tocar */
@@ -362,7 +360,6 @@ button.pro-bloqueo { width: 100%; font: inherit; text-align: left; cursor: point
 
 .pro-linea h1.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* Servicios y Promociones: arriba el resumen y el botón; la línea separa el listado con sus interruptores */
-.nota.pro-intro { margin: 0 0 28px; padding-bottom: 28px; border-bottom: 1.5px solid #DCCFDD; line-height: 1.4; } .nota.pro-intro + div > .pro-sub.con-zona { margin-top: 0; }
 /* La H trae aire propio a la izquierda y crece con el tamaño: se compensa para que parta del mismo borde que las cajas */
 .pro-cabeza .pro-quien h1 { margin-left: -.075em; }
 @media (max-width: 379px) { .pro-fila > .pro-cuantos { font-size: 21px; line-height: 26.1px; } .pro-fila > .pro-cuantos + .boton { font-size: 17px; padding: 0 18px 0 14px; } }
@@ -399,3 +396,69 @@ html:root select.lista-uno { background-image: url("data:image/svg+xml,%3Csvg xm
 
 .pro-calificar { margin-top: 14px; display: flex; flex-direction: column; gap: 4px; } .pro-calificar small { font-size: 13px; color: var(--gris); }
 a.pro-opcion { color: inherit; text-decoration: none; } .alta .nota a { color: #4C2478; font-weight: 500; }
+
+/* Detalle de la cita: las acciones de apoyo van en una sola fila, del mismo tamaño */
+.pro-sol:has(.pro-sol-nota) { flex-wrap: wrap; } .pro-sol-nota { flex: 0 0 100%; margin: 0; padding-top: 9px; border-top: 1px solid var(--borde); font-size: 14px; line-height: 1.35; } .pro-sol-nota b { display: block; color: var(--fucsia); } .pro-sol-nota span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pro-fila + div > .pro-sub.con-zona { margin-top: 22px; } .pro-antes { font-weight: 600; color: var(--fucsia); }
+.pro-vista-info { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--borde); } .pro-vista-info p { margin: 4px 0 0; }
+.pro-por-cerrar { background: #fff; border: 1px solid var(--borde); border-radius: 12px; margin-bottom: 12px; padding-bottom: 10px; } .pro-por-cerrar .pro-cita { border: 0; margin: 0; } .pro-por-cerrar .pro-responder, .pro-detalle .pro-responder { margin: 0; } .pro-por-cerrar .pro-responder { padding: 0 10px; } .pro-por-cerrar .pro-responder .boton:only-child { grid-column: 1 / -1; }
+
+/* Servicios: nombre, tiempo y nivel en tres líneas; barra; estado o interruptor con su palabra, y precio. Las mismas columnas en todas las filas.
+   --nom es el nombre más largo y --hueco, el aire igual a los dos lados de la barra. El precio queda solo a la derecha y baja de tamaño solo si sus cifras no caben en lo que sobra */
+.pro-servicios li { --nom: 140px; --est: 86px; --hueco: clamp(9px, calc(9px + (100vw - 390px) * .1), 13px); --lado: 14px; container-type: inline-size; position: relative; padding-right: 0; }
+.pro-servicios li:has(.pro-sw) { --est: 50px; } /* el interruptor ocupa menos que «Subir certificado» */
+.pro-servicios .pro-fila-cuerpo { --precio: clamp(15px, calc((100cqw - 2 * var(--lado) - var(--nom) - var(--est) - 3 * var(--hueco) - 2px) / (var(--n) * .55)), 38px); display: grid; grid-template-columns: var(--nom) minmax(0, 1fr) auto; align-items: center; gap: var(--hueco); padding: 15px var(--lado); }
+.pro-servicios .pro-fila-cuerpo > span b, .pro-servicios .pro-fila-cuerpo > span small { line-height: 1.15; } /* la fila mide igual aunque la letra todavía no haya cargado */
+/* Los escudos van encima de la fila, cada uno con su zona de toque; en la fila queda su sitio */
+.pro-sitio-niveles { height: 21px; }
+.pro-servicios .niveles { position: absolute; left: calc(var(--lado) - 6px); bottom: 5px; gap: 0; padding: 0; } .pro-servicios .niveles .escudo { width: 15px; height: 15px; }
+.niveles.tocables button { display: grid; place-items: center; width: 30px; height: 39px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pro-nivel-cab { display: flex; align-items: center; gap: 24px; padding: 14px 10px 6px 16px; } .pro-nivel-cab > i { display: flex; filter: grayscale(1); opacity: .5; } .pro-nivel-cab > i.si { filter: none; opacity: 1; } .pro-nivel-cab .escudo { overflow: visible; }
+.pro-nivel-cab > div { display: grid; gap: 4px; justify-items: start; } .pro-nivel-cab b { font-size: 17px; } .pro-nivel-cab small { color: var(--gris); font-size: 14px; } .pro-nivel-cab em { font-style: normal; font-size: 12.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: #EEEAF0; color: var(--gris); } .pro-nivel-cab em.si { background: var(--fucsia); color: #fff; }
+.pro-nivel h3 { margin: 8px 0 0; font-size: 15px; } .pro-nivel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; } .pro-nivel li { position: relative; padding-left: 26px; font-size: 15px; line-height: 1.35; } .pro-nivel li small { margin-left: 8px; color: var(--fucsia); font-weight: 600; }
+.pro-nivel li::before { content: ''; position: absolute; left: 6px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: #B9ABBF; } .pro-nivel li.si::before { left: 5px; top: 2px; width: 5px; height: 10px; border: solid var(--fucsia); border-width: 0 2.2px 2.2px 0; border-radius: 0; background: none; transform: rotate(42deg); }
+.pro-servicios .pro-precio { font-size: var(--precio); line-height: 1; letter-spacing: -.02em; text-align: right; font-variant-numeric: tabular-nums; color: var(--ciruela); }
+.pro-serv-estado { align-self: stretch; display: flex; align-items: center; min-height: 36px; padding-left: var(--hueco); border-left: 1.5px solid #DCCFDD; font-style: normal; }
+.pro-serv-estado .pro-revision { display: flex; align-items: center; gap: 4px; margin: 0; padding: 4px 7px; font-size: 11px; line-height: 1.2; text-align: left; white-space: nowrap; } .pro-serv-estado svg { flex: none; width: 14px; height: 14px; }
+.pro-serv-estado .subir, .pro-serv-estado .mal { white-space: normal; width: min-content; padding: 4px 7px 4px 5px; }
+/* El interruptor y, debajo, su palabra: así se sabe si está activo sin depender del color */
+.pro-servicios .pro-sw { position: absolute; top: 50%; margin-top: -23px; left: calc(var(--lado) + var(--nom) + 2 * var(--hueco) + 1.5px); }
+.pro-serv-estado small { width: 46px; margin-top: 32px; font-size: 11px; line-height: 14px; font-weight: 600; text-align: center; color: var(--fucsia); }
+/* Apagado: nombre y precio en gris; el interruptor y «Inactivo» se leen completos */
+.pro-servicios .apagado .pro-fila-cuerpo { opacity: 1; } .pro-servicios .apagado .pro-fila-cuerpo > span, .pro-servicios .apagado .pro-precio, .pro-servicios .apagado .niveles { opacity: .42; } .apagado .pro-serv-estado small { color: var(--gris); }
+@media (max-width: 479px) { .pro-servicios .pro-fila-cuerpo > span b { font-size: 14.5px; } }
+@media (max-width: 379px) { .pro-servicios li { --nom: 132px; --hueco: 7px; --lado: 12px; } .pro-servicios .pro-fila-cuerpo > span b { font-size: 14px; } }
+@media (min-width: 480px) { .pro-servicios li { --nom: 148px; --hueco: 20px; } }
+@media (max-width: 339px) { .pro-servicios li { --nom: 120px; } .pro-servicios li:not(:has(.pro-sw)) { --est: 70px; } .pro-serv-estado svg { display: none; } .pro-serv-estado .subir, .pro-serv-estado .mal { padding: 4px 6px; } }
+
+/* Atender antes de la hora: el cruce con otra cita se ve antes de decidir */
+.adelantar { display: grid; gap: 12px; margin-top: 12px; }
+.adelantar p { margin: 0; }
+.adelantar-cruce { background: #FDECEC; color: #A3200D; border-radius: 10px; padding: 10px 12px; font-weight: 600; }
+/* El camino a la próxima cita: una línea y, si toca, un solo botón */
+.pro-camino { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; margin: 0; font-size: 14px; line-height: 1.3; } .pro-camino > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pro-camino .boton { flex: none; min-height: 36px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+/* En la tarjeta principal: con el camino a la vista, hora y dirección van en una línea cada una si hace falta */
+.pro-proxima { box-sizing: border-box; height: 100%; } .pro-proxima > * { flex: none; } .pro-proxima > :first-child { flex: 1 1 0; min-height: 0; overflow: hidden; } .pro-proxima .pro-secundarias { height: 28px; } 
+.pro-principal ~ .pro-camino { min-height: 28px; margin-top: 4px; } .pro-principal ~ .pro-camino .boton { position: relative; height: 28px; min-height: 28px; } .pro-principal ~ .pro-camino .boton::after { content: ''; position: absolute; inset: -8px 0; }
+.pro-camino i { font-style: normal; } @media (max-width: 359px) { .pro-camino i { display: none; } }
+@media (max-width: 379px) { .pro-camino { font-size: 13px; gap: 6px; } .pro-camino .boton { padding: 0 9px; font-size: 12px; } }
+
+/* La cita, igual que en la tarjeta de la clienta: servicio y estado; tres líneas junto al WhatsApp; total y decisión */
+.pro-estado-linea { flex: none; display: flex; align-items: center; gap: 7px; } .pro-estado-linea::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--gris); } .pro-estado-linea.e-solicitada::before { background: #E59A1C; } .pro-estado-linea:is(.e-aceptada, .e-en_curso, .e-completada)::before { background: #1E8449; }
+.pro-estado-linea .estado { padding: 0; background: none; color: inherit; font-size: 14px; font-weight: 500; }
+.pro-hoja header h2 { flex: 1; min-width: 0; } .pro-hoja header .icono { flex: none; }
+.pro-datos-cita, .pro-proxima-info { --cuando: min(6.15vw, 24px); } .pro-datos-cita { display: flex; align-items: flex-start; gap: 12px; }
+/* El WhatsApp va del tope de la hora a la base de la tercera línea; las cuentas salen de las medidas de la letra Ubuntu */
+:is(.pro-datos-cita, .pro-proxima-info) .contacto-clienta { width: calc(var(--cuando) * .945 + 37.5px); height: auto; aspect-ratio: 1; margin-top: calc(var(--cuando) * .305); border-radius: 15px; } :is(.pro-datos-cita, .pro-proxima-info) .contacto-clienta svg { width: 52%; height: auto; } .pro-datos-cita > div, .pro-proxima-info > button { flex: 1; min-width: 0; }
+.pro-datos-cita b { display: block; } .pro-datos-cita span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pro-datos-cita .entera { white-space: normal; }
+.pro-cuando, .pro-proxima .pro-cuando { font-size: var(--cuando); line-height: 1.25; letter-spacing: -.3px; }
+.pro-lineas { border-top: 1px solid var(--borde); padding-top: 10px; } .pro-lineas p { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; line-height: 1.4; } .pro-lineas .menos { color: var(--gris); } .pro-lineas .total { font-size: 18px; font-weight: 700; } .pro-lineas small { display: block; margin-top: 2px; font-size: 13px; color: var(--gris); }
+.pro-detalle .pro-responder { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; } .pro-detalle .pro-responder .boton { min-height: 50px; padding: 6px 8px; border-radius: 12px; font-size: 14.5px; line-height: 1.15; text-align: center; } .pro-detalle .pro-responder .suave { background: var(--fucsia-claro); border-color: var(--fucsia-borde); color: var(--fucsia); }
+.pro-ruta { border-top: 1px solid var(--borde); padding-top: 6px; } .pro-detalle .pro-ruta .boton.texto { min-height: 44px; padding: 0; color: var(--fucsia); text-decoration: none; }
+.pro-proxima-info { position: relative; display: flex; } .pro-proxima-info .pro-proxima-datos { gap: 0; padding: 0; justify-content: flex-start; } .pro-proxima-info .contacto-clienta { position: absolute; right: 0; top: 36px; border: 0; } .pro-proxima-info:has(.contacto-clienta) .pro-proxima-datos > :not(.pro-proxima-alto) { padding-right: 72px; }
+.pro-proxima-info .pro-proxima-datos > span:not(.pro-proxima-alto) { display: block; white-space: nowrap; text-overflow: ellipsis; margin-top: 2px; } .pro-proxima-info .pro-cuando { -webkit-line-clamp: 1; }
+.pro-proxima-info .pro-proxima-datos .pro-proxima-alto { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; margin-bottom: 8px; } .pro-proxima-info .pro-proxima-datos .pro-estado-linea { display: flex; overflow: visible; } .pro-proxima-alto strong { min-width: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pro-proxima .pro-estado-linea::before { background: #7BE0A3; } .pro-proxima .pro-estado-linea .estado { font-size: 14px; }
+@media (max-width: 359px) { .pro-datos-cita, .pro-proxima-info { --cuando: 18px; } .pro-datos-cita { gap: 8px; } .pro-detalle .pro-responder .boton { font-size: 13px; padding: 6px 4px; } }
+/* Con el camino a la vista, la primera línea se ajusta para que todo quepa en el mismo alto */
+.pro-proxima:has(.pro-camino) .pro-proxima-info .pro-proxima-datos .pro-proxima-alto { min-height: 22px; margin-bottom: 4px; } .pro-proxima:has(.pro-camino) .contacto-clienta { top: 26px; }

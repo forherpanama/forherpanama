@@ -1,9 +1,11 @@
 // Pestaña Perfil · pantallas U6 a U12: mis datos, direcciones, favoritos, reseñas,
 // privacidad, avisos y ayuda y seguridad. Cada una lee y guarda solo los datos de la usuaria (RLS).
 import { FotoPerfil } from './Fotos.jsx'
-import { direccionClara } from './negocio.js'
+import { direccionClara, celularValido, formatoCelular } from './negocio.js'
+import CampoCelular from './CampoCelular.jsx'
 import { MapaPunto, direccionDelPunto } from './Mapa.jsx'
 import { PANAMA_CENTRO } from './util.js'
+import { enPanama } from './zonas.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { localePerfil, textoPerfil } from './perfilTexto.js'
 import { ruta } from './legal.js'
@@ -59,12 +61,13 @@ export function MisDatos({ api, lang, sesion, onVolver, setAviso, pedirLogin }) 
   const tp = textoPerfil(lang)
   const [perfil, guardar] = usePerfil(api, sesion)
   const [f, setF] = useState(null)
-  useEffect(() => { if (perfil) setF({ nombre: perfil.nombre, apellido: perfil.apellido, telefono: perfil.telefono, zona: perfil.zona, cumple_dia: perfil.cumple_dia ?? '', cumple_mes: perfil.cumple_mes ?? '' }) }, [perfil])
+  useEffect(() => { if (perfil) setF({ nombre: perfil.nombre, apellido: perfil.apellido, telefono: formatoCelular(perfil.telefono), zona: perfil.zona, cumple_dia: perfil.cumple_dia ?? '', cumple_mes: perfil.cumple_mes ?? '' }) }, [perfil])
   if (!sesion) return <SinSesion lang={lang} titulo={tp('Mis datos')} onVolver={onVolver} pedirLogin={pedirLogin} />
   if (!f) return <section className="pantalla-perfil"><Cab lang={lang} titulo={tp('Mis datos')} onVolver={onVolver} /><p className="nota">{tp('Cargando…')}</p></section>
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   async function enviar(e) {
     e.preventDefault()
+    if (f.telefono && !celularValido(f.telefono)) { setAviso(tp('Tu celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.')); return }
     const err = await guardar({ ...f, nombre: f.nombre.trim(), apellido: f.apellido.trim(), telefono: f.telefono.trim(), zona: f.zona.trim(),
       cumple_dia: f.cumple_dia ? Number(f.cumple_dia) : null, cumple_mes: f.cumple_mes ? Number(f.cumple_mes) : null })
     setAviso(err ? tp('No se pudo guardar. Revisa los datos.') : tp('Datos guardados'))
@@ -76,7 +79,7 @@ export function MisDatos({ api, lang, sesion, onVolver, setAviso, pedirLogin }) 
       <form className="form-perfil" onSubmit={enviar}>
         <div className="dos"><label>{tp('Nombre')}<input value={f.nombre} onChange={set('nombre')} maxLength={60} autoComplete="given-name" /></label>
           <label>{tp('Apellido')}<input value={f.apellido} onChange={set('apellido')} maxLength={60} autoComplete="family-name" /></label></div>
-        <label>{tp('Celular (WhatsApp)')}<input value={f.telefono} onChange={set('telefono')} inputMode="tel" maxLength={20} placeholder="6000-0000" autoComplete="tel" /></label>
+        <label>{tp('Celular (WhatsApp)')}<CampoCelular value={f.telefono} onChange={(telefono) => setF({ ...f, telefono })} /></label>
         <label>{tp('Correo')}<input value={sesion.user.email} readOnly /></label>
         <div className="dos"><label>{tp('Día de cumpleaños')}<input value={f.cumple_dia} onChange={set('cumple_dia')} inputMode="numeric" maxLength={2} placeholder={tp('Día')} /></label>
           <label>{tp('Mes')}<select value={f.cumple_mes} onChange={set('cumple_mes')}><option value="">{tp('Mes')}</option>{meses(lang).map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select></label></div>
@@ -126,18 +129,19 @@ export function MisDirecciones({ api, lang, sesion, onVolver, setAviso, pedirLog
   }
   function abrirForm(f) { propuesta.current = ''; ultimoPunto.current++; setForm(f) }
   function ubicar() {
-    navigator.geolocation?.getCurrentPosition((p) => { ponerPunto({ lat: p.coords.latitude, lng: p.coords.longitude }); setAviso(tp('Ubicación agregada')) }, () => setAviso(tp('No se pudo obtener tu ubicación')))
+    navigator.geolocation?.getCurrentPosition((p) => { const x = { lat: p.coords.latitude, lng: p.coords.longitude }; if (!enPanama(x)) { setAviso(tp('Tu ubicación está fuera de Panamá. Marca el lugar en el mapa.')); return } ponerPunto(x); setAviso(tp('Ubicación agregada')) }, () => setAviso(tp('No se pudo obtener tu ubicación')))
   }
   if (form) return (
     <section className="pantalla-perfil">
       <Cab lang={lang} titulo={form.id ? tp('Editar dirección') : tp('Nueva dirección')} onVolver={() => setForm(null)} />
       <form className="form-perfil" onSubmit={guardar}>
         <div className="chips">{['Casa', 'Oficina', 'Otra'].map((x) => <button type="button" key={x} className={`chip ${form.etiqueta === x ? 'sel' : ''}`} aria-pressed={form.etiqueta === x} onClick={() => setForm({ ...form, etiqueta: x })}>{tp(x)}</button>)}</div>
-        <label>{tp('Dirección')}<input value={form.direccion} onChange={(e) => setForm({ ...form, direccion: e.target.value })} maxLength={160} placeholder={tp('Barrio, calle, edificio')} autoFocus /></label>
+        <button type="button" className="btn secundario lugar-aqui" onClick={ubicar}><Ic n="pin" />{form.lat ? tp('Ubicación guardada ✓') : tp('Usar mi ubicación actual')}</button>
+        <MapaPunto punto={form.lat == null ? null : { lat: form.lat, lng: form.lng }} centro={PANAMA_CENTRO} nombre={tp('Punto de esta dirección en el mapa')} onPunto={ponerPunto} />
+        <p className="lugar-o">{tp('O escribe la dirección')}</p>
+        <label>{tp('Dirección')}<input value={form.direccion} onChange={(e) => setForm({ ...form, direccion: e.target.value })} maxLength={160} placeholder={tp('Barrio, calle, edificio')} /></label>
         <label>{tp('Apartamento, piso o casa')}<input value={form.detalle} onChange={(e) => setForm({ ...form, detalle: e.target.value })} maxLength={80} /></label>
         <label>{tp('Indicaciones para la profesional')}<textarea rows={2} value={form.indicaciones} onChange={(e) => setForm({ ...form, indicaciones: e.target.value })} maxLength={200} placeholder={tp('Ej. portón negro, timbre 2')} /></label>
-        <MapaPunto punto={form.lat == null ? null : { lat: form.lat, lng: form.lng }} centro={PANAMA_CENTRO} nombre={tp('Punto de esta dirección en el mapa')} onPunto={ponerPunto} />
-        <button type="button" className="btn secundario" onClick={ubicar}><Ic n="pin" />{form.lat ? tp('Ubicación guardada ✓') : tp('Usar mi ubicación actual')}</button>
         <label className="check"><input type="checkbox" checked={form.principal} onChange={(e) => setForm({ ...form, principal: e.target.checked })} />{tp('Usar como dirección principal')}</label>
         <p className="nota">{tp('La dirección y las indicaciones solo las ve la profesional cuando acepta tu cita a domicilio.')}</p>
         <button className="btn primario">{tp('Guardar dirección')}</button>
@@ -293,7 +297,7 @@ export function Avisos({ api, lang, sesion, onVolver, setAviso, pedirLogin }) {
       <h2 className="sub-perfil">{tp('Citas')}</h2>
       <Interruptor label={tp('Confirmación y cambios')} sub={tp('Siempre activo: es parte de tu reserva')} on bloqueado />
       <Interruptor label={tp('Recordatorio el día antes')} on={!!a.recordatorio_24h} onChange={cambiar('recordatorio_24h')} />
-      <p className="nota">{tp('Por correo te enviamos la confirmación de tu cita, un recordatorio el día antes y, si ya estaba confirmada, su cancelación o cambio de horario. Todo queda también en la campana de la app.')}</p>
+      <p className="nota">{tp('Por correo te avisamos cuando pides una cita, cuando la confirman y cuando se cancela o cambia de horario, más un recordatorio el día antes. Lo que responde el negocio queda también en la campana de la app.')}</p>
       <h2 className="sub-perfil">{tp('Promociones')}</h2>
       {!perfil.perm_promociones && <p className="nota">{tp('Para recibir promociones activa el permiso en Mis datos y privacidad.')}</p>}
       <Interruptor label={tp('Ofertas de mis favoritos')} on={!!a.ofertas_favoritos && perfil.perm_promociones} bloqueado={!perfil.perm_promociones} onChange={cambiar('ofertas_favoritos')} />
