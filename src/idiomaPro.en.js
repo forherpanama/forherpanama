@@ -438,6 +438,8 @@ export default {
   'Escribe el nombre de tu negocio.': 'Enter the name of your business.',
   'Escribe hasta cuántos kilómetros llegas (de 1 a 60).': 'Enter how many kilometers you travel (1 to 60).',
   'Escribe la dirección donde atiendes.': 'Enter the address where you work.',
+  'El celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.': 'The mobile number must have 8 digits and start with 6, like 6123-4567. If it is from another country, start with + and its code.',
+  'Escribe un celular (6123-4567) o un teléfono fijo (225-1234). Si es de otro país, empieza con + y su código.': 'Enter a mobile number (6123-4567) or a landline (225-1234). If it is from another country, start with + and its code.',
   'Escribe tu celular o WhatsApp.': 'Enter your phone or WhatsApp.',
   'Escribe tu nombre': 'Enter your name',
   'Escribe tu nombre.': 'Enter your name.',

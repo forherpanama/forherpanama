@@ -438,6 +438,8 @@ export default {
   'Escribe el nombre de tu negocio.': 'Escreva o nome do seu negócio.',
   'Escribe hasta cuántos kilómetros llegas (de 1 a 60).': 'Escreva até quantos quilômetros você vai (de 1 a 60).',
   'Escribe la dirección donde atiendes.': 'Escreva o endereço onde você atende.',
+  'El celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.': 'O celular deve ter 8 números e começar com 6, como 6123-4567. Se for de outro país, comece com + e o código.',
+  'Escribe un celular (6123-4567) o un teléfono fijo (225-1234). Si es de otro país, empieza con + y su código.': 'Digite um celular (6123-4567) ou um telefone fixo (225-1234). Se for de outro país, comece com + e o código.',
   'Escribe tu celular o WhatsApp.': 'Escreva seu celular ou WhatsApp.',
   'Escribe tu nombre': 'Escreva seu nome',
   'Escribe tu nombre.': 'Escreva seu nome.',

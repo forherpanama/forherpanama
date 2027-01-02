@@ -36,7 +36,7 @@ import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esquele
 import { PedirEvento, ListaEventos, DetalleEvento, BarrasEventos, useEventos, eventoVivo } from './Eventos.jsx'
 import { IconoPago } from './MedioPago.jsx'
 import CampoCelular from './CampoCelular.jsx'
-import { PUBLICO, contactos, conContacto, direccionCompleta, direccionClara, barrioYCasa, celularValido, formatoCelular, linkYappyValido, mediosDe } from './negocio.js'
+import { PUBLICO, contactos, conContacto, direccionCompleta, direccionClara, barrioYCasa, celularValido, enlaceTelefono, esFijo, formatoCelular, linkYappyValido, mediosDe } from './negocio.js'
 import './eventos.css'
 import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
 import { ruta } from './legal.js'
@@ -580,7 +580,6 @@ function Hola({ t, api, lang, nombre, onEmpezar }) {
 
 // I2A · Inicio sin cita activa
 // Marca en una línea: mariposa, barra y nombre. Va en todas las pantallas de Inicio
-const paraWa = (t) => { const n = String(t).replace(/\D/g, ''); return n.length === 8 ? `507${n}` : n }
 const leerVistas = (uid) => { try { return JSON.parse(localStorage.getItem(`fh_vistas_${uid}`)) ?? [] } catch { return [] } }
 const guardarVistas = (uid, ids) => { try { localStorage.setItem(`fh_vistas_${uid}`, JSON.stringify([...new Set([...leerVistas(uid), ...ids])].slice(-60))) } catch { /* sin almacenamiento */ } }
 async function conDireccion(api, citas) {
@@ -1625,7 +1624,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
                 <div className="c1-mapa"><Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo />{mapaDisponible() && <ComoLlegar t={t} salon={s} className="ver-mapa sobre-mapa" />}</div>
               )}
               {proxima && s && !avisada(c) && aCasa && <EstadoCita t={t} c={c} llega={c.llegada ? horaDeLlegada(c.llegada.llega_en, lang) : ''} />}
-              {proxima && ['aceptada', 'en_curso'].includes(c.estado) && (s?.telefono || s?.yappy) && <p className="c1-contacto">{s.telefono && <a href={`https://wa.me/${paraWa(s.telefono)}`} target="_blank" rel="noreferrer">WhatsApp {s.telefono}</a>}{s.yappy && <span>Yappy {s.yappy}</span>}</p>}
+              {proxima && ['aceptada', 'en_curso'].includes(c.estado) && (s?.telefono || s?.yappy) && <p className="c1-contacto">{s.telefono && <a href={enlaceTelefono(s.telefono)} target="_blank" rel="noreferrer">{esFijo(s.telefono) ? 'Tel.' : 'WhatsApp'} {s.telefono}</a>}{s.yappy && <span>Yappy {s.yappy}</span>}</p>}
               {c.estado === 'cancelada' && c.cancelada_por === 'negocio' && <p className="i4-aviso" role="status">{t(`cancelo_${['imprevisto', 'no_llego', 'agenda'].includes(c.motivo_cancelacion) ? c.motivo_cancelacion : 'negocio'}`).replace('{n}', s?.nombre ?? '')}</p>}
               {vencida(c) && <p className="i4-aviso" role="status">{t(porCerrar(c) ? 'nota_por_cerrar' : `cancelo_${c.motivo_cancelacion}`).replace('{n}', s?.nombre ?? '')}</p>}
               {c.estado === 'rechazada' && <p className="i4-aviso" role="status">{t(`rechazo_${c.motivo_cancelacion ?? 'otro'}`).replace('{n}', s?.nombre ?? '')}</p>}
