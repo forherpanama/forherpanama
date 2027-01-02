@@ -455,8 +455,8 @@ function PanelBloqueo({ b, proxima, porResponder, abrir, onBloqueo }) {
       <div className="placa">
         <div className="cual"><small>{tx('Agenda bloqueada')}</small><b>{horaDe(b.inicio)}{tx(' a ')}{horaDe(b.fin)}</b>{b.motivo && <span className="motivo">{b.motivo}</span>}</div>
         <div className="avance"><i aria-hidden="true"><u style={{ width: `${hecho}%` }} /></i><span>{tx('Faltan {0}', falta)}</span></div>
-        {proxima ? <button type="button" className="sigue" onClick={() => abrir(proxima.id)}><b>{tx('Próxima cita:')}</b>{' '}{diaDe(proxima.inicio) === hoyISO() ? horaDe(proxima.inicio) : `${fechaLarga(diaDe(proxima.inicio))}, ${horaDe(proxima.inicio)}`}<br />{nombresCita(proxima)} · {proxima.clienta_nombre || tx('Clienta')}</button>
-          : <p className="sigue"><b>{porResponder > 0 ? (porResponder === 1 ? tx('1 solicitud por responder') : tx('{0} solicitudes por responder', porResponder)) : tx('Sin citas hoy')}</b><br />{tx('Disponible a las {0}', horaDe(b.fin))}</p>}
+        {proxima ? <button type="button" className="sigue" onClick={() => abrir(proxima.id)}><b>{tx('Próxima cita:')}</b>{' '}{diaDe(proxima.inicio) === hoyISO() ? horaDe(proxima.inicio) : `${fechaCorta(proxima.inicio)} · ${horaDe(proxima.inicio)}`}<span>{nombresCita(proxima)} · {proxima.clienta_nombre || tx('Clienta')}</span></button>
+          : <p className="sigue"><b>{porResponder > 0 ? (porResponder === 1 ? tx('1 solicitud por responder') : tx('{0} solicitudes por responder', porResponder)) : tx('Sin citas hoy')}</b><span>{tx('Disponible a las {0}', horaDe(b.fin))}</span></p>}
       </div>
     </div>
   )
