@@ -412,11 +412,15 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 .c1-tipo b { display: flex; align-items: center; gap: 8px; color: var(--fucsia); font-size: 15.5px; } .c1-tipo svg { flex: none; }
 .c1-tipo .c1-estado { display: flex; align-items: center; gap: 7px; background: none; color: var(--ciruela); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .c1-estado::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--gris); } .c1-estado.e-solicitada::before { background: #E59A1C; } .c1-estado:is(.e-aceptada, .e-en_curso, .e-completada)::before { background: var(--verde); } .c1-estado.fin::before { background: var(--gris); }
-.c1-cuando { font-size: 24px; line-height: 1.25; letter-spacing: -.3px; }
+.c1-cuando { display: block; font-size: min(6.15vw, 24px); line-height: 1.25; letter-spacing: -.3px; }
+.c1-datos { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .c1-datos > div { min-width: 0; }
+.c1-linea { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 2px 0 0; font-size: 14px; line-height: 1.35; color: var(--ciruela); }
+.c1-contacto { flex: none; display: grid; gap: 6px; } .c1-contacto a { display: grid; place-items: center; width: 68px; height: 68px; border: 1.5px solid var(--borde); border-radius: 16px; background: #fff; color: #25D366; transition: transform .22s var(--resorte-boton); } .c1-contacto a.fijo { color: var(--fucsia); } .c1-contacto a:active { transform: scale(.94); }
+.c1-contacto svg { width: 34px; height: 34px; } .c1-contacto a:not(:only-child) { width: 46px; height: 44px; border-radius: 13px; } .c1-contacto a:not(:only-child) svg { width: 25px; height: 25px; }
+@media (max-width: 359px) { .c1-cuando { font-size: 18px; } .c1-datos { gap: 8px; } .c1-contacto a:only-child { width: 60px; height: 60px; } }
 .c1 .c1-mapa, .c1 .ec { margin-top: 10px; } .c1-mapa { position: relative; }
 .c1-mapa .sobre-mapa { position: absolute; z-index: 2; left: 8px; bottom: 8px; min-height: 36px; border: 0; border-radius: 999px; box-shadow: 0 2px 8px rgba(43, 27, 46, .25); font-weight: 700; }
 .c1 .c1-acciones .c1-cal { width: 52px; padding: 0; } .c1 .c1-acciones:has(.c1-cal) { grid-template-columns: 52px; }
-.c1-lugar { margin: 0; font-size: 14px; font-weight: 500; color: var(--ciruela); }
 .c1 .c2-detalle { gap: 4px; border-top: 1px solid var(--borde); margin-top: 12px; padding-top: 11px; }
 .c1 .c2-detalle .fila-total { font-size: 15px; }
 
@@ -447,7 +451,6 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 .codigo-grande b { font-size: 22px; letter-spacing: 2px; color: var(--fucsia); }
 .lineas.descuento li { color: var(--verde); font-weight: 700; }
 /* Mis citas v26: mapa más bajo y textos más legibles */
-.c1-lugar { font-size: 16px; font-weight: 600; }
 .c1 .lineas li { font-size: 15.5px; }
 .c1 .c2-detalle .fila-total { font-size: 18px; }
 .c1 .c2-detalle .fila-total + .nota, .c1 .c2-detalle .pago { font-size: 14px; }
@@ -544,7 +547,6 @@ html { scroll-padding-top: 78px; }
 .contenido .cabecera, .i2b-cab, .i3-cab { position: sticky; top: 0; z-index: 40; box-sizing: border-box; min-height: 64px; margin: 0 -16px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
 .i2b-cab, .i3-cab { height: auto; }
 
-.c1-contacto { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; font-size: 14px; } .c1-contacto a { color: var(--fucsia); font-weight: 600; }
 
 /* Elegir hora y confirmar: resumen (70 %) y botón cuadrado (30 %) */
 .elegir-hora { margin-top: 10px; }
@@ -703,6 +705,7 @@ html { scroll-padding-top: 78px; }
 @media (max-height: 600px) { .i2a-opcion { padding: 6px; gap: 4px; margin: 4px 16px; } .i2a-opcion svg { max-height: 62px; } .i2a-ocasion { margin: 12px 16px 14px; } }
 .c1 .c1-acciones { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; }
 .c1 .c1-acciones .btn.mini { width: 100%; min-height: 50px; padding: 6px 8px; border-width: 1.5px; border-radius: 12px; font-size: 14.5px; line-height: 1.15; } .c1 .c1-acciones .chip { justify-self: center; }
+@media (max-width: 359px) { .c1 .c1-acciones .btn.mini { padding: 6px 4px; font-size: 13px; } }
 .btn.suave { background: #FCE6F1; color: var(--fucsia-osc); border-color: #F3BFDB !important; } .btn.cancela { background: #fff; color: var(--ciruela); border-color: #CDBAC5 !important; }
 
 /* Ver salones o profesionales a domicilio */
@@ -750,7 +753,6 @@ html { scroll-padding-top: 78px; }
 .ver-mapa { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--fucsia-osc); white-space: nowrap; cursor: pointer; }
 .ver-mapa:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; border-radius: 6px; }
 .con-mapa { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-.c1-ir { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--gris); } .c1-ir > span { min-width: 0; } .c1-ir .ver-mapa { font-size: 14px; }
 .hoja-mapa > p { margin: 0; color: var(--gris); font-size: 15px; } .hoja-mapa > p b { display: block; color: var(--ciruela); }
 .hoja-mapa ul { list-style: none; margin: 0; padding: 0 0 max(8px, env(safe-area-inset-bottom)); }
 .hoja-mapa li + li { border-top: 1px solid var(--borde); }

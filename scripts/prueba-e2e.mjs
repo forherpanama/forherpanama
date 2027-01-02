@@ -330,6 +330,11 @@ check('La dueña cotiza el evento', !cot.error && cot.data?.length === 1, cot.er
     const antes = await telDe(c, id), va = await probar((telefono) => c.from('salones').update({ telefono }).eq('id', id))
     await c.from('salones').update({ telefono: antes }).eq('id', id); check(nombre, va === espera, va)
   }
+  const segundo = async (c, id) => { const va = []; for (const x of ['6123-4567', '225-1234']) if (!(await c.from('salones').update({ telefono_fijo: x }).eq('id', id)).error) va.push(x); return va.join() }
+  check('El segundo número del salón solo puede ser un fijo', await segundo(duena, casa.id) === '225-1234')
+  check('La dueña lee su fijo y nadie lo lee desde la tabla', (await duena.rpc('contactos_negocio')).data?.find((x) => x.salon_id === casa.id)?.telefono_fijo === '225-1234' && !!(await duena.from('salones').select('telefono_fijo').limit(1)).error && !!(await anon.from('salones').select('telefono_fijo').limit(1)).error)
+  check('La independiente no lleva teléfono fijo', await segundo(pro, indep.id) === '')
+  await duena.from('salones').update({ telefono_fijo: null }).eq('id', casa.id)
   const { data: [col] } = await duena.from('equipo').select('id').eq('salon_id', casa.id).limit(1), { data: pv } = await duena.from('equipo_privado').select('*').eq('equipo_id', col.id)
   const deElla = await probar((telefono) => duena.from('equipo_privado').upsert({ equipo_id: col.id, ausencias: '', ...pv?.[0], telefono }, { onConflict: 'equipo_id' }))
   if (pv?.[0]) await duena.from('equipo_privado').upsert(pv[0], { onConflict: 'equipo_id' }); check('El contacto de la colaboradora es un celular', deElla === '6123-4567,vacío', deElla)

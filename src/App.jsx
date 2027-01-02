@@ -36,7 +36,8 @@ import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esquele
 import { PedirEvento, ListaEventos, DetalleEvento, BarrasEventos, useEventos, eventoVivo } from './Eventos.jsx'
 import { IconoPago } from './MedioPago.jsx'
 import CampoCelular from './CampoCelular.jsx'
-import { PUBLICO, contactos, conContacto, direccionCompleta, direccionClara, barrioYCasa, celularValido, enlaceTelefono, esFijo, formatoCelular, linkYappyValido, mediosDe } from './negocio.js'
+import { BotonesContacto } from './BotonesContacto.jsx'
+import { PUBLICO, contactos, conContacto, direccionCompleta, direccionClara, barrioYCasa, celularValido, formatoCelular, linkYappyValido, mediosDe } from './negocio.js'
 import './eventos.css'
 import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
 import { ruta } from './legal.js'
@@ -1538,6 +1539,11 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
   }, [api, sesion])
   useEffect(() => { cargar(); return cadaTanto(cargar, 25000) }, [cargar])
   useRefrescar(cargar)
+  // El nombre que ella le puso a cada dirección guardada: «Tu casa · …». «Otra» no dice nada
+  const [dirs, setDirs] = useState([])
+  const uid = sesion?.user.id
+  useEffect(() => { if (api && uid) api.from('direcciones').select('etiqueta, direccion, detalle, indicaciones').eq('usuario_id', uid).then(({ data }) => setDirs(data ?? [])) }, [api, uid])
+  const nombreLugar = (donde) => { const k = dirs.find((d) => direccionCompleta(d) === donde)?.etiqueta; return ['Casa', 'Oficina'].includes(k) && t(`tu_${k}`) }
   const activas = ['solicitada', 'aceptada', 'en_curso']
   // Recién reservada: la lista baja hasta ella y la resalta un momento
   const [nueva, setNueva] = useState(null)
@@ -1617,14 +1623,19 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
               <div className="c1-tipo"><b>{aCasa ? <IconoDomicilio alto={26} /> : <IconoSalon ancho={25} alto={23} />}{t(aCasa ? 'lugar_dom' : 'cinta_salon')}</b>
                 <span className={`c1-estado e-${porCerrar(c) ? 'no_show' : c.estado} ${vencida(c) ? 'fin' : ''}`}>{t(`est_${vencida(c) ?? c.estado}`)}</span>
               </div>
-              <b className="c1-cuando">{etiquetaCita(c, lang, t)}</b>
-              <p className="c1-lugar">{[s?.nombre, pro?.nombre].filter(Boolean).join(' · ')}</p>
-              {donde && <div className="c1-ir"><span>{donde}</span>{proxima && !aCasa && activas.includes(c.estado) && !mapaDisponible() && <ComoLlegar t={t} salon={s} />}</div>}
+              <div className="c1-datos">
+                <div>
+                  <b className="c1-cuando">{etiquetaCita(c, lang, t)}</b>
+                  <p className="c1-linea">{[s?.nombre, pro?.nombre].filter(Boolean).join(' · ')}</p>
+                  {donde && <p className="c1-linea">{[aCasa && nombreLugar(donde), donde].filter(Boolean).join(' · ')}</p>}
+                  {donde && proxima && !aCasa && activas.includes(c.estado) && !mapaDisponible() && <ComoLlegar t={t} salon={s} />}
+                </div>
+                {proxima && ['aceptada', 'en_curso'].includes(c.estado) && s && <BotonesContacto t={t} salon={s} mensaje={t('wa_mensaje').replace('{f}', fechaHora(c.inicio, lang))} />}
+              </div>
               {proxima && s && !avisada(c) && !aCasa && (
                 <div className="c1-mapa"><Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo />{mapaDisponible() && <ComoLlegar t={t} salon={s} className="ver-mapa sobre-mapa" />}</div>
               )}
               {proxima && s && !avisada(c) && aCasa && <EstadoCita t={t} c={c} llega={c.llegada ? horaDeLlegada(c.llegada.llega_en, lang) : ''} />}
-              {proxima && ['aceptada', 'en_curso'].includes(c.estado) && (s?.telefono || s?.yappy) && <p className="c1-contacto">{s.telefono && <a href={enlaceTelefono(s.telefono)} target="_blank" rel="noreferrer">{esFijo(s.telefono) ? 'Tel.' : 'WhatsApp'} {s.telefono}</a>}{s.yappy && <span>Yappy {s.yappy}</span>}</p>}
               {c.estado === 'cancelada' && c.cancelada_por === 'negocio' && <p className="i4-aviso" role="status">{t(`cancelo_${['imprevisto', 'no_llego', 'agenda'].includes(c.motivo_cancelacion) ? c.motivo_cancelacion : 'negocio'}`).replace('{n}', s?.nombre ?? '')}</p>}
               {vencida(c) && <p className="i4-aviso" role="status">{t(porCerrar(c) ? 'nota_por_cerrar' : `cancelo_${c.motivo_cancelacion}`).replace('{n}', s?.nombre ?? '')}</p>}
               {c.estado === 'rechazada' && <p className="i4-aviso" role="status">{t(`rechazo_${c.motivo_cancelacion ?? 'otro'}`).replace('{n}', s?.nombre ?? '')}</p>}

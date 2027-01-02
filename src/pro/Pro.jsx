@@ -24,7 +24,7 @@ import { appsPara } from '../ComoLlegar.jsx'
 import { BotonesPago } from '../MedioPago.jsx'
 import { ChipsTema, ResumenTemas } from '../temas.jsx'
 import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
-import { ContactoClienta } from '../ContactoClienta.jsx'
+import { ContactoClienta, useCelular } from '../ContactoClienta.jsx'
 import { abrirArchivo, deApple } from '../AgregarCalendario.jsx'
 import { enGoogle, enOutlook, eventoDePro } from '../calendario.js'
 import { Servicios, Promociones } from './Gestion.jsx'
@@ -531,7 +531,7 @@ function EnCurso({ c, indep, donde, abrir }) {
 }
 
 function Proxima({ c, sigue, d, api, cargar, setAviso, indep, salon, cambiar, abrir, noPuedo }) {
-  const dia = diaDe(c.inicio), esHoy = dia === hoyISO(), enCurso = c.estado === 'en_curso'
+  const dia = diaDe(c.inicio), esHoy = dia === hoyISO(), enCurso = c.estado === 'en_curso', celular = useCelular(api, c)
   const cuando = esHoy ? '' : dia === sumarDias(hoyISO(), 1) ? tx('Mañana · ') : `${fechaLarga(dia).replace(/^./, (x) => x.toUpperCase())} · `
   return (
     <div className="pro-proxima">
@@ -545,7 +545,7 @@ function Proxima({ c, sigue, d, api, cargar, setAviso, indep, salon, cambiar, ab
         : <Deslizar key={c.id} texto={tx('Desliza para iniciar')} nombre={tx('Deslizar para iniciar')} onListo={() => cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))} />}
       {enCurso && <Camino {...{ api, cargar, setAviso }} c={sigue} t={d.traslados.get(sigue?.id)} sigue />}
       {!enCurso && <div className="pro-secundarias">
-        <Ruta {...{ c, salon }} className="boton" />
+        <span><Ruta {...{ c, salon }} className="boton" /><ContactoClienta {...{ celular }} clase="boton pro-wa" /></span>
         {indep && <button className="pro-no-puedo" onClick={() => noPuedo(c.id)}>{tx('No puedo atender')}</button>}
       </div>}
     </div>
@@ -918,7 +918,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
   const [metodo, setMetodo] = useState(pedido ?? medios[0])
   const [corrige, setCorrige] = useState(false)   // pago ya registrado: cambiar el medio o quitarlo
   const [reportando, setReportando] = useState(false)
-  const conCuenta = !!c?.clienta_id && c.origen !== 'manual'
+  const conCuenta = !!c?.clienta_id && c.origen !== 'manual', celular = useCelular(api, c)
   if (!c) return null
   const sinCerrar = c.estado === 'aceptada' && porCerrar(c)
   const verDireccion = indep ? c.estado !== 'solicitada' : true
@@ -930,11 +930,16 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
   return (
     <Hoja titulo={nombresCita(c)} vt={`cita-${c.id}|titulo`} onCerrar={onCerrar}>
       <div className="pro-detalle">
-        <EstadoPro e={c.estado} c={c} />
-        <p><b>{fechaLarga(diaDe(c.inicio))}</b> · {horaDe(c.inicio)}{c.fin ? `${tx(' a ')}${horaDe(c.fin)}` : ''}</p>
-        {antesDe(c, d) && <p className="pro-antes">{antesDe(c, d)}</p>}
-        <p>{c.clienta_nombre || tx('Clienta')}{c.modalidad !== 'domicilio' && ` · ${tx('En salón')}`}</p>
-        {c.modalidad === 'domicilio' && <p>{verDireccion ? (c.direccion_servicio || tx('Dirección por confirmar')) : tx('{0} · verás la dirección exacta al aceptar.', c.direccion_servicio || tx('A domicilio'))}</p>}
+        <div className="pro-datos-cita">
+          <div>
+            <EstadoPro e={c.estado} c={c} />
+            <p><b>{fechaLarga(diaDe(c.inicio))}</b> · {horaDe(c.inicio)}{c.fin ? `${tx(' a ')}${horaDe(c.fin)}` : ''}</p>
+            {antesDe(c, d) && <p className="pro-antes">{antesDe(c, d)}</p>}
+            <p>{c.clienta_nombre || tx('Clienta')}{celular && ` · ${celular}`}{c.modalidad !== 'domicilio' && ` · ${tx('En salón')}`}</p>
+            {c.modalidad === 'domicilio' && <p>{verDireccion ? (c.direccion_servicio || tx('Dirección por confirmar')) : tx('{0} · verás la dirección exacta al aceptar.', c.direccion_servicio || tx('A domicilio'))}</p>}
+          </div>
+          <ContactoClienta {...{ celular }} />
+        </div>
         {['solicitada', 'aceptada'].includes(c.estado) && !sinCerrar && noAlcanza(d.traslados.get(c.id)) && <p className="pro-antes">{noAlcanza(d.traslados.get(c.id))}</p>}
         {c.nota && <p className="nota"><b>{tx('Detalles de la clienta')}:</b> {c.nota}</p>}
         {/* Al cobrar, el total va grande junto al botón: aquí solo queda el descuento, si hubo */}
@@ -956,10 +961,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
         {c.estado === 'aceptada' && <button className={sinCerrar ? 'boton texto' : esTemprano(c) ? 'boton grande' : 'boton primario grande'} disabled={d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id)} onClick={async () => { if (await cambiar(c, { estado: 'en_curso' }, tx('Cita iniciada'))) onCerrar() }}>{tx('Iniciar servicio')}</button>}
         {c.estado === 'aceptada' && d.citas.some((x) => x.estado === 'en_curso' && x.id !== c.id) && <p className="nota">{tx('Primero termina la cita en curso.')}</p>}
         {/* Una sola fila, debajo de lo principal. En curso ya llegó: la ruta y el calendario solo sirven antes de empezar */}
-        {['aceptada', 'en_curso'].includes(c.estado) && <div className="pro-acciones">
-          <ContactoClienta {...{ api }} cita={c} />
-          {verDireccion && c.estado === 'aceptada' && !sinCerrar && <><Ruta {...{ c, salon }} className="boton" /><AlCalendario {...{ c, salon }} /></>}
-        </div>}
+        {verDireccion && c.estado === 'aceptada' && !sinCerrar && <div className="pro-acciones"><Ruta {...{ c, salon }} className="boton" /><AlCalendario {...{ c, salon }} /></div>}
         {indep && c.estado === 'aceptada' && !sinCerrar && <button className="boton texto" onClick={() => noPuedo(c.id)}>{tx('No puedo atender')}</button>}
         {cobrando && (
           <div className="pro-cobro">
