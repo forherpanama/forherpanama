@@ -229,6 +229,10 @@ check('La dueña acepta la cita de Sofía', !eAcepta2, eAcepta2?.message)
 const cancel = await u.sofia.c.from('citas').update({ estado: 'cancelada' }).eq('id', r2.data.id).select()
 check('Sofía cancela su cita', !cancel.error && cancel.data?.[0]?.estado === 'cancelada', cancel.error?.message)
 const pro = u['duena-domicilio'].c
+const lugarDe = async (c, id) => (await c.rpc('lugar_de_cita', { p_cita: id })).data ?? null
+const suDireccion = (await u.mariana.c.from('citas').select('direccion_servicio').eq('id', r3.data.id).single()).data?.direccion_servicio
+const oficina = await u.mariana.c.from('direcciones').insert({ etiqueta: 'Oficina', direccion: suDireccion }).select('id').single()
+check('Antes de aceptar, la profesional no sabe si es casa u oficina', !oficina.error && await lugarDe(pro, r3.data.id) === null, oficina.error?.message)
 const celularDe = async (c, id) => (await c.rpc('celular_de_cita', { p_cita: id })).data ?? null
 check('Antes de aceptar, la profesional no recibe el celular', await celularDe(pro, r3.data.id) === null)
 check('Al cancelarse, el salón deja de ver el celular', await celularDe(duena, r2.data.id) === null)
@@ -239,10 +243,13 @@ for (const cambios of [{ estado: 'aceptada' }, { estado: 'en_curso' }, { pagada:
   if (cambios.estado === 'aceptada') {
     check('Al aceptar, la profesional recibe el celular de la clienta', await celularDe(pro, r3.data.id) === '6000-0000')
     check('Nadie más lo recibe: otra dueña, otra clienta ni sin sesión', await celularDe(duena, r3.data.id) === null && await celularDe(u.laura.c, r3.data.id) === null && !!(await anon.rpc('celular_de_cita', { p_cita: r3.data.id })).error)
+    check('Al aceptar, la profesional ve si va a la casa o a la oficina', await lugarDe(pro, r3.data.id) === 'Oficina')
+    check('Nadie más lo ve, y la lista de direcciones sigue cerrada', await lugarDe(duena, r3.data.id) === null && !!(await anon.rpc('lugar_de_cita', { p_cita: r3.data.id })).error && !(await pro.from('direcciones').select('id')).data?.length)
     check('La profesional no puede leer el perfil de la clienta', !(await pro.from('perfiles').select('telefono').eq('usuario_id', u.mariana.id)).data?.length)
   }
 }
 check('Terminada la cita, el celular deja de verse', await celularDe(pro, r3.data.id) === null)
+check('Terminada la cita, el lugar también', await lugarDe(pro, r3.data.id) === null); await u.mariana.c.from('direcciones').delete().eq('id', oficina.data?.id ?? 0)
 
 console.log('\n6 · Reseñas de 5 estrellas')
 const res1 = await u.laura.c.from('resenas').insert({

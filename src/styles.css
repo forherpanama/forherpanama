@@ -402,7 +402,8 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 .c1 .c1-cita { padding: 10px 12px; gap: 4px; }
 
 .i3-zona.sel, .i3-zona:hover { --hueco: var(--fucsia-claro); } .i3-zona:hover { --hueco: #fff; } .i3-zona.sel { --hueco: var(--fucsia-claro); }
-.c1-mapa .maplibregl-ctrl-top-right, .c1-mapa .maplibregl-ctrl-top-left { display: none; }
+/* Se toca el mapa completo: los botones + y − quedarían tapados */
+.c1-mapa :is(.maplibregl-ctrl-top-right, .maplibregl-ctrl-top-left, .maplibregl-ctrl-group) { display: none; }
 .c1 .c1-cita .nota { line-height: 1.3; }
 
 /* C1: fecha y lugar primero; mapa 25 % más bajo; detalle siempre visible */

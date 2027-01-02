@@ -4,20 +4,21 @@ import { GlifoWhatsApp } from './BotonContacto.jsx'
 import { paraWhatsApp } from './eventos.js'
 import { tx } from './idiomaPro.js'
 
-export function useCelular(api, cita) {
+// { celular, lugar }: «lugar» es Casa u Oficina, si la cita a domicilio va a una dirección guardada por la clienta
+export function useContacto(api, cita) {
   const [dato, setDato] = useState({})
-  const id = cita?.id, toca = !!cita && cita.origen !== 'manual' && ['aceptada', 'en_curso'].includes(cita.estado)
+  const id = cita?.id, toca = !!cita && cita.origen !== 'manual' && ['aceptada', 'en_curso'].includes(cita.estado), aCasa = cita?.modalidad === 'domicilio'
   useEffect(() => {
     if (!toca) return
     let vivo = true
-    api.rpc('celular_de_cita', { p_cita: id }).then(({ data }) => { if (vivo) setDato({ id, celular: data }) })
+    Promise.all([api.rpc('celular_de_cita', { p_cita: id }), aCasa && api.rpc('lugar_de_cita', { p_cita: id })])
+      .then(([c, l]) => { if (vivo) setDato({ id, celular: c.data, lugar: l?.data }) })
     return () => { vivo = false }
-  }, [api, id, toca])
-  return toca && dato.id === id ? dato.celular : null
+  }, [api, id, toca, aCasa])
+  return toca && dato.id === id ? dato : {}
 }
 
-// «clase»: el cuadro blanco de siempre o, en la tarjeta de Inicio, el pequeño que va junto a «Cómo llegar»
-export function ContactoClienta({ celular, clase = 'contacto-clienta' }) {
+export function ContactoClienta({ celular }) {
   if (!celular) return null
-  return <a className={clase} href={`https://wa.me/${paraWhatsApp(celular)}`} target="_blank" rel="noreferrer" aria-label={tx('Escribir a la clienta por WhatsApp: {0}', celular)}><svg viewBox="0 0 24 24" aria-hidden="true"><GlifoWhatsApp /></svg></a>
+  return <a className="contacto-clienta" href={`https://wa.me/${paraWhatsApp(celular)}`} target="_blank" rel="noreferrer" aria-label={tx('Escribir a la clienta por WhatsApp: {0}', celular)}><svg viewBox="0 0 24 24" aria-hidden="true"><GlifoWhatsApp /></svg></a>
 }
