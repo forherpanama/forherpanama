@@ -514,13 +514,13 @@ function EnCurso({ c, indep, donde, abrir }) {
 // La cita se lee igual en Inicio y en su detalle: el servicio con su estado y, debajo, cuándo, quién y dónde, junto a su WhatsApp
 const tituloCita = (c) => { const n = serviciosDe(c).length; return n > 1 ? tx('{0} servicios', n) : nombresCita(c) }
 const EstadoLinea = ({ c }) => <span className={`pro-estado-linea e-${vencida(c) ? 'fin' : c.estado}`}><EstadoPro e={c.estado} c={c} /></span>
-function TresLineas({ c, salon, contacto: { celular, lugar }, oculta = false }) {
+function TresLineas({ c, salon, contacto: { celular, lugar }, oculta = false, completa = false }) {
   const dia = diaDe(c.inicio), cuando = dia === hoyISO() ? tx('Hoy') : dia === sumarDias(hoyISO(), 1) ? tx('Mañana') : fechaCorta(c.inicio).replace(/^./, (x) => x.toUpperCase())
   const donde = c.modalidad !== 'domicilio' ? salon.nombre : c.direccion_servicio || tx('Dirección por confirmar')
   return <>
     <b className="pro-cuando">{cuando} {horaDe(c.inicio)}</b>
     <span>{[c.clienta_nombre || tx('Clienta'), celular].filter(Boolean).join(' · ')}</span>
-    <span className={oculta ? 'entera' : undefined}>{oculta ? tx('{0} · verás la dirección exacta al aceptar.', c.direccion_servicio || tx('A domicilio')) : [{ Casa: tx('Casa'), Oficina: tx('Oficina') }[lugar], donde].filter(Boolean).join(' · ')}</span>
+    <span className={oculta || completa ? 'entera' : undefined}>{oculta ? tx('{0} · verás la dirección exacta al aceptar.', c.direccion_servicio || tx('A domicilio')) : [{ Casa: tx('Casa'), Oficina: tx('Oficina') }[lugar], donde].filter(Boolean).join(' · ')}</span>
   </>
 }
 
@@ -930,7 +930,7 @@ function DetalleCita({ c, indep, salon, cambiar, onCerrar, noPuedo, d, finaliza,
     <Hoja titulo={tituloCita(c)} vt={`cita-${c.id}|titulo`} extra={<EstadoLinea c={c} />} onCerrar={onCerrar}>
       <div className="pro-detalle">
         <div className="pro-datos-cita">
-          <div><TresLineas {...{ c, salon, contacto }} oculta={c.modalidad === 'domicilio' && !verDireccion} /></div>
+          <div><TresLineas completa {...{ c, salon, contacto }} oculta={c.modalidad === 'domicilio' && !verDireccion} /></div>
           <ContactoClienta celular={contacto.celular} />
         </div>
         {antesDe(c, d) && <p className="pro-antes">{antesDe(c, d)}</p>}

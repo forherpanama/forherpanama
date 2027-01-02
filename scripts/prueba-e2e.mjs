@@ -230,7 +230,7 @@ const cancel = await u.sofia.c.from('citas').update({ estado: 'cancelada' }).eq(
 check('Sofía cancela su cita', !cancel.error && cancel.data?.[0]?.estado === 'cancelada', cancel.error?.message)
 const pro = u['duena-domicilio'].c
 const lugarDe = async (c, id) => (await c.rpc('lugar_de_cita', { p_cita: id })).data ?? null
-const suDireccion = (await u.mariana.c.from('citas').select('direccion_servicio').eq('id', r3.data.id).single()).data?.direccion_servicio
+const suDireccion = 'Costa del Este, PH de prueba, apto 1A'   // antes de aceptar, la cita solo guarda el barrio
 const oficina = await u.mariana.c.from('direcciones').insert({ etiqueta: 'Oficina', direccion: suDireccion }).select('id').single()
 check('Antes de aceptar, la profesional no sabe si es casa u oficina', !oficina.error && await lugarDe(pro, r3.data.id) === null, oficina.error?.message)
 const celularDe = async (c, id) => (await c.rpc('celular_de_cita', { p_cita: id })).data ?? null
