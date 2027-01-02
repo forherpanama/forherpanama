@@ -333,7 +333,7 @@ function App({ api, sesion, modo, modos, elegir, onSalir, onCambio }) {
   useEffect(() => { cargar(); return cadaTanto(() => cargar(), 25000) }, [cargar])
   useRefrescar(cargar)
   // La franja del reloj del teléfono acompaña: clara dentro de la app, morada en la entrada
-  useEffect(() => { const m = document.querySelector('meta[name="theme-color"]'); const c = m?.content; if (m) m.content = '#FFFAFC'; return () => { if (m) m.content = c } }, [])
+  useEffect(() => { const m = document.querySelector('meta[name="theme-color"]'); const c = m?.content; if (m) m.content = '#FFF8FB'; return () => { if (m) m.content = c } }, [])
   useEffect(() => { if (aviso) { const id = setTimeout(() => setAviso(''), 3500); return () => clearTimeout(id) } }, [aviso])
 
   // Notificaciones: la que se toca abre su cita o su evento

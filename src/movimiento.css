@@ -118,10 +118,10 @@ button, .btn { -webkit-tap-highlight-color: transparent; }
 .contenido .cabecera, .i2b-cab, .i3-cab, .pro-cab { will-change: transform, opacity; }
 [data-asienta] :is(.contenido .cabecera, .i2b-cab, .i3-cab, .pro-cab) { transition: transform .42s cubic-bezier(.3, .1, .2, 1), opacity .42s cubic-bezier(.3, .1, .2, 1); }
 [data-asienta] .pro-sec > header { transition: top .42s cubic-bezier(.3, .1, .2, 1); }
-.contenido .cabecera::before, .i2b-cab::before, .i3-cab::before, .pro-cab::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -16px; background: linear-gradient(var(--fondo) calc(100% - 26px), rgba(255, 250, 252, 0)); opacity: 0; transition: opacity .3s; pointer-events: none; }
+.contenido .cabecera::before, .i2b-cab::before, .i3-cab::before, .pro-cab::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -16px; background: linear-gradient(var(--fondo) calc(100% - 26px), rgba(255, 248, 251, 0)); opacity: 0; transition: opacity .3s; pointer-events: none; }
 [data-bajo] :is(.contenido .cabecera, .i2b-cab, .i3-cab, .pro-cab)::before { opacity: 1; }
 [data-oculta] :is(.i2b-cab, .i3-cab, .pro-cab):not(:focus-within), [data-oculta] .contenido .cabecera:not(:has(> .icon-btn), :focus-within) { pointer-events: none; }
-[data-bajo] .pro-sec > header { background-color: rgba(255, 250, 252, .94); }
+[data-bajo] .pro-sec > header { background-color: rgba(255, 248, 251, .94); }
 
 /* Deslizar para actualizar: la mariposa cierra las alas con el dedo y aletea mientras llegan los datos */
 [data-jala] :is(.contenido, .pro-main) { will-change: transform; }

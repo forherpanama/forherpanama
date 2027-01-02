@@ -1,7 +1,7 @@
 /* For Her para salones · panel web de escritorio */
 :root {
   --fucsia: #D9047F; --fucsia-osc: #A8035F; --fucsia-claro: #FCE6F1; --ciruela: #2B1B2E; --gris: #6E5E6B;
-  --borde: #DAC8D4; --fondo: #FFFAFC; --relleno: #FBF7F9; --verde: #1E7A4C; --ambar: #8A5A00; --radio: 14px;
+  --borde: #DAC8D4; --fondo: #FFF8FB; --relleno: #FBF7F9; --verde: #1E7A4C; --ambar: #8A5A00; --radio: 14px;
   --rayas-pend: repeating-linear-gradient(135deg, #FFF8E1 0 6px, #FFEBB3 6px 12px);
 }
 * { box-sizing: border-box; }
