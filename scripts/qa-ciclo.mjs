@@ -221,7 +221,7 @@ await paso('Aceptar', async () => {
   await C.locator('.cta-campana').click(); await C.locator('.av-clienta li').first().waitFor(); const nuevas = await C.locator('.av-clienta li.nueva').count(); check('La campanita de la clienta muestra el aviso sin recargar', enCampana > 0 && nuevas > 0, `${enCampana} ${nuevas}`); await C.keyboard.press('Escape'); await C.locator('.av-clienta').waitFor({ state: 'detached' })
   check('Al aceptar, el negocio recibe la dirección exacta', /4B/.test((await cita(a.c.id)).direccion_servicio))
   check('Al aceptar, la clienta recibe el contacto', (await cli.rpc('contactos_negocio')).data?.some((x) => x.salon_id === val.id))
-  await menu(C, 'Citas'); const escribe = C.locator(`[data-vt="cita-${a.c.id}|tarjeta"] .c1-contacto a`)
+  await menu(C, 'Citas'); const escribe = C.locator(`[data-vt="cita-${a.c.id}|tarjeta"] .c1-contacto`)
   check('Confirmada, la tarjeta de la clienta trae el botón de WhatsApp con su mensaje', await espera(async () => await escribe.count() === 1, 30000) > 0 && /^https:\/\/wa\.me\/507\d{8}\?text=Hola/.test(await escribe.getAttribute('href')))
   check('Pasa a «Tu próxima cita»', await espera(async () => (await P.locator('.pro-proxima').innerText()).includes(a.hora), 9000) > 0, await P.locator('.pro-proxima').innerText().catch(() => 'no hay tarjeta'))
   altoTarjeta = await P.locator('.pro-proxima').evaluate((e) => e.getBoundingClientRect().height)
