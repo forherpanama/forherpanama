@@ -1570,12 +1570,15 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
 
   // Si el negocio rechaza o cancela una cita que venía, se queda en Próximas para que la clienta la vea y busque otra
   const avisada = (c) => (c.estado === 'rechazada' || (c.estado === 'cancelada' && c.cancelada_por === 'negocio')) && new Date(c.inicio) > new Date()
-  const esProxima = (c) => (activas.includes(c.estado) && !porCerrar(c)) || avisada(c)
+  const calificadas = new Set(datos.resenas.map((r) => r.cita_id))
+  // Recién finalizada: se queda a la vista el resto del día o hasta que la clienta califique
+  const dia = (f) => new Date(f).toLocaleDateString('en-CA', { timeZone: 'America/Panama' })
+  const finalizadaHoy = (c) => c.estado === 'completada' && !calificadas.has(c.id) && dia(c.fin) === dia(Date.now())
+  const esProxima = (c) => (activas.includes(c.estado) && !porCerrar(c)) || avisada(c) || finalizadaHoy(c)
   const lista = (citas ?? []).filter((c) => (pestana === 'proximas') === esProxima(c))
   // Al bajar, siempre en orden: Próximas de la más cercana a la más lejana; Pasadas de la más reciente a la más antigua
   const tiempo = (c) => new Date(c.inicio).getTime()
   lista.sort((a, b) => (pestana === 'proximas' ? tiempo(a) - tiempo(b) : tiempo(b) - tiempo(a)) || b.id - a.id)
-  const calificadas = new Set(datos.resenas.map((r) => r.cita_id))
 
   async function elegirPago(c, k) {
     vibrar(5)
