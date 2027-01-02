@@ -189,7 +189,7 @@ function Negocios({ e, lang, datos, ubic, evento, pedidos, elegidos, ya = [], ma
       const on = elegidos.includes(s.id), precios = datos.precios.filter((p) => p.salon_id === s.id)
       return <li key={s.id}><button className={on ? 'sel' : ''} aria-pressed={on} disabled={!on && elegidos.length >= max} onClick={() => alternar(s.id)}>
         <FotoPerfil src={s.foto} nombre={s.nombre} className="ev-foto"><b>{s.nombre[0]}</b></FotoPerfil>
-        <span><b>{s.nombre}</b><small>{prom ? `${prom.toFixed(1)} ★ (${nRes})` : e('nuevo')} · {distancia.toFixed(1)} km</small><small className={faltan.length ? 'parte' : 'todo'}>{faltan.length ? e('parte', { a: pedidos.length - faltan.length, b: pedidos.length }) : e('todo')}</small><small>{e('estimado', { x: dinero(estimado(evento.grupos, precios)) })}</small></span>
+        <span><b>{s.nombre}</b><small>{prom ? `${prom.toFixed(1)} ★ (${nRes})` : e('nuevo')} {distancia != null && ` · ${distancia.toFixed(1)} km`}</small><small className={faltan.length ? 'parte' : 'todo'}>{faltan.length ? e('parte', { a: pedidos.length - faltan.length, b: pedidos.length }) : e('todo')}</small><small>{e('estimado', { x: dinero(estimado(evento.grupos, precios)) })}</small></span>
         <i className="ev-marca">{on && <I n="check" s={16} />}</i></button></li> })}</ul>
     {lista.length > 0 && <p className="nota">{e('estimado_nota')}</p>}
   </>

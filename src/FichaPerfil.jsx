@@ -62,7 +62,7 @@ export function LineaFicha({ t, lang, resenas, distancia, onPestana }) {
       <button type="button" onClick={() => onPestana('resenas')} aria-label={prom ? `${f('estrellas', { x: cifra(prom, lang) })}. ${f('ver_resenas')}` : f('aun')}>
         {prom ? <><b>{cifra(prom, lang)} ★</b> {cuantas(resenas.length, f)}</> : f('nuevo')}
       </button>
-      <span>· {distancia.toFixed(1)} {t('km')}</span>
+      {distancia != null && <span>· {distancia.toFixed(1)} {t('km')}</span>}
     </p>
   )
 }
@@ -119,7 +119,7 @@ export function Certificacion({ api, lang, salon, precios }) {
 export function InfoFicha({ t, lang, salon, distancia }) {
   const f = textoFicha(lang), indep = salon.tipo === 'independiente'
   const filas = [
-    [f(indep ? 'i_zona' : 'i_dir'), [salon.direccion || salon.zona_texto, `${distancia.toFixed(1)} ${t('km')}`].filter(Boolean).join(' · ')],
+    [f(indep ? 'i_zona' : 'i_dir'), [salon.direccion || salon.zona_texto, distancia != null && `${distancia.toFixed(1)} ${t('km')}`].filter(Boolean).join(' · ')],
     salon.ofrece_domicilio && Number(salon.radio_km) > 0 && [f('i_llega'), `${Number(salon.radio_km)} ${t('km')}`],
     [f('i_hor'), rangoHoras(salon, lang)], [f('i_pago'), mediosDe(salon).map((k) => t(`mp_${k}`)).join(', ')], [f('habla'), listaIdiomas(salon.idiomas)],
     salon.telefono && [f('i_tel'), salon.telefono], salon.yappy && ['Yappy', salon.yappy],
