@@ -1620,7 +1620,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
           const abiertaEsta = abierta === c.id
           return (
             <li key={c.id} data-vt={`cita-${c.id}|tarjeta`} className={`c1-cita ${nueva === c.id ? 'nueva' : ''}`}>
-              <div className="c1-tipo"><b>{aCasa ? <IconoDomicilio alto={24} /> : <IconoSalon ancho={29} alto={27} />}{t(aCasa ? 'lugar_dom' : 'cinta_salon')}</b>
+              <div className="c1-tipo"><b>{aCasa ? <IconoDomicilio alto={20} /> : <IconoSalon ancho={24} alto={23} />}{t(aCasa ? 'lugar_dom' : 'cinta_salon')}</b>
                 <span className={`c1-estado e-${porCerrar(c) ? 'no_show' : c.estado} ${vencida(c) ? 'fin' : ''}`}>{t(`est_${vencida(c) ?? c.estado}`)}</span>
               </div>
               <div className="c1-datos">
