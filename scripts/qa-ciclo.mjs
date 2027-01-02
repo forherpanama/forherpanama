@@ -121,6 +121,8 @@ async function buscar() {
     check('Filtrar por idioma deja solo a quien lo habla, y «Todos» los devuelve', antes === 'Filtrar' && con === 'English' && enIngles > 0 && enIngles <= todas && /English/.test(info) && await puesto() === 'Filtrar' && await filas.count() === todas, JSON.stringify([antes, con, todas, enIngles, info, await filas.count()]))
   }
 }
+// La app escribe la hora en 12 h: «18:00» se busca como «6:00 p. m.»
+const en12 = (x) => { const [h, m] = x.split(':').map(Number); return new RegExp(`(^|\\D)${(h + 11) % 12 + 1}:${String(m).padStart(2, '0')}\\s${h < 12 ? 'a' : 'p'}\\.\\sm\\.`) }
 async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   await buscar(); const fila = C.locator('.i4-lista .i4-tarjeta', { hasText: NOMBRE }).first(), proxima = await fila.locator('.i4-proxima b').innerText({ timeout: 9000 }).then((x) => x.replace(/\u00a0/g, ' '), () => '')
   if (!reservar.vista) {
@@ -188,8 +190,9 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
   check('La confirmación no pide otro toque', await C.locator('.cita-lista .pie-paso').count() === 0)
   check('Pasa sola a Citas y resalta la nueva', await resaltada)
   if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/mis-citas.png` })
+  if (c.modalidad === 'domicilio') check('A domicilio, los pasos de la cita ocupan el lugar del mapa y marcan el actual', await C.locator('.c1-cita.nueva .ec [aria-current=step], .c1-cita .ec [aria-current=step]').first().innerText() !== '' && Math.round((await C.locator('.ec').first().boundingBox()).height) === 120)
   const tj = (await C.locator('.c1-cita.nueva, .c1-cita').first().innerText()).split('\n').map((x) => x.trim()).filter(Boolean)
-  check('La tarjeta dice dónde es, el estado, la hora, el negocio y la dirección, en ese orden', tj[0] === (c.modalidad === 'domicilio' ? 'A domicilio' : 'En salón') && /Solicitada|Confirmada/.test(tj[1]) && /\d{2}:\d{2}/.test(tj[2]) && tj.length > 5, tj.slice(0, 5).join(' | '))
+  check('La tarjeta dice dónde es, el estado, la hora, el negocio y la dirección, en ese orden', tj[0] === (c.modalidad === 'domicilio' ? 'A domicilio' : 'En salón') && /Solicitada|Confirmada/.test(tj[1]) && /\d:\d{2}\s[ap]\./.test(tj[2]) && tj.length > 5, tj.slice(0, 5).join(' | '))
   return { hora, c }
 }
 
@@ -232,7 +235,7 @@ await paso('Aceptar', async () => {
   await P.getByRole('dialog', { name: 'Agregar a mi calendario' }).getByRole('button', { name: 'Cerrar', exact: true }).click()
   await P.keyboard.press('Escape'); await wa.waitFor({ state: 'detached' })
   await menu(C, 'Citas')
-  const s = await espera(async () => await C.locator('.c1-cita', { hasText: a.hora }).locator('.e-aceptada').count() > 0)
+  const s = await espera(async () => await C.locator('.c1-cita', { hasText: en12(a.hora) }).locator('.e-aceptada').count() > 0)
   check(`La clienta la ve confirmada sin recargar (${s} s)`, s > 0)
 })
 await paso('Rechazar', async () => {
@@ -249,7 +252,7 @@ await paso('Rechazar', async () => {
   const { data: oc } = await anon.rpc('horarios_ocupados', { p_salon: val.id, p_dia: hoy })
   check('El horario rechazado queda libre otra vez', !oc.some((o) => new Date(o.inicio).getTime() === new Date(b.c.inicio).getTime()))
   await menu(C, 'Citas')
-  check('La clienta la ve rechazada y con el motivo, en Próximas', await espera(async () => await C.locator('.c1-cita', { hasText: b.hora }).filter({ hasText: 'no llega a esa zona' }).locator('.e-rechazada').count() > 0) > 0)
+  check('La clienta la ve rechazada y con el motivo, en Próximas', await espera(async () => await C.locator('.c1-cita', { hasText: en12(b.hora) }).filter({ hasText: 'no llega a esa zona' }).locator('.e-rechazada').count() > 0) > 0)
 })
 
 console.log('\n4 · Apagar y prender')
@@ -264,7 +267,7 @@ await paso('Apagar', async () => {
   check('La base de datos rechaza una reserva mientras está apagada', !!r.error, 'la aceptó')
   if (r.data?.[0]) await cli.from('citas').update({ estado: 'cancelada' }).eq('id', r.data[0].id)
   await C.reload(); await C.locator('.i2a, .i2b').first().waitFor({ timeout: 20000 }); await menu(C, 'Citas')
-  const t = C.locator('.c1-cita', { hasText: a.hora }).first(); await t.waitFor()
+  const t = C.locator('.c1-cita', { hasText: en12(a.hora) }).first(); await t.waitFor()
   check('La clienta con cita confirmada sigue viendo con quién es', (await t.innerText()).includes(NOMBRE), (await t.innerText()).replace(/\n/g, ' / '))
   await P.reload(); await P.getByRole('switch').waitFor()
   check('Al reabrir la app sigue apagado', await P.getByRole('switch').getAttribute('aria-checked') === 'false')
@@ -359,7 +362,7 @@ await paso('No puedo atender', async () => {
   check('Queda cancelada por el negocio y con su motivo', c.estado === 'cancelada' && c.cancelada_por === 'negocio' && c.motivo_cancelacion === 'no_llego', JSON.stringify([c.estado, c.cancelada_por, c.motivo_cancelacion]))
   await menu(C, 'Inicio'); check('«Citas» muestra que hay una novedad', await espera(async () => await C.locator('.dock em').count() > 0, 60000) > 0)
   await menu(C, 'Citas'); await C.getByRole('button', { name: 'Próximas' }).click()
-  const t = C.locator('.c1-cita', { hasText: hhmm(x.inicio) }).filter({ hasText: 'no llegaba a tiempo' }).first()
+  const t = C.locator('.c1-cita', { hasText: en12(hhmm(x.inicio)) }).filter({ hasText: 'no llegaba a tiempo' }).first()
   check('La clienta ve el aviso y el motivo en Próximas', await espera(async () => await t.count() > 0) > 0)
   check('Puede buscar otra opción desde ahí', await t.getByRole('button', { name: 'Buscar otra opción' }).count() === 1)
   const { data: v } = await cli.rpc('horarios_ocupados', { p_salon: val.id }).then((r) => r, () => ({ data: null }))
