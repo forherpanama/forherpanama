@@ -1299,7 +1299,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
 
   // I6 · Agenda y confirmación
   if (paso === 'agenda') return (
-    <section className={`paso reservando agenda ${modo === 'domicilio' && (!guardada || conMapa || cambiaDir) ? 'en-casa' : ''}`}>
+    <section className={`paso reservando agenda ${delDia.length || (modo === 'domicilio' && (!guardada || conMapa || cambiaDir)) ? 'apretada' : ''}`}>
       <Cabecera titulo={t('elige_fecha_hora')} onVolver={() => (directo ? onVolver() : setPaso('perfil'))} />
       {reprogramar && <p className="cita-actual" role="note"><Icono n="citas" size={20} /><span><b>{t('cita_actual').replace('{f}', fechaHora(reprogramar.inicio, lang))}</b>{t('cita_actual_txt')}</span></p>}
       <div className="fila-titulo">
