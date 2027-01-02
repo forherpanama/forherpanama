@@ -103,13 +103,13 @@ async function buscar() {
     await lista.selectOption('h:en'); await C.waitForTimeout(600); const enIngles = await filas.count(), con = await puesto()
     // Los idiomas ya no salen en la tarjeta ni bajo la foto: se comprueban donde quedaron, en «Info»
     const tarjeta = await filas.first().innerText(), botones = await C.locator('.i4-lista .n-reservar').evaluateAll((x) => x.map((b) => `${b.innerText.trim()}|${b.ariaLabel}`))
-    // Tocar la tarjeta la sube y la amplía, igual que en «Dilo»; las fotos abren el perfil y otro toque la cierra
-    const ultima4 = filas.nth(Math.min(enIngles, 4) - 1), nombre4 = await ultima4.locator('.i4-txt > b').innerText()
+    // Tocar la tarjeta la amplía en su mismo sitio, sin cambiar el orden, igual que en «Dilo»; las fotos abren el perfil y otro toque la cierra
+    const ultima4 = filas.nth(Math.min(enIngles, 4) - 1), enOrden = () => C.locator('.i4-lista .i4-txt > b').allInnerTexts().then((x) => x.join()), orden4 = await enOrden()
     await ultima4.locator('.i4-marcar').click(); await C.waitForTimeout(1200)
     const sube = await C.evaluate(() => { const a = document.querySelector('.i4-lista .abierta'), c = a?.getBoundingClientRect(), cabe = (x) => x.top >= 0 && x.bottom <= document.querySelector('.dock').getBoundingClientRect().top + 1; return { n: document.querySelectorAll('.abierta').length, previa: !!a?.querySelector('.fr-previa'), boton: !!a?.querySelector('.n-reservar'), cabe: !!c && cabe(c) } })
-    check('Tocar un negocio lo sube al primer lugar y lo amplía, con «Reservar» y entero a la vista', sube.n === 1 && sube.previa && sube.boton && sube.cabe && await filas.first().locator('.i4-txt > b').innerText() === nombre4, JSON.stringify(sube))
+    check('Tocar un negocio lo amplía en su mismo sitio, con «Reservar» y entero a la vista', sube.n === 1 && sube.previa && sube.boton && sube.cabe && await enOrden() === orden4 && await ultima4.locator('.fr-previa').count() === 1, JSON.stringify(sube))
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/lista-ampliada.png` })
-    await filas.first().locator('.i4-marcar').click(); await C.waitForTimeout(600); check('Tocarlo otra vez lo cierra', await C.locator('.abierta').count() === 0)
+    await ultima4.locator('.i4-marcar').click(); await C.waitForTimeout(600); check('Tocarlo otra vez lo cierra', await C.locator('.abierta').count() === 0)
     await filas.first().locator('.i4-marcar').click(); await C.locator('.fr-previa').click(); await C.locator('.filas-servicio').waitFor(); await C.waitForTimeout(600)
     const arriba = await C.locator('.perfil-salon').innerText(), servicioY = (await C.locator('.filas-servicio li').first().boundingBox()).y, barraY = (await C.locator('.barra-total').boundingBox()).y
     await C.getByRole('tab', { name: 'info' }).click(); await C.locator('.info-salon').waitFor(); const info = await C.locator('.info-salon').innerText()

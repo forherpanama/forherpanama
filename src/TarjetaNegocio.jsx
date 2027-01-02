@@ -30,3 +30,12 @@ export function Previa({ lang, api, salon, onPerfil }) {
   useEffect(() => { const id = setTimeout(() => caja.current?.closest('.i4-tarjeta').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 450); return () => clearTimeout(id) }, [])
   return <button ref={caja} type="button" className="fr-previa" aria-label={`${de(lang).perfil}: ${salon.nombre}`} onClick={onPerfil}><FotosPequenas api={api} salonId={salon.id} vacio={de(lang).sin_fotos} /></button>
 }
+
+/** Hasta dónde desplazar la página para que la tarjeta recién ampliada se vea entera, entre la barra de arriba y la de abajo. Lo mínimo; si ya se ve, no se mueve */
+export function verAbierta() {
+  const a = document.querySelector('.i4-tarjeta.abierta')?.getBoundingClientRect()
+  if (!a) return null
+  const techo = Math.max(0, document.querySelector('.i4 .i3-cab')?.getBoundingClientRect().bottom ?? 0) + 8, piso = (document.querySelector('.dock')?.getBoundingClientRect().top ?? window.innerHeight) - 8
+  const mueve = a.top < techo || a.height > piso - techo ? a.top - techo : Math.max(0, a.bottom - piso)
+  return Math.max(0, window.scrollY + mueve)
+}
