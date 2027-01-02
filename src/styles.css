@@ -5,7 +5,8 @@
   --ciruela: #2B1B2E;
   --gris: #6B5D6E;
   --borde: #E9DCE5;
-  --fondo: #FFF8FB;
+  --fondo: #FFFAFC; /* rosa suave: el mismo en todas las pantallas */
+  --relleno: #FFF8FB; /* cajas dentro de una tarjeta blanca */
   --verde: #1E7F4F;
   --radio: 16px;
   font-family: 'Ubuntu', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -19,7 +20,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 input, select, textarea { font: inherit; color: inherit; }
 h1, h2, h3 { margin: 0; }
 small { color: var(--gris); }
-#root { max-width: 520px; margin: 0 auto; min-height: 100svh; background: #fff; box-shadow: 0 0 40px rgba(43, 27, 46, .06); }
+#root { max-width: 520px; margin: 0 auto; min-height: 100svh; background: var(--fondo); box-shadow: 0 0 40px rgba(43, 27, 46, .06); }
 
 /* splash y primer uso */
 .splash { position: fixed; inset: 0; background: var(--fucsia); display: grid; place-content: center; justify-items: center; gap: 8px; }
@@ -177,7 +178,7 @@ small { color: var(--gris); }
 .dias button.sel { border-color: var(--fucsia); background: var(--fucsia); color: #fff; font-weight: 700; }
 .dias button.sel span { color: #fff; }
 .btn.confirmar { width: 100%; margin-bottom: 8px; }
-.resumen { border: 2px solid var(--fucsia-claro); background: var(--fondo); border-radius: var(--radio); padding: 14px; }
+.resumen { border: 2px solid var(--fucsia-claro); background: var(--relleno); border-radius: var(--radio); padding: 14px; }
 .resumen p { margin: 6px 0; }
 .total b { color: var(--fucsia); font-size: 20px; }
 .equipo { list-style: none; padding: 0; margin: 0; display: flex; gap: 12px; overflow-x: auto; }
@@ -188,7 +189,7 @@ small { color: var(--gris); }
 .resenas { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
 .resenas li { border-bottom: 1px solid var(--borde); padding-bottom: 10px; }
 .resenas p { margin: 4px 0; }
-.respuesta { background: var(--fondo); border-left: 3px solid var(--fucsia); padding: 8px 10px; border-radius: 0 10px 10px 0; font-size: 14px; }
+.respuesta { background: var(--relleno); border-left: 3px solid var(--fucsia); padding: 8px 10px; border-radius: 0 10px 10px 0; font-size: 14px; }
 
 /* citas y panel */
 .citas { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -212,7 +213,7 @@ textarea { width: 100%; border: 2px solid var(--borde); border-radius: 12px; pad
 
 
 /* I2A · Inicio sin cita activa (pantalla completa, sin menú) */
-.i2a { min-height: 100svh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; background: #fff; }
+.i2a { min-height: 100svh; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; background: var(--fondo); }
 .i2a-cab { padding: 20px 16px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px; }
 .i2a-cab h2 { margin: 0; font-size: 28px; line-height: 1.15; display: flex; flex-direction: column; gap: 8px; }
 .i2a-cab h2 span { font-weight: 400; font-size: 17px; line-height: 1.3; }
@@ -342,7 +343,7 @@ i.ejemplo { display: inline-block; margin-left: 6px; padding: 2px 7px; border-ra
 .info-salon { padding-bottom: 120px; font-size: 14px; }
 .info-salon p { margin: 6px 0; }
 .perfil-salon .resenas { padding-bottom: 120px; }
-.barra-total { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(66px + env(safe-area-inset-bottom)); width: 100%; max-width: 520px; background: #fff; border-top: 2px solid var(--borde); padding: 12px 16px; display: flex; gap: 12px; align-items: center; z-index: 900; }
+.barra-total { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(66px + env(safe-area-inset-bottom)); width: 100%; max-width: 520px; background: var(--fondo); border-top: 2px solid var(--borde); padding: 12px 16px; display: flex; gap: 12px; align-items: center; z-index: 900; }
 .barra-total div { flex: none; display: flex; flex-direction: column; }
 .barra-total small { font-size: 11px; }
 .barra-total b { font-size: 16px; }
@@ -548,10 +549,10 @@ html { scroll-padding-top: 78px; }
 /* Elegir hora y confirmar: resumen (70 %) y botón cuadrado (30 %) */
 .elegir-hora { margin-top: 10px; }
 .elegir-hora small { font-size: 13px; color: var(--gris); }
-.cierre { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); margin-top: auto; padding-top: 12px; background: #fff; display: flex; flex-direction: column; gap: 6px; z-index: 5; }
+.cierre { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); margin-top: auto; padding-top: 12px; background: var(--fondo); display: flex; flex-direction: column; gap: 6px; z-index: 5; }
 .cierre .error { margin: 0; }
 .cierre-par { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); gap: 8px; }
-.cierre .caja.resumen { background: var(--fondo); border: 1.5px solid #F3D3E4; border-radius: 20px; padding: 14px; gap: 7px; min-width: 0; }
+.cierre .caja.resumen { background: var(--relleno); border: 1.5px solid #F3D3E4; border-radius: 20px; padding: 14px; gap: 7px; min-width: 0; }
 .cierre .lineas { max-height: 84px; overflow-y: auto; margin: 0; }
 .cierre .rebaja { color: #1E7F4F; }
 .cierre .cuando.falta { color: var(--fucsia-osc); }
@@ -648,7 +649,7 @@ html { scroll-padding-top: 78px; }
 .cierra-codigo { flex: none; width: 32px; min-height: 40px; margin-left: -8px; padding: 0; border: 0; background: none; color: var(--gris); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
 .cierre-total .fila-codigo input { text-transform: none; }
 .cierre-total .fila-codigo input:not(:placeholder-shown) { text-transform: uppercase; }
-.pago-elegido { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1.5px solid #F3D3E4; border-radius: 16px; background: var(--fondo); }
+.pago-elegido { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1.5px solid #F3D3E4; border-radius: 16px; background: var(--relleno); }
 .pago-elegido p { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
 .pago-elegido small { font-size: 13px; line-height: 1.4; color: #4F4252; }
 .velo-aviso { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 20px; background: rgba(43, 27, 46, .55); }
