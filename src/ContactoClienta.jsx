@@ -1,6 +1,6 @@
 // Celular de la clienta y su botón de WhatsApp. La base lo entrega solo a la dueña del negocio y mientras la cita está aceptada o en curso.
 import { useEffect, useState } from 'react'
-import { GlifoWhatsApp } from './BotonesContacto.jsx'
+import { GlifoWhatsApp } from './BotonContacto.jsx'
 import { paraWhatsApp } from './eventos.js'
 import { tx } from './idiomaPro.js'
 

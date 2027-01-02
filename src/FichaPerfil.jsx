@@ -122,7 +122,7 @@ export function InfoFicha({ t, lang, salon, distancia }) {
     [f(indep ? 'i_zona' : 'i_dir'), [salon.direccion || salon.zona_texto, distancia != null && `${distancia.toFixed(1)} ${t('km')}`].filter(Boolean).join(' · ')],
     salon.ofrece_domicilio && Number(salon.radio_km) > 0 && [f('i_llega'), `${Number(salon.radio_km)} ${t('km')}`],
     [f('i_hor'), rangoHoras(salon, lang)], [f('i_pago'), mediosDe(salon).map((k) => t(`mp_${k}`)).join(', ')], [f('habla'), listaIdiomas(salon.idiomas)],
-    salon.telefono && [f('i_tel'), salon.telefono], salon.yappy && ['Yappy', salon.yappy],
+    salon.telefono && [f('i_tel'), [salon.telefono, salon.telefono_fijo].filter(Boolean).join(' · ')], salon.yappy && ['Yappy', salon.yappy],
   ].filter(Boolean)
   return (
     <div className="info-salon">

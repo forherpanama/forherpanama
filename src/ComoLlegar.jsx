@@ -1,4 +1,4 @@
-// «Ver mapa»: la clienta elige con qué app llegar. Dibujos propios; los nombres de las apps van en texto
+// «Cómo llegar»: la clienta elige con qué app llegar. Dibujos propios; los nombres de las apps van en texto
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { vibrar, Asa } from './movimiento.jsx'
@@ -19,7 +19,7 @@ export function ComoLlegar({ t, salon, className = 'ver-mapa' }) {
   const apps = appsPara(salon)
   const cerrar = () => setAbierta(false)
   return <>
-    <button type="button" className={className} onClick={() => { vibrar(5); setAbierta(true) }}><Mapita />{t('ver_mapa')}</button>
+    <button type="button" className={className} onClick={() => { vibrar(5); setAbierta(true) }}><span><Mapita />{t('como_llegar')}</span></button>
     {abierta && createPortal(
       <div className="hoja-fondo" onClick={cerrar} onKeyDown={(e) => e.key === 'Escape' && cerrar()}>
         <div className="hoja hoja-mapa" role="dialog" aria-modal="true" aria-label={t('como_llegar')} onClick={(e) => e.stopPropagation()}>

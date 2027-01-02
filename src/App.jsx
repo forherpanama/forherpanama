@@ -36,7 +36,7 @@ import { mover, vibrar, enfocar, BIENVENIDA_MS, Dock, Deslizante, Cifra, Esquele
 import { PedirEvento, ListaEventos, DetalleEvento, BarrasEventos, useEventos, eventoVivo } from './Eventos.jsx'
 import { IconoPago } from './MedioPago.jsx'
 import CampoCelular from './CampoCelular.jsx'
-import { BotonesContacto } from './BotonesContacto.jsx'
+import { BotonContacto } from './BotonContacto.jsx'
 import { PUBLICO, contactos, conContacto, direccionCompleta, direccionClara, barrioYCasa, celularValido, formatoCelular, linkYappyValido, mediosDe } from './negocio.js'
 import './eventos.css'
 import { PuertaLegal, recordarAceptacion } from './PuertaLegal.jsx'
@@ -1620,7 +1620,7 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
           const abiertaEsta = abierta === c.id
           return (
             <li key={c.id} data-vt={`cita-${c.id}|tarjeta`} className={`c1-cita ${nueva === c.id ? 'nueva' : ''}`}>
-              <div className="c1-tipo"><b>{aCasa ? <IconoDomicilio alto={26} /> : <IconoSalon ancho={25} alto={23} />}{t(aCasa ? 'lugar_dom' : 'cinta_salon')}</b>
+              <div className="c1-tipo"><b>{aCasa ? <IconoDomicilio alto={24} /> : <IconoSalon ancho={29} alto={27} />}{t(aCasa ? 'lugar_dom' : 'cinta_salon')}</b>
                 <span className={`c1-estado e-${porCerrar(c) ? 'no_show' : c.estado} ${vencida(c) ? 'fin' : ''}`}>{t(`est_${vencida(c) ?? c.estado}`)}</span>
               </div>
               <div className="c1-datos">
@@ -1630,10 +1630,10 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
                   {donde && <p className="c1-linea">{[aCasa && nombreLugar(donde), donde].filter(Boolean).join(' · ')}</p>}
                   {donde && proxima && !aCasa && activas.includes(c.estado) && !mapaDisponible() && <ComoLlegar t={t} salon={s} />}
                 </div>
-                {proxima && ['aceptada', 'en_curso'].includes(c.estado) && s && <BotonesContacto t={t} salon={s} mensaje={t('wa_mensaje').replace('{f}', fechaHora(c.inicio, lang))} />}
+                {proxima && ['aceptada', 'en_curso'].includes(c.estado) && s && <BotonContacto t={t} salon={s} mensaje={t('wa_mensaje').replace('{f}', fechaHora(c.inicio, lang))} />}
               </div>
               {proxima && s && !avisada(c) && !aCasa && (
-                <div className="c1-mapa"><Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo />{mapaDisponible() && <ComoLlegar t={t} salon={s} className="ver-mapa sobre-mapa" />}</div>
+                <div className="c1-mapa"><Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo />{mapaDisponible() && <ComoLlegar t={t} salon={s} className="mapa-toca" />}</div>
               )}
               {proxima && s && !avisada(c) && aCasa && <EstadoCita t={t} c={c} llega={c.llegada ? horaDeLlegada(c.llegada.llega_en, lang) : ''} />}
               {c.estado === 'cancelada' && c.cancelada_por === 'negocio' && <p className="i4-aviso" role="status">{t(`cancelo_${['imprevisto', 'no_llego', 'agenda'].includes(c.motivo_cancelacion) ? c.motivo_cancelacion : 'negocio'}`).replace('{n}', s?.nombre ?? '')}</p>}
