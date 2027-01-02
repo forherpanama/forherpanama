@@ -1,5 +1,6 @@
 // Ajustes: perfil del salón que ven las clientas en la app
-import { linkYappy, linkYappyValido } from '../negocio.js'
+import CampoCelular from '../CampoCelular.jsx'
+import { celularMal, linkYappy, linkYappyValido } from '../negocio.js'
 import { useState } from 'react'
 import { ElegirIdiomas } from '../Idiomas.jsx'
 import { EditorFotos } from '../Fotos.jsx'
@@ -23,6 +24,7 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
     e.preventDefault()
     const yl = linkYappy(f.yappy_link)
     if (yl && !linkYappyValido(yl)) { setAviso(tx('Ese enlace no es de Yappy. Debe empezar con https://link.yappy.com.pa/')); return }
+    if (celularMal(f.telefono, salon.telefono, true)) { setAviso(tx('Escribe un celular (6123-4567) o un teléfono fijo (225-1234). Si es de otro país, empieza con + y su código.')); return }
     const { error } = await api.from('salones').update({ ...f, yappy_link: yl || null, ...(punto ?? (f.zona_texto !== salon.zona_texto ? lugar(f.zona_texto) ?? {} : {})) }).eq('id', salon.id)
     if (error) { setAviso(tx('No se pudo guardar: ') + (error.message ?? '')); return }
     setAviso(tx('Perfil actualizado: ya se ve así en la app')); onSalonCambiado()
@@ -37,7 +39,7 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
         <label>{tx('Descripción')}<textarea rows={3} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} maxLength={400} /></label>
         <div className="dos"><label>{tx('Dirección')}<input value={f.direccion} maxLength={160} onChange={(e) => setF({ ...f, direccion: e.target.value })} /></label>
           <div><ElegirLugar valor={f.zona_texto} onCambio={(v) => setF({ ...f, zona_texto: v })} punto={punto} onPunto={setPunto} conPunto /></div></div>
-        <div className="cuatro"><label>{tx('Teléfono')}<input value={f.telefono} maxLength={20} onChange={(e) => setF({ ...f, telefono: e.target.value })} /></label>
+        <div className="cuatro"><label>{tx('Teléfono')}<CampoCelular fijo value={f.telefono} onChange={(v) => setF({ ...f, telefono: v })} /></label>
           <label>{tx('Yappy')}<input value={f.yappy} maxLength={40} onChange={(e) => setF({ ...f, yappy: e.target.value })} /></label>
           <label>{tx('Abre')}<input type="time" value={f.hora_apertura} onChange={(e) => setF({ ...f, hora_apertura: e.target.value })} /></label>
           <label>{tx('Cierra')}<input type="time" value={f.hora_cierre} onChange={(e) => setF({ ...f, hora_cierre: e.target.value })} /></label></div>

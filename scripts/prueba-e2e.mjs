@@ -321,6 +321,22 @@ check('El salón no puede confirmarlo por la clienta', !!(await duena.from('even
 check('El salón no puede cambiar lo que pidió la clienta', !!(await duena.from('eventos').update({ personas: 1 }).eq('id', idEv).select()).error)
 const cot = await duena.from('eventos').update({ estado: 'cotizada', total_centavos: 20000, anticipo_centavos: 6000, valida_hasta: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), detalle: [{ rol: 'novia', cantidad: 1, servicios: [servEv], quien: [1], precio: '200' }], notas: 'nota interna', hora_inicio: '12:00' }).eq('id', idEv).select()
 check('La dueña cotiza el evento', !cot.error && cot.data?.length === 1, cot.error?.message)
+// El celular válido también en negocios, equipo y eventos; el salón admite además un fijo
+{
+  const probar = async (guardar) => { const va = []; for (const x of ['123', '5123-4567', '225-1234', '6123-4567', '']) if (!(await guardar(x)).error) va.push(x || 'vacío'); return va.join() }
+  const telDe = async (c, id) => (await c.rpc('contactos_negocio')).data?.find((x) => x.salon_id === id)?.telefono ?? null
+  const { data: indep } = await pro.from('salones').select('id').eq('owner_id', (await pro.auth.getSession()).data.session.user.id).eq('tipo', 'independiente').single()
+  for (const [c, id, nombre, espera] of [[duena, casa.id, 'El salón guarda un celular o un fijo', '225-1234,6123-4567,vacío'], [pro, indep.id, 'La independiente guarda solo un celular', '6123-4567,vacío']]) {
+    const antes = await telDe(c, id), va = await probar((telefono) => c.from('salones').update({ telefono }).eq('id', id))
+    await c.from('salones').update({ telefono: antes }).eq('id', id); check(nombre, va === espera, va)
+  }
+  const { data: [col] } = await duena.from('equipo').select('id').eq('salon_id', casa.id).limit(1), { data: pv } = await duena.from('equipo_privado').select('*').eq('equipo_id', col.id)
+  const deElla = await probar((telefono) => duena.from('equipo_privado').upsert({ equipo_id: col.id, ausencias: '', ...pv?.[0], telefono }, { onConflict: 'equipo_id' }))
+  if (pv?.[0]) await duena.from('equipo_privado').upsert(pv[0], { onConflict: 'equipo_id' }); check('El contacto de la colaboradora es un celular', deElla === '6123-4567,vacío', deElla)
+  const man = await duena.from('eventos').insert({ salon_id: casa.id, clienta_id: null, tipo: 'boda', titulo: 'Manual (prueba)', fecha: fechaEv, lugar: 'salon', personas: 1, contacto: '123' }).select()
+  check('El evento manual rechaza un WhatsApp que no es celular', /Celular no válido/.test(man.error?.message ?? ''), man.error?.message)
+  const malo = await u.sofia.c.rpc('pedir_cotizaciones', { p_evento: { ...pedido, contacto: '225-1234' }, p_negocios: [casa.id] }); check('El pedido de un evento también', /Celular no válido/.test(malo.error?.message ?? ''), malo.error?.message)
+}
 const verEv = async () => ((await u.sofia.c.rpc('mis_eventos', {})).data ?? []).find((x) => x.id === sol.data)
 const miEv = await verEv(), miCot = miEv?.cotizaciones.find((c) => c.id === idEv)
 check('La clienta ve el precio, sin las notas internas del salón', miCot?.total_centavos === 20000 && !JSON.stringify(miEv).includes('nota interna') && !('quien' in (miCot?.lineas?.[0] ?? { quien: 1 })))

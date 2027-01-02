@@ -97,6 +97,7 @@ export default function Frase({ t, lang, api, datos, ubic, memoria, onMemoria, d
   const [procesa, setProcesa] = useState(false) // ya terminó de hablar: se esperan las últimas palabras antes de buscar
   const [buscado, setBuscado] = useState(memoria?.texto ?? '') // lo último que se buscó: la flecha aparece solo si el texto cambió
   const [falla, setFalla] = useState('')
+  const [cambia, setCambia] = useState(false) // se está reordenando: la lista de antes queda atenuada, para que no parezca la nueva
   const [escribiendo, setEscribiendo] = useState(() => !Voz || recuerda('fh_dilo_escribe'))
   const [permiso, setPermiso] = useState('') // '' mientras no se sabe; 'pide' si falta aceptarlo; 'no' si está bloqueado; 'si'
   const [sel, setSel] = useState(memoria?.sel ?? null) // la opción abierta en la lista y marcada en el mapa
@@ -115,14 +116,14 @@ export default function Frase({ t, lang, api, datos, ubic, memoria, onMemoria, d
     // Lo que dijo en la frase queda aparte: la pantalla pregunta solo lo demás. Al mostrar opciones ya no se pregunta otra vez
     p = { ...p, editar: false, sabido: p.sabido ?? sabidoDe(p, lugaresDe(p)) }
     const pregunta = !p.evento && falta(p).length > 0
-    setR({ ...p, listo: !pregunta }); if (!quieto) { setRes(null); limpiar() }
+    setR({ ...p, listo: !pregunta }); setCambia(quieto && !pregunta); if (!quieto) { setRes(null); limpiar() }
     if (p.evento || pregunta) { setRes({ lista: [] }); return }
     let x = await buscarOpciones({ api, datos, ubic, lang, r: p, evitar: vistas.current, mias: misCitas }).catch(() => ({ lista: [], fallo: true }))
     if (p.oferta && p.servicios.length && x.lista.length && !x.lista.some((c) => c.rebaja)) x = { ...x, sinOferta: true }
     if (p.sorpresa && !x.lista.length && vistas.current.length) { vistas.current = []; x = await buscarOpciones({ api, datos, ubic, lang, r: p, evitar: [], mias: misCitas }).catch(() => ({ lista: [], fallo: true })) }
     if (mio !== turno.current) return
     if (p.sorpresa) x.lista.forEach((c) => vistas.current.push(`${c.salon.id}-${c.servicios}`))
-    mover(quieto ? 'orden' : 'fundido', () => { if (!misma) limpiar(); setRes({ ...x, ubic }) }, quieto ? { clave: 'orden' } : {})
+    mover(quieto ? 'orden' : 'fundido', () => { if (!misma) limpiar(); setCambia(false); setRes({ ...x, ubic }) }, quieto ? { clave: 'orden' } : {})
   }, [api, datos, ubic, lang, misCitas, falta, lugaresDe])
   // La ubicación real puede llegar después de la primera lista: se vuelve a buscar desde ahí, sin cerrar la tarjeta que esté abierta
   useEffect(() => { if (res?.ubic && r && !r.editar && !r.evento && !r.sorpresa && distanciaKm(res.ubic, ubic) > 0.1) buscar(r, true, true) }, [ubic, res]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -335,7 +336,7 @@ export default function Frase({ t, lang, api, datos, ubic, memoria, onMemoria, d
         {pines.length > 0 && <div className="i4-mapa fr-mapa"><Mapa lang={lang} centro={ubic} radioKm={0} items={pines} seleccionado={abierta?.salon.id} onSelect={(id) => abrir(res.lista.find((c) => c.salon.id === id), true)} /></div>}
         {/* La información amplía el salón con sus fotos (tocarlas abre el perfil, sin un enlace que compita con «Reservar»); el botón va directo a la fecha y la hora */}
         <GuiaReservar lang={lang} domicilio={r.modalidad === 'domicilio'} />
-        <ul className="fr-lista i4-lista">
+        <ul className="fr-lista i4-lista" aria-busy={cambia}>
           {lista.map((c) => (
             <li key={idDe(c)} data-vt={`orden|fila-${c.salon.id}`}>
               <div className={`i4-tarjeta ${c === abierta ? 'sel abierta' : ''}`}>

@@ -1,7 +1,8 @@
 // Mi cuenta en For Her Pro: se abre desde el círculo de la cabecera (independiente) o desde Perfil (estilista de salón).
 import { MEDIOS_TRASLADO } from './Camino.jsx'
 import { conCertificado } from '../documentos.js'
-import { linkYappy, linkYappyValido } from '../negocio.js'
+import CampoCelular from '../CampoCelular.jsx'
+import { celularMal, linkYappy, linkYappyValido } from '../negocio.js'
 import { useCallback, useEffect, useState } from 'react'
 import { ElegirIdiomas, listaIdiomas } from '../Idiomas.jsx'
 import { EditorFotos, FotoPerfil } from '../Fotos.jsx'
@@ -113,11 +114,11 @@ function Atencion(p) {
 }
 function Cobros(p) {
   const { f, set, guardar, ...x } = useNegocio(p, { yappy: p.salon.yappy ?? '', yappy_link: p.salon.yappy_link ?? '', telefono: p.salon.telefono ?? '', medios_pago: p.salon.medios_pago ?? ['efectivo', 'tarjeta_local'] })
-  return <form className="pro-form-hoja" onSubmit={(e) => guardar(e, () => (f.yappy_link.trim() && !linkYappyValido(linkYappy(f.yappy_link)) ? tx('Ese enlace no es de Yappy. Debe verse así: https://link.yappy.com.pa/…') : !f.yappy.trim() && !f.yappy_link.trim() && !f.medios_pago.length ? tx('Marca al menos un medio de pago.') : ''), { yappy: f.yappy.trim(), yappy_link: linkYappy(f.yappy_link) || null, telefono: f.telefono.trim(), medios_pago: f.medios_pago })}>
+  return <form className="pro-form-hoja" onSubmit={(e) => guardar(e, () => (f.yappy_link.trim() && !linkYappyValido(linkYappy(f.yappy_link)) ? tx('Ese enlace no es de Yappy. Debe verse así: https://link.yappy.com.pa/…') : !f.yappy.trim() && !f.yappy_link.trim() && !f.medios_pago.length ? tx('Marca al menos un medio de pago.') : celularMal(f.telefono, p.salon.telefono) ? tx('El celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.') : ''), { yappy: f.yappy.trim(), yappy_link: linkYappy(f.yappy_link) || null, telefono: f.telefono.trim(), medios_pago: f.medios_pago })}>
     <label>{tx('Tu Yappy')}<input value={f.yappy} maxLength={40} onChange={(e) => set('yappy', e.target.value)} placeholder={tx('@tunegocio o celular')} /></label>
     <label>{tx('Link de pago de Yappy (opcional)')}<input inputMode="url" autoCapitalize="none" autoCorrect="off" value={f.yappy_link} maxLength={320} onChange={(e) => set('yappy_link', e.target.value)} placeholder="https://link.yappy.com.pa/…" /><small>{tx('En Yappy Comercial, abre Link de pago y copia tu enlace. Con él, la clienta paga con un toque. Yappy te cobra 1 % + ITBMS por cada pago recibido.')}</small></label>
     <fieldset><legend>{tx('También acepto')}</legend>{[['efectivo', tx('Efectivo')], ['tarjeta_local', tx('Tarjeta en persona')], ['transferencia', tx('Transferencia bancaria')], ['ach_xpress', tx('ACH Xpress')]].map(([k, txt]) => <label key={k} className="pro-check"><input type="checkbox" checked={f.medios_pago.includes(k)} onChange={(e) => set('medios_pago', e.target.checked ? [...f.medios_pago, k] : f.medios_pago.filter((x) => x !== k))} />{txt}</label>)}<small>{tx('La clienta elige uno al reservar. Para transferencias, dale tu cuenta por WhatsApp.')}</small></fieldset>
-    <label>{tx('WhatsApp de tu negocio')}<input type="tel" value={f.telefono} maxLength={20} onChange={(e) => set('telefono', e.target.value)} placeholder="6000-0000" /><small>{tx('Lo ven las clientas para coordinar contigo.')}</small></label>
+    <label>{tx('WhatsApp de tu negocio')}<CampoCelular value={f.telefono} onChange={(v) => set('telefono', v)} /><small>{tx('Lo ven las clientas para coordinar contigo.')}</small></label>
     <p className="nota">{tx('La clienta te paga directo a ti. For Her no guarda ese dinero ni te pide datos del banco.')}</p>
     <Pie {...x} /></form>
 }
@@ -138,19 +139,20 @@ function VistaClienta({ salon, foto, d }) {
 
 function Datos({ api, sesion, indep, salon, setAviso, volver }) {
   const [perfil, guardar] = usePerfil(api, sesion)
-  const [f, setF] = useState(null)
+  const [f, setF] = useState(null), [error, setError] = useState('')
   useEffect(() => { if (perfil) setF({ nombre: perfil.nombre ?? '', apellido: perfil.apellido ?? '', telefono: perfil.telefono || (indep && salon.telefono) || '' }) }, [perfil]) // ya dio su celular al crear el negocio: no lo escribe dos veces
   if (!f) return <p className="nota">{tx('Cargando…')}</p>
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   async function enviar(e) {
     e.preventDefault()
     if (!f.nombre.trim()) { setAviso(tx('Escribe tu nombre')); return }
+    if (celularMal(f.telefono, perfil.telefono)) { setError(tx('El celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.')); return }
     const er = await guardar({ nombre: f.nombre.trim(), apellido: f.apellido.trim(), telefono: f.telefono.trim() })
     setAviso(er ? tx('No se pudo guardar. Revisa los datos.') : tx('Datos guardados')); if (!er) volver()
   }
   return <form className="pro-form-hoja" onSubmit={enviar}>
     <div className="dos"><label>{tx('Nombre')}<input value={f.nombre} maxLength={60} autoComplete="given-name" onChange={set('nombre')} /></label><label>{tx('Apellido')}<input value={f.apellido} maxLength={60} autoComplete="family-name" onChange={set('apellido')} /></label></div>
-    <label>{tx('Celular personal')}<input type="tel" value={f.telefono} maxLength={20} autoComplete="tel" onChange={set('telefono')} placeholder="6000-0000" /><small>{tx('Solo lo usa For Her para contactarte. El de tu negocio está en Cómo me pagan.')}</small></label>
+    <label>{tx('Celular personal')}<CampoCelular value={f.telefono} onChange={(v) => { setError(''); setF({ ...f, telefono: v }) }} />{error && <p className="error" role="alert">{error}</p>}<small>{tx('Solo lo usa For Her para contactarte. El de tu negocio está en Cómo me pagan.')}</small></label>
     <label>{tx('Correo de tu cuenta')}<input value={sesion.user.email} readOnly /><small>{tx('Para cambiarlo, escríbenos a info@forherpanama.com.')}</small></label>
     <button className="boton primario grande">{tx('Guardar')}</button></form>
 }

@@ -1,6 +1,8 @@
 // Alta de un negocio real: profesional independiente (For Her Pro) o salón (panel web).
 import { correoConfirmado } from '../CorreoConfirmado.jsx'
 import { useEffect, useState } from 'react'
+import CampoCelular from '../CampoCelular.jsx'
+import { celularValido } from '../negocio.js'
 import { LUGARES, lugar, enPanama, barrioCercano } from '../zonas.js'
 import { nombreServ, unDecimal, ZONAS } from '../salon/comun.jsx'
 import './alta.css'
@@ -51,7 +53,7 @@ export function Alta({ api, tipo, sesion, onListo, onVolver }) {
   function seguir(e) {
     e.preventDefault()
     const km = Number(String(f.radio_km).replace(',', '.'))
-    const mal = f.nombre.trim().length < 2 ? tx('Escribe el nombre de tu negocio.') : f.telefono.replace(/\D/g, '').length < 7 ? tx('Escribe tu celular o WhatsApp.') : !lugar(f.zona_texto) ? tx('Elige tu barrio o ciudad.')
+    const mal = f.nombre.trim().length < 2 ? tx('Escribe el nombre de tu negocio.') : !f.telefono ? tx('Escribe tu celular o WhatsApp.') : !celularValido(f.telefono) ? tx('El celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.') : !lugar(f.zona_texto) ? tx('Elige tu barrio o ciudad.')
       : !salon && !(km >= 1 && km <= 60) ? tx('Escribe hasta cuántos kilómetros llegas (de 1 a 60).')
         : salon && f.direccion.trim().length < 3 ? tx('Escribe la dirección donde atiendes.') : f.hora_cierre <= f.hora_apertura ? tx('La hora de cierre debe ser después de la de inicio.') : ''
     if (mal) { setError(mal); return }
@@ -76,7 +78,7 @@ export function Alta({ api, tipo, sesion, onListo, onVolver }) {
       <h1>{paso === 1 ? (salon ? tx('Registra tu salón') : tx('Crea tu perfil profesional')) : tx('Tus servicios y precios')}</h1>
       {paso === 1 ? <form onSubmit={seguir} noValidate>
         <label>{salon ? tx('Nombre del salón') : tx('Nombre con el que te verán')}<input value={f.nombre} maxLength={60} onChange={(e) => set('nombre', e.target.value)} placeholder={salon ? 'Salón Azahar' : 'Uñas por Marta'} /></label>
-        <label>{tx('Celular o WhatsApp')}<input type="tel" value={f.telefono} maxLength={20} autoComplete="tel" onChange={(e) => set('telefono', e.target.value)} placeholder="6000-0000" /></label>
+        <label>{tx('Celular o WhatsApp')}<CampoCelular value={f.telefono} onChange={(v) => set('telefono', v)} /></label>
         <p className="nota">{salon ? <>{tx('Las clientas van a tu local.')} {tx('¿También vas a domicilio?')} <a href="/pro/">{tx('Crea tu perfil de profesional')}</a></> : <>{tx('Como profesional vas siempre a donde la clienta.')} {tx('¿Tienes un local?')} <a href="/salon/">{tx('Regístralo como salón')}</a></>}</p>
         {!salon && <p className="nota">{tx('Este perfil es para quien no es empleada de un salón. Si trabajas en el salón de otra persona, entra con el código que te dio.')}</p>}
         <ElegirLugar valor={f.zona_texto} onCambio={(v) => set('zona_texto', v)} punto={punto} onPunto={setPunto} conPunto={salon} />
