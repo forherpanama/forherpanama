@@ -1,0 +1,12 @@
+.ec { height: 120px; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 0 6px; border-radius: 14px; background: #FFF4F9; }
+.ec > b { padding: 0 8px; font-size: 14.5px; line-height: 1.25; }
+.ec ol { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; text-align: center; font-size: min(3.2vw, 12.5px); color: var(--gris); }
+.ec ol::before, .ec ol::after { content: ''; position: absolute; top: 7px; left: 12.5%; right: 12.5%; height: 3px; border-radius: 3px; background: #F0D3E2; }
+.ec ol::after { background: var(--fucsia); transform: scaleX(var(--paso)); transform-origin: 0 50%; transition: transform .8s ease; animation: ec-avanza 1s ease; }
+.ec li { position: relative; z-index: 1; white-space: nowrap; }
+.ec li::before { content: ''; box-sizing: border-box; display: block; width: 17px; height: 17px; margin: 0 auto 7px; border: 3px solid #F0D3E2; border-radius: 50%; background: #fff; transition: background-color .4s .5s, border-color .4s .5s; }
+.ec .hecho::before, .ec .ahora::before { border-color: var(--fucsia); background: var(--fucsia); }
+.ec .ahora { color: var(--ciruela); font-weight: 700; }
+.ec .ahora::after { content: ''; box-sizing: border-box; position: absolute; z-index: -1; top: 0; left: calc(50% - 8.5px); width: 17px; height: 17px; border-radius: 50%; background: var(--fucsia); opacity: 0; animation: ec-pulso 2s ease-out infinite; }
+@keyframes ec-avanza { from { transform: scaleX(0); } }
+@keyframes ec-pulso { 0% { opacity: .45; transform: scale(1); } 80%, 100% { opacity: 0; transform: scale(2.3); } }

@@ -1,5 +1,6 @@
 import { Letras } from './Letras.jsx'
 import './listaservicios.css'
+import { EstadoCita } from './EstadoCita.jsx'
 import { ComoLlegar } from './ComoLlegar.jsx'
 import { AgregarCalendario } from './AgregarCalendario.jsx'
 import { eventoDeCita } from './calendario.js'
@@ -621,11 +622,8 @@ function InicioSinCita({ t, nombre, onElegir, onOcasion }) {
 function etiquetaCita(c, lang, t) {
   const tz = { timeZone: 'America/Panama' }
   const dia = new Date(c.inicio).toLocaleDateString('en-CA', tz)
-  const hora = new Date(c.inicio).toLocaleTimeString('es-PA', { ...tz, hour: '2-digit', minute: '2-digit', hour12: false })
-  if (dia === hoyPanamaISO(0)) return `${t('hoy')} ${hora}`
-  if (dia === hoyPanamaISO(1)) return `${t('manana_dia')} ${hora}`
-  const [sem, num] = partesDia(dia, lang)
-  return `${sem.charAt(0).toUpperCase() + sem.slice(1)} ${num} · ${hora}`
+  const hora = new Date(c.inicio).toLocaleTimeString('en-GB', { ...tz, hour: '2-digit', minute: '2-digit' })
+  return cuandoCorto({ dia, hora }, lang, t)
 }
 
 // Un ícono por zona de la cita, no por servicio: manicure y pedicure son una sola uña. Son cuatro zonas como máximo
@@ -1619,17 +1617,17 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
           const proxima = pestana === 'proximas'
           const abiertaEsta = abierta === c.id
           return (
-            <li key={c.id} data-vt={`cita-${c.id}|tarjeta`} className={`c1-cita ${proxima && i === 0 ? 'destacada' : ''} ${nueva === c.id ? 'nueva' : ''}`}>
-              <div className={`c1-cinta ${activas.includes(c.estado) && !vencida(c) ? '' : 'cerrada'}`}><b>{aCasa ? <IconoDomicilio alto={30} /> : <IconoSalon ancho={28} alto={26} />}{t(aCasa ? 'lugar_dom' : 'cinta_salon')}</b>
-                <span className={`c1-estado e-${porCerrar(c) ? 'no_show' : c.estado}`}>{t(`est_${vencida(c) ?? c.estado}`)}</span>
+            <li key={c.id} data-vt={`cita-${c.id}|tarjeta`} className={`c1-cita ${nueva === c.id ? 'nueva' : ''}`}>
+              <div className="c1-tipo"><b>{aCasa ? <IconoDomicilio alto={26} /> : <IconoSalon ancho={25} alto={23} />}{t(aCasa ? 'lugar_dom' : 'cinta_salon')}</b>
+                <span className={`c1-estado e-${porCerrar(c) ? 'no_show' : c.estado} ${vencida(c) ? 'fin' : ''}`}>{t(`est_${vencida(c) ?? c.estado}`)}</span>
               </div>
               <b className="c1-cuando">{etiquetaCita(c, lang, t)}</b>
               <p className="c1-lugar">{[s?.nombre, pro?.nombre].filter(Boolean).join(' · ')}</p>
-              {donde && <div className="c1-ir"><span>{donde}</span>{proxima && !aCasa && activas.includes(c.estado) && <ComoLlegar t={t} salon={s} />}</div>}
+              {donde && <div className="c1-ir"><span>{donde}</span>{proxima && !aCasa && activas.includes(c.estado) && !mapaDisponible() && <ComoLlegar t={t} salon={s} />}</div>}
               {proxima && s && !avisada(c) && !aCasa && (
-                <div className="c1-mapa"><Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo /></div>
+                <div className="c1-mapa"><Mapa lang={lang} centro={{ lat: s.lat, lng: s.lng }} radioKm={0} items={[{ salon: s, precioDesde: c.precio_centavos }]} seleccionado={s.id} onSelect={() => {}} sinYo />{mapaDisponible() && <ComoLlegar t={t} salon={s} className="ver-mapa sobre-mapa" />}</div>
               )}
-              {proxima && aCasa && c.llegada && c.estado === 'aceptada' && <p className="c1-viene"><b role="status">{t(c.llegada.tarde_min ? 'llega_tarde' : 'en_camino').replace('{h}', horaDeLlegada(c.llegada.llega_en, lang))}</b></p>}
+              {proxima && s && !avisada(c) && aCasa && <EstadoCita t={t} c={c} llega={c.llegada ? horaDeLlegada(c.llegada.llega_en, lang) : ''} />}
               {proxima && ['aceptada', 'en_curso'].includes(c.estado) && (s?.telefono || s?.yappy) && <p className="c1-contacto">{s.telefono && <a href={`https://wa.me/${paraWa(s.telefono)}`} target="_blank" rel="noreferrer">WhatsApp {s.telefono}</a>}{s.yappy && <span>Yappy {s.yappy}</span>}</p>}
               {c.estado === 'cancelada' && c.cancelada_por === 'negocio' && <p className="i4-aviso" role="status">{t(`cancelo_${['imprevisto', 'no_llego', 'agenda'].includes(c.motivo_cancelacion) ? c.motivo_cancelacion : 'negocio'}`).replace('{n}', s?.nombre ?? '')}</p>}
               {vencida(c) && <p className="i4-aviso" role="status">{t(porCerrar(c) ? 'nota_por_cerrar' : `cancelo_${c.motivo_cancelacion}`).replace('{n}', s?.nombre ?? '')}</p>}
@@ -1651,8 +1649,8 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
                 <div className="falta-pago" role="group" aria-label={t('como_pagar')}><b>{t('falta_pago')}</b>
                   <div>{mediosDe(s).map((k) => <button key={k} onClick={() => elegirPago(c, k)}><IconoPago n={k} />{t(`mp_${k}`)}</button>)}</div></div>
               )}
-              {s && ['solicitada', 'aceptada'].includes(c.estado) && new Date(c.inicio) > new Date() && <AgregarCalendario t={t} evento={eventoDeCita({ t, salon: s, servicios: serviciosDe(c).map((k) => servicioNombre(k, lang)).join(' + '), inicio: c.inicio, fin: c.fin, modalidad: c.modalidad, direccion: c.direccion_servicio ?? '', estado: c.estado, sitio: window.location.origin })} />}
               <div className="c1-acciones">
+                {s && ['solicitada', 'aceptada'].includes(c.estado) && new Date(c.inicio) > new Date() && <AgregarCalendario t={t} soloIcono className="btn mini c1-cal" evento={eventoDeCita({ t, salon: s, servicios: serviciosDe(c).map((k) => servicioNombre(k, lang)).join(' + '), inicio: c.inicio, fin: c.fin, modalidad: c.modalidad, direccion: c.direccion_servicio ?? '', estado: c.estado, sitio: window.location.origin })} />}
                 {['solicitada', 'aceptada'].includes(c.estado) && !porCerrar(c) && <>
                   <button className="btn mini suave" onClick={() => onReprogramar(c)}>{t('reprogramar')}</button>
                   <button className="btn mini cancela" onClick={() => setPorCancelar(c)}>{t('cancelar_cita')}</button>

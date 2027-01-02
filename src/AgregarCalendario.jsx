@@ -14,12 +14,12 @@ export function abrirArchivo(evento) {
   setTimeout(() => URL.revokeObjectURL(url), 60000)
 }
 
-export function AgregarCalendario({ t, evento, className = 'btn mini secundario', onAbierta }) {
+export function AgregarCalendario({ t, evento, className = 'btn mini secundario', onAbierta, soloIcono = false }) {
   const [abierta, ponerAbierta] = useState(false)
   const setAbierta = (v) => { ponerAbierta(v); onAbierta?.(v) }
   const cerrar = () => setAbierta(false)
   return <>
-    <button type="button" className={`al-calendario ${className}`} onClick={() => { vibrar(5); setAbierta(true) }}><Calendario />{t('al_calendario')}</button>
+    <button type="button" className={`al-calendario ${className}`} aria-label={soloIcono ? t('al_calendario') : undefined} onClick={() => { vibrar(5); setAbierta(true) }}><Calendario />{!soloIcono && t('al_calendario')}</button>
     {abierta && createPortal(
       <div className="hoja-fondo" onClick={cerrar} onKeyDown={(e) => e.key === 'Escape' && cerrar()}>
         <div className="hoja hoja-mapa" role="dialog" aria-modal="true" aria-label={t('al_calendario')} onClick={(e) => e.stopPropagation()}>
