@@ -411,6 +411,7 @@ a.pro-opcion { color: inherit; text-decoration: none; } .alta .nota a { color: #
 .pro-servicios li { --nom: 140px; --est: 86px; --hueco: clamp(9px, calc(9px + (100vw - 390px) * .1), 13px); --lado: 14px; container-type: inline-size; position: relative; padding-right: 0; }
 .pro-servicios li:has(.pro-sw) { --est: 50px; } /* el interruptor ocupa menos que «Subir certificado» */
 .pro-servicios .pro-fila-cuerpo { --precio: clamp(15px, calc((100cqw - 2 * var(--lado) - var(--nom) - var(--est) - 3 * var(--hueco) - 2px) / (var(--n) * .55)), 38px); display: grid; grid-template-columns: var(--nom) minmax(0, 1fr) auto; align-items: center; gap: var(--hueco); padding: 15px var(--lado); }
+.pro-servicios .pro-fila-cuerpo > span b, .pro-servicios .pro-fila-cuerpo > span small { line-height: 1.15; } /* la fila mide igual aunque la letra todavía no haya cargado */
 .pro-servicios .niveles { align-self: flex-start; margin-top: 2px; }
 .pro-servicios .pro-precio { font-size: var(--precio); line-height: 1; letter-spacing: -.02em; text-align: right; font-variant-numeric: tabular-nums; color: var(--ciruela); }
 .pro-serv-estado { align-self: stretch; display: flex; align-items: center; min-height: 36px; padding-left: var(--hueco); border-left: 1.5px solid #DCCFDD; font-style: normal; }
