@@ -23,3 +23,11 @@ button.cerrar-x { display: grid; place-items: center; width: 36px; height: 36px;
 :is(button.cerrar-x, .icono[aria-label="Cerrar"]):focus-visible { background: var(--fucsia-claro); border-color: var(--fucsia); color: var(--fucsia-osc); }
 :is(button.cerrar-x, .icono[aria-label="Cerrar"]):active { background: var(--fucsia); border-color: var(--fucsia); color: #fff; transform: scale(.94); transition-duration: .05s; }
 button.cierra-codigo { border-radius: 50%; transition: background-color .18s, color .18s; } @media (hover: hover) and (pointer: fine) { button.cierra-codigo:hover { background: var(--fucsia-claro); color: var(--fucsia-osc); } } button.cierra-codigo:active { background: var(--fucsia); color: #fff; }
+
+/* Lo blanco que se toca o agrupa datos va en #fff, con borde y una sombra muy suave, para que se distinga del fondo rosa.
+   :where no pesa: si un elemento ya define su sombra, manda la suya */
+:where(.btn:not(.link, .primario, .wa), .icon-btn, .opcion, .mod-opcion, .zona, .lista-servicios button, .dias button, .horas button, .navegar-semana button, .i2a-opcion, .i2b-barra, .i2b-caja, .i3-zona,
+  .i4-tarjeta, .i4-modo, .i4-buscador, .chip-claro, .filas-equipo button, .lista-promos li > button, .promo-filtro select, .caja, .cita, .tarjeta-perfil, .equipo li, .medios, .ls, .lugar-chips button, .lugar-dirs button,
+  .ev-tipos button, .ev-pasos button, .ev-negocios button, .ev-lista button, .ev-tarjeta, .ev-grupos li, .fr-preguntas fieldset button, .fr-preguntas label, .hoja-zonas button, .hoja-servicios button,
+  .pro-tira button, .pro-opcion, .pro-lista button, .pro-cita, .pro-kpis div, .pro-resena, .pro-menu, .pro-filas, .pro-promo, .pro-opciones, .pro-vista, .pro-faq, .pro-inicio, .pro-por-cerrar, .pro-motivos label,
+  .tarjeta, .kpi, .tarjeta-pro, .columna-tablero, .lista-elegir button, .tarjeta-evento, .segmento) { box-shadow: 0 2px 6px rgb(43 27 46 / .08); }

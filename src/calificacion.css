@@ -14,7 +14,7 @@
 .cal-negocio { margin: 0; text-align: center; color: var(--gris); } .cal-centro .hoja-cab h3 { flex: 1; } .cal-etiquetas { justify-content: center; } .cal-centro .cal-revisar { align-self: center; }
 /* Aire entre el título, el nombre y las etiquetas. Las etiquetas empiezan blancas y quedan rosadas al tocarlas */
 .cal-centro .cal-negocio { margin: 16px 0 8px; } .cal-centro .cal-etiquetas { margin: 18px -6px 10px; gap: 12px 6px; }
-.cal-centro .cal-etiquetas .btn-chip { min-height: 40px; padding: 6px 11px; border: 1.5px solid #E2D5DE; background: #fff; color: var(--ciruela); font-size: 13px; transition: background-color .18s, border-color .18s, color .18s, transform .22s var(--resorte); }
+.cal-centro .cal-etiquetas .btn-chip { min-height: 40px; padding: 6px 11px; border: 1.5px solid var(--borde); background: #fff; color: var(--ciruela); font-size: 13px; transition: background-color .18s, border-color .18s, color .18s, transform .22s var(--resorte); }
 .cal-centro .cal-etiquetas .btn-chip.sel { background: #FCE4F1; border-color: #FCE4F1; color: var(--fucsia-osc); } .cal-centro .cal-etiquetas .btn-chip:active { transform: scale(.95); }
 .cal-centro .cal-etiquetas .btn-chip:focus-visible { outline: 3px solid var(--fucsia); outline-offset: 2px; }
 @media (max-width: 380px) { .cal-centro .cal-etiquetas { gap: 12px 5px; } .cal-centro .cal-etiquetas .btn-chip { font-size: 12px; padding-inline: 8px; } }

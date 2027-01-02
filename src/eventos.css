@@ -8,7 +8,7 @@
 .ev .form-perfil label > small, .ev .form-perfil .check small { font-weight: 400; font-size: 12px; } .ev .form-perfil .check small { display: block; } .ev .form-perfil .check input { width: 22px; height: 22px; flex: none; accent-color: var(--fucsia); }
 .ev-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ev-grupos, .ev-negocios, .ev-lista, .ev-cotizaciones { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.ev-grupos li { border: 2px solid var(--borde); border-radius: 16px; padding: 10px; display: grid; gap: 8px; }
+.ev-grupos li { border: 2px solid var(--borde); background: #fff; border-radius: 16px; padding: 10px; display: grid; gap: 8px; }
 .ev-grupo-cab { display: flex; align-items: center; gap: 8px; } .ev-grupo-cab label { flex: 1; min-width: 0; }
 .ev-grupo-cab select { width: 100%; min-height: 44px; border: 0; background: none; font-weight: 700; font-size: 16px; } .ev-grupo-cab .icon-btn { flex: none; width: 40px; height: 40px; }
 .ev-pasos { display: flex; align-items: center; gap: 4px; } .ev-pasos button { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--borde); background: #fff; display: grid; place-items: center; color: var(--fucsia-osc); } .ev-pasos button:disabled { opacity: .35; } .ev-pasos b { min-width: 26px; text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; }
@@ -16,7 +16,7 @@
 .ev-total { margin: 0; text-align: center; color: var(--gris); } .ev-total b { font-size: 20px; color: var(--ciruela); }
 .ev-zona { display: grid; gap: 6px; } .ev-zona > b { font-size: 14px; } .ev-zona > div { display: flex; flex-wrap: wrap; gap: 6px; } .ev-zona .btn-chip { min-height: 40px; font-size: 13px; }
 .ev-pie { display: grid; gap: 8px; } .ev-pie.fijo { position: sticky; bottom: 96px; z-index: 5; }
-.ev a.btn.secundario, .hoja a.btn.secundario { color: var(--ciruela); } .ev-pie .btn { width: 100%; box-shadow: 0 6px 18px rgb(43 27 46 / .16); } .ev-pie .nota { text-align: center; background: #fff; }
+.ev a.btn.secundario, .hoja a.btn.secundario { color: var(--ciruela); } .ev-pie .btn { width: 100%; box-shadow: 0 6px 18px rgb(43 27 46 / .16); } .ev-pie .nota { text-align: center; background: var(--fondo); }
 .ev-error, .ev-aviso { margin: 0; padding: 10px 14px; border-radius: 12px; background: #FDECEE; color: #A1121F; font-size: 14px; }
 .ev-aviso { background: #FFF5DD; color: #6B4A00; }
 .ev-negocios button { width: 100%; display: flex; align-items: center; gap: 12px; border: 2px solid var(--borde); border-radius: 16px; background: #fff; padding: 10px; text-align: left; } .ev-negocios button.sel { border-color: var(--fucsia); background: var(--fucsia-claro); } .ev-negocios button:disabled { opacity: .5; }
@@ -38,14 +38,14 @@
 
 
 .cotz { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .cotz a.boton { color: inherit; justify-content: center; text-decoration: none; min-height: 44px; } .cotz h3 { margin: 0; font-size: 15px; } .cotz p { margin: 0; }
-.cotz-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; background: var(--fondo); border-radius: 14px; padding: 12px; } .cotz-datos div { display: grid; align-content: start; gap: 1px; min-width: 0; overflow-wrap: anywhere; } .cotz-datos small { font-size: 12px; } .cotz-datos .ancho { grid-column: 1 / -1; }
+.cotz-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; background: var(--relleno); border-radius: 14px; padding: 12px; } .cotz-datos div { display: grid; align-content: start; gap: 1px; min-width: 0; overflow-wrap: anywhere; } .cotz-datos small { font-size: 12px; } .cotz-datos .ancho { grid-column: 1 / -1; }
 .cotz-lineas { list-style: none; margin: 0; padding: 0; } .cotz .cotz-lineas input.cotz-precio { width: 88px; flex: none; } .cotz-lineas li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--borde); } .cotz-lineas li > span:first-child, .cotz-lineas li > input:first-child { flex: 1; min-width: 0; } .cotz-lineas small { display: block; font-size: 12px; } .cotz-lineas small.no { color: #8A5A00; font-weight: 700; }
 .cotz input:not([type=checkbox]), .cotz textarea { border: 1.5px solid var(--borde); border-radius: 10px; padding: 9px 10px; font: inherit; font-size: 16px; background: #fff; min-width: 0; box-sizing: border-box; } .cotz textarea { width: 100%; }
 .cotz .cotz-precio { width: 92px; text-align: right; } .cotz-precio-caja { display: flex; align-items: center; gap: 4px; flex: none; }
 .cotz-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; font-weight: 700; } .cotz-total b { font-size: 24px; }
 .cotz-opcion { display: grid; gap: 6px; } .cotz-opcion > span { font-weight: 600; font-size: 14px; } .cotz-opcion .chip { min-height: 40px; }
 .cotz label.campo { display: grid; gap: 6px; font-weight: 600; font-size: 14px; } .cotz .ev-pasos { justify-content: flex-start; }
-.cotz .ev-cronograma { background: var(--fondo); border-radius: 14px; padding: 12px; margin: 0; } .cotz .ev-cronograma b { width: 50px; } .cotz-mal { color: #A1121F; font-weight: 600; font-size: 14px; }
+.cotz .ev-cronograma { background: var(--relleno); border-radius: 14px; padding: 12px; margin: 0; } .cotz .ev-cronograma b { width: 50px; } .cotz-mal { color: #A1121F; font-weight: 600; font-size: 14px; }
 .cotz-botones { display: flex; flex-wrap: wrap; gap: 8px; } .cotz-botones .boton { min-height: 44px; justify-content: center; } .pro-hoja .cotz-botones .boton { flex: 1 1 100%; }
 .cotz-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; } .cotz-check input { width: 22px; height: 22px; accent-color: var(--fucsia); }
 .pro-evento { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border: 1.5px solid var(--borde); border-radius: 16px; background: #fff; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; font: inherit; color: inherit; } .pro-evento.nuevo { border-color: var(--fucsia); background: var(--fucsia-claro, #FCE6F1); } .pro-evento > span { flex: 1; min-width: 0; display: grid; gap: 1px; } .pro-evento svg { color: var(--fucsia); flex: none; }
