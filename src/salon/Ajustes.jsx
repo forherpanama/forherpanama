@@ -1,6 +1,6 @@
 // Ajustes: perfil del salón que ven las clientas en la app
 import CampoCelular from '../CampoCelular.jsx'
-import { celularMal, linkYappy, linkYappyValido } from '../negocio.js'
+import { celularMal, linkYappy, linkYappyValido, esFijo } from '../negocio.js'
 import { useState } from 'react'
 import { ElegirIdiomas } from '../Idiomas.jsx'
 import { EditorFotos } from '../Fotos.jsx'
@@ -14,9 +14,11 @@ import { Documentos } from '../Documentos.jsx'
 import { SelectorIdioma } from '../SelectorIdioma.jsx'
 
 export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion }) {
+  // Un solo número guardado puede ser el fijo: cada uno se muestra en su casilla
+  const soloFijo = esFijo(salon.telefono)
   const [f, setF] = useState({
     nombre: salon.nombre, descripcion: salon.descripcion ?? '', direccion: salon.direccion ?? '', zona_texto: salon.zona_texto ?? '',
-    telefono: salon.telefono ?? '', yappy: salon.yappy ?? '', yappy_link: salon.yappy_link ?? '', hora_apertura: (salon.hora_apertura ?? '09:00').slice(0, 5), hora_cierre: (salon.hora_cierre ?? '18:00').slice(0, 5),
+    celular: soloFijo ? '' : salon.telefono ?? '', fijo: (soloFijo ? salon.telefono : salon.telefono_fijo) ?? '', yappy: salon.yappy ?? '', yappy_link: salon.yappy_link ?? '', hora_apertura: (salon.hora_apertura ?? '09:00').slice(0, 5), hora_cierre: (salon.hora_cierre ?? '18:00').slice(0, 5),
     color: salon.color ?? '#D9047F', idiomas: salon.idiomas ?? ['es'], medios_pago: salon.medios_pago ?? ['efectivo', 'tarjeta_local'],
   })
   const [punto, setPunto] = useState(null)
@@ -24,8 +26,10 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
     e.preventDefault()
     const yl = linkYappy(f.yappy_link)
     if (yl && !linkYappyValido(yl)) { setAviso(tx('Ese enlace no es de Yappy. Debe empezar con https://link.yappy.com.pa/')); return }
-    if (celularMal(f.telefono, salon.telefono, true)) { setAviso(tx('Escribe un celular (6123-4567) o un teléfono fijo (225-1234). Si es de otro país, empieza con + y su código.')); return }
-    const { error } = await api.from('salones').update({ ...f, yappy_link: yl || null, ...(punto ?? (f.zona_texto !== salon.zona_texto ? lugar(f.zona_texto) ?? {} : {})) }).eq('id', salon.id)
+    const { celular, fijo, ...resto } = f, cel = celular.trim(), fij = fijo.trim()
+    if (celularMal(cel, salon.telefono)) { setAviso(tx('El celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.')); return }
+    if (fij && !esFijo(fij)) { setAviso(tx('El teléfono fijo debe tener 7 números, como 225-1234.')); return }
+    const { error } = await api.from('salones').update({ ...resto, telefono: cel || fij, telefono_fijo: cel && fij ? fij : null, yappy_link: yl || null, ...(punto ?? (f.zona_texto !== salon.zona_texto ? lugar(f.zona_texto) ?? {} : {})) }).eq('id', salon.id)
     if (error) { setAviso(tx('No se pudo guardar: ') + (error.message ?? '')); return }
     setAviso(tx('Perfil actualizado: ya se ve así en la app')); onSalonCambiado()
   }
@@ -39,7 +43,9 @@ export default function Ajustes({ api, salon, setAviso, onSalonCambiado, sesion 
         <label>{tx('Descripción')}<textarea rows={3} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} maxLength={400} /></label>
         <div className="dos"><label>{tx('Dirección')}<input value={f.direccion} maxLength={160} onChange={(e) => setF({ ...f, direccion: e.target.value })} /></label>
           <div><ElegirLugar valor={f.zona_texto} onCambio={(v) => setF({ ...f, zona_texto: v })} punto={punto} onPunto={setPunto} conPunto /></div></div>
-        <div className="cuatro"><label>{tx('Teléfono')}<CampoCelular fijo value={f.telefono} onChange={(v) => setF({ ...f, telefono: v })} /></label>
+        <div className="dos"><label>{tx('WhatsApp de tu negocio')}<CampoCelular value={f.celular} onChange={(v) => setF({ ...f, celular: v })} /></label>
+          <label>{tx('Teléfono fijo (opcional)')}<CampoCelular fijo autoComplete="off" placeholder="225-1234" value={f.fijo} onChange={(v) => setF({ ...f, fijo: v })} /></label></div>
+        <div className="tres">
           <label>{tx('Yappy')}<input value={f.yappy} maxLength={40} onChange={(e) => setF({ ...f, yappy: e.target.value })} /></label>
           <label>{tx('Abre')}<input type="time" value={f.hora_apertura} onChange={(e) => setF({ ...f, hora_apertura: e.target.value })} /></label>
           <label>{tx('Cierra')}<input type="time" value={f.hora_cierre} onChange={(e) => setF({ ...f, hora_cierre: e.target.value })} /></label></div>

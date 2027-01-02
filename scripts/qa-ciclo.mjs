@@ -221,14 +221,17 @@ await paso('Aceptar', async () => {
   await C.locator('.cta-campana').click(); await C.locator('.av-clienta li').first().waitFor(); const nuevas = await C.locator('.av-clienta li.nueva').count(); check('La campanita de la clienta muestra el aviso sin recargar', enCampana > 0 && nuevas > 0, `${enCampana} ${nuevas}`); await C.keyboard.press('Escape'); await C.locator('.av-clienta').waitFor({ state: 'detached' })
   check('Al aceptar, el negocio recibe la dirección exacta', /4B/.test((await cita(a.c.id)).direccion_servicio))
   check('Al aceptar, la clienta recibe el contacto', (await cli.rpc('contactos_negocio')).data?.some((x) => x.salon_id === val.id))
+  await menu(C, 'Citas'); const escribe = C.locator(`[data-vt="cita-${a.c.id}|tarjeta"] .c1-contacto a`)
+  check('Confirmada, la tarjeta de la clienta trae el botón de WhatsApp con su mensaje', await espera(async () => await escribe.count() === 1, 30000) > 0 && /^https:\/\/wa\.me\/507\d{8}\?text=Hola/.test(await escribe.getAttribute('href')))
   check('Pasa a «Tu próxima cita»', await espera(async () => (await P.locator('.pro-proxima').innerText()).includes(a.hora), 9000) > 0, await P.locator('.pro-proxima').innerText().catch(() => 'no hay tarjeta'))
   altoTarjeta = await P.locator('.pro-proxima').evaluate((e) => e.getBoundingClientRect().height)
+  check('«Tu próxima cita» trae el WhatsApp de la clienta sin cambiar de altura', await espera(async () => await P.locator('.pro-proxima .pro-wa').getAttribute('href', { timeout: 2000 }).catch(() => '') === 'https://wa.me/50760000001', 9000) > 0 && await P.locator('.pro-proxima').evaluate((e) => e.getBoundingClientRect().height) === altoTarjeta)
   await P.locator('.pro-proxima').getByText(a.hora).first().click(); const wa = P.locator('.contacto-clienta'); await wa.waitFor()
   check('La cita aceptada muestra el celular con enlace a WhatsApp', await wa.getAttribute('href') === 'https://wa.me/50760000001')
   if (process.env.PRUEBA_CAPTURAS) { await P.waitForTimeout(700); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/celular-pro.png` }) }
   // Todo lo de apoyo en una fila, y su cita al calendario que ella elija
   const fila = P.locator('.pro-acciones > *'), cajas = await fila.evaluateAll((xs) => xs.map((x) => Math.round(x.getBoundingClientRect().top)))
-  check('WhatsApp, cómo llegar y calendario van en una sola fila', cajas.length === 3 && new Set(cajas).size === 1, cajas.join())
+  check('Cómo llegar y calendario van en una sola fila', cajas.length === 2 && new Set(cajas).size === 1, cajas.join())
   await P.locator('.pro-acciones').getByRole('button', { name: 'Calendario' }).click()
   const g = new URL(await P.getByRole('link', { name: 'Google Calendar' }).getAttribute('href')).searchParams
   check('La profesional agrega la cita a su calendario, con la dirección', /4B/.test(g.get('location')) && g.get('dates').startsWith(new Date(a.c.inicio).toISOString().replace(/[-:]|\.\d{3}/g, '')), g.toString().slice(0, 160))

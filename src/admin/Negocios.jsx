@@ -61,7 +61,7 @@ export function Negocio(ctx) {
           <tr><th>{tx('Dónde atiende')}</th><td>{[s.ofrece_salon && tx('En el salón'), s.ofrece_domicilio && tx('A domicilio, hasta {0} km', Number(s.radio_km))].filter(Boolean).join(' · ')}</td></tr>
           <tr><th>{tx('Horario')}</th><td>{s.hora_apertura.slice(0, 5)} a {s.hora_cierre.slice(0, 5)}</td></tr>
           <tr><th>{tx('Idiomas')}</th><td>{listaIdiomas(s.idiomas)}</td></tr>
-          <tr><th>{tx('Teléfono')}</th><td>{s.telefono || '—'}</td></tr>{s.direccion && <tr><th>{tx('Dirección')}</th><td>{s.direccion}</td></tr>}
+          <tr><th>{tx('Teléfono')}</th><td>{[s.telefono, s.telefono_fijo].filter(Boolean).join(' · ') || '—'}</td></tr>{s.direccion && <tr><th>{tx('Dirección')}</th><td>{s.direccion}</td></tr>}
         </tbody></table></div></>}
       {tab === 'citas' && <TablaCitas api={api} args={{ p_dias: 90, p_salon: id }} sinNegocio />}
       {tab === 'servicios' && <div className="tarjeta adm-tabla"><table className="tabla"><thead><tr><th>{tx('Servicio')}</th><th className="num">{tx('Precio')}</th><th className="num">{tx('Duración')}</th><th>{tx('Dónde')}</th><th className="num">{tx('Atendidos')}</th><th>{tx('Revisión')}</th><th>{tx('En la app')}</th></tr></thead><tbody>
