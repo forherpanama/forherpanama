@@ -9,7 +9,7 @@
 //   PRUEBA_PASSWORD="$(openssl rand -base64 18)" node scripts/prueba-e2e.mjs
 import { PUBLICO } from '../src/negocio.js'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
-import { exigirAmbienteDePrueba } from './pruebas/entorno.mjs'
+import { consultar, exigirAmbienteDePrueba } from './pruebas/entorno.mjs'
 
 const URL = process.env.AMPLIFY_BACKEND_URL
 const KEY = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
@@ -262,6 +262,19 @@ check('Mariana califica a la profesional a domicilio con 5 estrellas', !res3.err
 const mia = (c) => u.mariana.c.from('resenas').update(c).eq('id', res3.data.id).select('estrellas, etiquetas').single()
 const baja = await mia({ estrellas: 2, etiquetas: ['mej_trato', 'mej_puntual', 'etq_precio', 'inventada'] }); check('Con 2 estrellas solo se guardan temas por mejorar', baja.data?.etiquetas?.join() === 'mej_puntual,mej_trato', JSON.stringify(baja))
 const sube = await mia({ estrellas: 5 }); check('Al subir a 5 estrellas no quedan temas por mejorar', sube.data?.etiquetas?.length === 0, JSON.stringify(sube)); await mia({ estrellas: 5, etiquetas: ['etq_limpieza', 'etq_precio'] })
+// Nivel Asociada de un salón: solo con todos sus documentos aprobados. Se prueba en una transacción que se deshace
+if (process.env.PRUEBA_BD_URL) {
+  const r = consultar(`begin;
+    insert into public.salones(nombre, tipo, lat, lng, ofrece_salon, verificado, activo, es_demo) values ('Prueba Asociada', 'salon', 8.9, -79.5, true, false, true, false);
+    create temp table s as select id from public.salones where nombre = 'Prueba Asociada';
+    insert into public.documentos_negocio(salon_id, tipo, estado) select id, t, 'aprobado' from s, unnest(array['aviso_operacion', 'ruc', 'identidad']) t;
+    update public.salones set verificado = true where id = (select id from s);
+    select 'completo ' || public.salon_asociado(id) from s;
+    update public.documentos_negocio set estado = 'rechazado' where salon_id = (select id from s) and tipo = 'ruc';
+    select 'falta uno ' || public.salon_asociado(id) from s; rollback;`, true)
+  check('Un salón es Asociada solo con todos sus documentos aprobados', /completo true/.test(r) && /falta uno false/.test(r), r)
+}
+check('Sin sesión se puede preguntar si un salón es Asociada, y un ejemplo no lo es', (await anon.rpc('salon_asociado', { p_salon: casa.id })).data === false)
 check('Nadie fuera de la administración ve los temas por negocio', !!(await duena.rpc('admin_temas')).error && !!(await anon.rpc('admin_temas')).error)
 const resp = await duena.from('resenas').update({ respuesta_salon: '¡Gracias, Laura! (respuesta de prueba)' }).eq('id', res1.data.id).select()
 check('La dueña responde la reseña', !resp.error && resp.data?.length === 1, resp.error?.message)
