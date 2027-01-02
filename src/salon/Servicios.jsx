@@ -4,13 +4,14 @@ import { Ico, Kpi, Modal, precioServ, unDecimal, nombreServ, ZONAS, ACTIVAS, ser
 import { tx } from '../idiomaPro.js'
 import { Niveles } from '../Niveles.jsx'
 import { useDocumentos } from '../Documentos.jsx'
+import { documentosDe } from '../documentos.js'
 
 export default function Servicios({ api, d, salon, recargar, setAviso }) {
   const [zona, setZona] = useState('')
   const [q, setQ] = useState('')
   const [editar, setEditar] = useState(null)
-  const { filas, faltan: porEntregar } = useDocumentos(api, salon)
-  const alDia = !!filas && !porEntregar.length && filas.every((f) => f.estado === 'aprobado') && salon.verificado !== false
+  const { filas } = useDocumentos(api, salon)
+  const alDia = salon.verificado !== false && !!filas && documentosDe(salon.tipo).every(([k, obligatorio]) => !obligatorio || filas.some((f) => f.tipo === k && f.estado === 'aprobado'))
   // Asociada: el salón, con sus documentos aprobados; la independiente, con el certificado de ese servicio aprobado
   const nivelDe = (s) => ((salon.tipo === 'independiente' ? !!s.revision_en && s.revision === 'aprobado' : alDia) ? 1 : 0)
   const zonaDe = (k) => d.catalogo.find((c) => c.clave === k)?.zona

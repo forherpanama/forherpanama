@@ -1494,7 +1494,7 @@ function SalonPerfil({ t, lang, api, datos, sesion, ubic, modalidad, serviciosIn
           ))}
         </ul>
       )}
-      {pestana === 'certificacion' && <Certificacion {...{ lang, salon, precios }} />}
+      {pestana === 'certificacion' && <Certificacion {...{ api, lang, salon, precios }} />}
       {pestana === 'info' && <InfoFicha {...{ t, lang, salon, distancia }} />}
 
       <div className="barra-total">
