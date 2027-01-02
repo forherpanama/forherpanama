@@ -50,7 +50,7 @@ function estadoEvento(ev, e) {
 const nombreEvento = (ev, e) => ev.titulo || e(ev.tipo)
 
 function Cab({ titulo, onVolver, e }) {
-  return <header className="cabecera"><button className="icon-btn" onClick={onVolver} aria-label={e('atras')}><I n="atras" /></button><h1>{titulo}</h1><div className="cabecera-der"><MariposaCabeza size={34} /></div></header>
+  return <header className="cabecera"><button className="icon-btn" onClick={onVolver} aria-label={e('atras')}><I n="atras" /></button><h1>{titulo}</h1><div className="cabecera-der"><MariposaCabeza size={30} /></div></header>
 }
 
 /* ------------------------------------------------------------ pedir cotizaciones */
