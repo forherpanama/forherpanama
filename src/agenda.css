@@ -28,17 +28,17 @@
 .agenda .lugar-dirs > button { min-height: 48px; }
 .agenda .lugar-dirs small:empty { display: none; }
 .agenda .lugar-guardadas { align-self: flex-start; min-height: 40px; }
-.en-casa.agenda .lugar-servicio, .en-casa.agenda .tus-datos { margin-top: 6px; }
-/* A domicilio hay más que mostrar: el aire se aprieta antes */
+.apretada.agenda .lugar-servicio, .apretada.agenda .tus-datos { margin-top: 6px; }
+/* Con el mapa, las opciones de lugar o el aviso de otra cita hay más que mostrar: el aire se aprieta antes */
 @media (max-height: 890px) {
-  .en-casa.agenda .elige-hora { gap: 4px; padding-block: 4px; }
-  .en-casa.agenda .linea-mando { margin-bottom: 4px; }
-  .en-casa.agenda .linea-pista { height: 48px; }
-  .en-casa.agenda .linea-marcas { margin-top: 4px; }
-  .en-casa.agenda .confirma-aro { width: 46px; height: 46px; border-width: 2.5px; }
-  .en-casa.agenda .linea-huecos { display: none; }
-  .en-casa.agenda .detalles-cita > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .en-casa.agenda .cierre .caja.resumen { padding: 8px 12px; gap: 3px; }
+  .apretada.agenda .elige-hora { gap: 4px; padding-block: 4px; }
+  .apretada.agenda .linea-mando { margin-bottom: 4px; }
+  .apretada.agenda .linea-pista { height: 48px; }
+  .apretada.agenda .linea-marcas { margin-top: 4px; }
+  .apretada.agenda .confirma-aro { width: 46px; height: 46px; border-width: 2.5px; }
+  .apretada.agenda .linea-huecos { display: none; }
+  .apretada.agenda .detalles-cita > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .apretada.agenda .cierre .caja.resumen { padding: 8px 12px; gap: 3px; }
 }
 /* Teléfonos: primero se aprieta el aire y el texto de apoyo; los botones conservan su tamaño de toque */
 @media (max-height: 790px) {
@@ -62,7 +62,7 @@
   .agenda .detalles-cita > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-height: 650px) {
-  .en-casa.agenda .linea-pista { height: 44px; }
+  .apretada.agenda .linea-pista { height: 44px; }
   .contenido > section.agenda { gap: 4px; }
   .agenda .cabecera { min-height: 48px; }
   .agenda .dias button { min-height: 46px; gap: 0; }
