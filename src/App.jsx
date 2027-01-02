@@ -1578,7 +1578,8 @@ function MisCitas({ t, lang, api, datos, sesion, iniciales = [], pestanaInicial 
   const lista = (citas ?? []).filter((c) => (pestana === 'proximas') === esProxima(c))
   // Al bajar, siempre en orden: Próximas de la más cercana a la más lejana; Pasadas de la más reciente a la más antigua
   const tiempo = (c) => new Date(c.inicio).getTime()
-  lista.sort((a, b) => (pestana === 'proximas' ? tiempo(a) - tiempo(b) : tiempo(b) - tiempo(a)) || b.id - a.id)
+  // La recién finalizada va al final de Próximas: primero lo que viene
+  lista.sort((a, b) => (pestana === 'proximas' ? finalizadaHoy(a) - finalizadaHoy(b) || tiempo(a) - tiempo(b) : tiempo(b) - tiempo(a)) || b.id - a.id)
 
   async function elegirPago(c, k) {
     vibrar(5)
