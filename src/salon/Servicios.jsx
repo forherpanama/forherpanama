@@ -94,7 +94,9 @@ function Editor({ api, d, salon, s, faltan, onCerrar, recargar, setAviso }) {
     <Modal titulo={nuevo ? tx('Nuevo servicio') : tx('Editar · {0}', nombreServ(s.servicio_clave))} onCerrar={onCerrar} ancho={640}>
       <form className="formulario" onSubmit={guardar}>
         {nuevo && <label>{tx('Servicio del catálogo de For Her')}<select value={f.servicio_clave} onChange={(e) => { const c = d.catalogo.find((x) => x.clave === e.target.value); setF({ ...f, servicio_clave: e.target.value, precio: c.precio_base_centavos / 100, duracion_min: c.duracion_min }) }}>
-          {faltan.map((c) => <option key={c.clave} value={c.clave}>{nombreServ(c.clave)} · {ZONAS[c.zona]}</option>)}</select></label>}
+          {Object.entries(ZONAS).map(([z, nombre]) => { const xs = faltan.filter((c) => c.zona === z); return xs.length > 0 && <optgroup key={z} label={nombre}>{xs.map((c) => <option key={c.clave} value={c.clave}>{nombreServ(c.clave)}</option>)}</optgroup> })}</select></label>}
+        {nuevo && <p className="nota">{tx('El precio y la duración son una sugerencia: cámbialos por los tuyos.')}</p>}
+        {d.catalogo.find((c) => c.clave === f.servicio_clave)?.solo_adultas && <p className="nota">{tx('Solo para mayores de 18 años. No subas fotos de este servicio.')}</p>}
         <div className="tres">
           <label>{tx('Precio ($)')}<input inputMode="decimal" value={f.precio} onChange={(e) => setF({ ...f, precio: unDecimal(e.target.value) })} /></label>
           <label>{tx('Duración (min)')}<input inputMode="numeric" value={f.duracion_min} onChange={(e) => setF({ ...f, duracion_min: e.target.value })} /></label>

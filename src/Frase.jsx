@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { entender, vacio, horasDe, mejorHora } from './entender.js'
 import { detallesDe, preguntasDe, sabidoDe, textoDetalles } from './detalles.js'
 import { medirVoz, puedeMedir } from './finDeVoz.js'
+import { enPanama } from './zonas.js'
 import { buscarNegocios, sinTildes } from './buscar.js'
 import { servicioNombre } from './i18n.js'
 import { dinero, fechaHora, hora12, hoyPanamaISO, instantePanama, partesDia } from './util.js'
@@ -136,7 +137,7 @@ async function buscarOpciones({ api, datos, ubic, lang, r, horasLibres, evitar, 
     if (intentos.length) for (const dia of dias) {
       if (!mejorHora(horasLibres(c.salon, c.minutos, dia, mias, false), r)) continue
       if (++consultas > 3) break
-      const { data, error } = await api.rpc('horas_tomadas', { p_salon: c.salon.id, p_dia: dia, p_servicios: c.servicios })
+      const { data, error } = await api.rpc('horas_tomadas', { p_salon: c.salon.id, p_dia: dia, p_servicios: c.servicios, ...(c.modalidad === 'domicilio' && !ubic.aprox && enPanama(ubic) && { p_lat: ubic.lat, p_lng: ubic.lng }) })
       if (error) return null
       let libres = horasLibres(c.salon, c.minutos, dia, [...(data ?? []), ...mias], false)
       for (const promo of intentos) {
@@ -315,7 +316,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
   // Una línea por pregunta: título y hasta cuatro respuestas [texto, marcada, al tocar]
   const linea = {
     servicio: () => {
-      const todos = [...new Set([...r.sugiere, ...(r.editar ? r.antes : []), ...COMUNES, ...datos.servicios.map((s) => s.clave)])].filter((k) => datos.servicios.some((s) => s.clave === k)), tres = todos.slice(0, 3), otro = r.servicios.find((k) => !tres.includes(k))
+      const todos = [...new Set([...r.sugiere, ...(r.editar ? r.antes : []), ...COMUNES, ...datos.catalogo.map((s) => s.clave)])].filter((k) => datos.catalogo.some((s) => s.clave === k)), tres = todos.slice(0, 3), otro = r.servicios.find((k) => !tres.includes(k))
       return [f(r.sugiere.length ? 'parecido' : 'cual'), [...tres.map((k) => [servicioNombre(k, lang), r.servicios.includes(k), () => elegirServicio(k)]), [otro ? servicioNombre(otro, lang) : f('otro_serv'), !!otro, null, 'lista', todos.slice(3)]]]
     },
     lugar: () => [f('lugar_q'), ['salon', 'domicilio'].map((m) => [f(m === 'salon' ? 'salon_c' : m), r.modalidad === m, () => marca({ modalidad: r.modalidad === m ? '' : m })])],
@@ -389,7 +390,7 @@ export default function Frase({ t, lang, api, datos, ubic, horasLibres, memoria,
           {r.presupuesto > 0 && res.minimo > r.presupuesto && <button className="btn secundario" onClick={() => cambiar({ presupuesto: 0 })}>{f('quitar_pres')}</button>}
           {(r.hora || r.franja || r.desde || r.hasta) && <button className="btn secundario" onClick={() => cambiar({ hora: '', franja: '', desde: '', hasta: '' })}>{f('quitar_hora')}</button>}
           {r.modalidad && <button className="btn secundario" onClick={() => cambiar({ modalidad: '' })}>{f('quitar_lugar', { x: f(r.modalidad === 'salon' ? 'domicilio' : 'salon').toLowerCase() })}</button>}
-          {res.lejos && <button className="btn primario" onClick={() => onEvento({ tipo: 'otro', grupos: [{ rol: 'invitada', cantidad: 1, servicios: r.servicios }], fecha: r.dias[0], hora: r.hora, lugar: r.modalidad || 'salon' })}>{f('ev_btn')}</button>}
+          {res.lejos && !r.servicios.some((k) => datos.servicios.find((s) => s.clave === k)?.solo_adultas) && <button className="btn primario" onClick={() => onEvento({ tipo: 'otro', grupos: [{ rol: 'invitada', cantidad: 1, servicios: r.servicios }], fecha: r.dias[0], hora: r.hora, lugar: r.modalidad || 'salon' })}>{f('ev_btn')}</button>}
         </div>
       )}
       {!preguntar && res?.lista.length > 0 && <>

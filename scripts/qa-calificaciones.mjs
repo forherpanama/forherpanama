@@ -41,7 +41,7 @@ for (const x of PLAN) await paso(`${x.clienta} con ${x.negocio}`, async () => {
   let r; for (let i = 0; i < 12 && !r?.data; i++) { const d = new Date(Date.now() + (4 + Math.floor(Math.random() * 20)) * 864e5); d.setUTCHours(15 + Math.floor(Math.random() * 5), Math.floor(Math.random() * 12) * 5, 0, 0); if (d.getUTCDay() === 0) continue
     r = await cl[x.clienta].from('citas').insert({ salon_id: s.id, servicio_clave: serv.servicio_clave, inicio: d.toISOString(), modalidad: casa ? 'domicilio' : 'salon', direccion_servicio: casa ? 'PH de prueba, Costa del Este' : null, metodo_preferido: 'efectivo', clienta_nombre: `${x.clienta[0].toUpperCase()}${x.clienta.slice(1)}` }).select().single() }
   if (!r?.data) throw new Error(r?.error?.message ?? 'sin horario'); x.cita = r.data.id
-  for (const cambio of [{ estado: 'aceptada' }, { estado: 'en_curso' }, { pagada: true, metodo_pago: 'efectivo' }, { estado: 'completada' }]) { const { error } = await c.from('citas').update(cambio).eq('id', x.cita); if (error) throw error }
+  for (const cambio of [{ estado: 'aceptada' }, { estado: 'en_curso' }, { pagada: true, metodo_pago: 'efectivo' }, { estado: 'completada' }]) { const { error } = cambio.estado === 'en_curso' ? await c.rpc('atender_ahora', { p_cita: x.cita }) : await c.from('citas').update(cambio).eq('id', x.cita); if (error) throw error }
 })
 check('Las 12 citas quedan atendidas', PLAN.every((x) => x.cita), JSON.stringify(PLAN.filter((x) => !x.cita).map((x) => [x.clienta, x.negocio])))
 

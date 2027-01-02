@@ -94,9 +94,10 @@ export function entender(frase, { hoy }) {
   const gente = grupos.reduce((n, g) => n + g.cantidad, 0) + (/\b(yo|me|eu)\b|para mi\b/.test(q) && grupos.length ? 1 : 0)
   if (!invitada && ((ev && !['cumpleanos', 'graduacion'].includes(ev[0])) || gente > 2 || (ev && gente > 1))) {
     const tipo = ev?.[0] ?? 'grupo', base = SUGERIDOS[tipo]
+    const pide = r.servicios.filter((k) => !/^depilacion_(bikini|intima|completa)$/.test(k)) // solo para mayores de edad: en un evento puede haber menores
     r.evento = {
-      tipo, grupos: grupos.length ? grupos.map((g) => ({ ...g, servicios: r.servicios.length ? r.servicios.slice(0, 6) : base.find((b) => b[0] === g.rol)?.[2] ?? base[0][2] }))
-        : base.map(([rol, cantidad, servicios]) => ({ rol, cantidad, servicios: r.servicios.length ? r.servicios.slice(0, 6) : servicios })),
+      tipo, grupos: grupos.length ? grupos.map((g) => ({ ...g, servicios: pide.length ? pide.slice(0, 6) : base.find((b) => b[0] === g.rol)?.[2] ?? base[0][2] }))
+        : base.map(([rol, cantidad, servicios]) => ({ rol, cantidad, servicios: pide.length ? pide.slice(0, 6) : servicios })),
     }
   }
   return r

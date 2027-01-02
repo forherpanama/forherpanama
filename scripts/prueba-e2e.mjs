@@ -86,8 +86,8 @@ const ponCelular = (c, id, telefono = '6000-0000') => c.from('perfiles').upsert(
   const casaBuena = { direccion_servicio: 'Costa del Este, PH de prueba, apto 4B' }
   await ponCelular(u.mariana.c, u.mariana.id, ''); const sinCel = await pide(casaBuena)
   check('Sin celular en la cuenta no se crea la cita', /Falta tu celular/.test(sinCel.error?.message ?? ''), sinCel.error?.message)
-  await ponCelular(u.mariana.c, u.mariana.id, '123'); const corto = await pide(casaBuena)
-  check('Un celular incompleto tampoco sirve', /Falta tu celular/.test(corto.error?.message ?? ''), corto.error?.message)
+  const acepta = []; for (const x of ['123', '265-1234', '5123-4567', '6123-45678', 'seis mil', '+5072651234', '6123-4567', '61234567', '+507 6123-4567', '+573001234567']) if (!(await ponCelular(u.mariana.c, u.mariana.id, x)).error) acepta.push(x)
+  check('El celular: 8 números que empiezan con 6, o de otro país con + y su código', acepta.join() === '6123-4567,61234567,+507 6123-4567,+573001234567', acepta.join())
   for (const k of ['laura', 'sofia', 'mariana']) { const { error } = await ponCelular(u[k].c, u[k].id); check(`${u[k].nombre} guarda su celular`, !error, error?.message) }
   for (const [que, d] of [['sin dirección', {}], ['con solo «Panamá»', { direccion_servicio: 'Ciudad de Panamá, Panamá' }]]) { const r = await pide(d); check(`A domicilio ${que} no se crea la cita`, /Falta la dirección/.test(r.error?.message ?? ''), r.error?.message) }
 }
@@ -219,7 +219,7 @@ const pasos = [
   ['completa la cita', { estado: 'completada' }],
 ]
 for (const [n, cambios] of pasos) {
-  const { error } = await duena.from('citas').update(cambios).eq('id', r1.data.id).select()
+  const { error } = cambios.estado === 'en_curso' ? await duena.rpc('atender_ahora', { p_cita: r1.data.id }) : await duena.from('citas').update(cambios).eq('id', r1.data.id).select()
   check(`La dueña ${n}`, !error, error?.message)
 }
 const salto = await duena.from('citas').update({ estado: 'solicitada' }).eq('id', r1.data.id).select()
@@ -233,7 +233,7 @@ const celularDe = async (c, id) => (await c.rpc('celular_de_cita', { p_cita: id 
 check('Antes de aceptar, la profesional no recibe el celular', await celularDe(pro, r3.data.id) === null)
 check('Al cancelarse, el salón deja de ver el celular', await celularDe(duena, r2.data.id) === null)
 for (const cambios of [{ estado: 'aceptada' }, { estado: 'en_curso' }, { pagada: true, metodo_pago: 'efectivo' }, { estado: 'completada' }]) {
-  const { error } = await pro.from('citas').update(cambios).eq('id', r3.data.id).select()
+  const { error } = cambios.estado === 'en_curso' ? await pro.rpc('atender_ahora', { p_cita: r3.data.id }) : await pro.from('citas').update(cambios).eq('id', r3.data.id).select()
   check(`La profesional a domicilio: ${JSON.stringify(cambios)}`, !error, error?.message)
   if (cambios.estado === 'aceptada') { const x = await puntoDe(pro); check('Al aceptar, la profesional recibe el punto exacto', x?.destino_lat === 9.0123 && x.destino_lng === -79.4712, JSON.stringify(x)) }
   if (cambios.estado === 'aceptada') {
@@ -297,6 +297,7 @@ const servEv = precios.filter((p) => p.salon_id === casa.id)[0].servicio_clave
 const otro = abiertos.find((x) => x.id !== casa.id && precios.some((p) => p.salon_id === x.id && p.servicio_clave === servEv))
 const pedido = { tipo: 'boda', titulo: 'Evento (prueba)', fecha: fechaEv, hora: '16:00', lugar: 'salon', grupos: [{ rol: 'novia', cantidad: 1, servicios: [servEv] }, { rol: 'dama', cantidad: 3, servicios: [servEv] }], contacto: '6000-0000', contacto_nombre: 'Sofía (prueba)', idioma: 'es' }
 const sol = await u.sofia.c.rpc('pedir_cotizaciones', { p_evento: pedido, p_negocios: [casa.id, otro.id] })
+check('Lo que es solo para mayores de edad no entra en un evento', /Revisa las personas/.test((await u.sofia.c.rpc('pedir_cotizaciones', { p_evento: { ...pedido, grupos: [{ rol: 'invitada', cantidad: 1, servicios: ['depilacion_intima'] }] }, p_negocios: [casa.id] })).error?.message ?? ''))
 check('Una clienta pide cotización de un evento a dos negocios', !sol.error && sol.data > 0, sol.error?.message)
 check('No se puede pedir un evento para hoy', !!(await u.sofia.c.rpc('pedir_cotizaciones', { p_evento: { ...pedido, fecha: new Date().toISOString().slice(0, 10) }, p_negocios: [casa.id] })).error)
 check('La clienta no lee la tabla interna de los negocios', !((await u.sofia.c.from('eventos').select('id, notas').eq('solicitud_id', sol.data)).data?.length))
@@ -409,7 +410,7 @@ const cobro = await esti.from('citas').update({ pagada: true, metodo_pago: 'efec
 check('La estilista NO puede registrar cobros', !!cobro.error || !cobro.data?.length)
 const cancela = await esti.from('citas').update({ estado: 'cancelada' }).eq('id', citaP.data.id).select()
 check('La estilista NO puede cancelar', !!cancela.error || !cancela.data?.length)
-const ini = await esti.from('citas').update({ estado: 'en_curso' }).eq('id', citaP.data.id).select()
+const e0 = (await esti.rpc('atender_ahora', { p_cita: citaP.data.id })).error, ini = { error: e0, ...(await esti.from('citas').select('estado').eq('id', citaP.data.id)) }
 check('La estilista inicia su cita', ini.data?.[0]?.estado === 'en_curso', ini.error?.message)
 const fin = await esti.from('citas').update({ estado: 'completada' }).eq('id', citaP.data.id).select()
 check('La estilista termina su cita', fin.data?.[0]?.estado === 'completada', fin.error?.message)
@@ -448,7 +449,7 @@ console.log('\n12 · Certificados: un servicio nuevo de una independiente queda 
 const vc = u['duena-domicilio'].c
 const { data: catal } = await anon.from('servicios').select('clave')
 const { data: deVal } = await vc.from('servicios_salon').select('servicio_clave').eq('salon_id', valeria.id)
-const libre = catal.find((x) => !deVal.some((y) => y.servicio_clave === x.clave))?.clave
+const libre = catal.find((x) => !/^depilacion_/.test(x.clave) && !deVal.some((y) => y.servicio_clave === x.clave))?.clave
 const nv = await vc.from('servicios_salon').insert({ salon_id: valeria.id, servicio_clave: libre, precio_centavos: 2000, duracion_min: 45, a_domicilio: true, en_salon: false, revision: 'aprobado' }).select().single()
 check('Nace "en revisión" aunque la app mande otra cosa', nv.data?.revision === 'en_revision', nv.error?.message)
 const auto = await vc.from('servicios_salon').update({ revision: 'aprobado' }).eq('salon_id', valeria.id).eq('servicio_clave', libre).select()

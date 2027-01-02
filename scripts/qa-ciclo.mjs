@@ -152,10 +152,13 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
     await campo.waitFor(); check('El resumen no tapa el celular', await arriba('.cierre') >= await campo.evaluate((x) => x.getBoundingClientRect().bottom)); await C.locator('.confirma').click(); await C.locator('.cierre .error').waitFor()
     check('Sin celular en la cuenta se pide ahí mismo y no deja seguir', /celular/.test(await C.locator('.cierre .error').innerText()) && await C.locator('.medios').count() === 0)
     if (process.env.PRUEBA_CAPTURAS) await C.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/datos-para-reservar.png`, fullPage: true })
-    await campo.fill('6000-0000'); await C.locator('.confirma').click(); await C.locator('.medios').waitFor()
+    await campo.pressSequentially('a5b12c34x567'); await C.locator('.confirma').click(); await C.locator('.cierre .error').waitFor()
+    check('El celular no acepta letras, pone el guion y avisa si no empieza con 6', await campo.inputValue() === '5123-4567' && /empezar con 6/.test(await C.locator('.cierre .error').innerText()) && await C.locator('.medios').count() === 0, await campo.inputValue())
+    await campo.fill(''); await campo.fill('+507 6000 0000'); check('Un número pegado con +507 queda como los de Panamá', await campo.inputValue() === '6000-0000', await campo.inputValue())
+    await C.locator('.confirma').click(); await C.locator('.medios').waitFor()
     const { data } = await cli.from('perfiles').select('telefono').eq('usuario_id', cli.uid).single()
     check('El celular queda guardado en su cuenta', data?.telefono === '6000-0000')
-  } else { check('La segunda vez ya no pide el celular', await campo.count() === 0); await C.locator('.confirma').click() }
+  } else { check('La segunda vez ya no pide el celular: sale en una línea', await campo.count() === 0 && /6000-0001/.test(await C.locator('.celular-guardado').innerText())); await C.locator('.confirma').click() }
   await C.locator('.medios').waitFor(); await C.waitForTimeout(500)
   if (!cual) { // sin medio de pago no hay cita, y salir por la barra de abajo avisa
     const antes = (await ultima())?.id
@@ -164,7 +167,9 @@ async function reservar(cual) { // cual: 0 = primer horario libre, -1 = último
     const pagoAbajo = await C.evaluate(() => innerHeight - document.querySelector('.cierre').getBoundingClientRect().bottom); check('El resumen del pago queda abajo, a la vista', pagoAbajo >= 0 && pagoAbajo < 40, pagoAbajo)
     await C.locator('.cabecera .icon-btn').first().click(); await C.locator('.linea-pista').waitFor()
     check('La flecha vuelve a la hora sin perder lo elegido ni reservar', await C.locator('.cierre .cuando').getAttribute('data-hora') === hora && (await ultima())?.id === antes)
-    await C.waitForTimeout(500); await C.locator('.confirma').click(); await C.locator('.medios').waitFor()
+    await C.locator('.celular-guardado button').click(); check('Al volver, su celular sigue a la vista y «Cambiar» deja corregirlo', await campo.inputValue() === '6000-0000')
+    await campo.fill('60000001'); await C.waitForTimeout(500); await C.locator('.confirma').click(); await C.locator('.medios').waitFor()
+    check('El celular corregido queda en su cuenta', (await cli.from('perfiles').select('telefono').eq('usuario_id', cli.uid).single()).data?.telefono === '6000-0001')
   }
   await C.locator('.medios button').last().click(); await C.locator('.confirma').click(); await C.locator('.exito').waitFor()
   // El resaltado dura 6 segundos: se espera desde ya, para que una consulta lenta no lo deje pasar
@@ -202,7 +207,7 @@ await paso('Aceptar', async () => {
   check('Al aceptar, la clienta recibe el contacto', (await cli.rpc('contactos_negocio')).data?.some((x) => x.salon_id === val.id))
   check('Pasa a «Tu próxima cita»', await espera(async () => (await P.locator('.pro-proxima').innerText()).includes(a.hora), 9000) > 0, await P.locator('.pro-proxima').innerText().catch(() => 'no hay tarjeta'))
   await P.locator('.pro-proxima').getByText(a.hora).first().click(); const wa = P.locator('.contacto-clienta'); await wa.waitFor()
-  check('La cita aceptada muestra el celular con enlace a WhatsApp', await wa.getAttribute('href') === 'https://wa.me/50760000000')
+  check('La cita aceptada muestra el celular con enlace a WhatsApp', await wa.getAttribute('href') === 'https://wa.me/50760000001')
   if (process.env.PRUEBA_CAPTURAS) { await P.waitForTimeout(700); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/celular-pro.png` }) }
   // Todo lo de apoyo en una fila, y su cita al calendario que ella elija
   const fila = P.locator('.pro-acciones > *'), cajas = await fila.evaluateAll((xs) => xs.map((x) => Math.round(x.getBoundingClientRect().top)))
@@ -260,14 +265,23 @@ await paso('Prender', async () => {
 
 console.log('\n5 · Iniciar, terminar y cobrar')
 await paso('Cobrar', async () => {
-  // «Iniciar» solo sale el mismo día. De noche la cita cae mañana, y la base no deja moverle la hora: esta parte se corre de día.
+  // Las comprobaciones que siguen miran lo de hoy: de noche la cita cae mañana, así que esta parte se corre de día.
   if (new Date(a.c.inicio).toLocaleDateString('en-CA', { timeZone: 'America/Panama' }) !== hoy) throw new Error('la cita quedó para mañana; repetir la prueba antes de las 10 p. m.')
   const desliza = P.locator('.pro-desliza'), estadoAhora = async () => (await cita(a.c.id)).estado
   await desliza.scrollIntoViewIfNeeded(); const caja = await desliza.boundingBox(), mitad = caja.y + caja.height / 2
   const arrastrar = async (hasta) => { await P.mouse.move(caja.x + 24, mitad); await P.mouse.down(); await P.mouse.move(caja.x + hasta, mitad, { steps: 8 }); await P.mouse.up(); await P.waitForTimeout(700) }
   await arrastrar(caja.width * .4); check('Deslizar a medias no inicia la cita', await estadoAhora() === 'aceptada')
   await arrastrar(caja.width - 6)
+  // La app pregunta desde 30 minutos antes: se mira si preguntó, porque justo en el límite el reloj de la prueba no coincide
+  const pregunta = P.getByRole('dialog', { name: '¿La atiendes ahora?' }), falta = (new Date(a.c.inicio) - Date.now()) / 6e4
+  const pregunto = await pregunta.waitFor({ timeout: 3000 }).then(() => true, () => false)
+  if (Math.abs(falta - 30) > 1) check('Pregunta solo si faltan más de 30 minutos', pregunto === falta > 30, falta)
+  if (pregunto) {
+    check('Antes de su hora, pregunta y todavía no inicia', /Esta cita es hoy a las \d\d:\d\d/.test(await pregunta.innerText()) && await estadoAhora() === 'aceptada', await pregunta.innerText())
+    await pregunta.getByRole('button', { name: 'Atender ahora' }).click()
+  }
   check('Iniciar guarda «en curso»', await espera(async () => (await cita(a.c.id)).estado === 'en_curso', 9000) > 0)
+  a.c = await cita(a.c.id)   // si se atendió antes, su hora ya es la de ahora
   const fin = P.locator('.pro-proxima').getByRole('button', { name: 'Finalizar servicio' }); await fin.waitFor()
   const col = await fin.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color].join('|')); check('«Finalizar servicio» se lee justo después de iniciar', col === 'rgb(255, 255, 255)|rgb(55, 23, 89)', col)
   const curso = await P.locator('.pro-curso').innerText(); check('En curso muestra servicios, total y hora de fin', /Termina \d\d:\d\d/.test(curso) && /\$\d/.test(curso) && await P.locator('.pro-curso-lista > span').count() > 0, curso)
@@ -389,12 +403,13 @@ await paso('Reprogramar y cancelar', async () => {
 console.log('\n6d · Subir el certificado de un servicio nuevo')
 await paso('Certificado', async () => {
   const { data: cat } = await pro.from('servicios').select('clave'), { data: mios } = await pro.from('servicios_salon').select('servicio_clave').eq('salon_id', val.id)
-  const clave = cat.find((x) => !mios.some((y) => y.servicio_clave === x.clave)).clave
+  const clave = cat.find((x) => !/^depilacion_/.test(x.clave) && !mios.some((y) => y.servicio_clave === x.clave)).clave
   await pro.from('servicios_salon').insert({ salon_id: val.id, servicio_clave: clave, precio_centavos: 2000, duracion_min: 45, a_domicilio: true, en_salon: false })
   await P.goto(`${SITIO}/pro/`); await P.getByRole('switch').waitFor(); await menu(P, 'Servicios')
   const falta = P.locator('.pro-filas li', { has: P.locator('.pro-revision.subir') }); await falta.first().waitFor()
   check('Un servicio sin certificado dice «Subir certificado», no «En revisión»', await falta.count() === 1 && /Subir\s+certificado/.test(await falta.innerText()))
-  { const alto = await falta.first().evaluate((li) => [li.querySelector('.pro-precio').getBoundingClientRect().height, li.querySelector('.pro-fila-cuerpo > span').getBoundingClientRect().height]); check('El precio se ve grande junto a las tres líneas', alto[0] >= alto[1] * .6 && alto[1] < 62, alto.join()) }
+  await P.evaluate(() => document.fonts.ready.then(() => {}))   // recién recargada: sin su letra las líneas miden más
+  { const alto = await falta.first().evaluate((li) => [li.querySelector('.pro-precio').getBoundingClientRect().height, li.querySelector('.pro-fila-cuerpo > span').getBoundingClientRect().height]); check('El precio se ve grande junto a las tres líneas', alto[0] >= alto[1] * .6 && alto[1] < 62, `${alto.join()} · ${await falta.first().innerText()} · ${await falta.first().evaluate((li) => [...li.querySelector('.pro-fila-cuerpo > span').children].map((e) => e.getBoundingClientRect().height).join())}`) }
   if (process.env.PRUEBA_CAPTURAS) { await falta.first().scrollIntoViewIfNeeded(); await P.screenshot({ path: `${process.env.PRUEBA_CAPTURAS}/certificado-lista.png` }) }
   await falta.first().locator('.pro-fila-cuerpo').click()
   const hoja = P.locator('.pro-form-hoja'); await hoja.waitFor()

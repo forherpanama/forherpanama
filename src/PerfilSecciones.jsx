@@ -1,7 +1,8 @@
 // Pestaña Perfil · pantallas U6 a U12: mis datos, direcciones, favoritos, reseñas,
 // privacidad, avisos y ayuda y seguridad. Cada una lee y guarda solo los datos de la usuaria (RLS).
 import { FotoPerfil } from './Fotos.jsx'
-import { direccionClara } from './negocio.js'
+import { direccionClara, celularValido, formatoCelular } from './negocio.js'
+import CampoCelular from './CampoCelular.jsx'
 import { MapaPunto, direccionDelPunto } from './Mapa.jsx'
 import { PANAMA_CENTRO } from './util.js'
 import { enPanama } from './zonas.js'
@@ -60,12 +61,13 @@ export function MisDatos({ api, lang, sesion, onVolver, setAviso, pedirLogin }) 
   const tp = textoPerfil(lang)
   const [perfil, guardar] = usePerfil(api, sesion)
   const [f, setF] = useState(null)
-  useEffect(() => { if (perfil) setF({ nombre: perfil.nombre, apellido: perfil.apellido, telefono: perfil.telefono, zona: perfil.zona, cumple_dia: perfil.cumple_dia ?? '', cumple_mes: perfil.cumple_mes ?? '' }) }, [perfil])
+  useEffect(() => { if (perfil) setF({ nombre: perfil.nombre, apellido: perfil.apellido, telefono: formatoCelular(perfil.telefono), zona: perfil.zona, cumple_dia: perfil.cumple_dia ?? '', cumple_mes: perfil.cumple_mes ?? '' }) }, [perfil])
   if (!sesion) return <SinSesion lang={lang} titulo={tp('Mis datos')} onVolver={onVolver} pedirLogin={pedirLogin} />
   if (!f) return <section className="pantalla-perfil"><Cab lang={lang} titulo={tp('Mis datos')} onVolver={onVolver} /><p className="nota">{tp('Cargando…')}</p></section>
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   async function enviar(e) {
     e.preventDefault()
+    if (f.telefono && !celularValido(f.telefono)) { setAviso(tp('Tu celular debe tener 8 números y empezar con 6, como 6123-4567. Si es de otro país, empieza con + y su código.')); return }
     const err = await guardar({ ...f, nombre: f.nombre.trim(), apellido: f.apellido.trim(), telefono: f.telefono.trim(), zona: f.zona.trim(),
       cumple_dia: f.cumple_dia ? Number(f.cumple_dia) : null, cumple_mes: f.cumple_mes ? Number(f.cumple_mes) : null })
     setAviso(err ? tp('No se pudo guardar. Revisa los datos.') : tp('Datos guardados'))
@@ -77,7 +79,7 @@ export function MisDatos({ api, lang, sesion, onVolver, setAviso, pedirLogin }) 
       <form className="form-perfil" onSubmit={enviar}>
         <div className="dos"><label>{tp('Nombre')}<input value={f.nombre} onChange={set('nombre')} maxLength={60} autoComplete="given-name" /></label>
           <label>{tp('Apellido')}<input value={f.apellido} onChange={set('apellido')} maxLength={60} autoComplete="family-name" /></label></div>
-        <label>{tp('Celular (WhatsApp)')}<input value={f.telefono} onChange={set('telefono')} inputMode="tel" maxLength={20} placeholder="6000-0000" autoComplete="tel" /></label>
+        <label>{tp('Celular (WhatsApp)')}<CampoCelular value={f.telefono} onChange={(telefono) => setF({ ...f, telefono })} /></label>
         <label>{tp('Correo')}<input value={sesion.user.email} readOnly /></label>
         <div className="dos"><label>{tp('Día de cumpleaños')}<input value={f.cumple_dia} onChange={set('cumple_dia')} inputMode="numeric" maxLength={2} placeholder={tp('Día')} /></label>
           <label>{tp('Mes')}<select value={f.cumple_mes} onChange={set('cumple_mes')}><option value="">{tp('Mes')}</option>{meses(lang).map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select></label></div>

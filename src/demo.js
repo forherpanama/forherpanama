@@ -13,7 +13,9 @@ function crearDatos() {
   const dia = (n) => sumarDias(hoyISO(), n)
   const a = (n, hora) => instante(dia(n), hora).toISOString()
   const SERV = { corte: ['cabello', 15, 45], secado: ['cabello', 12, 40], tinte: ['cabello', 45, 120], mechas: ['cabello', 65, 180], peinado: ['cabello', 25, 60], maquillaje: ['rostro', 35, 60], cejas: ['rostro', 10, 45], pestanas: ['rostro', 30, 75], manicura: ['manos_pies', 12, 45], pedicura: ['manos_pies', 18, 60], diseno_unas: ['manos_pies', 22, 60], limpieza_facial: ['rostro', 35, 60], masaje: ['cuerpo', 40, 60] }
-  const servicios = Object.entries(SERV).map(([clave, [zona, precio, min]], i) => ({ clave, zona, orden: i, duracion_min: min, precio_base_centavos: precio * 100 }))
+  // Del catálogo, lo que este negocio todavía no ofrece
+  const OTROS = { tratamiento: ['cabello', 35, 60], keratina: ['cabello', 120, 180], extensiones: ['cabello', 150, 180], laminado_cejas: ['rostro', 30, 45], lifting_pestanas: ['rostro', 40, 60], depilacion_rostro: ['rostro', 10, 30], depilacion_bozo: ['rostro', 6, 15], unas_gel: ['manos_pies', 30, 75], unas_acrilicas: ['manos_pies', 35, 90], retiro_unas: ['manos_pies', 10, 30], depilacion_piernas: ['cuerpo', 30, 45], depilacion_brazos: ['cuerpo', 20, 30], depilacion_axilas: ['cuerpo', 12, 30], depilacion_bikini: ['cuerpo', 20, 30], depilacion_intima: ['cuerpo', 35, 45], depilacion_completa: ['cuerpo', 90, 150], drenaje_linfatico: ['cuerpo', 60, 60], exfoliacion: ['cuerpo', 40, 60], bronceado: ['cuerpo', 45, 45] }
+  const servicios = Object.entries({ ...SERV, ...OTROS }).map(([clave, [zona, precio, min]], i) => ({ clave, zona, orden: i, duracion_min: min, precio_base_centavos: precio * 100, solo_adultas: ['depilacion_bikini', 'depilacion_intima', 'depilacion_completa'].includes(clave) }))
   const salon = PRO
     ? { id: 1, nombre: 'Valeria Nails', tipo: 'independiente', ofrece_salon: false, ofrece_domicilio: true, zona_texto: 'Bella Vista', direccion: '', radio_km: 10, color: '#A8035F', descripcion: tx('Uñas y cejas a domicilio.') }
     : { id: 1, nombre: 'Casa Lirio', tipo: 'salon', ofrece_salon: true, ofrece_domicilio: false, zona_texto: 'Bella Vista', direccion: 'Calle 50', radio_km: 0, color: '#D9047F', descripcion: tx('Cabello, uñas y maquillaje.') }
@@ -134,6 +136,12 @@ export const apiDemo = {
       return { data: null, error: null }
     }
     if (nombre === 'celular_de_cita') return { data: '6000-0000', error: null }
+    if (nombre === 'atender_ahora') {
+      const c = datos().citas.find((x) => x.id === p.p_cita), salto = +new Date(c.inicio) - Date.now(), antes = (x) => new Date(+new Date(x) - salto).toISOString()
+      for (const t of (datos().cita_tareas ?? []).filter((x) => x.cita_id === c.id)) Object.assign(t, { inicio: antes(t.inicio), fin: antes(t.fin) })
+      Object.assign(c, { estado: 'en_curso', inicio_agendado: c.inicio, inicio: antes(c.inicio), fin: antes(c.fin) })
+      return { data: null, error: null }
+    }
     if (nombre !== 'validar_codigo') return noDisponible()
     const x = datos().promociones.find((r) => r.codigo === String(p.p_codigo).toUpperCase() && r.activa)
     return { data: x ? { valido: true, titulo: x.titulo, salon: datos().salones[0].nombre, saldo_centavos: x.saldo_centavos, valida_hasta: x.valida_hasta } : { valido: false, motivo: tx('Ese código no existe en la demostración') }, error: null }

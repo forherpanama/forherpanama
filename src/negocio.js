@@ -22,8 +22,15 @@ const VACIAS = new Set(['panama', 'ciudad', 'city', 'cidade', 'provincia', 'dist
 const datosDir = (x) => (x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((p) => p && !VACIAS.has(p)).length
 export const direccionClara = (dir) => datosDir(dir) >= 3
 export const barrioYCasa = (barrio, casa) => datosDir(barrio) >= 1 && datosDir(casa) >= 2
-// Celular de Panamá o de otro país: la base exige lo mismo para reservar
-export const celularValido = (x) => { const n = (x ?? '').replace(/\D/g, '').length; return n >= 7 && n <= 15 }
+// Celular tal como se escribe: solo números. El de Panamá lleva 8 y su guion se pone solo (6123-4567); uno de otro país empieza con + y su código
+export const formatoCelular = (x) => {
+  const v = (x ?? '').trim(), n = v.replace(/\D/g, ''), panama = /^507(?=6)/.test(n) && (v[0] === '+' || n.length > 8)
+  if (v[0] === '+' && !panama) return `+${n.slice(0, 15)}`
+  const d = (panama ? n.slice(3) : n).slice(0, 8)
+  return d.length > 4 ? `${d.slice(0, 4)}-${d.slice(4)}` : d
+}
+// La base exige lo mismo: celular_valido, en migrations/20270214090000_celular_de_panama.sql
+export const celularValido = (x) => { const v = formatoCelular(x); return v[0] === '+' ? /^\+[1-9]\d{8,14}$/.test(v) && !v.startsWith('+507') : /^6\d{3}-\d{4}$/.test(v) }
 export const paraMapa = (dir) => (dir ?? '').split(' · ')[0]
 
 // Link de pago de Yappy: solo se acepta el dominio de Yappy (la base de datos exige lo mismo)

@@ -2,12 +2,13 @@
 import { METODOS } from '../negocio.js'
 import { useState } from 'react'
 import { Modal, Estado, Ico, dinero, precioServ, nombreServ, serviciosDe, fechaCorta, horaDe, diaDe, minDelDia, motivoError, ACTIVAS, MOTIVOS_RECHAZO, motivosRechazo } from './comun.jsx'
-import { avisarConfirmacion, avisarCancelacion } from '../backend.js'
+import { avisarConfirmacion, avisarCancelacion, avisarAdelanto } from '../backend.js'
 import { entregarAvisos } from '../avisosCliente.js'
 import { DEMO } from '../demo.js'
 import { BotonReportar, FormReporte, NotaServicio } from '../Reporte.jsx'
 import { ContactoClienta } from '../ContactoClienta.jsx'
 import { porCerrar, vencida } from '../citaVencida.js'
+import { PreguntaAdelantar, atenderAhora, esTemprano, seCruza } from '../Adelantar.jsx'
 import { tx } from '../idiomaPro.js'
 
 const NOTA_VENCIDA = {
@@ -62,6 +63,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
   const [motivo, setMotivo] = useState('')
   const [reportando, setReportando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
+  const [adelanta, setAdelanta] = useState(false)   // iniciarla antes de su hora: espera el sí
   const [medio, setMedio] = useState(() => [cita.metodo_pago, cita.metodo_preferido].find((k) => METODOS[k]) ?? '')
   const [corrige, setCorrige] = useState(false)   // pago ya registrado: cambiar el medio o quitarlo
   const cobrable = ['aceptada', 'en_curso', 'completada'].includes(cita.estado)
@@ -82,18 +84,24 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
     if (!DEMO) entregarAvisos(api)   // quien la recibe y quien la suelta se enteran al momento
     setCambio({}); setAviso(tx('Asignación guardada')); await recargar(); if (!inline) onCerrar()
   }
-  async function cambiar(cambios, ok) {
+  async function cambiar(cambios, ok, confirmada = false) {
+    if (cambios.estado === 'en_curso' && !confirmada && esTemprano(cita)) { setAdelanta(true); return }
     setOcupado(true)
     const e1 = await repartir()
     if (e1) { setOcupado(false); setAviso(motivoError(e1, NO_PUEDE) || tx('No se pudo asignar')); return }
-    const { error } = await api.from('citas').update(cambios).eq('id', cita.id)
-    setOcupado(false)
+    const { error } = await (confirmada ? atenderAhora(api, cita) : api.from('citas').update(cambios).eq('id', cita.id))
+    setOcupado(false); setAdelanta(false)
     if (error) { setAviso(tx('No se pudo guardar: ') + motivoError(error, tx('revisa la cita e intenta otra vez.'))); return }
     if (cambios.estado === 'aceptada') avisarConfirmacion(api, cita.id)
     if (['cancelada', 'rechazada'].includes(cambios.estado) && cita.origen !== 'manual') avisarCancelacion(api, cita.id)
+    if (confirmada && cita.origen !== 'manual') avisarAdelanto(api, cita.id)
     setAviso(ok); await recargar(); if (!inline) onCerrar()
   }
+  // Con quién se cruzaría: solo las citas donde participa alguna de las colaboradoras de esta
+  const deEllas = new Set(tareas.map(deQuien).filter(Boolean))
+  const suyas = () => d.citas.filter((c) => tareasDe(d, c).some((t) => deEllas.has(t.equipo_id)))
 
+  if (adelanta) return <Modal titulo={tx('¿La atiendes ahora?')} onCerrar={() => setAdelanta(false)} ancho={440}><p className="nota">{serviciosDe(cita).map(nombreServ).join(' + ')} · {cita.clienta_nombre || tx('Clienta')}</p><PreguntaAdelantar c={cita} ocupado={ocupado} cruce={seCruza(cita, suyas())} clase="acciones" onSi={() => cambiar({ estado: 'en_curso' }, tx('Cita en curso'), true)} onNo={() => setAdelanta(false)} /></Modal>
   if (reportando) return <Modal titulo={tx('Reportar un problema')} onCerrar={() => setReportando(false)}><p className="nota">{cita.clienta_nombre || tx('Clienta')} · {fechaCorta(cita.inicio)} {horaDe(cita.inicio)}</p><FormReporte api={api} cita={cita} clase="opciones-pro" onVolver={() => setReportando(false)} onListo={(x) => { setAviso(x); setReportando(false) }} /></Modal>
 
   return (
@@ -154,7 +162,7 @@ export default function CitaDetalle({ api, d, salon, cita, onCerrar, recargar, s
           <button className="boton" disabled={ocupado} onClick={guardarReparto}>{tx('Guardar asignación')}</button>
         )}
         {cita.estado === 'aceptada' && !porCerrar(cita) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'en_curso' }, cita.modalidad === 'domicilio' ? tx('Marcada en camino') : tx('Cita en curso'))}>{cita.modalidad === 'domicilio' ? tx('En camino') : tx('Iniciar')}</button>}
-        {['aceptada', 'en_curso'].includes(cita.estado) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'completada' }, tx('Cita atendida'))}>{tx('Marcar atendida')}</button>}
+        {['aceptada', 'en_curso'].includes(cita.estado) && !esTemprano(cita) && <button className="boton primario" disabled={ocupado} onClick={() => cambiar({ estado: 'completada' }, tx('Cita atendida'))}>{tx('Marcar atendida')}</button>}
         {cita.estado === 'aceptada' && !porCerrar(cita) && <button className="boton texto" disabled={ocupado} onClick={() => cambiar({ estado: 'cancelada' }, tx('Cita cancelada'))}>{tx('Cancelar cita')}</button>}
       </div>
 
